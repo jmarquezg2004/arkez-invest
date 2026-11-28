@@ -17,8 +17,10 @@ const stagingHeaders = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === companyStoryRoot) {
-      const response = await getCompanyStory(request, env, ctx);
+    if ([companyStoryRoot, researchAccountRoot, researchWebhookRoot].includes(url.pathname)) {
+      const response = await (url.pathname === companyStoryRoot ? researchStoryAccess(request, env, ctx, getCompanyStory)
+        : url.pathname === researchAccountRoot ? researchAccount(request, env) : researchPayment(request, env))
+        .catch(() => researchReply(503, { error: "unavailable" }));
       const headers = new Headers(response.headers);
       for (const [name, value] of Object.entries(stagingHeaders)) headers.set(name, value);
       return new Response(response.body, { status: response.status, headers });

@@ -4,11 +4,12 @@ import { contactLink, legalLinks, mainNavigation, type SiteLink } from "@/lib/na
 import { PreviewLinks } from "./preview-links";
 import { LanguageSwitch, PreviewLanguage } from "./language";
 import { IsaAssistant } from "./isa";
-import { aiChainPath, aiMapPath, base, learningPathRoute, previewHref, visualStoriesPath } from "./routes";
+import { aiChainPath, aiMapPath, base, learningPathRoute, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
 
 const library = [
   { label: "Catálogo Explore", href: base + "/explore/" },
   { label: "Informes de empresas", href: base + "/research/" },
+  { label: "Mi cuenta", href: researchAccountPath },
   { label: "Planes de Research", href: base + "/research/#planes-research" },
   { label: "Arkez Visual Stories", href: visualStoriesPath },
   { label: "Recursos de Nubank", href: base + "/explore/nubank/" },

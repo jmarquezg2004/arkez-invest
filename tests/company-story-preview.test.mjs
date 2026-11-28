@@ -166,3 +166,19 @@ test("recupera un borrador inválido y acepta JSON de la segunda generación", a
   assert.equal(story.image, "/brand/visual-stories/dell-business.webp");
   assert.equal(calls.length, 2);
 });
+
+test("recupera una historia persistente sin iniciar el generador", async () => {
+  const story = { exchange: "NASDAQ", source: "https://example.com/company" };
+  const handler = createCompanyStoryHandler({ lookup: () => assert.fail("Stored stories do not need a lookup") });
+  const response = await handler(new Request("https://example.com/api/mercados/historia?ticker=PTON"), {
+    RESEARCH_DB: { prepare(query) {
+      assert.match(query, /SELECT body FROM research_stories/);
+      return { bind(version, ticker) {
+        assert.equal(version, "isa-editorial-1");
+        assert.equal(ticker, "PTON");
+        return { first: async () => ({ body: JSON.stringify(story) }) };
+      } };
+    } },
+  });
+  assert.deepEqual(await response.json(), story);
+});

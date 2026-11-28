@@ -2,32 +2,51 @@
 
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Check, LockKeyhole } from "lucide-react";
-import { base } from "./routes";
+import { base, researchAccountPath } from "./routes";
 import { researchPlans } from "./research-plan-data";
-
-const stripeLinks = {
-  guia: process.env.NEXT_PUBLIC_ARKEZ_STRIPE_GUIDE_TEST,
-  taller: process.env.NEXT_PUBLIC_ARKEZ_STRIPE_WORKSHOP_TEST,
-};
 
 export function ResearchCheckout() {
   const [selection, setSelection] = useState<(typeof researchPlans)[number]>(researchPlans[0]);
-  const [confirmed, setConfirmed] = useState(false);
+  const [checkoutStatus, setCheckoutStatus] = useState<"loading" | "ready" | "signed-out" | "demo" | "error" | "simulated">("loading");
+  const [opening, setOpening] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/research/cuenta", { signal: controller.signal }).then((response) => {
+      setCheckoutStatus(response.ok ? "ready" : response.status === 401 ? "signed-out" : "demo");
+    }).catch(() => { if (!controller.signal.aborted) setCheckoutStatus("demo"); });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const restore = () => {
       const plan = new URLSearchParams(window.location.search).get("plan");
       setSelection(researchPlans.find(({ id }) => id === plan) ?? researchPlans[0]);
-      setConfirmed(false);
     };
     restore();
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
 
-  const url = URL.parse(stripeLinks[selection.id]?.trim() ?? "");
-  const checkout = url?.origin === "https://buy.stripe.com" && !url.username && !url.password &&
-    /^\/test_[A-Za-z0-9]+\/?$/.test(url.pathname) && !url.search && !url.hash ? url.href : undefined;
+  async function startCheckout() {
+    setOpening(true);
+    try {
+      const response = await fetch("/api/research/cuenta", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "checkout", plan: selection.id }),
+      });
+      if (response.status === 401) { setCheckoutStatus("signed-out"); return; }
+      if (!response.ok) throw new Error();
+      const { checkout } = await response.json();
+      const url = typeof checkout === "string" ? URL.parse(checkout) : null;
+      if (url?.origin !== "https://buy.stripe.com" || !/^\/test_[A-Za-z0-9]+\/?$/.test(url.pathname)) throw new Error();
+      window.location.assign(url.href);
+    } catch {
+      setCheckoutStatus("error");
+    } finally {
+      setOpening(false);
+    }
+  }
 
   return <main className="ai-checkout">
     <div className="container-shell">
@@ -43,7 +62,7 @@ export function ResearchCheckout() {
           {researchPlans.map((plan) => <label key={plan.id}>
             <input type="radio" name="research-plan" checked={selection.id === plan.id} onChange={() => {
               setSelection(plan);
-              setConfirmed(false);
+              setCheckoutStatus(status => status === "simulated" ? "demo" : status);
               const next = new URL(window.location.href);
               next.searchParams.set("plan", plan.id);
               window.history.replaceState(window.history.state, "", next);
@@ -59,9 +78,15 @@ export function ResearchCheckout() {
             <ul>{selection.points.map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
             <dl><div><dt>Total</dt><dd>{selection.price}</dd></div><div><dt>Modalidad</dt><dd>Pago único</dd></div></dl>
           </div>
-          {checkout ? <a className="nx-button nx-button-learning" href={checkout} target="_blank" rel="noopener noreferrer"><LockKeyhole size={18} aria-hidden="true" /> Continuar a Stripe de prueba <ArrowUpRight size={17} aria-hidden="true" /></a>
-            : <button className="nx-button nx-button-learning" type="button" onClick={() => setConfirmed(true)}>Simular el pago</button>}
-          <p role="status">{confirmed ? "Simulación completada. No hubo ningún cargo." : checkout ? "Stripe se abre en otra pestaña. Este enlace solo admite pagos de prueba." : "Vista previa. El enlace de Stripe de prueba todavía no está configurado."}</p>
+          {checkoutStatus === "signed-out" ? <a className="nx-button nx-button-learning" href={researchAccountPath}>Entrar a mi cuenta <ArrowUpRight size={17} aria-hidden="true" /></a>
+            : checkoutStatus === "ready" || checkoutStatus === "error" ? <button className="nx-button nx-button-learning" type="button" disabled={opening} onClick={() => void startCheckout()}>
+              <LockKeyhole size={18} aria-hidden="true" /> {opening ? "Preparando el pago…" : "Continuar a Stripe de prueba"}
+            </button> : checkoutStatus !== "loading" && <button className="nx-button nx-button-learning" type="button" onClick={() => setCheckoutStatus("simulated")}>Simular el pago</button>}
+          <p role="status">{checkoutStatus === "simulated" ? "Simulación completada. No hubo ningún cargo ni se acreditaron consultas."
+            : checkoutStatus === "signed-out" ? "Entra a tu cuenta para asociar el pago de prueba a tus consultas."
+              : checkoutStatus === "ready" ? "Stripe solo admite pagos de prueba en esta vista."
+                : checkoutStatus === "error" ? "El pago de prueba aún no está disponible. Puedes volver a intentarlo."
+                  : checkoutStatus === "loading" ? "Comprobando el acceso al pago…" : "Vista previa. El pago asociado a cuentas aún no está configurado."}</p>
         </section>
       </div>
     </div>

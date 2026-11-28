@@ -166,6 +166,12 @@ export function createCompanyStoryHandler({ lookup, load = fetch, getCache = () 
     const cache = getCache();
     const cached = await cache?.match(key).catch(() => undefined);
     if (cached) return cached;
+    const stored = env.RESEARCH_DB && await env.RESEARCH_DB.prepare("SELECT body FROM research_stories WHERE version = ? AND ticker = ?")
+      .bind(storyVersion, ticker).first();
+    if (stored) {
+      const story = JSON.parse(stored.body);
+      if (!requestedExchange || chartExchanges[requestedExchange] === story.exchange) return reply(200, story);
+    }
     if (!env.AI?.run) return reply(503, { error: "inactive" });
     let work = pending.get(key.url);
     if (!work) {
@@ -252,7 +258,12 @@ export function createCompanyStoryHandler({ lookup, load = fetch, getCache = () 
         const image = ticker === "DELL"
           ? "/brand/visual-stories/dell-business.webp"
           : "/brand/visual-stories/isa-business.webp";
-        return reply(200, { ...story, source: business.source, exchange, image, artStyle: storyVersion });
+        const published = { ...story, source: business.source, exchange, image, artStyle: storyVersion };
+        if (env.RESEARCH_DB) {
+          await env.RESEARCH_DB.prepare("INSERT INTO research_stories VALUES (?, ?, ?) ON CONFLICT (version, ticker) DO NOTHING")
+            .bind(storyVersion, ticker, JSON.stringify(published)).run();
+        }
+        return reply(200, published);
       })().then((response) => {
         if (response.ok && cache) {
           const save = cache.put(key, response.clone()).catch(() => {});

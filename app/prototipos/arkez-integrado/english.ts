@@ -69,6 +69,7 @@ const copy: Record<string, string> = {
   "Nosotros": "About",
   "Explore y Research": "Explore and Research",
   "Contacto": "Contact",
+  "Mi cuenta": "My account",
   "Privacidad": "Privacy",
   "Términos": "Terms",
   "Riesgos": "Risks",

@@ -1,0 +1,109 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { base } from "./routes";
+import { useLanguage } from "./language";
+import { researchPlans } from "./research-plan-data";
+
+type Account = { email: string; remaining: number; stories: string[]; payments: { plan: string; created_at: number }[] };
+
+const copy = {
+  es: {
+    title: "Mi cuenta", intro: "Consulta tus Visual Stories y revisa los pagos asociados a tu cuenta.",
+    unavailable: "El registro aún no está habilitado en esta vista de prueba.", loading: "Cargando tu cuenta…",
+    email: "Correo electrónico", code: "Código recibido por correo", send: "Enviar código",
+    signIn: "Entrar o crear cuenta", instructions: "Enviaremos un código para verificar tu correo.",
+    codeSent: "Si puedes recibir el código en ese correo, introdúcelo aquí.", change: "Usar otro correo",
+    error: "No pudimos completar la operación. Comprueba los datos o intenta de nuevo.",
+    credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
+    logOut: "Cerrar sesión", plans: "Ver planes de Research", payer: "Cuenta",
+  },
+  en: {
+    title: "My account", intro: "Open your Visual Stories and review payments linked to your account.",
+    unavailable: "Account registration is not enabled in this preview yet.", loading: "Loading your account…",
+    email: "Email address", code: "Code received by email", send: "Send code",
+    signIn: "Sign in or create account", instructions: "We’ll send a code to verify your email.",
+    codeSent: "Enter the code if you received it at that address.", change: "Use a different email",
+    error: "We couldn't complete the request. Check your details or try again.",
+    credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
+    logOut: "Sign out", plans: "View Research plans", payer: "Account",
+  },
+};
+
+export function ResearchAccount() {
+  const { locale } = useLanguage();
+  const text = copy[locale];
+  const [account, setAccount] = useState<Account | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function refresh(signal?: AbortSignal) {
+    const response = await fetch("/api/research/cuenta", { signal });
+    setAccount(response.ok ? await response.json() : null);
+    setStatus(response.ok || response.status === 401 ? "ready" : "unavailable");
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void refresh(controller.signal).catch(() => { if (!controller.signal.aborted) setStatus("unavailable"); });
+    return () => controller.abort();
+  }, []);
+
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    setError(false);
+    setBusy(true);
+    try {
+      const action = account ? "logout" : sent ? "verify" : "start";
+      const response = await fetch("/api/research/cuenta", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, email, code }),
+      });
+      if (!response.ok) throw new Error();
+      if (action === "start") setSent(true);
+      else {
+        setSent(false);
+        setCode("");
+        if (action === "logout") setEmail("");
+        await refresh();
+      }
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <main className="ai-checkout" data-arkez-localized>
+    <div className="container-shell">
+      <header className="ai-checkout-header"><p className="eyebrow">Arkez Research</p><h1>{text.title}</h1><p>{text.intro}</p></header>
+      <section className="ai-checkout-summary" aria-label={text.payer}>
+        {status !== "ready" ? <p role="status">{status === "loading" ? text.loading : text.unavailable}</p>
+          : account ? <>
+            <h2>{account.email}</h2>
+            <dl><div><dt>{text.credits}</dt><dd>{account.remaining}</dd></div></dl>
+            {account.stories.length > 0 && <><h3>{text.stories}</h3><ul>{account.stories.map(ticker => <li key={ticker}>
+              <a href={base + "/research/?ticker=" + encodeURIComponent(ticker)}>{ticker} <ArrowUpRight size={14} aria-hidden="true" /></a>
+            </li>)}</ul></>}
+            {account.payments.length > 0 && <><h3>{text.payments}</h3><ul>{account.payments.map((payment, index) => <li key={index}>
+              {researchPlans.find(({ id }) => id === payment.plan)?.name} · {new Intl.DateTimeFormat(locale).format(payment.created_at)}
+            </li>)}</ul></>}
+            <button className="nx-button nx-button-learning" type="button" disabled={busy} onClick={() => void submit()}>{text.logOut}</button>
+          </> : <form className="research-account-form" onSubmit={submit}>
+            <p>{sent ? text.codeSent : text.instructions}</p>
+            <label>{text.email}<input type="email" autoComplete="email" maxLength={254} required value={email} readOnly={sent} onChange={event => setEmail(event.target.value)} /></label>
+            {sent && <label>{text.code}<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} required value={code} onChange={event => setCode(event.target.value)} /></label>}
+            <button className="nx-button nx-button-learning" type="submit" disabled={busy}>{sent ? text.signIn : text.send}</button>
+            {sent && <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setError(false); }}>{text.change}</button>}
+          </form>}
+        {error && <p role="status">{text.error}</p>}
+        <p><a href={base + "/research/#planes-research"}>{text.plans} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
+      </section>
+    </div>
+  </main>;
+}

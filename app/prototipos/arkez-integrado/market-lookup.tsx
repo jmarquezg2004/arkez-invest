@@ -4,14 +4,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, ChartCandlestick, Search } from "lucide-react";
 
 import { catalog } from "@/arkez-visual-engine/catalog";
-import { base, oddityStoryPath, visualStoriesPath } from "./routes";
+import { base, researchAccountPath, oddityStoryPath, visualStoriesPath } from "./routes";
 
 import { useLanguage } from "./language";
 import { TickerStory } from "./visual-stories/ticker-story";
 import { CompanyStory, type GeneratedCompanyStory } from "./visual-stories/company-story";
 import { companyStoryFor } from "./visual-stories/company-stories";
 
-const freeConsultationKey = "arkez-research-demo-free-ticker-v1";
 const chartVenue = (exchange: string) => exchange.replace(/^NYSE ?ARCA$|^NYSE AMERICAN$/, "AMEX").replace(/^BATS$/, "CBOE");
 const cleanTicker = (symbol: string) => symbol.split(":").at(-1)?.replaceAll(".", "-") ?? "";
 const normalizeName = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -67,15 +66,8 @@ export function MarketLookup() {
   const [storyFailure, setStoryFailure] = useState("");
   const [storyAttempt, setStoryAttempt] = useState(0);
 
-  const [blocked, setBlocked] = useState(false);
-  const usedTicker = useRef("");
   const result = useRef<HTMLDivElement>(null);
   const lookupSequence = useRef(0);
-
-  function savedTicker() {
-    try { return localStorage.getItem(freeConsultationKey) || usedTicker.current; }
-    catch { return usedTicker.current; }
-  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,8 +103,6 @@ export function MarketLookup() {
       setStoryFailure("");
       setFilingStatus("");
       setMissingUsTicker(false);
-      const saved = savedTicker();
-      setBlocked(Boolean(saved && saved !== cleanTicker(next)));
       setSymbol(next);
     } else {
       if (storyFailure) {
@@ -126,8 +116,6 @@ export function MarketLookup() {
   useEffect(() => {
     const ticker = new URLSearchParams(window.location.search).get("ticker")?.toUpperCase() ?? "";
     if (validSymbol.test(ticker)) {
-      const saved = savedTicker();
-      setBlocked(Boolean(saved && saved !== cleanTicker(ticker)));
       setInput(ticker);
       setSymbol(ticker);
     }
@@ -151,14 +139,6 @@ export function MarketLookup() {
 
   useEffect(() => {
     if (!symbol) return;
-    const previous = savedTicker();
-    const limited = Boolean(previous && previous !== ticker);
-    setBlocked(limited);
-    const reserve = () => {
-      usedTicker.current = ticker;
-      try { localStorage.setItem(freeConsultationKey, ticker); } catch {}
-    };
-    if (!limited && (profile || publicIssuer || odditySelected || fundSelected)) reserve();
     if (!matchingExchange || !/^[A-Z][A-Z0-9-]{0,11}$/.test(ticker)) {
       setFilingStatus("No hay una ficha verificada disponible para ese mercado.");
       return;
@@ -180,7 +160,6 @@ export function MarketLookup() {
           setFilingStatus("La bolsa ingresada no coincide con la ficha recuperada en EDGAR.");
           return;
         }
-        if (!limited) reserve();
         setIssuer(publicIssuer ? {
           ...publicIssuer, ...data,
           name: data.fromBackup ? publicIssuer.name : data.name,
@@ -190,7 +169,7 @@ export function MarketLookup() {
       })
       .catch(() => { if (!controller.signal.aborted) setFilingStatus("La actualización de documentos de la SEC no está disponible en este momento."); });
     return () => controller.abort();
-  }, [fundSelected, matchingExchange, odditySelected, profile, publicIssuer, requestedExchange, symbol, ticker]);
+  }, [fundSelected, matchingExchange, publicIssuer, requestedExchange, symbol, ticker]);
 
   const publicData = issuer ?? publicIssuer;
   const hasStory = Boolean(profile || odditySelected || fundSelected || publicData);
@@ -245,8 +224,16 @@ export function MarketLookup() {
         : requestStory ? <div className="ai-market-issuer" data-story-error={storyFailure || undefined}>
           <p role="status">{storyFailure === "inactive"
             ? "El generador de historias está desconectado en este sitio de prueba."
+            : storyFailure === "accounts-unavailable"
+              ? "El servicio de cuentas no está disponible en este momento."
+            : storyFailure === "account-required"
+              ? "Entra a tu cuenta para consultar tu primera historia gratuita."
+            : storyFailure === "account-quota"
+              ? "Ya usaste tu consulta gratuita y las consultas adicionales disponibles en tu cuenta."
+            : storyFailure === "story-pending"
+              ? "La historia se está preparando. Puedes volver a consultarla en unos segundos."
             : storyFailure === "quota"
-              ? "El generador alcanzó el cupo diario. Puedes volver a consultar cuando se renueve."
+              ? "Cloudflare alcanzó su cuota diaria de generación. Tu consulta no se descontó."
               : storyFailure === "limit"
                 ? "Hay muchas consultas en curso. Inténtalo en un minuto."
                 : storyFailure === "not-found" || storyFailure === "exchange"
@@ -256,15 +243,17 @@ export function MarketLookup() {
                     : storyFailure
                       ? "El servicio tuvo un problema al preparar la historia."
                       : "Preparando una explicación de qué vende la empresa, quién paga y qué podría mover la demanda…"}</p>
-          {storyFailure && !["inactive", "quota", "not-found", "exchange"].includes(storyFailure) && <button className="ve-cta" type="button" onClick={() => {
+          {storyFailure === "account-required" && <a href={researchAccountPath}>Entrar o crear una cuenta</a>}
+          {storyFailure === "account-quota" && <a href={base + "/research/#planes-research"}>Ver planes de Research</a>}
+          {storyFailure && !["inactive", "quota", "not-found", "exchange", "account-required", "account-quota"].includes(storyFailure) && <button className="ve-cta" type="button" onClick={() => {
             setStoryFailure("");
             setStoryAttempt((count) => count + 1);
           }}>Reintentar historia</button>}
         </div>
-        : profile && !blocked ? <TickerStory ticker={ticker} name={profile?.name ?? publicData?.name ?? ticker}
+        : profile ? <TickerStory ticker={ticker} name={profile?.name ?? publicData?.name ?? ticker}
             sector={issuer?.sector} profile={profile} filings={publicData?.filings ?? []} />
           : !hasStory && <p className="ai-market-issuer" role="status">{filingStatus || "Buscando una ficha pública para este símbolo."}</p>}
-      {odditySelected && !blocked && <a href={oddityStoryPath}>Explorar los escenarios y fuentes de ODDITY <ArrowUpRight size={15} aria-hidden="true" /></a>}
+      {odditySelected && <a href={oddityStoryPath}>Explorar los escenarios y fuentes de ODDITY <ArrowUpRight size={15} aria-hidden="true" /></a>}
       {missingUsTicker && !requestedExchange && !illustrated && !generated ? <p role="status">No encontramos este símbolo en el directorio de EE. UU. Comprueba el ticker o escribe el nombre de la empresa.</p> : (requestedExchange || chartExchange) && <>
       <h3>Gráfico de {symbol}</h3>
       <iframe key={symbol} title={`Gráfico de ${symbol} en TradingView`} src={chartUrl(chartSymbol, locale)} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />
@@ -272,7 +261,6 @@ export function MarketLookup() {
       </>}
       {hasStory && filingStatus && <p role="status">{filingStatus}</p>}
       {publicData && <IssuerDetails issuer={publicData} />}
-      {blocked && <div className="ai-market-issuer"><a href={base + "/research/#planes-research"}>Ver planes de Research <ArrowUpRight size={15} aria-hidden="true" /></a></div>}
     </div>}
     <p className="ai-market-source"><a className="avs-reading-link" href={visualStoriesPath + "#historias-mercado"}>Entender volumen, indicadores y etapas en viñetas <ArrowUpRight size={16} aria-hidden="true" /></a></p>
     {!odditySelected && <p className="ai-market-source"><a className="avs-reading-link" href={visualStoriesPath + "#historia-fuentes"}>Cómo comprobar el periodo y la fuente de una cifra <ArrowUpRight size={16} aria-hidden="true" /></a></p>}
