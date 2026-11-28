@@ -3,6 +3,87 @@ type StoryCopy = { title: string; prompts: Panels; captions: Panels; takeaway: s
 export type CompanyStoryData = { source: string; outlookSource?: string; es: StoryCopy; en: StoryCopy };
 
 const stories: Record<string, CompanyStoryData> = {
+  "NASDAQ:INTC": {
+    source: "https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/intc-20251227.htm",
+    es: {
+      title: "¿Cómo gana dinero Intel?",
+      prompts: ["¿Qué hace funcionar mi portátil?", "¿Quién compra esos chips?", "¿Habrá más pedidos?", "¿Qué puede frenarlos?"],
+      captions: [
+        "Intel diseña y vende procesadores, los chips que ejecutan las instrucciones de un portátil o un servidor.",
+        "Fabricantes de computadoras y de servidores compran sus procesadores para instalarlos en equipos que luego venden.",
+        "Si más empresas renuevan sus computadoras o amplían sus centros de datos con equipos que usan chips Intel, podrían aumentar los pedidos.",
+        "Los fabricantes pueden elegir chips rivales. Una señal de demanda es que más modelos con Intel lleguen al mercado y los clientes vuelvan a pedirlos.",
+      ],
+      watch: ["Nuevos equipos con Intel", "Pedidos de chips para servidores", "Competencia de otros fabricantes"],
+      takeaway: "Intel vende chips que hacen funcionar computadoras y servidores. Su demanda depende de que los fabricantes sigan eligiéndolos.",
+    },
+    en: {
+      title: "How does Intel make money?",
+      prompts: ["What makes my laptop work?", "Who buys those chips?", "Could orders grow?", "What could slow them down?"],
+      captions: [
+        "Intel designs and sells processors, the chips that run instructions in a laptop or server.",
+        "Computer and server makers buy Intel processors to put inside the machines they sell.",
+        "Orders could grow if more businesses replace computers or expand data centers with equipment that uses Intel chips.",
+        "Manufacturers can choose rival chips. A sign of demand is more Intel-powered models reaching stores and customers ordering them again.",
+      ],
+      watch: ["New devices with Intel inside", "Server chip orders", "Competition from other chipmakers"],
+      takeaway: "Intel sells chips that run computers and servers. Demand depends on manufacturers continuing to choose them.",
+    },
+  },
+  "NASDAQ:NVDA": {
+    source: "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    es: {
+      title: "¿Cómo gana dinero NVIDIA?",
+      prompts: ["¿Qué mueve los gráficos del juego?", "¿Quién paga por estos chips?", "¿Y si más personas usan IA?", "¿Qué puede frenar las compras?"],
+      captions: [
+        "NVIDIA vende chips que procesan muchas tareas a la vez. En un videojuego dibujan cada escena. En un centro de datos ayudan a entrenar y usar IA.",
+        "Los fabricantes de equipos y los proveedores de servicios en la nube pagan por chips y sistemas para sus computadoras y servidores.",
+        "Si más personas usan aplicaciones de IA a diario, los proveedores podrían comprar más equipos para atender esas consultas.",
+        "Montar un centro de datos cuesta dinero y requiere electricidad. Una señal de demanda es que los clientes amplíen su capacidad con nuevos pedidos.",
+      ],
+      watch: ["Pedidos de centros de datos", "Gasto de los proveedores de nube", "Disponibilidad de electricidad"],
+      takeaway: "NVIDIA vende la capacidad de hacer muchos cálculos a la vez. Más uso de IA podría generar pedidos si los clientes pueden ampliar sus centros de datos.",
+    },
+    en: {
+      title: "How does NVIDIA make money?",
+      prompts: ["What draws my game world?", "Who pays for these chips?", "What if more people use AI?", "What could slow purchases?"],
+      captions: [
+        "NVIDIA sells chips that do many tasks at once. In games they draw each scene. In data centers they help train and run AI.",
+        "Equipment makers and cloud providers pay for chips and systems that go into computers and servers.",
+        "If more people use AI apps every day, providers could buy more equipment to handle those requests.",
+        "Data centers cost money to build and need electricity. A sign of demand is customers placing new orders to expand capacity.",
+      ],
+      watch: ["Data center orders", "Cloud provider spending", "Electricity availability"],
+      takeaway: "NVIDIA sells the ability to do many calculations at once. More AI use could bring orders if customers can expand their data centers.",
+    },
+  },
+  "NASDAQ:MU": {
+    source: "https://www.sec.gov/Archives/edgar/data/723125/000072312526000023/mu-20260903.htm",
+    es: {
+      title: "¿Cómo gana dinero Micron?",
+      prompts: ["¿Dónde guarda el teléfono mis fotos?", "¿Quién le paga a Micron?", "¿Por qué la IA necesita memoria?", "¿Y si sobran chips?"],
+      captions: [
+        "Micron vende chips de memoria. Unos le dan espacio al equipo para trabajar. Otros guardan tus fotos aunque apagues el teléfono.",
+        "Los fabricantes de teléfonos, computadoras y servidores compran memoria y unidades de almacenamiento para instalarlas en sus equipos.",
+        "Si los centros de datos usan más servidores para IA, podrían pedir más memoria rápida para que los chips accedan a los datos sin esperar.",
+        "Si las fábricas producen más chips de los que los clientes necesitan, los precios pueden caer. Conviene observar pedidos y precios de memoria.",
+      ],
+      watch: ["Pedidos de memoria para IA", "Precios de memoria", "Inventarios de chips"],
+      takeaway: "Micron vende la memoria que usan los equipos para trabajar y guardar datos. Más servidores de IA podrían elevar la demanda de memoria rápida.",
+    },
+    en: {
+      title: "How does Micron make money?",
+      prompts: ["Where does my phone keep photos?", "Who pays Micron?", "Why does AI need memory?", "What if there are too many chips?"],
+      captions: [
+        "Micron sells memory chips. Some give devices room to work. Others save your photos even when you turn off your phone.",
+        "Phone, computer, and server makers buy memory and storage drives to put inside their equipment.",
+        "If data centers run more AI servers, they could order more fast memory so chips can get data without waiting.",
+        "If factories make more chips than customers need, prices can fall. Memory orders and prices are worth watching.",
+      ],
+      watch: ["Orders for AI memory", "Memory prices", "Chip inventories"],
+      takeaway: "Micron sells memory that devices use to work and store data. More AI servers could increase demand for fast memory.",
+    },
+  },
   "NYSE:BB": {
     source: "https://www.sec.gov/Archives/edgar/data/1070235/000107023526000115/bbry-20260831.htm",
     es: {

@@ -31,7 +31,7 @@ const tgls: Issuer = {
   filings: [{ form: "10-Q", date: "2026-11-09", href: "https://www.sec.gov/Archives/edgar/data/1534675/000149315226050739/form10-q.htm" }],
 };
 const verifiedIssuers: Record<string, Issuer> = { KSS: kss, TGLS: tgls };
-const companyExchanges: Record<string, string> = { BB: "NYSE", SPCX: "NASDAQ", TGLS: "NYSE", KSS: "NYSE", AAPL: "NASDAQ", TTD: "NASDAQ", NU: "NYSE", JPM: "NYSE", XOM: "NYSE", WMT: "NASDAQ", LLY: "NYSE", SPY: "NYSEARCA" };
+const companyExchanges: Record<string, string> = { INTC: "NASDAQ", NVDA: "NASDAQ", MU: "NASDAQ", BB: "NYSE", SPCX: "NASDAQ", TGLS: "NYSE", KSS: "NYSE", AAPL: "NASDAQ", TTD: "NASDAQ", NU: "NYSE", JPM: "NYSE", XOM: "NYSE", WMT: "NASDAQ", LLY: "NYSE", SPY: "NYSEARCA" };
 
 function IssuerDetails({ issuer }: { issuer: Issuer }) {
   return <div className="ai-market-issuer">
@@ -90,7 +90,7 @@ export function MarketLookup() {
       .replace(/^tecnoglass(?: holdings)?(?: inc\.?)?$/i, "NYSE:TGLS");
     const knownCompany = catalog.find(({ name, ticker }) => ticker && normalizeName(name) === normalizeName(requested));
     let next = knownCompany?.ticker ?? (/^oddity(?: tech)?$/i.test(requested) ? "NASDAQ:ODD" : requested.toUpperCase());
-    if (!knownCompany && !next.includes(":") && requested.trim()) {
+    if (!knownCompany && !Object.hasOwn(companyExchanges, next) && !next.includes(":") && requested.trim()) {
       const query = new URLSearchParams({ ticker: requested, resolve: "1" });
       const data = await fetch(`/api/mercados/empresa?${query}`, { signal: AbortSignal.timeout(3200) })
         .then((response) => response.ok ? response.json() : null).catch(() => null);
@@ -203,17 +203,27 @@ export function MarketLookup() {
     const controller = new AbortController();
     const query = new URLSearchParams({ ticker, style: "isa-editorial-1" });
     if (requestedExchange) query.set("exchange", requestedExchange);
-    fetch(`/api/mercados/historia?${query}`, { signal: controller.signal })
-      .then(async (response) => {
-        if (response.ok) {
-          const story: GeneratedCompanyStory = await response.json();
-          if (!controller.signal.aborted) setGenerated({ ...story, image: story.artStyle === "isa-editorial-1" ? story.image : undefined });
-        } else {
-          const failure = await response.json().catch(() => null);
-          if (!controller.signal.aborted) setStoryFailure(failure?.error ?? "unavailable");
+    async function getStory() {
+      for (const attempt of [0, 1]) {
+        try {
+          const response = await fetch(`/api/mercados/historia?${query}`, { signal: controller.signal });
+          const data = await response.json();
+          if (controller.signal.aborted) return;
+          if (response.ok) {
+            const story: GeneratedCompanyStory = data;
+            setGenerated({ ...story, image: story.artStyle === "isa-editorial-1" ? story.image : undefined });
+            return;
+          }
+          if (attempt === 0 && [502, 503, 504].includes(response.status) && data.error !== "inactive") continue;
+          setStoryFailure(data.error ?? "unavailable");
+          return;
+        } catch {
+          if (controller.signal.aborted) return;
+          if (attempt === 1) setStoryFailure("unavailable");
         }
-      })
-      .catch(() => { if (!controller.signal.aborted) setStoryFailure("unavailable"); });
+      }
+    }
+    void getStory();
     return () => controller.abort();
   }, [requestStory, requestedExchange, storyAttempt, ticker]);
   useEffect(() => {
@@ -232,15 +242,25 @@ export function MarketLookup() {
     {symbol && <div className="ai-market-result" ref={result} tabIndex={-1}>
       {illustrated ? <CompanyStory symbol={storySymbol} locale={locale} />
         : generated ? <CompanyStory symbol={generatedSymbol} locale={locale} generated={generated} />
-        : requestStory ? <p className="ai-market-issuer" role="status" data-story-error={storyFailure || undefined}>{storyFailure === "inactive"
-          ? "El generador de historias está desconectado en este sitio de prueba."
-          : storyFailure === "quota"
-            ? "El generador alcanzó el cupo diario. Puedes volver a consultar cuando se renueve."
-          : storyFailure === "limit"
-            ? "Hay muchas consultas en curso. Inténtalo en un minuto."
-            : storyFailure
-              ? "Aún no pudimos preparar la historia. El gráfico y las fuentes disponibles siguen abajo."
-              : "Preparando una explicación de qué vende la empresa, quién paga y qué podría mover la demanda…"}</p>
+        : requestStory ? <div className="ai-market-issuer" data-story-error={storyFailure || undefined}>
+          <p role="status">{storyFailure === "inactive"
+            ? "El generador de historias está desconectado en este sitio de prueba."
+            : storyFailure === "quota"
+              ? "El generador alcanzó el cupo diario. Puedes volver a consultar cuando se renueve."
+              : storyFailure === "limit"
+                ? "Hay muchas consultas en curso. Inténtalo en un minuto."
+                : storyFailure === "not-found" || storyFailure === "exchange"
+                  ? "No encontramos una cotización estadounidense para esta consulta. Comprueba el ticker y la bolsa."
+                  : storyFailure === "filing" || storyFailure === "draft"
+                    ? "Todavía no hay información suficiente para explicar el negocio de esta empresa."
+                    : storyFailure
+                      ? "El servicio tuvo un problema al preparar la historia."
+                      : "Preparando una explicación de qué vende la empresa, quién paga y qué podría mover la demanda…"}</p>
+          {storyFailure && !["inactive", "quota", "not-found", "exchange"].includes(storyFailure) && <button className="ve-cta" type="button" onClick={() => {
+            setStoryFailure("");
+            setStoryAttempt((count) => count + 1);
+          }}>Reintentar historia</button>}
+        </div>
         : profile && !blocked ? <TickerStory ticker={ticker} name={profile?.name ?? publicData?.name ?? ticker}
             sector={issuer?.sector} profile={profile} filings={publicData?.filings ?? []} />
           : !hasStory && <p className="ai-market-issuer" role="status">{filingStatus || "Buscando una ficha pública para este símbolo."}</p>}

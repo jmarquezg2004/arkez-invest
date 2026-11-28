@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        ticker: [DELL, NVDA, MU, CBOE, TSLA, V, KO, MA, INTC]
+        ticker: [DELL, NVDA, MU, CBOE, TSLA, V, KO, MA, INTC, PEP]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -42,7 +42,7 @@ jobs:
             grep -i '^x-arkez-revision:' headers.txt || true
             exit 1
           fi
-          status=$(curl -sS --max-time 120 -o story.json -w '%{http_code}' "$STAGING/api/mercados/historia?ticker=$TICKER")
+          status=$(curl -sS --max-time 120 -o story.json -w '%{http_code}' "$STAGING/api/mercados/historia?ticker=$TICKER&style=isa-editorial-1")
           if [[ "$status" != 200 ]]; then
             reason=$(jq -r '[.error // "unknown", (.modelErrors // [] | join("+"))] | join(" ")' story.json 2>/dev/null || echo "invalid response")
             echo "::error::$TICKER story returned HTTP $status ($reason)"
@@ -58,3 +58,37 @@ jobs:
           name: visual-story-${{ matrix.ticker }}
           path: ${{ matrix.ticker }}.webp
           retention-days: 5
+
+  browser:
+    runs-on: ubuntu-24.04
+    needs: stories
+    if: ${{ !cancelled() }}
+    timeout-minutes: 5
+    steps:
+      - name: Verificar la búsqueda y las viñetas en Chrome
+        env:
+          STAGING: https://arkez-invest-staging.pages.dev
+        run: |
+          python -m pip install playwright==1.55.0
+          python - <<'PY'
+          import os
+          from playwright.sync_api import expect, sync_playwright
+
+          with sync_playwright() as playwright:
+              browser = playwright.chromium.launch(channel="chrome")
+              page = browser.new_page(locale="es-CO", viewport={"width": 1440, "height": 960})
+              page.goto(os.environ["STAGING"] + "/prototipos/arkez-integrado/explore/", wait_until="domcontentloaded")
+              field = page.locator("#consultar-ticker input")
+              for ticker in ("INTC", "NVDA", "MU", "PEP"):
+                  field.fill(ticker)
+                  field.press("Enter")
+                  story = page.locator(f'figure[data-company-story$=":{ticker}"]')
+                  expect(story.locator("[data-panel]")).to_have_count(4, timeout=55000)
+                  images = story.locator(".avs-art img")
+                  expect(images).to_have_count(4)
+                  images.first.scroll_into_view_if_needed()
+                  expect(images.first).to_have_js_property("complete", True)
+                  assert images.first.evaluate("image => image.naturalWidth") > 0
+                  assert page.locator(f'iframe[title^="Gráfico de {ticker} "]').count() == 1
+                  print(f"{ticker}: cuatro viñetas y gráfico visibles en la búsqueda")
+          PY

@@ -87,19 +87,24 @@ async function loadCompanyBackground(issuer, load) {
     exchars: "1200", exlimit: "4", format: "json", formatversion: "2",
   }).toString();
   async function pagesFor(params) {
-    wiki.search = params.toString();
-    const response = await load(wiki, options()).catch(() => null);
-    if (!response?.ok) return [];
-    return (await response.json()).query?.pages ?? [];
+    const url = new URL(wiki);
+    url.search = params.toString();
+    try {
+      const response = await load(url, options());
+      return response.ok ? (await response.json()).query?.pages ?? [] : [];
+    } catch {
+      return [];
+    }
   }
   const search = wiki.searchParams;
   const exact = new URLSearchParams(search);
   for (const key of ["generator", "gsrsearch", "gsrlimit", "gsrnamespace"]) exact.delete(key);
   exact.set("titles", name);
   exact.set("redirects", "1");
-  const pages = await pagesFor(search);
-  if (!pages.some((page) => page.extract)) pages.push(...await pagesFor(exact));
-  const candidates = pages.filter((page) => /^Q\d+$/.test(page.pageprops?.wikibase_item ?? "") && page.extract?.length >= 150);
+  const [exactPages, searchPages] = await Promise.all([pagesFor(exact), pagesFor(search)]);
+  const candidates = [...new Map([...searchPages, ...exactPages]
+    .filter((page) => /^Q\d+$/.test(page.pageprops?.wikibase_item ?? "") && page.extract?.length >= 150)
+    .map((page) => [page.pageid, page])).values()];
   if (!candidates.length) return null;
   const claims = new URL("https://www.wikidata.org/w/api.php");
   claims.search = new URLSearchParams({
@@ -173,7 +178,7 @@ export function createCompanyStoryHandler({ lookup, load = fetch, getCache = () 
       total += 1;
       work = (async () => {
         const result = await lookup(url);
-        if (!result.ok) return reply(result.status, { error: "issuer" });
+        if (!result.ok) return reply(result.status, { error: result.status === 404 ? "not-found" : "issuer" });
         const issuer = await result.json();
         const venue = issuer.exchange?.toUpperCase();
         const exchange = Object.hasOwn(chartExchanges, venue) ? chartExchanges[venue] : undefined;
@@ -222,9 +227,14 @@ export function createCompanyStoryHandler({ lookup, load = fetch, getCache = () 
           });
         let story = await attempt(business, "@cf/google/gemma-4-26b-a4b-it", form, true);
         if (!story && !modelErrors.includes("3036")) {
-          const background = form ? await loadCompanyBackground(issuer, load).catch(() => null) : null;
-          if (background) { business = background; form = undefined; }
           story = await attempt(business, "@cf/qwen/qwen3.8-27b", form, false);
+          if (!story && form && !modelErrors.includes("3036")) {
+            const background = await loadCompanyBackground(issuer, load).catch(() => null);
+            if (background) {
+              business = background;
+              story = await attempt(business, "@cf/google/gemma-4-26b-a4b-it", undefined, true);
+            }
+          }
         }
         if (!story) {
           if (modelErrors.includes("3036")) return reply(429, { error: "quota", modelErrors });

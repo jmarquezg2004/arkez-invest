@@ -25,7 +25,7 @@ export function CompanyStory({ symbol, locale, generated }: {
   const story = companyStoryFor(symbol) ?? generated;
   if (!story) return null;
   const image = artwork[symbol];
-  const imageSrc = image?.src ?? generated?.image;
+  const imageSrc = image?.src ?? generated?.image ?? (!generated ? "/brand/visual-stories/isa-business.webp" : undefined);
   const copy = story[locale];
   return <figure className="avs avs-company-comic" data-panels="4" data-generated-art={generated ? "" : undefined} data-company-story={symbol} aria-labelledby={id} data-arkez-localized>
     <header>
