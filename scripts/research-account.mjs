@@ -44,7 +44,8 @@ async function researchAccount(request, env) {
     const db = env.RESEARCH_DB;
     const [{ results: stories }, { results: payments }] = await db.batch([
       db.prepare("SELECT ticker FROM research_claims WHERE account = ? AND expires IS NULL ORDER BY ticker").bind(user.id),
-      db.prepare("SELECT plan, created_at FROM research_payments WHERE account = ? ORDER BY created_at DESC").bind(user.id),
+      db.prepare(`SELECT p.plan, p.created_at, d.invoice_url, d.sent_at FROM research_payments p
+        LEFT JOIN research_deliveries d ON d.checkout_session = p.checkout_session WHERE p.account = ? ORDER BY p.created_at DESC`).bind(user.id),
     ]);
     return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments, remaining: Math.max(0, 1 + payments.length - stories.length) });
   }
@@ -56,16 +57,7 @@ async function researchAccount(request, env) {
   if (data?.action === "checkout") {
     const user = await researchIdentity(request, env);
     if (!user) return researchReply(401, { error: "account-required" });
-    const offers = researchStripeOffers(env);
-    const offer = offers[data.plan];
-    if (!Object.hasOwn(offers, data.plan) || !offer?.url || !offer.link || !env.ARKEZ_STRIPE_TEST_WEBHOOK_SECRET) {
-      return researchReply(503, { error: "checkout-unavailable" });
-    }
-    const reference = crypto.randomUUID();
-    await env.RESEARCH_DB.prepare("INSERT INTO research_checkout_refs VALUES (?, ?, ?, ?)")
-      .bind(reference, user.id, data.plan, Date.now() + 24 * 3600_000).run();
-    offer.url.searchParams.set("client_reference_id", reference);
-    return researchReply(200, { checkout: offer.url.href });
+    return researchCreateCheckout(request, env, user, data.plan);
   }
   const email = typeof data?.email === "string" ? data.email.trim().toLowerCase() : "";
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return researchReply(422, { error: "email" });
@@ -81,18 +73,6 @@ async function researchAccount(request, env) {
     return researchReply(502, { error: "session" });
   }
   return researchReply(200, {}, { "Set-Cookie": researchCookieValue(token, Math.min(expires, 3600)) });
-}
-
-function researchStripeOffers(env) {
-  const validate = (value) => {
-    const url = URL.parse(value ?? "");
-    return url?.origin === "https://buy.stripe.com" && /^\/test_[A-Za-z0-9]+\/?$/.test(url.pathname)
-      && !url.username && !url.password && !url.search && !url.hash ? url : undefined;
-  };
-  return {
-    guia: { url: validate(env.ARKEZ_STRIPE_GUIDE_TEST_URL), link: env.ARKEZ_STRIPE_GUIDE_TEST_LINK, amount: 500 },
-    taller: { url: validate(env.ARKEZ_STRIPE_WORKSHOP_TEST_URL), link: env.ARKEZ_STRIPE_WORKSHOP_TEST_LINK, amount: 1000 },
-  };
 }
 
 async function researchReadText(request, limit) {
@@ -137,11 +117,13 @@ async function researchPayment(request, env) {
     || session.currency !== "usd" || !/^cs_test_[a-zA-Z0-9]+$/.test(session.id ?? "")
     || typeof session.client_reference_id !== "string") return researchReply(200, { received: true });
   const db = env.RESEARCH_DB;
-  const ref = await db.prepare("SELECT account, plan, expires FROM research_checkout_refs WHERE reference = ?").bind(session.client_reference_id).first();
-  const offer = ref && researchStripeOffers(env)[ref.plan];
-  if (offer?.link && session.payment_link === offer.link && session.amount_total === offer.amount
+  const ref = await db.prepare("SELECT account, plan, expires, email, checkout_session FROM research_checkout_refs WHERE reference = ?")
+    .bind(session.client_reference_id).first();
+  const product = ref && researchProducts[ref.plan];
+  if (product && ref.email && ref.checkout_session === session.id && session.amount_total === product.amount
     && Number.isSafeInteger(session.created) && session.created * 1000 <= ref.expires) {
     await db.prepare("INSERT OR IGNORE INTO research_payments VALUES (?, ?, ?, ?)").bind(session.id, ref.account, ref.plan, Date.now()).run();
+    return researchDeliverOrder(request, env, session, ref, product);
   }
   return researchReply(200, { received: true });
 }

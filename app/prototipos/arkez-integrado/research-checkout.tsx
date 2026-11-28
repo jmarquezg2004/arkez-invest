@@ -39,7 +39,7 @@ export function ResearchCheckout() {
       if (!response.ok) throw new Error();
       const { checkout } = await response.json();
       const url = typeof checkout === "string" ? URL.parse(checkout) : null;
-      if (url?.origin !== "https://buy.stripe.com" || !/^\/test_[A-Za-z0-9]+\/?$/.test(url.pathname)) throw new Error();
+      if (url?.origin !== "https://checkout.stripe.com" || !url.pathname.startsWith("/c/pay/cs_test_")) throw new Error();
       window.location.assign(url.href);
     } catch {
       setCheckoutStatus("error");

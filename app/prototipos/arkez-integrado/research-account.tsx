@@ -6,7 +6,7 @@ import { base } from "./routes";
 import { useLanguage } from "./language";
 import { researchPlans } from "./research-plan-data";
 
-type Account = { email: string; remaining: number; stories: string[]; payments: { plan: string; created_at: number }[] };
+type Account = { email: string; remaining: number; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
 
 const copy = {
   es: {
@@ -17,7 +17,7 @@ const copy = {
     codeSent: "Si puedes recibir el código en ese correo, introdúcelo aquí.", change: "Usar otro correo",
     error: "No pudimos completar la operación. Comprueba los datos o intenta de nuevo.",
     credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
-    logOut: "Cerrar sesión", plans: "Ver planes de Research", payer: "Cuenta",
+    invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver planes de Research", payer: "Cuenta",
   },
   en: {
     title: "My account", intro: "Open your Visual Stories and review payments linked to your account.",
@@ -27,7 +27,7 @@ const copy = {
     codeSent: "Enter the code if you received it at that address.", change: "Use a different email",
     error: "We couldn't complete the request. Check your details or try again.",
     credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
-    logOut: "Sign out", plans: "View Research plans", payer: "Account",
+    invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View Research plans", payer: "Account",
   },
 };
 
@@ -92,6 +92,8 @@ export function ResearchAccount() {
             </li>)}</ul></>}
             {account.payments.length > 0 && <><h3>{text.payments}</h3><ul>{account.payments.map((payment, index) => <li key={index}>
               {researchPlans.find(({ id }) => id === payment.plan)?.name} · {new Intl.DateTimeFormat(locale).format(payment.created_at)}
+              {" · "}{payment.sent_at ? text.sent : text.pending}
+              {payment.invoice_url && <>{" · "}<a href={payment.invoice_url} target="_blank" rel="noopener noreferrer">{text.invoice}</a></>}
             </li>)}</ul></>}
             <button className="nx-button nx-button-learning" type="button" disabled={busy} onClick={() => void submit()}>{text.logOut}</button>
           </> : <form className="research-account-form" onSubmit={submit}>

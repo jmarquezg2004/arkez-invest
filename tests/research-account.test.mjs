@@ -8,7 +8,8 @@ const origin = "https://staging.example";
 const stripeSecret = "test_webhook_secret";
 function setup() {
   const sql = new DatabaseSync(":memory:");
-  sql.exec(readFileSync(new URL("../deployment/research/0001.sql", import.meta.url), "utf8"));
+  for (const file of ["0001.sql", "0002.sql"]) sql.exec(readFileSync(new URL("../deployment/research/" + file, import.meta.url), "utf8"));
+  const sent = [];
   const db = {
     prepare(query) {
       const statement = sql.prepare(query);
@@ -26,9 +27,27 @@ function setup() {
     },
   };
   const sandbox = {
-    Response, Headers, URL, TextEncoder, TextDecoder, AbortSignal, crypto,
+    Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, AbortSignal, crypto, btoa,
     normalizeSecSymbol: (value) => value.trim().toUpperCase().replaceAll(".", "-"),
     async fetch(url, options) {
+      if (url.endsWith("/v1/customers")) {
+        assert.equal(options.body.get("email"), "user@example.com");
+        return Response.json({ livemode: false, id: "cus_test", email: "user@example.com" });
+      }
+      if (url.endsWith("/v1/checkout/sessions")) {
+        assert.equal(options.body.get("invoice_creation[enabled]"), "true");
+        assert.equal(options.body.get("customer"), "cus_test");
+        assert.equal(options.body.get("line_items[0][price]"), "price_guide");
+        return Response.json({ livemode: false, id: "cs_test_123", currency: "usd", amount_total: 500,
+          url: "https://checkout.stripe.com/c/pay/cs_test_123", invoice_creation: { enabled: true } });
+      }
+      if (url.endsWith("/v1/invoices/in_test")) {
+        return Response.json({ livemode: false, status: "paid", currency: "usd", amount_paid: 500, hosted_invoice_url: "https://invoice.stripe.com/i/test" });
+      }
+      if (url === "https://api.resend.com/emails") {
+        sent.push({ ...JSON.parse(options.body), key: options.headers["Idempotency-Key"] });
+        return Response.json({ id: "delivery-test" });
+      }
       if (url.endsWith("/otp")) return Response.json({});
       if (url.endsWith("/verify")) return Response.json({ access_token: "test.session.token", expires_in: 3600 });
       assert.equal(options.headers.Authorization, "Bearer test.session.token");
@@ -36,10 +55,16 @@ function setup() {
     },
   };
   const handlers = vm.runInNewContext(readFileSync(new URL("../scripts/research-account.mjs", import.meta.url), "utf8") +
+    "\n" + readFileSync(new URL("../scripts/research-delivery.mjs", import.meta.url), "utf8") +
     "\n({ researchAccount, researchPayment, researchStoryAccess })", sandbox);
-  return { sql, ...handlers, env: {
+  return { sql, sent, ...handlers, env: {
     RESEARCH_DB: db, ARKEZ_AUTH_URL: "https://test.supabase.co", ARKEZ_AUTH_KEY: "test",
-    ARKEZ_STRIPE_GUIDE_TEST_URL: "https://buy.stripe.com/test_123", ARKEZ_STRIPE_GUIDE_TEST_LINK: "plink_test",
+    ARKEZ_STRIPE_GUIDE_TEST_PRICE: "price_guide", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
+    ARKEZ_RESEND_KEY: "mail-test", ARKEZ_DELIVERY_FROM: "research@example.com",
+    ASSETS: { fetch: async (request) => {
+      assert.match(request.url, /primeros-pasos-para-invertir\.pdf$/);
+      return new Response("%PDF-1.7");
+    } },
     ARKEZ_STRIPE_TEST_WEBHOOK_SECRET: stripeSecret,
   } };
 }
@@ -71,16 +96,17 @@ test("verifica el correo y conserva la consulta gratuita ante fallos o relectura
   assert.deepEqual(await account.json(), { email: "user@example.com", stories: ["MU"], payments: [], remaining: 0 });
 });
 
-test("un pago de prueba con firma válida se acredita una sola vez a la cuenta", async () => {
-  const { env, researchAccount, researchPayment, sql } = setup();
+test("un pago de prueba genera factura y envía el material una sola vez al correo verificado", async () => {
+  const { env, researchAccount, researchPayment, sql, sent } = setup();
   const checkout = await researchAccount(accountPost({ action: "checkout", plan: "guia" }, true), env);
-  const reference = new URL((await checkout.json()).checkout).searchParams.get("client_reference_id");
+  assert.equal((await checkout.json()).checkout, "https://checkout.stripe.com/c/pay/cs_test_123");
+  const { reference } = sql.prepare("SELECT reference FROM research_checkout_refs").get();
   assert.ok(reference);
   const timestamp = Math.floor(Date.now() / 1000);
   const data = JSON.stringify({
     type: "checkout.session.completed", livemode: false,
     data: { object: { id: "cs_test_123", livemode: false, mode: "payment", payment_status: "paid", currency: "usd",
-      created: timestamp, amount_total: 500, payment_link: "plink_test", client_reference_id: reference } },
+      created: timestamp, amount_total: 500, invoice: "in_test", customer_details: { email: "untrusted@example.com" }, client_reference_id: reference } },
   });
   const { createHmac } = await import("node:crypto");
   const signature = createHmac("sha256", stripeSecret).update(timestamp + "." + data).digest("hex");
@@ -92,4 +118,10 @@ test("un pago de prueba con firma válida se acredita una sola vez a la cuenta",
   assert.equal((await post(signature)).status, 200);
   assert.deepEqual({ ...sql.prepare("SELECT account, plan FROM research_payments").get() }, { account: "account-1", plan: "guia" });
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments").get().n, 1);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].to, ["user@example.com"]);
+  assert.equal(sent[0].attachments[0].filename, "primeros-pasos-para-invertir.pdf");
+  assert.match(sent[0].text, /https:\/\/invoice\.stripe\.com\/i\/test/);
+  assert.equal(sent[0].key, "research-order/cs_test_123");
+  assert.equal(sql.prepare("SELECT email_id FROM research_deliveries").get().email_id, "delivery-test");
 });
