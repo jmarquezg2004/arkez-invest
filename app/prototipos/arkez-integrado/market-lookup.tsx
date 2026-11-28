@@ -17,7 +17,7 @@ const normalizeName = (value: string) => value.normalize("NFD").replace(/\p{Diac
 const profileFor = (symbol: string) => catalog.find(({ ticker }) => ticker === cleanTicker(symbol));
 
 type Issuer = {
-  name: string; exchange?: string; sector?: string;
+  name: string; exchange?: string; sector?: string; incorporation?: string;
   edgar?: string; fromBackup?: boolean; filingsUnavailable?: boolean;
   filings: { form: string; date: string; href: string }[];
 };
@@ -38,7 +38,8 @@ function IssuerDetails({ issuer }: { issuer: Issuer }) {
     <p>{[issuer.exchange, issuer.sector].filter(Boolean).join(" · ")}</p>
     {issuer.filings.length > 0 && <ul role="list">{issuer.filings.map(({ form, date, href }) => <li key={href}><a href={href} target="_blank" rel="noopener noreferrer">{form} · <time dateTime={date}>{date}</time> <ArrowUpRight size={15} aria-hidden="true" /></a></li>)}</ul>}
     {issuer.fromBackup && <p>Identificación basada en una copia del directorio de la SEC.</p>}
-    {issuer.filingsUnavailable && <p>Consulta las publicaciones recientes directamente en EDGAR.</p>}
+    {issuer.incorporation && <p><span>Lugar de constitución</span> · {issuer.incorporation}</p>}
+    {issuer.filingsUnavailable && issuer.edgar && <p>Consulta las publicaciones recientes directamente en EDGAR.</p>}
     {issuer.edgar && <a href={issuer.edgar} target="_blank" rel="noopener noreferrer">Ver expediente en EDGAR <ArrowUpRight size={15} aria-hidden="true" /></a>}
   </div>;
 }
@@ -199,13 +200,13 @@ export function MarketLookup() {
   useEffect(() => {
     if (!requestStory) return;
     const controller = new AbortController();
-    const query = new URLSearchParams({ ticker });
+    const query = new URLSearchParams({ ticker, style: "isa-reference-1" });
     if (requestedExchange) query.set("exchange", requestedExchange);
     fetch(`/api/mercados/historia?${query}`, { signal: controller.signal })
       .then(async (response) => {
         if (response.ok) {
           const story: GeneratedCompanyStory = await response.json();
-          if (!controller.signal.aborted) setGenerated(story);
+          if (!controller.signal.aborted) setGenerated({ ...story, image: story.artStyle === "isa-reference-1" ? story.image : undefined });
         } else {
           const failure = await response.json().catch(() => null);
           if (!controller.signal.aborted) setStoryFailure(failure?.error ?? "unavailable");

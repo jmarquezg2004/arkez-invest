@@ -22,7 +22,7 @@ test("EDGAR acepta tickers fuera del catálogo y enlaza solo a documentos válid
   assert.equal(result.name, "Alphabet Inc.");
   assert.deepEqual(result.filings.map(({ href }) => href), ["https://www.sec.gov/Archives/edgar/data/1652044/000165204426000003/goog.htm"]);
   await request("GOOG");
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
 });
 
 test("un fallo del directorio o de los documentos de la SEC conserva la ficha verificable", async () => {
@@ -67,4 +67,23 @@ test("resuelve Intel a INTC por nombre aunque falle el directorio en vivo", asyn
   const result = await response.json();
   assert.equal(result.symbol, "INTC");
   assert.match(result.exchange, /^Nasdaq$/i);
+});
+
+test("confirma un símbolo nuevo en el directorio de Nasdaq y usa el CIK de la SEC", async () => {
+  const lookup = createMarketLookup({ directory: [], load: async (url) => {
+    if (url.endsWith("company_tickers_exchange.json")) return Response.json({ data: [] });
+    if (url.endsWith("nasdaqtraded.txt")) return new Response([
+      "Nasdaq Traded|Symbol|Security Name|Listing Exchange|Market Category|ETF|Round Lot Size|Test Issue",
+      "Y|NEWSYM|Example Inc. Common Stock|N||N|100|N",
+    ].join("\n"));
+    if (url.endsWith("company_tickers.json")) return Response.json({ 0: { cik_str: 7654, ticker: "NEWSYM", title: "Example Inc." } });
+    assert.match(url, /CIK0000007654/);
+    return Response.json({ stateOfIncorporationDescription: "Delaware", filings: { recent: { form: [] } } });
+  } });
+  const response = await lookup(new URL("https://example.com/api/mercados/empresa?ticker=NEWSYM"));
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.exchange, "NYSE");
+  assert.equal(result.incorporation, "Delaware");
+  assert.match(result.edgar, /CIK=7654/);
 });

@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ticker: [DELL, NVDA]
+        ticker: [DELL, NVDA, MU, CBOE]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -41,11 +41,25 @@ jobs:
             grep -i '^x-arkez-revision:' headers.txt || true
             exit 1
           fi
-          status=$(curl -sS --max-time 110 -o story.json -w '%{http_code}' "$STAGING/api/mercados/historia?ticker=$TICKER")
+          status=$(curl -sS --max-time 120 -o story.json -w '%{http_code}' "$STAGING/api/mercados/historia?ticker=$TICKER")
           if [[ "$status" != 200 ]]; then
             reason=$(jq -r '[.error // "unknown", (.modelErrors // [] | join("+"))] | join(" ")' story.json 2>/dev/null || echo "invalid response")
             echo "::error::$TICKER story returned HTTP $status ($reason)"
             exit 1
           fi
-          jq -e '(.es.captions | length) == 4 and (.en.captions | length) == 4 and (.source | startswith("https://")) and (.image | startswith("data:image/"))' story.json >/dev/null
+          jq -e '(.es.captions | length) == 4 and (.en.captions | length) == 4 and (.source | startswith("https://")) and (.image | startswith("data:image/")) and .artStyle == "isa-reference-1"' story.json >/dev/null
           echo "$TICKER returned a bilingual illustrated story on revision $GITHUB_SHA"
+          jq -r '.image | split(",")[1]' story.json | base64 --decode > "${TICKER}.image"
+          mime=$(file --brief --mime-type "${TICKER}.image")
+          case "$mime" in
+            image/jpeg) mv "${TICKER}.image" "${TICKER}.jpg" ;;
+            image/png) mv "${TICKER}.image" "${TICKER}.png" ;;
+            *) echo "::error::Unexpected illustration format $mime"; exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: visual-story-${{ matrix.ticker }}
+          path: |
+            ${{ matrix.ticker }}.jpg
+            ${{ matrix.ticker }}.png
+          retention-days: 5

@@ -52,6 +52,7 @@ const copy: Record<string, string> = {
   "La historia de esta empresa aún no está disponible. Puedes consultar el gráfico y los documentos públicos.": "This company’s story is not available yet. You can view the chart and public filings.",
   "La ficha educativa ampliada de este navegador ya está asignada a otro ticker. Aquí puedes consultar el gráfico y los documentos públicos.": "An expanded educational profile is already saved for another ticker in this browser. The chart and public filings are available below.",
   "Abrir gráfico en TradingView": "Open chart in TradingView",
+  "Lugar de constitución": "Place of incorporation",
   "Ver expediente en EDGAR": "View SEC filings on EDGAR",
   "Identificación basada en una copia del directorio de la SEC.": "Company details are from a copy of the SEC directory.",
   "Consulta las publicaciones recientes directamente en EDGAR.": "Check EDGAR directly for recent filings.",

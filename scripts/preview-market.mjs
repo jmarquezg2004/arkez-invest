@@ -1,6 +1,9 @@
 import bundledMarketDirectory from "./market-directory.json" with { type: "json" };
 
 const marketRoot = "/api/mercados/empresa";
+const listedIndex = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqtraded.txt";
+const flatSecIndex = "https://www.sec.gov/files/company_tickers.json";
+const exchangeNames = { Q: "Nasdaq", N: "NYSE", A: "NYSE American", P: "NYSE Arca", Z: "Cboe", V: "IEX" };
 const secIndex = "https://www.sec.gov/files/company_tickers_exchange.json";
 export const secHeaders = { "User-Agent": "Arkez Invest Research (https://arkezinvest.com/)", Accept: "application/json" };
 // Fallback snapshot of SEC ticker/CIK data, mirrored at revision d653ee1 of larsondg2000/SEC-10K-and-10Q-Reports.
@@ -43,7 +46,7 @@ export function createMarketLookup({ load = fetch, now = Date.now, directory = b
         if ([403, 429, 503].includes(response.status)) retryAfter.set(host, now() + 60_000);
         throw new Error("SEC request failed");
       }
-      return response.json();
+      return url === listedIndex ? response.text() : response.json();
     })();
     const entry = { expires: time + ttl, result };
     cache.set(url, entry);
@@ -55,6 +58,20 @@ export function createMarketLookup({ load = fetch, now = Date.now, directory = b
     const index = await get(secIndex, 12 * 60 * 60_000);
     if (!Array.isArray(index.data)) throw new Error("SEC index unavailable");
     return findIssuer(index.data, symbol, name);
+  }
+
+  async function listedSecurity(symbol, name) {
+    const raw = await get(listedIndex, 6 * 60 * 60_000);
+    if (!raw.startsWith("Nasdaq Traded|Symbol|Security Name|Listing Exchange|")) throw new Error("Listing directory unavailable");
+    for (const line of raw.split(/\r?\n/)) {
+      const [active, listedTicker, securityName, venue, , , , testIssue] = line.split("|");
+      if (active !== "Y" || testIssue !== "N" || !exchangeNames[venue]) continue;
+      if (normalizeSecSymbol(listedTicker) === symbol
+        || (name && normalizeIssuerName(securityName.replace(/(?: -)? (?:Class [A-Z] )?(?:Common Stock|Ordinary Shares)$/i, "")) === name)) {
+        return [null, securityName, listedTicker, exchangeNames[venue]];
+      }
+    }
+    return undefined;
   }
 
   async function getFilings(cik) {
@@ -78,7 +95,7 @@ export function createMarketLookup({ load = fetch, now = Date.now, directory = b
       filings.find(({ form }) => quarterlyForms.includes(form)),
       filings.find(({ earnings }) => earnings),
     ].filter(Boolean);
-    return { name: data.name, sector: data.sicDescription, filings: filings.slice(0, 5), storyFilings };
+    return { name: data.name, incorporation: data.stateOfIncorporationDescription, sector: data.sicDescription, filings: filings.slice(0, 5), storyFilings };
   }
 
   return async (url) => {
@@ -90,22 +107,40 @@ export function createMarketLookup({ load = fetch, now = Date.now, directory = b
     });
     if (!name && !/^[A-Z0-9][A-Z0-9-]{0,11}$/.test(symbol)) return reply(400, { error: "ticker" });
 
-    let row;
     let fromBackup = false;
+    let listingAvailable = false;
+    let row;
     try {
       row = await liveIssuer(symbol, name);
+      listingAvailable = true;
     } catch {
-      row = backup.get(symbol) ?? (name ? findIssuer(directory, symbol, name) : undefined);
       fromBackup = true;
     }
-    if (!row) return fromBackup ? reply(503, { error: "unavailable" }) : reply(404, { error: "not-found" });
+    if (!row) {
+      const local = backup.get(symbol) ?? (name ? findIssuer(directory, symbol, name) : undefined);
+      if (fromBackup && local) row = local;
+      else {
+        const listed = await listedSecurity(symbol, name).then((found) => {
+          listingAvailable = true;
+          return found;
+        }).catch(() => undefined);
+        if (listed) {
+          const index = await get(flatSecIndex, 12 * 60 * 60_000).catch(() => null);
+          const official = index && Object.values(index).find((entry) => typeof entry?.ticker === "string"
+            && normalizeSecSymbol(entry.ticker) === normalizeSecSymbol(listed[2]));
+          const cik = official?.cik_str ?? local?.[0];
+          row = [cik, official?.title ?? local?.[1] ?? listed[1], listed[2], listed[3]];
+        }
+      }
+    }
+    if (!row) return listingAvailable ? reply(404, { error: "not-found" }) : reply(503, { error: "unavailable" });
 
     const [cik, issuerName, listedTicker, exchange] = row;
-    if (!Number.isSafeInteger(cik) || cik <= 0 || typeof issuerName !== "string") return reply(503, { error: "unavailable" });
-    const edgar = `https://www.sec.gov/edgar/browse/?CIK=${cik}&owner=exclude`;
-    const details = url.searchParams.has("resolve") ? null : await getFilings(cik).catch(() => null);
+    if (typeof issuerName !== "string") return reply(503, { error: "unavailable" });
+    const edgar = Number.isSafeInteger(cik) && cik > 0 ? `https://www.sec.gov/edgar/browse/?CIK=${cik}&owner=exclude` : undefined;
+    const details = !edgar || url.searchParams.has("resolve") ? null : await getFilings(cik).catch(() => null);
     return reply(200, {
-      symbol: normalizeSecSymbol(listedTicker), name: details?.name || issuerName, exchange, sector: details?.sector, edgar,
+      symbol: normalizeSecSymbol(listedTicker), name: details?.name || issuerName, exchange, sector: details?.sector, incorporation: details?.incorporation, edgar,
       storyFilings: details?.storyFilings, fromBackup, filingsUnavailable: !details, filings: details?.filings ?? [],
     });
   };
