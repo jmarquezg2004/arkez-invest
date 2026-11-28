@@ -16,8 +16,9 @@ jobs:
   stories:
     strategy:
       fail-fast: false
+      max-parallel: 4
       matrix:
-        ticker: [DELL, NVDA, MU, CBOE]
+        ticker: [DELL, NVDA, MU, CBOE, TSLA, V, KO, MA, INTC]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -47,25 +48,13 @@ jobs:
             echo "::error::$TICKER story returned HTTP $status ($reason)"
             exit 1
           fi
-          if ! jq -e '.image | type == "string"' story.json >/dev/null; then
-            echo "::error::$TICKER returned text only ($(jq -r '.artStatus // "unknown"' story.json))"
-            exit 1
-          fi
-          jq -e '(.es.captions | length) == 4 and (.en.captions | length) == 4 and (.source | startswith("https://")) and ((.image // "") | startswith("data:image/")) and .artStyle == "isa-reference-2"' story.json >/dev/null
+          jq -e '(.es.captions | length) == 4 and (.en.captions | length) == 4 and (.source | startswith("https://")) and (.image | test("^/brand/visual-stories/(dell|isa)-business\\.webp$")) and .artStyle == "isa-editorial-1"' story.json >/dev/null
+          asset=$(jq -r '.image' story.json)
+          curl -fsS --max-time 15 "$STAGING$asset" -o "${TICKER}.webp"
+          test "$(file --brief --mime-type "${TICKER}.webp")" = image/webp
           echo "$TICKER returned a bilingual illustrated story on revision $GITHUB_SHA"
-          jq -r '.image | split(",")[1]' story.json | base64 --decode > "${TICKER}.image"
-          mime=$(file --brief --mime-type "${TICKER}.image")
-          case "$mime" in
-            image/jpeg) mv "${TICKER}.image" "${TICKER}.jpg" ;;
-            image/webp) mv "${TICKER}.image" "${TICKER}.webp" ;;
-            image/png) mv "${TICKER}.image" "${TICKER}.png" ;;
-            *) echo "::error::Unexpected illustration format $mime"; exit 1 ;;
-          esac
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: visual-story-${{ matrix.ticker }}
-          path: |
-            ${{ matrix.ticker }}.jpg
-            ${{ matrix.ticker }}.png
-            ${{ matrix.ticker }}.webp
+          path: ${{ matrix.ticker }}.webp
           retention-days: 5

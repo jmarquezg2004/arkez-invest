@@ -12,6 +12,7 @@ import { CompanyStory, type GeneratedCompanyStory } from "./visual-stories/compa
 import { companyStoryFor } from "./visual-stories/company-stories";
 
 const freeConsultationKey = "arkez-research-demo-free-ticker-v1";
+const chartVenue = (exchange: string) => exchange.replace(/^NYSE ?ARCA$|^NYSE AMERICAN$/, "AMEX").replace(/^BATS$/, "CBOE");
 const cleanTicker = (symbol: string) => symbol.split(":").at(-1)?.replaceAll(".", "-") ?? "";
 const normalizeName = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 const profileFor = (symbol: string) => catalog.find(({ ticker }) => ticker === cleanTicker(symbol));
@@ -133,15 +134,15 @@ export function MarketLookup() {
   }, []);
 
   const ticker = cleanTicker(symbol);
-  const matchingExchange = !symbol.includes(":") || /^(NASDAQ|NYSE|AMEX|NYSEARCA|OTC|CBOE|BATS):/.test(symbol);
+  const matchingExchange = !symbol.includes(":") || /^(NASDAQ|NYSE|AMEX|NYSEARCA|OTC|CBOE|BATS|IEX):/.test(symbol);
   const requestedExchange = symbol.includes(":") ? symbol.split(":")[0] : "";
   const profileMatch = profileFor(symbol);
   const knownExchange = companyExchanges[ticker] ?? (profileMatch ? "NASDAQ" : "");
   const profile = !requestedExchange || requestedExchange === knownExchange ? profileMatch : undefined;
   const publicIssuer = !requestedExchange || requestedExchange === "NYSE"
     ? verifiedIssuers[ticker] ?? null : null;
-  const listing = knownExchange || issuer?.exchange?.toUpperCase();
-  const chartExchange = listing === "NYSE ARCA" ? "AMEX" : listing === "NYSE AMERICAN" ? "AMEX" : listing;
+  const listing = knownExchange || issuer?.exchange?.toUpperCase() || generated?.exchange;
+  const chartExchange = listing && chartVenue(listing);
   const chartSymbol = requestedExchange || !chartExchange || chartExchange === "OTC" ? symbol : chartExchange + ":" + ticker;
   const odditySelected = /^(?:NASDAQ:)?ODD$/.test(symbol);
   const fundSelected = /^(?:(?:AMEX|NYSEARCA):)?SPY$/.test(symbol);
@@ -175,7 +176,7 @@ export function MarketLookup() {
         if (!response.ok) throw new Error("SEC unavailable");
         const data: Issuer = await response.json();
         if (controller.signal.aborted) return;
-        if (requestedExchange && data.exchange && requestedExchange !== data.exchange.toUpperCase() && !fundSelected) {
+        if (requestedExchange && data.exchange && chartVenue(requestedExchange) !== chartVenue(data.exchange.toUpperCase()) && !fundSelected) {
           setFilingStatus("La bolsa ingresada no coincide con la ficha recuperada en EDGAR.");
           return;
         }
@@ -195,18 +196,18 @@ export function MarketLookup() {
   const hasStory = Boolean(profile || odditySelected || fundSelected || publicData);
   const requestStory = !illustrated && /^[A-Z][A-Z0-9-]{0,11}$/.test(ticker)
     && matchingExchange && requestedExchange !== "OTC";
-  const exchange = requestedExchange || issuer?.exchange?.toUpperCase();
+  const exchange = requestedExchange || generated?.exchange || chartExchange;
   const generatedSymbol = exchange ? `${exchange}:${ticker}` : ticker;
   useEffect(() => {
     if (!requestStory) return;
     const controller = new AbortController();
-    const query = new URLSearchParams({ ticker, style: "isa-reference-2" });
+    const query = new URLSearchParams({ ticker, style: "isa-editorial-1" });
     if (requestedExchange) query.set("exchange", requestedExchange);
     fetch(`/api/mercados/historia?${query}`, { signal: controller.signal })
       .then(async (response) => {
         if (response.ok) {
           const story: GeneratedCompanyStory = await response.json();
-          if (!controller.signal.aborted) setGenerated({ ...story, image: story.artStyle === "isa-reference-2" ? story.image : undefined });
+          if (!controller.signal.aborted) setGenerated({ ...story, image: story.artStyle === "isa-editorial-1" ? story.image : undefined });
         } else {
           const failure = await response.json().catch(() => null);
           if (!controller.signal.aborted) setStoryFailure(failure?.error ?? "unavailable");
@@ -244,7 +245,7 @@ export function MarketLookup() {
             sector={issuer?.sector} profile={profile} filings={publicData?.filings ?? []} />
           : !hasStory && <p className="ai-market-issuer" role="status">{filingStatus || "Buscando una ficha pública para este símbolo."}</p>}
       {odditySelected && !blocked && <a href={oddityStoryPath}>Explorar los escenarios y fuentes de ODDITY <ArrowUpRight size={15} aria-hidden="true" /></a>}
-      {missingUsTicker && !requestedExchange && !illustrated && !generated ? <p role="status">No encontramos este símbolo en el directorio de EE. UU. Comprueba el ticker o escribe el nombre de la empresa.</p> : <>
+      {missingUsTicker && !requestedExchange && !illustrated && !generated ? <p role="status">No encontramos este símbolo en el directorio de EE. UU. Comprueba el ticker o escribe el nombre de la empresa.</p> : (requestedExchange || chartExchange) && <>
       <h3>Gráfico de {symbol}</h3>
       <iframe key={symbol} title={`Gráfico de ${symbol} en TradingView`} src={chartUrl(chartSymbol, locale)} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />
       <a href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(chartSymbol)}`} target="_blank" rel="noopener noreferrer">Abrir gráfico en TradingView <ArrowUpRight size={15} aria-hidden="true" /></a>

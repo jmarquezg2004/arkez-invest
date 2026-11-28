@@ -14,28 +14,13 @@ test("genera una historia bilingüe con fuente SEC para un ticker fuera de las h
     watch: ["a", "b", "c"],
     takeaway: "Learn how the business works.",
   };
-  let verdict = "PASS";
-  const env = { ASSETS: { fetch: async (request) => {
-    assert.match(request.url, /isa-(?:kss|tgls)\.jpg$/);
-    return new Response(Uint8Array.of(255, 216, 255), { headers: { "Content-Type": "image/jpeg" } });
-  } }, AI: { run: async (model, input) => {
+  const env = { AI: { run: async (model, input) => {
     modelCalls.push(model);
-    if (Array.isArray(input.messages?.[0]?.content)) {
-      assert.equal(input.messages[0].content.filter((part) => part.type === "image_url").length, 3);
-      return { response: verdict };
-    }
-    if (model.includes("gemma")) {
-      assert.match(input.messages[1].content, /beverage concentrates/);
-      assert.match(input.messages[0].content, /future demand as a conditional scenario/);
-      assert.match(input.messages[0].content, /Skip SEC, EDGAR/);
-      return { response: { es: copy, en: copy, scenes: ["Factory", "Bottle shop", "Crate", "Receipt"] } };
-    }
-    assert.match(model, /flux-2-klein-9b/);
-    const form = await new Response(input.multipart.body, { headers: { "Content-Type": input.multipart.contentType } }).formData();
-    assert.match(form.get("prompt"), /top left: Factory/);
-    assert.equal(form.get("input_image_0").type, "image/jpeg");
-    assert.equal(form.get("input_image_1").type, "image/jpeg");
-    return { image: "/9j/AAAA" };
+    assert.match(model, /gemma/);
+    assert.match(input.messages[1].content, /beverage concentrates/);
+    assert.match(input.messages[0].content, /future demand as a conditional scenario/);
+    assert.match(input.messages[0].content, /Skip SEC, EDGAR/);
+    return { response: { es: copy, en: copy } };
   } } };
   const visible = new Map();
   const lookup = createCompanyStoryHandler({
@@ -54,14 +39,10 @@ test("genera una historia bilingüe con fuente SEC para un ticker fuera de las h
   const responses = await Promise.all([lookup(request, env), lookup(request, env)]);
   for (const response of responses) {
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, image: "data:image/jpeg;base64,/9j/AAAA", artStyle: "isa-reference-2" });
+    assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, exchange: "NYSE", image: "/brand/visual-stories/isa-business.webp", artStyle: "isa-editorial-1" });
   }
   assert.equal((await lookup(request, env)).status, 200);
-  assert.equal(modelCalls.length, 3);
-  visible.clear();
-  verdict = "FAIL";
-  const rejected = await lookup(request, env);
-  assert.equal((await rejected.json()).image, undefined);
+  assert.equal(modelCalls.length, 1);
 });
 
 test("devuelve un estado de indisponibilidad cuando faltan Workers AI o el informe", async () => {
@@ -75,7 +56,7 @@ test("devuelve un estado de indisponibilidad cuando faltan Workers AI o el infor
   assert.equal((await lookup(new Request(request.url, { headers: { "Sec-Fetch-Site": "cross-site" } }), {})).status, 403);
 });
 
-test("usa el prospecto de una empresa recién listada y conserva la explicación si falla la ilustración", async () => {
+test("usa el prospecto de una empresa recién listada y devuelve las viñetas editoriales", async () => {
   const publicFiling = "https://www.sec.gov/Archives/edgar/data/1181412/000162828026042639/spaceexplorationtechnologi.htm";
   const request = new Request("https://example.com/api/mercados/historia?ticker=SPCX");
   const copy = {
@@ -93,7 +74,7 @@ test("usa el prospecto de una empresa recién listada y conserva la explicación
     return { response: { es: copy, en: copy, scenes: ["Rocket", "House", "Ship", "Satellite"] } };
   } } });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, artStatus: "reference-unavailable" });
+  assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, exchange: "NASDAQ", image: "/brand/visual-stories/isa-business.webp", artStyle: "isa-editorial-1" });
 });
 
 test("recupera una explicación del comunicado del emisor cuando el informe no describe el negocio", async () => {
@@ -180,6 +161,8 @@ test("recupera un borrador inválido y acepta JSON de la segunda generación", a
   } } };
   const result = await history(new Request("https://example.com/api/mercados/historia?ticker=DELL"), env);
   assert.equal(result.status, 200);
-  assert.equal((await result.json()).source, source);
+  const story = await result.json();
+  assert.equal(story.source, source);
+  assert.equal(story.image, "/brand/visual-stories/dell-business.webp");
   assert.equal(calls.length, 2);
 });

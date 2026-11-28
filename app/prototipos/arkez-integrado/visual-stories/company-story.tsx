@@ -16,7 +16,7 @@ const artwork: Record<string, StaticImageData> = {
   "NYSE:BB": bb, "NASDAQ:SPCX": spcx, "NYSE:TGLS": tgls, "NASDAQ:ODD": odd, "NASDAQ:TTD": ttd, "NYSE:KSS": kss, "NYSE:NU": nu, "NASDAQ:AAPL": aapl, "AMEX:SPY": spy,
 };
 
-export type GeneratedCompanyStory = CompanyStoryData & { image?: string; artStyle?: string };
+export type GeneratedCompanyStory = CompanyStoryData & { image?: string; artStyle?: string; exchange?: string };
 export function CompanyStory({ symbol, locale, generated }: {
   symbol: string; locale: "es" | "en";
   generated?: GeneratedCompanyStory | null;
@@ -39,7 +39,7 @@ export function CompanyStory({ symbol, locale, generated }: {
     <ol className="avs-panels" aria-label={locale === "es" ? "Historia en cuatro viñetas" : "Four-panel story"}>
       {copy.captions.map((caption, i) => <li key={i} data-panel={i + 1}>
         {imageSrc ? <div className="avs-art">
-          <img src={imageSrc} width={image?.width ?? 1024} height={image?.height ?? 672} alt="" loading="lazy" decoding="async" />
+          <img src={imageSrc} width={image?.width ?? 1200} height={image?.height ?? (symbol.endsWith(":DELL") ? 800 : 774)} alt="" loading="lazy" decoding="async" />
           <span className="avs-dialogue">{copy.prompts[i]}</span>
           <span className="avs-panel-number" aria-hidden="true">{i + 1}</span>
         </div> : <strong className="avs-company-caption">{copy.prompts[i]}</strong>}
