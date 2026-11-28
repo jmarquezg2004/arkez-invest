@@ -159,7 +159,7 @@ test("recupera un borrador inválido y acepta JSON de la segunda generación", a
   const env = { AI: { run: async (model) => {
     calls.push(model);
     if (model.includes("gemma")) return { response: "invalid JSON" };
-    if (model.includes("qwen")) return { choices: [{ message: { content: "```json\n" + JSON.stringify({ es: copy, en: copy, scenes: ["Server", "Buyer", "Orders", "Factory"] }) + "\n```" } }] };
+    if (model.includes("qwen")) return { choices: [{ message: { content: "```json\n" + JSON.stringify({ es: copy, en: { ...copy, scenes: ["Server", "Buyer", "Orders", "Factory"] } }) + "\n```" } }] };
     return { image: "/9j/AAAA" };
   } } };
   const result = await history(new Request("https://example.com/api/mercados/historia?ticker=DELL"), env);
