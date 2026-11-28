@@ -200,13 +200,13 @@ export function MarketLookup() {
   useEffect(() => {
     if (!requestStory) return;
     const controller = new AbortController();
-    const query = new URLSearchParams({ ticker, style: "isa-reference-1" });
+    const query = new URLSearchParams({ ticker, style: "isa-reference-2" });
     if (requestedExchange) query.set("exchange", requestedExchange);
     fetch(`/api/mercados/historia?${query}`, { signal: controller.signal })
       .then(async (response) => {
         if (response.ok) {
           const story: GeneratedCompanyStory = await response.json();
-          if (!controller.signal.aborted) setGenerated({ ...story, image: story.artStyle === "isa-reference-1" ? story.image : undefined });
+          if (!controller.signal.aborted) setGenerated({ ...story, image: story.artStyle === "isa-reference-2" ? story.image : undefined });
         } else {
           const failure = await response.json().catch(() => null);
           if (!controller.signal.aborted) setStoryFailure(failure?.error ?? "unavailable");

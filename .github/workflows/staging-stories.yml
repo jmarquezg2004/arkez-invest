@@ -47,12 +47,17 @@ jobs:
             echo "::error::$TICKER story returned HTTP $status ($reason)"
             exit 1
           fi
-          jq -e '(.es.captions | length) == 4 and (.en.captions | length) == 4 and (.source | startswith("https://")) and (.image | startswith("data:image/")) and .artStyle == "isa-reference-1"' story.json >/dev/null
+          if ! jq -e '.image | type == "string"' story.json >/dev/null; then
+            echo "::error::$TICKER returned text only ($(jq -r '.artStatus // "unknown"' story.json))"
+            exit 1
+          fi
+          jq -e '(.es.captions | length) == 4 and (.en.captions | length) == 4 and (.source | startswith("https://")) and ((.image // "") | startswith("data:image/")) and .artStyle == "isa-reference-2"' story.json >/dev/null
           echo "$TICKER returned a bilingual illustrated story on revision $GITHUB_SHA"
           jq -r '.image | split(",")[1]' story.json | base64 --decode > "${TICKER}.image"
           mime=$(file --brief --mime-type "${TICKER}.image")
           case "$mime" in
             image/jpeg) mv "${TICKER}.image" "${TICKER}.jpg" ;;
+            image/webp) mv "${TICKER}.image" "${TICKER}.webp" ;;
             image/png) mv "${TICKER}.image" "${TICKER}.png" ;;
             *) echo "::error::Unexpected illustration format $mime"; exit 1 ;;
           esac
@@ -62,4 +67,5 @@ jobs:
           path: |
             ${{ matrix.ticker }}.jpg
             ${{ matrix.ticker }}.png
+            ${{ matrix.ticker }}.webp
           retention-days: 5

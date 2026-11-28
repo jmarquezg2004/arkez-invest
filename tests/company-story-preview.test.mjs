@@ -54,7 +54,7 @@ test("genera una historia bilingüe con fuente SEC para un ticker fuera de las h
   const responses = await Promise.all([lookup(request, env), lookup(request, env)]);
   for (const response of responses) {
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, image: "data:image/jpeg;base64,/9j/AAAA", artStyle: "isa-reference-1" });
+    assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, image: "data:image/jpeg;base64,/9j/AAAA", artStyle: "isa-reference-2" });
   }
   assert.equal((await lookup(request, env)).status, 200);
   assert.equal(modelCalls.length, 3);
@@ -93,7 +93,7 @@ test("usa el prospecto de una empresa recién listada y conserva la explicación
     return { response: { es: copy, en: copy, scenes: ["Rocket", "House", "Ship", "Satellite"] } };
   } } });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling });
+  assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, artStatus: "reference-unavailable" });
 });
 
 test("recupera una explicación del comunicado del emisor cuando el informe no describe el negocio", async () => {
