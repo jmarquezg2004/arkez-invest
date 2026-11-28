@@ -46,6 +46,7 @@ const copy: Record<string, string> = {
   "Preparando una explicación de qué vende la empresa, quién paga y qué podría mover la demanda…": "Preparing a story about what the company sells, who pays, and what could drive demand…",
   "No encontramos este símbolo en el directorio de EE. UU. Comprueba el ticker o escribe el nombre de la empresa.": "We could not find this symbol in the US directory. Check the ticker or enter the company name.",
   "El generador de historias está desconectado en este sitio de prueba.": "The story generator is disconnected on this test site.",
+  "El generador alcanzó el cupo diario. Puedes volver a consultar cuando se renueve.": "The story generator reached its daily quota. Try again after it resets.",
   "Hay muchas consultas en curso. Inténtalo en un minuto.": "Many requests are in progress. Try again in a minute.",
   "Aún no pudimos preparar la historia. El gráfico y las fuentes disponibles siguen abajo.": "We could not prepare the story yet. The chart and available sources are below.",
   "La historia de esta empresa aún no está disponible. Puedes consultar el gráfico y los documentos públicos.": "This company’s story is not available yet. You can view the chart and public filings.",

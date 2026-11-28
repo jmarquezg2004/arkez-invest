@@ -43,7 +43,7 @@ jobs:
           fi
           status=$(curl -sS --max-time 45 -o story.json -w '%{http_code}' "$STAGING/api/mercados/historia?ticker=$TICKER")
           if [[ "$status" != 200 ]]; then
-            reason=$(jq -r '.error // "unknown"' story.json 2>/dev/null || echo "invalid response")
+            reason=$(jq -r '[.error // "unknown", (.modelErrors // [] | join("+"))] | join(" ")' story.json 2>/dev/null || echo "invalid response")
             echo "::error::$TICKER story returned HTTP $status ($reason)"
             exit 1
           fi

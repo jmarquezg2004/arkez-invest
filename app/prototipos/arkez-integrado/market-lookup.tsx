@@ -232,6 +232,8 @@ export function MarketLookup() {
         : generated ? <CompanyStory symbol={generatedSymbol} locale={locale} generated={generated} />
         : requestStory ? <p className="ai-market-issuer" role="status" data-story-error={storyFailure || undefined}>{storyFailure === "inactive"
           ? "El generador de historias está desconectado en este sitio de prueba."
+          : storyFailure === "quota"
+            ? "El generador alcanzó el cupo diario. Puedes volver a consultar cuando se renueve."
           : storyFailure === "limit"
             ? "Hay muchas consultas en curso. Inténtalo en un minuto."
             : storyFailure
