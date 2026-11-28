@@ -54,3 +54,6 @@
 .isa-panel textarea { min-height:62px; width:100%; padding:.55rem; color:#162b43; background:white; border:1px solid #8597aa; border-radius:.4rem; resize:vertical; }
 .isa-panel form button { min-height:44px; border-radius:.45rem; color:#fff; background:#112844; font-weight:750; }
 .isa-panel .isa-small { font-size:.76rem; color:#40546b; }
+.isa-follow-up { border-top:1px solid #bac7d2; margin-top:.75rem; padding-top:.65rem; }
+.isa-follow-up p { margin:0 0 .25rem; }
+.isa-follow-up a { display:inline-flex; align-items:center; gap:.25rem; font-weight:700; }

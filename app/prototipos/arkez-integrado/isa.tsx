@@ -1,7 +1,8 @@
 "use client";
 
-import { Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { asksIsaForTradeAdvice, isaTradeBoundary, screenIsaAnswer } from "@/lib/isa-policy.mjs";
 import { useLanguage } from "./language";
 import { base } from "./routes";
 import { answerFromLibrary, type IsaAnswer } from "./isa-knowledge";
@@ -21,6 +22,8 @@ const text = {
     quota: "El servicio de preguntas abiertas alcanzó su límite temporal. Las respuestas de la biblioteca siguen disponibles.",
     error: "ISA no pudo responder esta vez. Prueba con un ejemplo guiado.",
     link: "Abrir recurso",
+    more: "Si quieres profundizar, solicita un servicio, reporte o informe de Arkez Invest.",
+    request: "Contactar a Arkez Invest",
   },
   en: {
     launch: "Ask ISA", name: "ISA · Arkez assistant", close: "Close assistant",
@@ -35,6 +38,8 @@ const text = {
     quota: "The open-question service reached its temporary limit. Library answers are still available.",
     error: "ISA couldn't answer this time. Try a guided example.",
     link: "Open resource",
+    more: "To explore further, request a service or report from Arkez Invest.",
+    request: "Contact Arkez Invest",
   },
 };
 
@@ -94,7 +99,13 @@ export function IsaAssistant() {
     const nearby = headings.filter((node) => node.getBoundingClientRect().top <= innerHeight * .52).at(-1)
       ?? headings[0] ?? document.querySelector<HTMLElement>(".ai-preview-content h1");
     const paragraph = nearby?.nextElementSibling;
-    setContext({ heading: nearby?.textContent?.trim().slice(0, 130) ?? "", excerpt: paragraph?.tagName === "P" ? paragraph.textContent?.trim().slice(0, 360) ?? "" : "" });
+    const market = document.querySelector<HTMLElement>("[data-isa-ticker]");
+    const bounds = market?.getBoundingClientRect();
+    const ticker = bounds && bounds.top < innerHeight && bounds.bottom > 0 ? market?.dataset.isaTicker : undefined;
+    setContext({
+      heading: ticker ?? nearby?.textContent?.trim().slice(0, 130) ?? "",
+      excerpt: !ticker && paragraph?.tagName === "P" ? paragraph.textContent?.trim().slice(0, 360) ?? "" : "",
+    });
     setAnswer(null);
     setQuestion("");
     setCanDownload(false);
@@ -112,6 +123,11 @@ export function IsaAssistant() {
 
   async function ask(allowDownload: boolean) {
     if (!question.trim() || request.current) return;
+    if (asksIsaForTradeAdvice(question)) {
+      setAnswer({ message: isaTradeBoundary(locale) });
+      setCanDownload(false);
+      return;
+    }
     const local = answerFromLibrary(question, locale);
     if (local) {
       setAnswer({ ...local, href: local.href ? base + local.href : undefined });
@@ -134,8 +150,9 @@ export function IsaAssistant() {
       if (current.signal.aborted) return;
       const result = response.ok ? await response.json() : null;
       if (current.signal.aborted) return;
-      if (typeof result?.answer === "string" && result.answer.trim()) {
-        setAnswer({ message: result.answer });
+      const message = screenIsaAnswer(result?.answer, locale);
+      if (message) {
+        setAnswer({ message });
       } else {
         setAnswer({ message: response.status === 429 ? copy.quota : copy.unavailable, href: base + "/research/" });
         const availability = await isaLocalAvailability(locale);
@@ -178,6 +195,10 @@ export function IsaAssistant() {
           <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>
         </li>)}</ul>}
         {!busy && answer?.localModel && <p className="isa-small">{copy.localModel}</p>}
+        {!busy && answer && <div className="isa-follow-up">
+          <p>{copy.more}</p>
+          <a href={base + "/contacto/"}>{copy.request} <ArrowUpRight size={15} aria-hidden="true" /></a>
+        </div>}
       </div>}</div>
       <form onSubmit={(event) => { event.preventDefault(); void ask(false); }}>
         <label htmlFor="isa-question">{copy.label}</label>

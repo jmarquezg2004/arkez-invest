@@ -239,7 +239,7 @@ export function MarketLookup() {
     </form>
     <div className="ai-market-samples" aria-label="Símbolos de ejemplo">{samples.map((sample) => <button key={sample} type="button" aria-pressed={symbol === sample} onClick={() => select(sample)}>{sample}</button>)}</div>
     {message && <p role="status">{message}</p>}
-    {symbol && <div className="ai-market-result" ref={result} tabIndex={-1}>
+    {symbol && <div className="ai-market-result" data-isa-ticker={requestedExchange || chartExchange ? chartSymbol : undefined} ref={result} tabIndex={-1}>
       {illustrated ? <CompanyStory symbol={storySymbol} locale={locale} />
         : generated ? <CompanyStory symbol={generatedSymbol} locale={locale} generated={generated} />
         : requestStory ? <div className="ai-market-issuer" data-story-error={storyFailure || undefined}>
