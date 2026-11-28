@@ -52,3 +52,25 @@ test("ISA sustituye recomendaciones que devuelve el modelo, incluso si el usuari
   assert.equal(screenIsaAnswer("Podrías comprar ahora.", "es"), isaTradeBoundary("es"));
   assert.equal(screenIsaAnswer("La empresa podría vender más chips.", "es"), "La empresa podría vender más chips.");
 });
+
+test("ISA distingue PFGRUPSURA del emisor y de sus participaciones sin consultar el modelo", async () => {
+  const handler = createIsaHandler();
+  const env = { AI: { run: () => assert.fail("An issuer with a verified profile does not need AI") } };
+  for (const question of ["¿Qué es Sura preferencial?", "Háblame de PFGRUPSURA", "¿Qué sabes de la acción preferencial de Grupo SURA?"]) {
+    const response = await handler(ask(question), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.answer, /acción con dividendo preferencial y sin derecho a voto/);
+    assert.match(body.answer, /sociedad colombiana de inversiones/);
+    assert.match(body.answer, /participación en Grupo Cibest, matriz de Bancolombia/);
+    assert.doesNotMatch(body.answer, /NASDAQ:MU|es un banco/);
+    assert.equal(body.sources.length, 2);
+    assert.ok(body.sources.every(({ href }) => new URL(href).hostname === "www.gruposura.com"));
+  }
+  const advice = await (await handler(ask("Should I buy PFGRUPSURA?", "en"), env)).json();
+  assert.ok(advice.answer.startsWith(isaTradeBoundary("en")));
+  assert.match(advice.answer, /Colombian holding company/);
+  const ambiguous = await (await handler(ask("¿Qué es Sura?"), env)).json();
+  assert.match(ambiguous.answer, /¿Te refieres a Grupo SURA, a Seguros SURA o a EPS SURA\?/);
+  assert.equal((await handler(ask("¿Qué cubre mi plan de EPS SURA?"), {})).status, 503);
+});

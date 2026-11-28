@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { asksIsaForTradeAdvice, isaTradeBoundary, screenIsaAnswer } from "@/lib/isa-policy.mjs";
+import { asksIsaForTradeAdvice, isaTradeBoundary, isaVerifiedIssuerAnswer, screenIsaAnswer } from "@/lib/isa-policy.mjs";
 import { useLanguage } from "./language";
 import { base } from "./routes";
 import { answerFromLibrary, type IsaAnswer } from "./isa-knowledge";
@@ -123,8 +123,15 @@ export function IsaAssistant() {
 
   async function ask(allowDownload: boolean) {
     if (!question.trim() || request.current) return;
+    const verified = isaVerifiedIssuerAnswer(question, locale);
     if (asksIsaForTradeAdvice(question)) {
-      setAnswer({ message: isaTradeBoundary(locale) });
+      const boundary = isaTradeBoundary(locale);
+      setAnswer(verified ? { ...verified, message: boundary + " " + verified.message } : { message: boundary });
+      setCanDownload(false);
+      return;
+    }
+    if (verified) {
+      setAnswer(verified);
       setCanDownload(false);
       return;
     }

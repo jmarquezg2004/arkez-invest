@@ -87,6 +87,13 @@ jobs:
               isa.get_by_role("button", name="¿Me das un ejemplo?").click()
               expect(isa.get_by_role("link", name="Contactar a Arkez Invest")).to_be_visible()
               print("ISA: respuesta sin recomendación y contacto de Arkez en la consulta y el ejemplo", flush=True)
+              isa.get_by_role("textbox", name="Tu pregunta").fill("¿Qué es Sura preferencial?")
+              isa.get_by_role("button", name="Preguntar", exact=True).click()
+              expect(isa.get_by_role("status")).to_contain_text("sociedad colombiana de inversiones")
+              expect(isa.get_by_role("status")).to_contain_text("PFGRUPSURA")
+              expect(isa.get_by_role("link", name="Grupo SURA · Información de la acción")).to_have_attribute("href", "https://www.gruposura.com/relacion-con-inversionistas/accion/")
+              expect(isa.get_by_role("link", name="Contactar a Arkez Invest")).to_be_visible()
+              print("ISA: PFGRUPSURA identificado con la fuente oficial del emisor colombiano", flush=True)
               isa.get_by_role("button", name="Cerrar asistente").click()
               field = page.locator("#consultar-ticker input")
               for ticker in ("INTC", "NVDA", "MU", "PEP"):

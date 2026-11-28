@@ -1,4 +1,4 @@
-import { asksIsaForTradeAdvice, isaTradeBoundary, isaSystemPrompt, screenIsaAnswer } from "../lib/isa-policy.mjs";
+import { asksIsaForTradeAdvice, isaTradeBoundary, isaVerifiedIssuerAnswer, isaSystemPrompt, screenIsaAnswer } from "../lib/isa-policy.mjs";
 
 export const isaRoot = "/api/isa";
 const requestLimit = 2_048;
@@ -44,7 +44,12 @@ export function createIsaHandler() {
     if (request.headers.get("Content-Type")?.split(";")[0] !== "application/json") return reply(415, { error: "format" });
     const data = await isaPayload(request);
     if (!data) return reply(422, { error: "question" });
-    if (asksIsaForTradeAdvice(data.question)) return reply(200, { answer: isaTradeBoundary(data.locale) });
+    const verified = isaVerifiedIssuerAnswer(data.question, data.locale);
+    if (asksIsaForTradeAdvice(data.question)) {
+      const boundary = isaTradeBoundary(data.locale);
+      return reply(200, verified ? { answer: boundary + " " + verified.message, sources: verified.sources } : { answer: boundary });
+    }
+    if (verified) return reply(200, { answer: verified.message, sources: verified.sources });
     if (!env.AI?.run) return reply(503, { error: "inactive" });
     // Cloudflare provides this header. Keep counters in memory and never store question text.
     const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
