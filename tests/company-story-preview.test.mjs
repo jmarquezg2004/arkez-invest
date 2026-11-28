@@ -16,7 +16,7 @@ test("genera una historia bilingüe con fuente SEC para un ticker fuera de las h
   };
   const env = { AI: { run: async (model, input) => {
     modelCalls.push(model);
-    if (model.includes("llama")) {
+    if (model.includes("gemma")) {
       assert.match(input.messages[1].content, /beverage concentrates/);
       assert.match(input.messages[0].content, /future demand as a conditional scenario/);
       assert.match(input.messages[0].content, /Skip SEC, EDGAR/);
@@ -72,7 +72,7 @@ test("usa el prospecto de una empresa recién listada y conserva la explicación
     getCache: () => undefined,
   });
   const response = await lookup(request, { AI: { run: async (model, input) => {
-    if (!model.includes("llama")) throw new Error("Image unavailable");
+    if (!model.includes("gemma")) throw new Error("Image unavailable");
     assert.match(input.messages[1].content, /Households pay Starlink/);
     return { response: { es: copy, en: copy, scenes: ["Rocket", "House", "Ship", "Satellite"] } };
   } } });
@@ -104,7 +104,7 @@ test("recupera una explicación del comunicado del emisor cuando el informe no d
     getCache: () => undefined,
   });
   const env = { AI: { run: async (model, input) => {
-    if (!model.includes("llama")) return { image: "/9j/AAAA" };
+    if (!model.includes("gemma")) return { image: "/9j/AAAA" };
     assert.match(input.messages[1].content, /Shoppers buy fresh produce/);
     return { response: { es: copy, en: copy, scenes: ["Market", "Cashier", "Delivery", "Store"] } };
   } } };
@@ -130,7 +130,7 @@ test("usa evidencia alternativa solo si el identificador coincide con el emisor"
     getCache: () => undefined,
   });
   const env = { AI: { run: async (model, input) => {
-    if (!model.includes("llama")) return {};
+    if (!model.includes("gemma")) return {};
     assert.match(input.messages[1].content, /Micron sells memory chips/);
     return { response: { es: copy, en: copy, scenes: ["Memory", "Computer", "Factory", "Order"] } };
   } } };
@@ -158,8 +158,8 @@ test("recupera un borrador inválido y acepta JSON de la segunda generación", a
   const calls = [];
   const env = { AI: { run: async (model) => {
     calls.push(model);
-    if (model.includes("8b")) return { response: "invalid JSON" };
-    if (model.includes("mistral")) return { response: "```json\n" + JSON.stringify({ es: copy, en: copy, scenes: ["Server", "Buyer", "Orders", "Factory"] }) + "\n```" };
+    if (model.includes("gemma")) return { response: "invalid JSON" };
+    if (model.includes("qwen")) return { choices: [{ message: { content: "```json\n" + JSON.stringify({ es: copy, en: copy, scenes: ["Server", "Buyer", "Orders", "Factory"] }) + "\n```" } }] };
     return { image: "/9j/AAAA" };
   } } };
   const result = await history(new Request("https://example.com/api/mercados/historia?ticker=DELL"), env);
