@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        ticker: [DELL, NVDA, MU, CBOE, TSLA, V, KO, MA, INTC, PEP]
+        ticker: [DELL, NVDA, MU, CBOE, TSLA, V, MA, INTC, PEP]
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -61,14 +61,23 @@ jobs:
 
   browser:
     runs-on: ubuntu-24.04
-    needs: stories
-    if: ${{ !cancelled() }}
     timeout-minutes: 5
     steps:
       - name: Verificar la búsqueda y las viñetas en Chrome
         env:
           STAGING: https://arkez-invest-staging.pages.dev
         run: |
+          set -euo pipefail
+          ready=false
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 8 -D headers.txt -o /dev/null "$STAGING/prototipos/arkez-integrado/explore/" &&
+              awk -v revision="$GITHUB_SHA" 'tolower($1)=="x-arkez-revision:" && $2 ~ "^" revision "\r?$" { found=1 } END { exit !found }' headers.txt; then
+              ready=true
+              break
+            fi
+            sleep 8
+          done
+          test "$ready" = true
           python -m pip install playwright==1.55.0
           python - <<'PY'
           import os
@@ -101,7 +110,9 @@ jobs:
               print("ISA: PFGRUPSURA identificado con la fuente oficial del emisor colombiano", flush=True)
               isa.get_by_role("button", name="Cerrar asistente").click()
               field = page.locator("#consultar-ticker input")
-              for ticker in ("INTC", "NVDA", "MU", "PEP"):
+              generated_requests = []
+              page.on("request", lambda request: generated_requests.append(request.url) if "/api/mercados/historia?" in request.url else None)
+              for ticker in ("KO", "INTC", "NVDA", "MU", "PEP"):
                   field.fill(ticker)
                   field.press("Enter")
                   story = page.locator(f'figure[data-company-story$=":{ticker}"]')
@@ -112,5 +123,7 @@ jobs:
                   expect(images.first).to_have_js_property("complete", True)
                   assert images.first.evaluate("image => image.naturalWidth") > 0
                   assert page.locator(f'iframe[title^="Gráfico de {ticker} "]').count() == 1
-                  print(f"{ticker}: cuatro viñetas y gráfico visibles en la búsqueda")
+                  if ticker == "KO":
+                      assert not generated_requests, generated_requests
+                  print(f"{ticker}: cuatro viñetas y gráfico visibles en la búsqueda", flush=True)
           PY

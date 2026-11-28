@@ -22,7 +22,7 @@ type Issuer = {
   filings: { form: string; date: string; href: string }[];
 };
 
-const samples = ["NASDAQ:SPCX", "NYSE:TGLS", "NYSE:KSS", "NASDAQ:ODD", "NYSE:NU", "NASDAQ:TTD", "NASDAQ:AAPL", "AMEX:SPY"];
+const samples = ["NASDAQ:SPCX", "NYSE:TGLS", "NYSE:KSS", "NASDAQ:ODD", "NYSE:NU", "NASDAQ:TTD", "NASDAQ:AAPL", "NYSE:KO", "AMEX:SPY"];
 const kss = { name: "Kohl’s Corporation", exchange: "NYSE", filings: [{ form: "10-K", date: "2026-03-19", href: "https://www.sec.gov/Archives/edgar/data/885639/000119312526115982/kss-20260131.htm" }] };
 const tgls: Issuer = {
   name: "Tecnoglass Holdings Inc.", exchange: "NYSE",
@@ -30,7 +30,7 @@ const tgls: Issuer = {
   filings: [{ form: "10-Q", date: "2026-11-09", href: "https://www.sec.gov/Archives/edgar/data/1534675/000149315226050739/form10-q.htm" }],
 };
 const verifiedIssuers: Record<string, Issuer> = { KSS: kss, TGLS: tgls };
-const companyExchanges: Record<string, string> = { INTC: "NASDAQ", NVDA: "NASDAQ", MU: "NASDAQ", BB: "NYSE", SPCX: "NASDAQ", TGLS: "NYSE", KSS: "NYSE", AAPL: "NASDAQ", TTD: "NASDAQ", NU: "NYSE", JPM: "NYSE", XOM: "NYSE", WMT: "NASDAQ", LLY: "NYSE", SPY: "NYSEARCA" };
+const companyExchanges: Record<string, string> = { KO: "NYSE", INTC: "NASDAQ", NVDA: "NASDAQ", MU: "NASDAQ", BB: "NYSE", SPCX: "NASDAQ", TGLS: "NYSE", KSS: "NYSE", AAPL: "NASDAQ", TTD: "NASDAQ", NU: "NYSE", JPM: "NYSE", XOM: "NYSE", WMT: "NASDAQ", LLY: "NYSE", SPY: "NYSEARCA" };
 
 function IssuerDetails({ issuer }: { issuer: Issuer }) {
   return <div className="ai-market-issuer">
@@ -77,6 +77,7 @@ export function MarketLookup() {
   async function select(input: string) {
     const sequence = ++lookupSequence.current;
     const requested = input.trim().replace(/^kohl[’']?s(?: corporation)?$/i, "NYSE:KSS")
+      .replace(/^(?:the )?coca[- ]?cola(?: company)?$/i, "NYSE:KO")
       .replace(/^blackberry(?: (?:ltd|limited)\.?)?$/i, "NYSE:BB")
       .replace(/^space\s?x$/i, "NASDAQ:SPCX")
       .replace(/^tecnoglass(?: holdings)?(?: inc\.?)?$/i, "NYSE:TGLS");

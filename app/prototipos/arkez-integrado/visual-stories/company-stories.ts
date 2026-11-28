@@ -3,6 +3,33 @@ type StoryCopy = { title: string; prompts: Panels; captions: Panels; takeaway: s
 export type CompanyStoryData = { source: string; outlookSource?: string; es: StoryCopy; en: StoryCopy };
 
 const stories: Record<string, CompanyStoryData> = {
+  "NYSE:KO": {
+    source: "https://www.sec.gov/Archives/edgar/data/21344/000162828026010047/ko-20251231.htm",
+    es: {
+      title: "¿Cómo gana dinero Coca-Cola?",
+      prompts: ["¿Qué hay en este frasco?", "¿Quién llena las botellas?", "¿Por qué importa este refrigerador?", "¿Qué hacen los clientes después?"],
+      captions: [
+        "The Coca-Cola Company vende concentrados y jarabes que sirven como base para preparar bebidas. También vende algunas bebidas ya envasadas.",
+        "Sus socios embotelladores pagan por esas bases. Preparan, envasan y distribuyen las bebidas a tiendas y restaurantes.",
+        "Si más puntos de venta ofrecen bebidas que los clientes quieren, podrían aumentar los pedidos de los embotelladores.",
+        "Una bebida puede llegar a más tiendas y aun así vender poco. Una señal de demanda es que los comercios vuelvan a pedirla cuando se agota.",
+      ],
+      watch: ["Volumen de bebidas vendidas", "Cambios en precios y formatos", "Demanda por tipo de bebida"],
+      takeaway: "Coca-Cola genera ingresos al vender bases para bebidas y productos terminados. Sus socios ayudan a que las bebidas lleguen al consumidor.",
+    },
+    en: {
+      title: "How does Coca-Cola make money?",
+      prompts: ["What’s in this sample?", "Who fills the bottles?", "Why does this fridge matter?", "What do customers do next?"],
+      captions: [
+        "The Coca-Cola Company sells concentrates and syrups used to make drinks. It also sells some packaged beverages.",
+        "Bottling partners pay for those bases. They prepare, package, and distribute the drinks to stores and restaurants.",
+        "If more outlets carry drinks customers want, bottlers could place more orders.",
+        "A drink can reach more stores and still sell slowly. Repeat orders when stores run out are one sign of demand.",
+      ],
+      watch: ["Beverage sales volume", "Changes in prices and pack sizes", "Demand by beverage type"],
+      takeaway: "Coca-Cola earns revenue from drink bases and finished beverages. Its partners help those drinks reach consumers.",
+    },
+  },
   "NASDAQ:INTC": {
     source: "https://www.sec.gov/Archives/edgar/data/50863/000005086326000011/intc-20251227.htm",
     es: {

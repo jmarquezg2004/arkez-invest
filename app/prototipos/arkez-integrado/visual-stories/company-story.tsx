@@ -4,6 +4,7 @@ import type { StaticImageData } from "next/image";
 import { companyStoryFor, type CompanyStoryData } from "./company-stories";
 import odd from "./odd-company-story.webp";
 import ttd from "./ttd-company-story.webp";
+import ko from "./ko-story.webp";
 import kss from "./kss-story.webp";
 import nu from "./nu-story.webp";
 import aapl from "./aapl-story.webp";
@@ -13,7 +14,7 @@ import bb from "./bb-story.webp";
 import spcx from "./spcx-story.webp";
 
 const artwork: Record<string, StaticImageData> = {
-  "NYSE:BB": bb, "NASDAQ:SPCX": spcx, "NYSE:TGLS": tgls, "NASDAQ:ODD": odd, "NASDAQ:TTD": ttd, "NYSE:KSS": kss, "NYSE:NU": nu, "NASDAQ:AAPL": aapl, "AMEX:SPY": spy,
+  "NYSE:KO": ko, "NYSE:BB": bb, "NASDAQ:SPCX": spcx, "NYSE:TGLS": tgls, "NASDAQ:ODD": odd, "NASDAQ:TTD": ttd, "NYSE:KSS": kss, "NYSE:NU": nu, "NASDAQ:AAPL": aapl, "AMEX:SPY": spy,
 };
 
 export type GeneratedCompanyStory = CompanyStoryData & { image?: string; artStyle?: string; exchange?: string };
