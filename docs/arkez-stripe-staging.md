@@ -16,6 +16,8 @@
 | Guía de comparación (USD 5) | Antes de invertir (PDF) |
 | Taller autoguiado (USD 10) | Cómo leer un movimiento de mercado (PDF) y Laboratorio financiero (XLSX) |
 
+Cada pedido incluye la guía común **Bienvenida a Research** (PDF) para entrar a Mi cuenta, encontrar los materiales y usar la consulta adicional. El correo incluye también un enlace directo a Mi cuenta. Stripe regresa a esa página, que muestra el estado confirmado por el servidor.
+
 El catálogo de adjuntos se define en `scripts/research-delivery.mjs`. Los informes o modelos de consultoría se cotizan y preparan según el encargo. Para ofrecerlos como productos de entrega automática, cada uno requiere un precio de Stripe y sus archivos en el catálogo. La factura estándar de Stripe en modo de prueba no tiene validez fiscal. Antes de activar cobros reales en Colombia, el responsable de facturación debe confirmar si corresponde un flujo de facturación electrónica ante la DIAN.
 
 Las entregas pendientes se reintentan a partir del webhook. Si un correo queda en estado incierto durante más de 23 horas después del primer intento, revisa la sesión y el estado en Resend antes de reenviar manualmente.

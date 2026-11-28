@@ -1,3 +1,4 @@
+const researchDeliveryGuide = "bienvenida-a-arkez-research.pdf";
 const researchProducts = {
   guia: { title: "Guía de comparación", priceVariable: "ARKEZ_STRIPE_GUIDE_TEST_PRICE", amount: 500,
     files: ["primeros-pasos-para-invertir.pdf"] },
@@ -35,7 +36,7 @@ async function researchCreateCheckout(request, env, user, plan) {
   const reference = crypto.randomUUID();
   const customer = await researchStripe(env, "customers", { email: user.email }, "research-customer-" + reference);
   if (!/^cus_[A-Za-z0-9]+$/.test(customer.id ?? "") || customer.email !== user.email) throw new Error("Unexpected Stripe customer");
-  const returnUrl = origin + "/prototipos/arkez-integrado/research/cuenta/";
+  const returnUrl = origin + "/prototipos/arkez-integrado/research/cuenta/?pedido=stripe";
   const session = await researchStripe(env, "checkout/sessions", {
     mode: "payment",
     customer: customer.id,
@@ -78,7 +79,7 @@ async function researchDeliverOrder(request, env, session, ref, product) {
   // Resend guarantees idempotency for 24 hours. Avoid an automatic duplicate after that window.
   if (Date.now() - delivery.first_attempt >= 23 * 3600_000) return researchReply(503, { error: "delivery-review" });
   const origin = new URL(request.url).origin;
-  const attachments = await Promise.all(product.files.map(async (filename) => {
+  const attachments = await Promise.all([...product.files, researchDeliveryGuide].map(async (filename) => {
     const file = await env.ASSETS.fetch(new Request(origin + "/recursos/archivos/" + filename));
     if (!file.ok) throw new Error("Research attachment unavailable");
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -93,7 +94,7 @@ async function researchDeliverOrder(request, env, session, ref, product) {
     body: JSON.stringify({
       from: env.ARKEZ_DELIVERY_FROM, to: [ref.email],
       subject: "Pedido de prueba de Arkez Research · " + product.title,
-      text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta.\nArkez Research`,
+      text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nLa guía de bienvenida explica cómo empezar con el material adjunto.\nArkez Research`,
       attachments,
     }),
   });

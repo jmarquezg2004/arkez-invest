@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { base } from "./routes";
+import { base, researchCheckoutPath } from "./routes";
 import { useLanguage } from "./language";
 import { researchPlans } from "./research-plan-data";
 
@@ -16,6 +16,9 @@ const copy = {
     signIn: "Entrar o crear cuenta", instructions: "Enviaremos un código para verificar tu correo.",
     codeSent: "Si puedes recibir el código en ese correo, introdúcelo aquí.", change: "Usar otro correo",
     error: "No pudimos completar la operación. Comprueba los datos o intenta de nuevo.",
+    simulated: "El pedido simulado no aparece en el historial de pagos.",
+    returned: "Si acabas de pagar, usa el mismo correo con el que iniciaste el pedido. La factura y el material aparecen cuando Stripe confirma el pago y Arkez completa la entrega.",
+    reload: "Actualizar pagos", resume: "Volver al pedido",
     credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
     invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver planes de Research", payer: "Cuenta",
   },
@@ -26,6 +29,9 @@ const copy = {
     signIn: "Sign in or create account", instructions: "We’ll send a code to verify your email.",
     codeSent: "Enter the code if you received it at that address.", change: "Use a different email",
     error: "We couldn't complete the request. Check your details or try again.",
+    simulated: "The simulated order does not appear in your payment history.",
+    returned: "If you just paid, use the same email you used to start the order. The invoice and materials appear once Stripe confirms the payment and Arkez completes delivery.",
+    reload: "Refresh payments", resume: "Return to your order",
     credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
     invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View Research plans", payer: "Account",
   },
@@ -41,6 +47,8 @@ export function ResearchAccount() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [arrival, setArrival] = useState("");
+  const [plan, setPlan] = useState("");
 
   async function refresh(signal?: AbortSignal) {
     const response = await fetch("/api/research/cuenta", { signal });
@@ -50,6 +58,10 @@ export function ResearchAccount() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const query = new URLSearchParams(window.location.search);
+    setArrival(query.get("pedido") ?? "");
+    const selected = query.get("plan");
+    if (researchPlans.some(({ id }) => id === selected)) setPlan(selected ?? "");
     void refresh(controller.signal).catch(() => { if (!controller.signal.aborted) setStatus("unavailable"); });
     return () => controller.abort();
   }, []);
@@ -83,6 +95,8 @@ export function ResearchAccount() {
     <div className="container-shell">
       <header className="ai-checkout-header"><p className="eyebrow">Arkez Research</p><h1>{text.title}</h1><p>{text.intro}</p></header>
       <section className="ai-checkout-summary" aria-label={text.payer}>
+        {arrival === "simulado" && <p>{text.simulated}</p>}
+        {arrival === "stripe" && <p>{text.returned}</p>}
         {status !== "ready" ? <p role="status">{status === "loading" ? text.loading : text.unavailable}</p>
           : account ? <>
             <h2>{account.email}</h2>
@@ -95,6 +109,14 @@ export function ResearchAccount() {
               {" · "}{payment.sent_at ? text.sent : text.pending}
               {payment.invoice_url && <>{" · "}<a href={payment.invoice_url} target="_blank" rel="noopener noreferrer">{text.invoice}</a></>}
             </li>)}</ul></>}
+            {plan && <p><a href={researchCheckoutPath + "?plan=" + plan}>{text.resume} <ArrowUpRight size={15} aria-hidden="true" /></a></p>}
+            {arrival === "stripe" && <p><button type="button" disabled={busy} onClick={async () => {
+              setBusy(true);
+              setError(false);
+              try { await refresh(); }
+              catch { setError(true); }
+              finally { setBusy(false); }
+            }}>{text.reload}</button></p>}
             <button className="nx-button nx-button-learning" type="button" disabled={busy} onClick={() => void submit()}>{text.logOut}</button>
           </> : <form className="research-account-form" onSubmit={submit}>
             <p>{sent ? text.codeSent : text.instructions}</p>

@@ -55,6 +55,7 @@ export function ResearchCheckout() {
         <p className="eyebrow">Arkez Research</p>
         <h1>Revisa tu plan <em>de aprendizaje.</em></h1>
         <p>Elige un recurso y revisa el contenido, el precio y la modalidad antes de continuar.</p>
+        <a href={researchAccountPath}>Iniciar sesión en Mi cuenta <ArrowUpRight size={15} aria-hidden="true" /></a>
       </header>
       <div className="ai-checkout-layout">
         <fieldset className="ai-checkout-options">
@@ -78,7 +79,7 @@ export function ResearchCheckout() {
             <ul>{selection.points.map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
             <dl><div><dt>Total</dt><dd>{selection.price}</dd></div><div><dt>Modalidad</dt><dd>Pago único</dd></div></dl>
           </div>
-          {checkoutStatus === "signed-out" ? <a className="nx-button nx-button-learning" href={researchAccountPath}>Entrar a mi cuenta <ArrowUpRight size={17} aria-hidden="true" /></a>
+          {checkoutStatus === "signed-out" ? <a className="nx-button nx-button-learning" href={researchAccountPath + "?plan=" + selection.id}>Entrar a mi cuenta <ArrowUpRight size={17} aria-hidden="true" /></a>
             : checkoutStatus === "ready" || checkoutStatus === "error" ? <button className="nx-button nx-button-learning" type="button" disabled={opening} onClick={() => void startCheckout()}>
               <LockKeyhole size={18} aria-hidden="true" /> {opening ? "Preparando el pago…" : "Continuar a Stripe de prueba"}
             </button> : checkoutStatus !== "loading" && <button className="nx-button nx-button-learning" type="button" onClick={() => setCheckoutStatus("simulated")}>Simular el pago</button>}
@@ -87,6 +88,7 @@ export function ResearchCheckout() {
               : checkoutStatus === "ready" ? "Stripe solo admite pagos de prueba en esta vista."
                 : checkoutStatus === "error" ? "El pago de prueba aún no está disponible. Puedes volver a intentarlo."
                   : checkoutStatus === "loading" ? "Comprobando el acceso al pago…" : "Vista previa. El pago asociado a cuentas aún no está configurado."}</p>
+          {checkoutStatus === "simulated" && <a href={researchAccountPath + "?pedido=simulado"}>Ir a Mi cuenta <ArrowUpRight size={15} aria-hidden="true" /></a>}
         </section>
       </div>
     </div>

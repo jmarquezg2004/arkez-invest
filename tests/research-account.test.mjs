@@ -37,6 +37,7 @@ function setup() {
       if (url.endsWith("/v1/checkout/sessions")) {
         assert.equal(options.body.get("invoice_creation[enabled]"), "true");
         assert.equal(options.body.get("customer"), "cus_test");
+        assert.equal(options.body.get("success_url"), origin + "/prototipos/arkez-integrado/research/cuenta/?pedido=stripe");
         assert.equal(options.body.get("line_items[0][price]"), "price_guide");
         return Response.json({ livemode: false, id: "cs_test_123", currency: "usd", amount_total: 500,
           url: "https://checkout.stripe.com/c/pay/cs_test_123", invoice_creation: { enabled: true } });
@@ -62,7 +63,7 @@ function setup() {
     ARKEZ_STRIPE_GUIDE_TEST_PRICE: "price_guide", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
     ARKEZ_RESEND_KEY: "mail-test", ARKEZ_DELIVERY_FROM: "research@example.com",
     ASSETS: { fetch: async (request) => {
-      assert.match(request.url, /primeros-pasos-para-invertir\.pdf$/);
+      assert.match(request.url, /(?:primeros-pasos-para-invertir|bienvenida-a-arkez-research)\.pdf$/);
       return new Response("%PDF-1.7");
     } },
     ARKEZ_STRIPE_TEST_WEBHOOK_SECRET: stripeSecret,
@@ -120,7 +121,8 @@ test("un pago de prueba genera factura y envía el material una sola vez al corr
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments").get().n, 1);
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].to, ["user@example.com"]);
-  assert.equal(sent[0].attachments[0].filename, "primeros-pasos-para-invertir.pdf");
+  assert.deepEqual(sent[0].attachments.map(({ filename }) => filename), ["primeros-pasos-para-invertir.pdf", "bienvenida-a-arkez-research.pdf"]);
+  assert.ok(sent[0].text.includes(origin + "/prototipos/arkez-integrado/research/cuenta/"));
   assert.match(sent[0].text, /https:\/\/invoice\.stripe\.com\/i\/test/);
   assert.equal(sent[0].key, "research-order/cs_test_123");
   assert.equal(sql.prepare("SELECT email_id FROM research_deliveries").get().email_id, "delivery-test");
