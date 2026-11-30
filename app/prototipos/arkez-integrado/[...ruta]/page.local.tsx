@@ -16,8 +16,9 @@ import { nubank } from "@/arkez-visual-engine/research-data";
 import { resourceTypes } from "@/arkez-visual-engine/schemas/research";
 import InnovationPage from "@/app/innovacion/page";
 import { ResearchAccount } from "../research-account";
+import { InvestmentFoundations } from "../foundations";
 import { ResearchCheckout } from "../research-checkout";
-import { base, researchAccountRoute, researchCheckoutRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
+import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
 import { serviceEditorial } from "../service-editorial";
 import { Ecosystem } from "../ecosystem";
 import { MarketLookup } from "../market-lookup";
@@ -69,6 +70,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
     const resource = resourceTypes.find(({ id }) => id === ruta[2]);
     if (resource) return <div className="ve"><ResearchResource data={nubank} id={resource.id} /></div>;
   }
+  if (path === foundationsRoute) return <InvestmentFoundations />;
   if (path === researchAccountRoute) return <ResearchAccount />;
   if (path === researchCheckoutRoute) return <ResearchCheckout />;
   if (path === "/research/") return <ReportLibrary />;
@@ -91,6 +93,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
       const scene = scenes[topic === undefined ? section : `${section}.${topic}`];
       return scene && <LessonIllustration image={scene[0]} x={scene[1]} y={scene[2]} />;
     })}>
+    {path === "/recursos/guias/primeros-pasos/" && <p className="container-shell"><a className="avs-reading-link" href={base + foundationsRoute}>Abrir Bases financieras para invertir</a></p>}
     {path === "/actualidad/" && <PreviewNews directory={base + path} directoryPage />}
     {path === "/ecosistema/" ? <Ecosystem /> : service?.body ?? <CommercialPages path={path} />}
     {path === "/recursos/" && <><ResourceLibrary /><a className="avs-reading-link" href={visualStoriesPath}>Explorar historias en Research</a></>}

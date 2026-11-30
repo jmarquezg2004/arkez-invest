@@ -79,6 +79,12 @@ jobs:
               browser = playwright.chromium.launch(channel="chrome")
               page = browser.new_page(locale="es-CO", viewport={"width": 1440, "height": 960})
               base = os.environ["STAGING"] + "/prototipos/arkez-integrado"
+              page.goto(base + "/research/bases-financieras/", wait_until="domcontentloaded")
+              expect(page.get_by_role("heading", name="¿Necesitas una LLC para invertir?")).to_be_visible()
+              expect(page.locator(".arkez-daily-reset dd")).to_have_text(["99", "96"])
+              pdf = page.get_by_role("link", name="Descargar guía en PDF").get_attribute("href")
+              assert page.request.get(os.environ["STAGING"] + pdf).body().startswith(b"%PDF")
+              print("Research: guía gratuita y simulador de ETF publicados", flush=True)
               page.goto(base + "/research/cuenta/", wait_until="domcontentloaded")
               expect(page.get_by_role("heading", name="Mi cuenta")).to_be_visible()
               expect(page.get_by_role("link", name="Ver planes de Research", exact=True).last).to_be_visible()

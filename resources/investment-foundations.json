@@ -1,0 +1,353 @@
+{
+  "title": "Bases financieras para invertir",
+  "intro": "Una guía para entender qué estás comparando, desde una cuenta a nombre propio hasta un fondo o un valor tokenizado.",
+  "chapters": [
+    {
+      "id": "llc",
+      "title": "¿Necesitas una LLC para invertir?",
+      "intro": "En general, una persona elegible puede estudiar y comparar cuentas a nombre propio. Una LLC no es un requisito general para invertir. La entidad y el producto determinan quién puede abrir la cuenta.",
+      "points": [
+        [
+          "Cuenta personal",
+          "La titularidad queda a nombre de una persona. Las reglas de elegibilidad, residencia y verificación dependen de la entidad. Las cuentas para menores, donde existan, pueden requerir un tutor."
+        ],
+        [
+          "LLC",
+          "Es una entidad constituida bajo la ley de un estado de EE. UU. Puede servir para organizar una actividad empresarial, formalizar acuerdos entre socios o mantener una contabilidad separada."
+        ],
+        [
+          "Costo y obligaciones",
+          "Registro, agente registrado, mantenimiento, contabilidad y declaraciones pueden generar costos. El tratamiento fiscal depende de la estructura y de la residencia. Una LLC estadounidense de un solo propietario extranjero puede tener que presentar el Formulario 5472 con un Formulario 1120 pro forma si hubo operaciones reportables."
+        ],
+        [
+          "Caso para resolver",
+          "Una persona estudia una cuenta individual y dos socios evalúan administrar un inmueble juntos. Identifica en cada caso quién sería titular del activo, quién decidiría, qué obligaciones tendría y quién podría reclamar ante un conflicto."
+        ]
+      ],
+      "sources": [
+        [
+          "IRS · LLC de un solo miembro",
+          "https://www.irs.gov/businesses/small-businesses-self-employed/single-member-limited-liability-companies"
+        ],
+        [
+          "IRS · Formulario 5472",
+          "https://www.irs.gov/instructions/i5472"
+        ]
+      ]
+    },
+    {
+      "id": "bases",
+      "title": "Antes de comparar inversiones",
+      "intro": "La charla parte de una pregunta útil: ¿cuánto dinero queda disponible después de atender obligaciones y gastos? Un presupuesto ayuda a distinguir los pagos próximos de los objetivos de largo plazo.",
+      "points": [
+        [
+          "Flujo de caja",
+          "En un mes ficticio entran 1.000 unidades y salen 720 en gastos esenciales, 180 en compromisos y 60 en otros gastos. Quedan 40. Si los gastos suben 60, aparece un déficit de 20."
+        ],
+        [
+          "Deuda y liquidez",
+          "Compara el costo efectivo de una deuda con resultados de inversión inciertos. Comprueba cuándo necesitas el dinero y cuánto podría variar su valor antes de esa fecha."
+        ],
+        [
+          "Riesgo y diversificación",
+          "Dos fondos pueden tener nombres distintos y repetir las mismas empresas. Compara sus principales posiciones, sectores y países."
+        ],
+        [
+          "Costo total",
+          "Comisión explícita, diferencial de compra y venta, cambio de moneda, gastos del fondo e impuestos pueden modificar el resultado. Compara costos en la misma moneda y periodo."
+        ]
+      ],
+      "sources": [
+        [
+          "Investor.gov · Fondos y ETF",
+          "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/characteristics-mutual-funds-exchange-traded-funds"
+        ]
+      ]
+    },
+    {
+      "id": "pais-intermediario",
+      "title": "¿En qué país o con qué intermediario?",
+      "intro": "La residencia fiscal, la jurisdicción de la cuenta, el domicilio del fondo y la bolsa donde cotiza son datos distintos. El nombre comercial de una aplicación puede ocultar qué entidad firma el contrato.",
+      "points": [
+        [
+          "Colombia",
+          "Verifica la razón social y su función en el RNAMV de la Superintendencia Financiera. Para un FIC, identifica administrador, política, gastos y reglas de retiro en sus documentos."
+        ],
+        [
+          "Estados Unidos",
+          "Para un intermediario de valores, consulta FINRA BrokerCheck. La inscripción ayuda a verificar la entidad y su historial. La protección aplicable depende del producto y de quién lo custodia."
+        ],
+        [
+          "Preguntas comparables",
+          "¿La entidad puede atender a personas de mi residencia y edad? ¿Quién custodia? ¿En qué divisa se cobra? ¿Puede transferirse la posición? ¿A dónde se presenta una reclamación? ¿Qué reportes fiscales entrega?"
+        ]
+      ],
+      "sources": [
+        [
+          "Superfinanciera · RNAMV",
+          "https://www.superfinanciera.gov.co/publicaciones/80180/simevregistro-nacional-de-agentes-del-mercado-de-valores-rnamv-80180/"
+        ],
+        [
+          "FINRA · BrokerCheck",
+          "https://brokercheck.finra.org/"
+        ]
+      ]
+    },
+    {
+      "id": "intermediarios",
+      "title": "Wallet, exchange, bróker, banco y FIC",
+      "intro": "Separa tres preguntas: qué derecho adquieres, quién lo custodia y dónde puedes transferirlo.",
+      "points": [
+        [
+          "Wallet",
+          "Administra las claves con las que se controla un activo digital. Si las administra un tercero, hay riesgo de custodia. Con control propio, perder las claves puede hacer irrecuperable el acceso."
+        ],
+        [
+          "Exchange",
+          "Facilita el intercambio de activos digitales. Puede ejercer también custodia. Comprueba la entidad contratante, la posibilidad de retiro y el tratamiento de saldos ante insolvencia."
+        ],
+        [
+          "Bróker",
+          "Intermedia operaciones sobre valores. El contrato y las confirmaciones indican si tienes el valor, una fracción bajo custodia o un instrumento que solo replica su precio."
+        ],
+        [
+          "Banco",
+          "Presta servicios de depósito, pagos y crédito. Algunos grupos también distribuyen inversiones. Un depósito y un fondo tienen condiciones y riesgos diferentes."
+        ],
+        [
+          "FIC",
+          "Un fondo de inversión colectiva reúne aportes y los invierte según una política. El inversionista posee participaciones del fondo. El reglamento indica valoración, riesgos, permanencia y retiros."
+        ]
+      ],
+      "sources": [
+        [
+          "Superfinanciera · Fondos de Inversión Colectiva",
+          "https://www.superfinanciera.gov.co/publicaciones/57726/simulador-y-tarifas-de-servicios-financierosotros-serviciosfondos-de-inversion-colectiva-57726/"
+        ],
+        [
+          "SEC · Valores tokenizados",
+          "https://www.sec.gov/newsroom/speeches-statements/corp-fin-statement-tokenized-securities-012826-statement-tokenized-securities"
+        ]
+      ]
+    },
+    {
+      "id": "etf",
+      "title": "ETF: entiende el fondo antes del ticker",
+      "intro": "Un ETF se negocia en bolsa. Puede seguir un índice o tener gestión activa. Un fondo tradicional suele tramitar operaciones al valor liquidativo según sus reglas. El prospecto dice qué compras en cada caso.",
+      "points": [
+        [
+          "Qué contiene",
+          "Abre la ficha y compara la cartera, el índice, la concentración y el método de réplica. Hay fondos que usan derivados para seguir un índice y asumen riesgo de contraparte."
+        ],
+        [
+          "Cuánto cuesta operar",
+          "El gasto anual es solo una parte. También cuenta el diferencial entre compra y venta y si el precio en bolsa se aparta del valor liquidativo."
+        ],
+        [
+          "AUM y capitalización",
+          "El AUM mide activos bajo gestión. Los activos netos restan los pasivos. La capitalización de una empresa es precio por acciones en circulación. Al comparar fondos, usa la misma fecha, moneda y perímetro: clase ETF, fondo completo o gestora."
+        ],
+        [
+          "ETF apalancado o inverso",
+          "Muchos buscan un múltiplo o el inverso del rendimiento diario. Si el índice sube 10 % y luego baja 10 %, 100 se convierten en 99. Un 2× diario ideal, sin costos, pasa de 100 a 120 y luego a 96. El resultado de dos días depende del recorrido."
+        ]
+      ],
+      "sources": [
+        [
+          "Investor.gov · Fondos y ETF",
+          "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/characteristics-mutual-funds-exchange-traded-funds"
+        ],
+        [
+          "Investor.gov · ETF apalancados e inversos",
+          "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/sec"
+        ]
+      ]
+    },
+    {
+      "id": "indices",
+      "title": "Índices globales: MSCI y Amundi",
+      "intro": "Un índice es una regla de medición. Un fondo es el vehículo que intenta replicarlo. En la charla, los índices sirven para preguntar qué parte del mercado estamos observando.",
+      "points": [
+        [
+          "MSCI World y ACWI",
+          "World cubre acciones de mercados desarrollados. ACWI añade mercados emergentes. En ambos, la ponderación puede concentrar el resultado en ciertos países o grandes empresas."
+        ],
+        [
+          "S&P 500 y MSCI COLCAP",
+          "Representan universos distintos: grandes empresas de EE. UU. y mercado accionario colombiano, respectivamente. La comparación depende de moneda, dividendos, fechas y metodología."
+        ],
+        [
+          "Amundi",
+          "Es una gestora. Su Amundi MSCI World Swap UCITS ETF es un ejemplo de fondo que busca seguir una versión del MSCI World con réplica sintética. Su documento de datos clave explica el objetivo y los riesgos."
+        ]
+      ],
+      "sources": [
+        [
+          "MSCI · World",
+          "https://www.msci.com/indexes/index/990100/msci-world-index"
+        ],
+        [
+          "MSCI · ACWI",
+          "https://www.msci.com/indexes/index/892400/msci-acwi-index"
+        ],
+        [
+          "Amundi · Ficha de ejemplo",
+          "https://www.amundietf.com/amundi/esp/es/retail/LU1681043599"
+        ]
+      ]
+    },
+    {
+      "id": "gestoras",
+      "title": "¿Qué muestran los grandes gestores?",
+      "intro": "Una gestora puede operar fondos indexados, carteras activas y mandatos de clientes. Para saber en qué está invertido un fondo concreto, mira su cartera fechada. Para estudiar a un gestor en EE. UU., consulta su 13F y la tabla de posiciones.",
+      "points": [
+        [
+          "Corte disponible",
+          "Los formularios de ejemplo corresponden al 30 de septiembre de 2026. Los 13F pueden publicarse hasta 45 días después del cierre. Cubren determinados valores y no muestran la cartera completa ni las posiciones cortas."
+        ],
+        [
+          "Cómo leer un 13F",
+          "Verifica el nombre legal del declarante y el archivo de posiciones. Un formulario 13F-NT remite a otros declarantes. Evita sumar informes de filiales cuando las posiciones ya están incluidas en otro informe."
+        ],
+        [
+          "Qué se puede inferir",
+          "IVV, SPY y VOO son ejemplos de fondos del S&P 500, útiles para estudiar por qué gestores distintos pueden mostrar exposiciones parecidas. El tamaño del fondo tampoco indica convicción ni predice resultados."
+        ],
+        [
+          "Una cartera publicada",
+          "Al 27 de noviembre de 2026, SPY publicaba Apple (8,30 %), Microsoft (5,81 %) y NVIDIA (5,78 %) entre sus posiciones. Es una foto de ese fondo de State Street. Los informes 13F de abajo permiten estudiar otros declarantes con un corte distinto."
+        ]
+      ],
+      "sources": [
+        [
+          "SEC · Preguntas sobre 13F",
+          "https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f"
+        ],
+        [
+          "Vanguard · VOO",
+          "https://investor.vanguard.com/investment-products/etfs/profile/voo"
+        ],
+        [
+          "State Street · Cartera de SPY",
+          "https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy"
+        ]
+      ]
+    },
+    {
+      "id": "tokenizacion",
+      "title": "Acciones tradicionales y valores tokenizados",
+      "intro": "La blockchain describe cómo se registra o transfiere un token. Los documentos de emisión determinan qué derechos existen y frente a quién se pueden ejercer.",
+      "points": [
+        [
+          "Acción en bolsa",
+          "La posición puede dar derechos económicos y, según la clase, de voto. El registro y la cadena de custodia determinan cómo se ejercen."
+        ],
+        [
+          "Token del propio emisor",
+          "El emisor puede usar blockchain como parte de su registro. Verifica qué registro prevalece y cómo se ejercen los derechos en caso de discrepancia."
+        ],
+        [
+          "Token de un tercero",
+          "Puede representar un derecho indirecto, una posición bajo custodia o una exposición sintética al precio. Consulta quién mantiene el activo, qué derechos se transfieren y quién responde si falla el emisor del token."
+        ],
+        [
+          "Comparación práctica",
+          "Pon lado a lado derechos, comisiones, horarios, liquidez, reembolso, custodia, restricciones de transferencia y vías de reclamación. El mismo nombre o precio de referencia puede corresponder a derechos distintos."
+        ]
+      ],
+      "sources": [
+        [
+          "SEC · Formas de valores tokenizados",
+          "https://www.sec.gov/newsroom/speeches-statements/corp-fin-statement-tokenized-securities-012826-statement-tokenized-securities"
+        ]
+      ]
+    },
+    {
+      "id": "inmobiliario",
+      "title": "Fondos inmobiliarios y tokenización",
+      "intro": "Una acción de un REIT, una participación en un vehículo que posee un inmueble y un préstamo respaldado por rentas son instrumentos distintos. Un token puede representar cualquiera de esos derechos.",
+      "points": [
+        [
+          "REIT o fondo inmobiliario",
+          "Puede poseer inmuebles, prestar a proyectos o mantener otros activos inmobiliarios. Los ingresos pueden venir de alquileres, intereses o ventas. Revisa qué activos posee, quién los valora y cómo se puede salir."
+        ],
+        [
+          "Participación o deuda tokenizada",
+          "En una participación, el titular podría recibir lo que corresponda según las reglas del vehículo. En una deuda, el derecho suele ser de cobro bajo condiciones de plazo y prelación. Verifica la documentación de la oferta y la correspondencia con el registro del activo."
+        ],
+        [
+          "Caso documentado",
+          "Aspen Digital aparece como caso histórico de un vehículo ligado a un hotel en documentación pública de EDGAR. Sirve para estudiar la estructura. Su presencia en EDGAR no acredita disponibilidad actual, autorización local ni liquidez."
+        ],
+        [
+          "Una iniciativa y una plataforma declarada",
+          "Caliber describió una iniciativa para tokenizar fondos inmobiliarios. Otro declarante describió una plataforma basada en participaciones residenciales escrituradas, incluidos tokens aún sin emitir. En ambos casos, los estados y documentos de oferta sirven para distinguir lo anunciado de lo efectivamente emitido, distribuido o negociado."
+        ],
+        [
+          "Qué significa que funcione",
+          "Confirma el activo y su titular, autorización o exención aplicable a esa oferta, elegibilidad, registro de titulares, pagos efectivamente distribuidos y evidencia reciente de retiros o transferencias. Una propuesta, una prueba piloto y una oferta operativa tienen evidencias diferentes."
+        ]
+      ],
+      "sources": [
+        [
+          "SEC · REIT",
+          "https://www.sec.gov/investor/alerts/reits.pdf"
+        ],
+        [
+          "EDGAR · Caso histórico Aspen Digital",
+          "https://www.sec.gov/Archives/edgar/data/1833027/000183302721000001/redswanformc.pdf#page=76"
+        ],
+        [
+          "EDGAR · Informe de Caliber",
+          "https://www.sec.gov/Archives/edgar/data/1627282/000162728226000058/cwd-20260630.htm"
+        ],
+        [
+          "EDGAR · Plataforma residencial",
+          "https://www.sec.gov/Archives/edgar/data/1534708/000149315226053181/ex99-2.htm"
+        ]
+      ]
+    }
+  ],
+  "funds": [
+    [
+      "IVV",
+      "BlackRock · iShares",
+      847277,
+      "Activos netos del fondo",
+      "https://www.ishares.com/us/products/239726/ishares-core-sp-500-etf"
+    ],
+    [
+      "SPY",
+      "State Street · SPDR",
+      776694,
+      "Activos bajo gestión",
+      "https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy"
+    ]
+  ],
+  "filings": [
+    [
+      "BlackRock",
+      "https://www.sec.gov/Archives/edgar/data/2012383/000201238326003985/0002012383-26-003985-index.htm"
+    ],
+    [
+      "Vanguard",
+      "https://www.sec.gov/Archives/edgar/data/102909/000010290926002727/xslForm13F_X02/primary_doc.xml"
+    ],
+    [
+      "JPMorgan Chase",
+      "https://www.sec.gov/Archives/edgar/data/19617/000001961726000404/0000019617-26-000404-index.htm"
+    ],
+    [
+      "State Street",
+      "https://www.sec.gov/Archives/edgar/data/93751/000009375126000747/0000093751-26-000747-index.htm"
+    ],
+    [
+      "Fidelity · FMR",
+      "https://www.sec.gov/Archives/edgar/data/315066/000031506626002964/0000315066-26-002964-index.htm"
+    ],
+    [
+      "Bank of America",
+      "https://www.sec.gov/Archives/edgar/data/70858/000007085826000589/0000070858-26-000589-index.htm"
+    ]
+  ]
+}

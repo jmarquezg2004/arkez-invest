@@ -4,9 +4,10 @@ import { contactLink, legalLinks, mainNavigation, type SiteLink } from "@/lib/na
 import { PreviewLinks } from "./preview-links";
 import { LanguageSwitch, PreviewLanguage } from "./language";
 import { IsaAssistant } from "./isa";
-import { aiChainPath, aiMapPath, base, learningPathRoute, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
+import { aiChainPath, aiMapPath, base, foundationsPath, learningPathRoute, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
 
 const library = [
+  { label: "Bases financieras para invertir", href: foundationsPath },
   { label: "Catálogo Explore", href: base + "/explore/" },
   { label: "Informes de empresas", href: base + "/research/" },
   { label: "Mi cuenta", href: researchAccountPath },
@@ -57,6 +58,7 @@ export function ResearchEntry() {
       <p className="eyebrow">Explore y Research</p><h2 id="ai-entry-title">Entiende cómo funciona un negocio.</h2>
       <p>Recorre empresas, modelos de negocio y cadenas de valor. Cada informe separa los datos publicados de la explicación educativa.</p>
       <div className="ai-entry-links">
+        <a href={foundationsPath}><LibraryBig size={24} /><span>Bases financieras para invertir</span><ArrowUpRight size={19} /></a>
         <a href={base + "/explore/"}><Compass size={24} /><span>Explorar el catálogo</span><ArrowUpRight size={19} /></a>
         <a href={base + "/research/"}><LibraryBig size={24} /><span>Ver los informes</span><ArrowUpRight size={19} /></a>
         <a href={aiMapPath}><Network size={24} aria-hidden="true" /><span>Abrir el mapa de relaciones de IA</span><ArrowUpRight size={19} /></a>

@@ -10,12 +10,14 @@ export const oddityStoryRoute = "/research/oddity/historia/";
 export const oddityStoryPath = base + oddityStoryRoute;
 export const learningPathRoute = "/ruta-de-aprendizaje/";
 export const publicRoutes = [...new Set([...Object.keys(pages), "/innovacion/"])].filter((path) => path !== "/").sort();
+export const foundationsRoute = "/research/bases-financieras/";
+export const foundationsPath = base + foundationsRoute;
 export const researchAccountRoute = "/research/cuenta/";
 export const researchAccountPath = base + researchAccountRoute;
 export const researchCheckoutRoute = "/research/pedido/";
 export const researchCheckoutPath = base + researchCheckoutRoute;
 export const researchRoutes = [
-  researchAccountRoute, researchCheckoutRoute,
+  foundationsRoute, researchAccountRoute, researchCheckoutRoute,
   "/explore/", "/explore/oddity/", "/visual-stories/", "/research/", visualStoriesRoute, oddityStoryRoute, "/explore/ecosistema-ia/",
   "/explore/nubank/", ...resourceTypes.map(({ id }) => `/explore/nubank/${id}/`),
   "/research/oddity/", "/research/oddity/informe/", "/research/oddity/modelo/",

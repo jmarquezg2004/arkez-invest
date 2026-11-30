@@ -1,0 +1,29 @@
+.arkez-foundations { --f-ink:#102640; --f-paper:#f8f5ed; --f-gold:#e9be6b; color:var(--f-ink); background:var(--f-paper); }
+.arkez-foundations-hero { padding:clamp(3rem,8vw,6rem) 0; background:#102640; color:var(--f-paper); border-bottom:4px solid var(--f-gold); }
+.arkez-foundations-hero h1 { max-width:18ch; font-family:Georgia,serif; font-size:clamp(2.7rem,6vw,5.8rem); line-height:1; margin:.45rem 0 1rem; }
+.arkez-foundations-hero p:not(.eyebrow) { max-width:58ch; margin:0 0 1.4rem; }
+.arkez-foundations-hero .eyebrow { color:var(--f-gold); }
+.arkez-foundations-hero .ve-cta { display:inline-flex; align-items:center; gap:.55rem; background:var(--f-gold); color:var(--f-ink); padding:.7rem 1rem; border-radius:.45rem; font-weight:700; }
+.arkez-foundations-layout { display:grid; grid-template-columns:minmax(12rem,1fr) minmax(0,3fr); gap:clamp(1.5rem,4vw,4rem); padding-block:2.5rem 4rem; }
+.arkez-foundations-index { align-self:start; border-inline-start:3px solid #a67725; padding-inline-start:1rem; }
+.arkez-foundations-index ol { padding-inline-start:1.25rem; }
+.arkez-foundations-index li { margin-block:.55rem; }
+.arkez-foundations :where(article,nav) a { text-decoration:underline; text-underline-offset:.18em; }
+.arkez-foundations article section { padding-block:1.5rem 2rem; border-bottom:1px solid #d9cfbc; scroll-margin-top:6rem; }
+.arkez-foundations article section:first-child { padding-top:0; }
+.arkez-foundations article section > h2 { font-family:Georgia,serif; font-size:clamp(1.65rem,3vw,2.75rem); line-height:1.14; margin:0 0 .65rem; }
+.arkez-foundations-points { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:.7rem; margin:1.15rem 0; }
+.arkez-foundations-points > div { padding:1rem; background:#fffdfa; border:1px solid #ded5c4; border-radius:.5rem; }
+.arkez-foundations-points dt { font-weight:800; margin-bottom:.35rem; }
+.arkez-foundations-points dd { margin:0; }
+.arkez-foundations-sources,.arkez-foundations-filings ul { display:flex; flex-wrap:wrap; gap:.5rem 1rem; padding:0; list-style:none; margin-block:.7rem; }
+.arkez-foundations :where(.arkez-foundations-sources,.arkez-foundations-filings) a { display:inline-flex; align-items:center; gap:.25rem; }
+.arkez-daily-reset,.arkez-fund-figure { background:#eaf1f6; border:1px solid #bfd0df; border-radius:.5rem; padding:1rem; margin:1rem 0; }
+.arkez-daily-reset-controls,.arkez-daily-reset dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-block:.85rem; }
+.arkez-daily-reset input { display:block; width:100%; accent-color:#184b68; }
+.arkez-daily-reset dd { margin:0; font-size:1.6rem; font-weight:800; font-variant-numeric:tabular-nums; }
+.arkez-fund-bar { display:grid; gap:.3rem; margin:.8rem 0; }
+.arkez-fund-scale { height:.65rem; background:#d4dee8; border-radius:.3rem; overflow:hidden; }
+.arkez-fund-scale span { display:block; height:100%; background:#1c5875; }
+.arkez-fund-figure > p { font-size:.9rem; margin-bottom:0; }
+@media(max-width:760px) { .arkez-foundations-layout { grid-template-columns:1fr; gap:1rem; } }
