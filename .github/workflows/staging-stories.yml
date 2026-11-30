@@ -112,7 +112,7 @@ jobs:
               field = page.locator("#consultar-ticker input")
               generated_requests = []
               page.on("request", lambda request: generated_requests.append(request.url) if "/api/mercados/historia?" in request.url else None)
-              for ticker in ("KO", "INTC", "NVDA", "MU", "PEP"):
+              for ticker in ("KO", "INTC", "NVDA", "MU"):
                   field.fill(ticker)
                   field.press("Enter")
                   story = page.locator(f'figure[data-company-story$=":{ticker}"]')
@@ -126,4 +126,11 @@ jobs:
                   if ticker == "KO":
                       assert not generated_requests, generated_requests
                   print(f"{ticker}: cuatro viñetas y gráfico visibles en la búsqueda", flush=True)
+              field.fill("XP")
+              field.press("Enter")
+              result = page.locator(".ai-market-result")
+              expect(result.get_by_role("link", name="Entrar o crear una cuenta")).to_have_attribute("href", "/prototipos/arkez-integrado/research/cuenta/?ticker=XP")
+              if page.request.get(os.environ["STAGING"] + "/api/research/cuenta").status == 503:
+                  expect(result.get_by_role("link", name="Ver planes de Research")).to_be_visible()
+              print("XP: segunda consulta muestra los accesos a cuenta y planes", flush=True)
           PY

@@ -18,7 +18,7 @@ const copy = {
     error: "No pudimos completar la operación. Comprueba los datos o intenta de nuevo.",
     simulated: "El pedido simulado no aparece en el historial de pagos.",
     returned: "Si acabas de pagar, usa el mismo correo con el que iniciaste el pedido. La factura y el material aparecen cuando Stripe confirma el pago y Arkez completa la entrega.",
-    reload: "Actualizar pagos", resume: "Volver al pedido",
+    returnToStory: "Retomar la consulta", reload: "Actualizar pagos", resume: "Volver al pedido",
     credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
     invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver planes de Research", payer: "Cuenta",
   },
@@ -31,7 +31,7 @@ const copy = {
     error: "We couldn't complete the request. Check your details or try again.",
     simulated: "The simulated order does not appear in your payment history.",
     returned: "If you just paid, use the same email you used to start the order. The invoice and materials appear once Stripe confirms the payment and Arkez completes delivery.",
-    reload: "Refresh payments", resume: "Return to your order",
+    returnToStory: "Resume lookup", reload: "Refresh payments", resume: "Return to your order",
     credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
     invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View Research plans", payer: "Account",
   },
@@ -49,6 +49,7 @@ export function ResearchAccount() {
   const [busy, setBusy] = useState(false);
   const [arrival, setArrival] = useState("");
   const [plan, setPlan] = useState("");
+  const [ticker, setTicker] = useState("");
 
   async function refresh(signal?: AbortSignal) {
     const response = await fetch("/api/research/cuenta", { signal });
@@ -61,6 +62,8 @@ export function ResearchAccount() {
     const query = new URLSearchParams(window.location.search);
     setArrival(query.get("pedido") ?? "");
     const selected = query.get("plan");
+    const requested = query.get("ticker") ?? "";
+    if (/^(?:[A-Z]{1,12}:)?[A-Z][A-Z0-9.-]{0,11}$/.test(requested)) setTicker(requested);
     if (researchPlans.some(({ id }) => id === selected)) setPlan(selected ?? "");
     void refresh(controller.signal).catch(() => { if (!controller.signal.aborted) setStatus("unavailable"); });
     return () => controller.abort();
@@ -109,6 +112,7 @@ export function ResearchAccount() {
               {" · "}{payment.sent_at ? text.sent : text.pending}
               {payment.invoice_url && <>{" · "}<a href={payment.invoice_url} target="_blank" rel="noopener noreferrer">{text.invoice}</a></>}
             </li>)}</ul></>}
+            {ticker && <p><a href={base + "/research/?ticker=" + encodeURIComponent(ticker) + "#consultar-ticker"}>{text.returnToStory} <ArrowUpRight size={15} aria-hidden="true" /></a></p>}
             {plan && <p><a href={researchCheckoutPath + "?plan=" + plan}>{text.resume} <ArrowUpRight size={15} aria-hidden="true" /></a></p>}
             {arrival === "stripe" && <p><button type="button" disabled={busy} onClick={async () => {
               setBusy(true);

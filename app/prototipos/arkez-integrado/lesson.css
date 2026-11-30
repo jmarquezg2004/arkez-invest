@@ -61,3 +61,4 @@
 .research-account-form label { display:grid; gap:.25rem; }
 .research-account-form input { padding:.65rem; color:#132a40; background:#fff; border:1px solid #59738a; border-radius:.4rem; }
 .research-account-form button { justify-self:start; }
+.ai-market-access { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }

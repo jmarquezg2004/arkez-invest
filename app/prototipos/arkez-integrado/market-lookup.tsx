@@ -54,6 +54,18 @@ function chartUrl(symbol: string, locale: string) {
   return url.href;
 }
 
+const firstPreviewStoryKey = "arkez-first-visual-story";
+
+function firstPreviewStory(ticker?: string) {
+  try {
+    const saved = localStorage.getItem(firstPreviewStoryKey);
+    if (!saved && ticker) localStorage.setItem(firstPreviewStoryKey, ticker);
+    return saved ?? ticker ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function MarketLookup() {
   const { locale } = useLanguage();
   const [input, setInput] = useState("");
@@ -65,6 +77,19 @@ export function MarketLookup() {
   const [generated, setGenerated] = useState<GeneratedCompanyStory | null>(null);
   const [storyFailure, setStoryFailure] = useState("");
   const [storyAttempt, setStoryAttempt] = useState(0);
+  const [previewAccounts, setPreviewAccounts] = useState<boolean | null>(null);
+  const [previewStory, setPreviewStory] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/research/cuenta", { signal: controller.signal }).then(async (response) => {
+      const preview = response.status === 503 && (await response.json()).error === "accounts-unavailable";
+      if (controller.signal.aborted) return;
+      if (preview) setPreviewStory(firstPreviewStory());
+      setPreviewAccounts(preview);
+    }).catch(() => { if (!controller.signal.aborted) setPreviewAccounts(false); });
+    return () => controller.abort();
+  }, []);
 
   const result = useRef<HTMLDivElement>(null);
   const lookupSequence = useRef(0);
@@ -176,10 +201,19 @@ export function MarketLookup() {
   const hasStory = Boolean(profile || odditySelected || fundSelected || publicData);
   const requestStory = !illustrated && /^[A-Z][A-Z0-9-]{0,11}$/.test(ticker)
     && matchingExchange && requestedExchange !== "OTC";
+  const previewLimit = requestStory && previewAccounts === true && !generated
+    && Boolean(previewStory && previewStory !== ticker);
+  const accountHref = researchAccountPath + "?ticker=" + encodeURIComponent(symbol);
+  useEffect(() => {
+    if (previewAccounts === true && !previewStory && (illustrated || generated)) {
+      setPreviewStory(firstPreviewStory(ticker) ?? ticker);
+    }
+  }, [previewAccounts, previewStory, illustrated, generated, ticker]);
+
   const exchange = requestedExchange || generated?.exchange || chartExchange;
   const generatedSymbol = exchange ? `${exchange}:${ticker}` : ticker;
   useEffect(() => {
-    if (!requestStory) return;
+    if (!requestStory || previewAccounts === null || previewLimit) return;
     const controller = new AbortController();
     const query = new URLSearchParams({ ticker, style: "isa-editorial-1" });
     if (requestedExchange) query.set("exchange", requestedExchange);
@@ -205,7 +239,7 @@ export function MarketLookup() {
     }
     void getStory();
     return () => controller.abort();
-  }, [requestStory, requestedExchange, storyAttempt, ticker]);
+  }, [requestStory, requestedExchange, storyAttempt, ticker, previewAccounts, previewLimit]);
   useEffect(() => {
     if (symbol) result.current?.focus({ preventScroll: true });
   }, [symbol]);
@@ -222,15 +256,24 @@ export function MarketLookup() {
     {symbol && <div className="ai-market-result" data-isa-ticker={requestedExchange || chartExchange ? chartSymbol : undefined} ref={result} tabIndex={-1}>
       {illustrated ? <CompanyStory symbol={storySymbol} locale={locale} />
         : generated ? <CompanyStory symbol={generatedSymbol} locale={locale} generated={generated} />
+        : previewLimit ? <div className="ai-market-issuer" data-story-error="preview-limit" data-arkez-localized>
+          <p role="status">{locale === "es"
+            ? "Ya abriste tu primera Visual Story en esta vista de prueba. Para consultar otra, entra o crea una cuenta de Arkez Research. Si tu saldo se agotó, revisa los planes."
+            : "You’ve opened your first Visual Story in this preview. Sign in or create an Arkez Research account to open another. If you’re out of credits, view the plans."}</p>
+          <p className="ai-market-access">
+            <a className="ve-cta" href={accountHref}>{locale === "es" ? "Entrar o crear una cuenta" : "Sign in or create an account"}</a>
+            <a href={base + "/research/#planes-research"}>{locale === "es" ? "Ver planes de Research" : "View Research plans"}</a>
+          </p>
+        </div>
         : requestStory ? <div className="ai-market-issuer" data-story-error={storyFailure || undefined}>
           <p role="status">{storyFailure === "inactive"
             ? "El generador de historias está desconectado en este sitio de prueba."
             : storyFailure === "accounts-unavailable"
               ? "El servicio de cuentas no está disponible en este momento."
             : storyFailure === "account-required"
-              ? "Entra a tu cuenta para consultar tu primera historia gratuita."
+              ? "Entra o crea una cuenta de Arkez Research para consultar esta historia y ver tu saldo."
             : storyFailure === "account-quota"
-              ? "Ya usaste tu consulta gratuita y las consultas adicionales disponibles en tu cuenta."
+              ? "Tu cuenta ya usó sus consultas disponibles. Puedes elegir un plan de Research para obtener otra consulta."
             : storyFailure === "story-pending"
               ? "La historia se está preparando. Puedes volver a consultarla en unos segundos."
             : storyFailure === "quota"
@@ -244,8 +287,8 @@ export function MarketLookup() {
                     : storyFailure
                       ? "El servicio tuvo un problema al preparar la historia."
                       : "Preparando una explicación de qué vende la empresa, quién paga y qué podría mover la demanda…"}</p>
-          {storyFailure === "account-required" && <a href={researchAccountPath}>Entrar o crear una cuenta</a>}
-          {storyFailure === "account-quota" && <a href={base + "/research/#planes-research"}>Ver planes de Research</a>}
+          {storyFailure === "account-required" && <a className="ve-cta" href={accountHref}>Entrar o crear una cuenta</a>}
+          {storyFailure === "account-quota" && <a className="ve-cta" href={base + "/research/#planes-research"}>Ver planes de Research</a>}
           {storyFailure && !["inactive", "quota", "not-found", "exchange", "account-required", "account-quota"].includes(storyFailure) && <button className="ve-cta" type="button" onClick={() => {
             setStoryFailure("");
             setStoryAttempt((count) => count + 1);
