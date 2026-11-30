@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Newspaper } from "lucide-react";
 import { createPreviewNews } from "@/scripts/preview-news.mjs";
-import { archivedHeadlines, directoryArchive } from "@/scripts/news-archive.mjs";
+import { archivedHeadlines, directoryArchive, reviewedHeadlines } from "@/scripts/news-archive.mjs";
 import { useLanguage } from "./language";
 import { directoryBatch, directoryGroups, directorySources, newsLanguage } from "./news-mix";
 
-type Story = { title: string; href: string; date: string; source: string; image?: string; archived?: boolean };
+type Story = { title: string; href: string; date: string; source: string; image?: string; archived?: boolean; reviewed?: boolean };
 
 const readBrowserFeeds = createPreviewNews();
 const rotationMs = 5 * 60_000;
@@ -98,13 +98,17 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
   const published = (live ?? []).filter((story) => !story.archived && inEdition(story))
     .map(story => Date.parse(story.date) < Date.now() - 72 * 3600_000 ? { ...story, archived: true } : story);
   const recent = published.filter(story => !story.archived);
+  const reviewed = reviewedHeadlines.filter(story => inEdition(story) && !recent.some(({ href }) => href === story.href))
+    .map(story => Date.parse(story.date) < Date.now() - 72 * 3600_000 ? { ...story, archived: true } : story);
+  const current = [...recent, ...reviewed.filter(story => !("archived" in story))];
+  const reviewedOnly = live !== null && !recent.length && current.length > 0;
   const withPhoto = published.filter(photoAvailable);
   const backupPhotos = (locale === "en" ? [...archive, ...directoryArchive.filter(inEdition)] : archive)
     .filter((story) => photoAvailable(story) && !published.some(({ href }) => href === story.href));
   const stories = [...withPhoto, ...backupPhotos, ...published.filter((story) => !photoAvailable(story)), ...archive.filter((story) => !photoAvailable(story))];
-  const pool = withPhoto.length + backupPhotos.length >= count ? [...withPhoto, ...backupPhotos] : stories;
-  const groups = directoryGroups(recent, [...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), photoAvailable, locale);
-  const canRotate = directoryPage ? groups.some(({ stories, slots }) => stories.length > slots) : pool.length > count;
+  const pool = reviewedOnly ? current : withPhoto.length + backupPhotos.length >= count ? [...withPhoto, ...backupPhotos] : stories;
+  const groups = directoryGroups(recent, [...reviewed, ...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), photoAvailable, locale);
+  const canRotate = directoryPage ? (reviewedOnly && current.length >= 6) || groups.some(({ stories, slots }) => stories.length > slots) : pool.length > count;
 
   useEffect(() => {
     if (!rotating || !canRotate) return;
@@ -113,7 +117,9 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
     }, rotationMs);
     return () => window.clearInterval(timer);
   }, [rotating, canRotate]);
-  const shown = directoryPage ? directoryBatch(groups, batch)
+  const regularBatch = directoryBatch(groups, batch);
+  const reviewedBatch = [...new Map([...current, ...regularBatch].map(story => [story.href, story])).values()].slice(0, 6);
+  const shown = directoryPage ? reviewedOnly && batch % 2 === 0 ? reviewedBatch : regularBatch
     : pool.length <= count ? pool : Array.from({ length: count }, (_, i) => pool[(batch * count + i) % pool.length]);
   const sourceLinks = directoryPage ? directorySources.filter(({ source }) => shown.some((story) => story.source === source))
     .map(({ source, href }) => [source, href] as const) : locale === "en" ? publishers.map(([name, href]) => name === "Investing España"
@@ -127,7 +133,8 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
         {!directoryPage && <a href={directory}>Ver toda la actualidad <ArrowUpRight size={17} aria-hidden="true" /></a>}
       </header>
       <p className="ai-news-status" role="status">{live === null ? "Buscando titulares recientes."
-        : recent.length ? "Titulares recientes de las fuentes disponibles." : "Selección de archivo mientras se restablecen los titulares."}</p>
+        : recent.length ? "Titulares recientes de las fuentes disponibles."
+          : reviewedOnly ? "Selección editorial reciente. La actualización automática de titulares está interrumpida." : "Selección de archivo mientras se restablecen los titulares."}</p>
       <ul className="ai-news-stories" data-directory={directoryPage || undefined} role="list" ref={articleList}>
         {shown.map((story) => { const { title, href, date, image } = story; return <li key={href}>
           <article>
@@ -135,7 +142,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
               <StoryCover key={image} story={unavailable.has(image ?? "") ? { ...story, image: undefined } : story}
                 onUnavailable={() => { if (image) setUnavailable((current) => new Set([...current, image])); }} />
               <div className="ai-news-copy">
-                <p><time dateTime={date} data-arkez-localized>{dateFormat[locale].format(new Date(date))}</time>{story.archived && <span> · Archivo</span>}</p>
+                <p><time dateTime={date} data-arkez-localized>{dateFormat[locale].format(new Date(date))}</time>{story.archived ? <span> · Archivo</span> : story.reviewed ? <span> · Selección editorial</span> : null}</p>
                 <h3 translate="no" lang={newsLanguage(href)}>{title}</h3>
                 <ArrowUpRight size={21} aria-hidden="true" />
               </div>

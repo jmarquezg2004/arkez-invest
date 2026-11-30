@@ -203,3 +203,13 @@ directoryArchive.push({
   source: "Investing.com",
   archived: true,
 });
+
+// Verified publisher links used when syndication is unavailable.
+export const reviewedHeadlines = [
+  { title: "U.S. Stocks Rise as AI Rebound Continues", href: "https://www.wsj.com/finance/stocks/u-s-stocks-rise-as-ai-rebound-continues-c3fef45d", date: "2026-11-30T21:53:00Z", source: "The Wall Street Journal", reviewed: true },
+  { title: "November Was the Most Volatile Month for Stocks Since April 2025", href: "https://www.wsj.com/livecoverage/stock-market-today-dow-sp-500-nasdaq-11-30-2026/card/november-was-the-most-volatile-month-for-stocks-since-april-2025-44XvZfwZ5ICHSbZonHFo", date: "2026-11-30T20:39:07Z", source: "The Wall Street Journal", reviewed: true },
+  { title: "Las bolsas asiáticas extienden su rebote impulsadas por la IA y Corea del Sur", href: "https://es.investing.com/news/stock-market-news/las-bolsas-asiaticas-extienden-su-rebote-impulsadas-por-la-ia-y-corea-del-sur-3945862", date: "2026-11-30", source: "Investing España", reviewed: true },
+  { title: "Micron and SK Hynix: Comparing margins and valuations", href: "https://www.fool.com/investing/2026/11/29/micron-and-sk-hynix-post-the-same-80-margins-why-is-one-so-much-cheaper/", date: "2026-11-29", source: "The Motley Fool", reviewed: true },
+  { title: "U.S. Social Security changes for 2027", href: "https://www.fool.com/retirement/2026/11/28/first-time-in-4-years-35-million-social-security-retirees-receive-rare-bonus-courtesy-of-donald-trump/", date: "2026-11-28", source: "The Motley Fool", reviewed: true },
+  { title: "Bitcoin set for November drop as stocks rebound", href: "https://www.coindesk.com/markets/2026/11/30/bitcoin-set-for-november-drop-as-stocks-rebound-options-traders-turn-to-puts", date: "2026-11-30", source: "CoinDesk", reviewed: true },
+];

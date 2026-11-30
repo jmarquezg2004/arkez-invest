@@ -69,6 +69,8 @@ const copy: Record<string, string> = {
   "Nosotros": "About",
   "Explore y Research": "Explore and Research",
   "Titulares recientes de las fuentes disponibles.": "Recent headlines from available publishers.",
+  "Selección editorial reciente. La actualización automática de titulares está interrumpida.": "Recent editorial selection. Automatic headline updates are interrupted.",
+  " · Selección editorial": " · Editorial selection",
   "Contacto": "Contact",
   "Mi cuenta": "My account",
   "Privacidad": "Privacy",

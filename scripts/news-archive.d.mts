@@ -8,3 +8,4 @@ type ArchiveStory = {
 };
 export const archivedHeadlines: readonly ArchiveStory[];
 export const directoryArchive: readonly ArchiveStory[];
+export const reviewedHeadlines: readonly (Omit<ArchiveStory, "archived"> & { reviewed: true })[];
