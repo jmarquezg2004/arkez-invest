@@ -13,12 +13,14 @@ const sources = [
   { name: "The Wall Street Journal", feed: "https://feeds.a.dj.com/rss/RSSMarketsMain.xml", hosts: ["www.wsj.com", "wsj.com"] },
   { name: "Investing.com", feed: "https://www.investing.com/rss/news.rss", hosts: ["www.investing.com", "investing.com"] },
   { name: "The Motley Fool", feed: "https://feeds.fool.com/usmf/foolwatch", hosts: ["www.fool.com", "fool.com"] },
+  { name: "BBC Business", feed: "https://feeds.bbci.co.uk/news/business/rss.xml", hosts: ["www.bbc.co.uk", "www.bbc.com"] },
+  { name: "BBC Mundo", feed: "https://feeds.bbci.co.uk/mundo/rss.xml", hosts: ["www.bbc.com", "www.bbc.co.uk"], business: true },
   { name: "CoinDesk", feed: "https://www.coindesk.com/arc/outboundfeeds/rss/", hosts: ["www.coindesk.com", "coindesk.com"] },
 ];
 const foolTrending = "https://www.fool.com/trending-news/";
 export const newsImageHosts = ["content-media.investing.com", "images.cointelegraph.com", "s.yimg.com", "media.zenfs.com", "images.wsj.net",
   "image.cnbcfm.com", "g.foolcdn.com", "cdn.content.foolcdn.com", "www.coingecko.com", "assets.coingecko.com", "coin-images.coingecko.com",
-  "cdn.sanity.io", "s3.coinmarketcap.com", "academy-public.coinmarketcap.com"];
+  "ichef.bbci.co.uk", "cdn.sanity.io", "s3.coinmarketcap.com", "academy-public.coinmarketcap.com"];
 const articleHosts = {
   "Yahoo Finanzas": ["finance.yahoo.com", "es.finance.yahoo.com"],
   Cointelegraph: ["cointelegraph.com", "es.cointelegraph.com"],
@@ -46,7 +48,7 @@ function headlineImage(item) {
   const embedded = Array.from(markup.matchAll(/<img\b[^<>]*?\ssrc\s*=\s*(?:"([^"]+)"|'([^']+)')/gi),
     ([, doubleQuoted, singleQuoted]) => doubleQuoted ?? singleQuoted);
 
-  for (const candidate of [item.enclosure?.link, ...(item.media ?? []), ...embedded, item.thumbnail]) {
+  for (const candidate of [item.enclosure?.link, ...(Array.isArray(item.media) ? item.media : []), ...embedded, item.thumbnail]) {
     if (typeof candidate !== "string" || candidate.length > 1024) continue;
     const image = URL.parse(decodeHeadline(candidate));
     if (image?.origin === "https://g.foolcdn.com" && /^\/image\/?$/.test(image.pathname)) {
@@ -170,7 +172,7 @@ async function readFeed(source, load, server, now) {
     return data?.status === "ok" && Array.isArray(data.items) ? data.items : [];
   }).catch(() => []);
   let items = await (server ? raw() : converted());
-  const fresh = items.some((item) => item && Date.parse(item.pubDate?.replace(" ", "T") + "Z") >= now - 72 * 3600_000);
+  const fresh = items.some((item) => typeof item?.pubDate === "string" && Date.parse(item.pubDate.replace(" ", "T") + "Z") >= now - 72 * 3600_000);
   if (!items.length || (server && !fresh)) {
     const alternatives = await (server ? converted() : raw());
     items = [...items, ...alternatives];
@@ -178,6 +180,7 @@ async function readFeed(source, load, server, now) {
   return items.flatMap((item) => {
     if (typeof item?.title !== "string" || typeof item.link !== "string" || typeof item.pubDate !== "string") return [];
     const title = decodeHeadline(item.title);
+    if (source.business && !/econom[ií]a|mercado|finanz|comercio|divisa|aduana|arancel|industria|empresa|inflaci[oó]n|empleo|negocio|petr[oó]leo|tecnolog[ií]a/i.test(title)) return [];
     if (!title || title.length > 240 || /[<>]/.test(title) || !/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(item.pubDate)) return [];
     if (source.name.startsWith("Investing") && /hazte con|descuento|disparan esta semana en el black friday|posiciónate ahora/i.test(title)) return [];
     const href = URL.parse(item.link);
@@ -210,7 +213,7 @@ export function createPreviewNews({ load = fetch, now = Date.now, enrich = false
         else if (!existing.image && story.image) existing.image = story.image;
       }
       const stories = [...seen.values()];
-      expires = now() + (stories.length ? 5 : 1) * 60_000;
+      expires = now() + (stories.some(({ date }) => Date.parse(date) >= time - 72 * 3600_000) ? 5 : 1) * 60_000;
       if (!enrich) return (previous = stories.length ? stories : previous);
       const archiveByHref = new Map(archive.map((story) => [story.href, story]));
       const selected = [...stories.map((story) => ({

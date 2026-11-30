@@ -95,6 +95,28 @@ test("el feed de noticias ignora fuentes caídas, enlaces ajenos, HTML y duplica
   assert.equal(requests, initialRequests);
 });
 
+test("Actualidad obtiene RSS directo y vuelve a consultar la fuente tras cinco minutos", async () => {
+  const start = Date.parse("2026-11-30T22:00:00Z");
+  let now = start;
+  let headline = "Primera noticia";
+  const direct = "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain";
+  let directLoads = 0;
+  const news = createPreviewNews({ enrich: true, now: () => now, load: async (url) => {
+    if (url.href !== direct) return new Response(null, { status: 503 });
+    directLoads += 1;
+    return new Response(`<rss><channel><item><title>${headline}</title>
+      <link>https://www.wsj.com/finance/noticia</link><pubDate>Mon, 30 Nov 2026 21:00:00 GMT</pubDate>
+      <media:content url="https://images.wsj.net/im-12345"/></item></channel></rss>`);
+  } });
+  assert.equal((await news())[0].title, headline);
+  headline = "Titular actualizado";
+  now = start + 299_999;
+  assert.equal((await news())[0].title, "Primera noticia");
+  now += 1;
+  assert.equal((await news())[0].title, headline);
+  assert.equal(directLoads, 2);
+});
+
 test("Actualidad conserva seis tarjetas y sustituye fuentes si falta la foto", () => {
   const archive = [...directoryArchive, ...archivedHeadlines];
   const live = [

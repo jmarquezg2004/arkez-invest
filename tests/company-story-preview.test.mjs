@@ -39,7 +39,7 @@ test("genera una historia bilingüe con fuente SEC para un ticker fuera de las h
   const responses = await Promise.all([lookup(request, env), lookup(request, env)]);
   for (const response of responses) {
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, exchange: "NYSE", image: "/brand/visual-stories/isa-business.webp", artStyle: "isa-editorial-1" });
+    assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, exchange: "NYSE", artStyle: "isa-editorial-1" });
   }
   assert.equal((await lookup(request, env)).status, 200);
   assert.equal(modelCalls.length, 1);
@@ -56,7 +56,7 @@ test("devuelve un estado de indisponibilidad cuando faltan Workers AI o el infor
   assert.equal((await lookup(new Request(request.url, { headers: { "Sec-Fetch-Site": "cross-site" } }), {})).status, 403);
 });
 
-test("usa el prospecto de una empresa recién listada y devuelve las viñetas editoriales", async () => {
+test("usa el prospecto de una empresa recién listada sin reutilizar ilustraciones", async () => {
   const publicFiling = "https://www.sec.gov/Archives/edgar/data/1181412/000162828026042639/spaceexplorationtechnologi.htm";
   const request = new Request("https://example.com/api/mercados/historia?ticker=SPCX");
   const copy = {
@@ -74,7 +74,7 @@ test("usa el prospecto de una empresa recién listada y devuelve las viñetas ed
     return { response: { es: copy, en: copy, scenes: ["Rocket", "House", "Ship", "Satellite"] } };
   } } });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, exchange: "NASDAQ", image: "/brand/visual-stories/isa-business.webp", artStyle: "isa-editorial-1" });
+  assert.deepEqual(await response.json(), { es: copy, en: copy, source: publicFiling, exchange: "NASDAQ", artStyle: "isa-editorial-1" });
 });
 
 test("recupera una explicación del comunicado del emisor cuando el informe no describe el negocio", async () => {
@@ -176,7 +176,7 @@ test("recupera una historia persistente sin iniciar el generador", async () => {
       return { bind(version, ticker) {
         assert.equal(version, "isa-editorial-1");
         assert.equal(ticker, "PTON");
-        return { first: async () => ({ body: JSON.stringify(story) }) };
+        return { first: async () => ({ body: JSON.stringify({ ...story, image: "/brand/visual-stories/isa-business.webp" }) }) };
       } };
     } },
   });

@@ -48,16 +48,8 @@ jobs:
             echo "::error::$TICKER story returned HTTP $status ($reason)"
             exit 1
           fi
-          jq -e '(.es.captions | length) == 4 and (.en.captions | length) == 4 and (.source | startswith("https://")) and (.image | test("^/brand/visual-stories/(dell|isa)-business\\.webp$")) and .artStyle == "isa-editorial-1"' story.json >/dev/null
-          asset=$(jq -r '.image' story.json)
-          curl -fsS --max-time 15 "$STAGING$asset" -o "${TICKER}.webp"
-          test "$(file --brief --mime-type "${TICKER}.webp")" = image/webp
-          echo "$TICKER returned a bilingual illustrated story on revision $GITHUB_SHA"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: visual-story-${{ matrix.ticker }}
-          path: ${{ matrix.ticker }}.webp
-          retention-days: 5
+          jq -e --arg ticker "$TICKER" '(.es.captions | length) == 4 and (.en.captions | length) == 4 and (.source | startswith("https://")) and .artStyle == "isa-editorial-1" and (if $ticker == "DELL" then .image == "/brand/visual-stories/dell-business.webp" else .image == null end)' story.json >/dev/null
+          echo "$TICKER returned a bilingual story on revision $GITHUB_SHA"
 
   browser:
     runs-on: ubuntu-24.04
@@ -110,6 +102,7 @@ jobs:
               print("ISA: PFGRUPSURA identificado con la fuente oficial del emisor colombiano", flush=True)
               isa.get_by_role("button", name="Cerrar asistente").click()
               field = page.locator("#consultar-ticker input")
+              illustrated_sheets = set()
               generated_requests = []
               page.on("request", lambda request: generated_requests.append(request.url) if "/api/mercados/historia?" in request.url else None)
               for ticker in ("KO", "INTC", "NVDA", "MU"):
@@ -123,6 +116,9 @@ jobs:
                   expect(images.first).to_have_js_property("complete", True)
                   assert images.first.evaluate("image => image.naturalWidth") > 0
                   assert page.locator(f'iframe[title^="Gráfico de {ticker} "]').count() == 1
+                  image_src = images.first.get_attribute("src")
+                  assert image_src and image_src not in illustrated_sheets and "isa-business" not in image_src, image_src
+                  illustrated_sheets.add(image_src)
                   if ticker == "KO":
                       assert not generated_requests, generated_requests
                   print(f"{ticker}: cuatro viñetas y gráfico visibles en la búsqueda", flush=True)
