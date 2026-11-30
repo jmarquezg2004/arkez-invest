@@ -283,12 +283,16 @@ export function MarketLookup() {
                 : storyFailure === "not-found" || storyFailure === "exchange"
                   ? "No encontramos una cotización estadounidense para esta consulta. Comprueba el ticker y la bolsa."
                   : storyFailure === "filing" || storyFailure === "draft"
-                    ? "Todavía no hay información suficiente para explicar el negocio de esta empresa."
+                    ? "Todavía no hay información suficiente para preparar esta historia. La consulta no se descontó."
                     : storyFailure
                       ? "El servicio tuvo un problema al preparar la historia."
                       : "Preparando una explicación de qué vende la empresa, quién paga y qué podría mover la demanda…"}</p>
           {storyFailure === "account-required" && <a className="ve-cta" href={accountHref}>Entrar o crear una cuenta</a>}
           {storyFailure === "account-quota" && <a className="ve-cta" href={base + "/research/#planes-research"}>Ver planes de Research</a>}
+          {["filing", "draft", "accounts-unavailable"].includes(storyFailure) && <p className="ai-market-access" data-arkez-localized>
+            <a href={accountHref}>{locale === "es" ? "Mi cuenta de Research" : "My Research account"}</a>
+            <a href={base + "/research/#planes-research"}>{locale === "es" ? "Ver planes de Research" : "View Research plans"}</a>
+          </p>}
           {storyFailure && !["inactive", "quota", "not-found", "exchange", "account-required", "account-quota"].includes(storyFailure) && <button className="ve-cta" type="button" onClick={() => {
             setStoryFailure("");
             setStoryAttempt((count) => count + 1);
