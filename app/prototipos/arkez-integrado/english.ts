@@ -68,6 +68,7 @@ const copy: Record<string, string> = {
   "Recursos": "Resources",
   "Nosotros": "About",
   "Explore y Research": "Explore and Research",
+  "Titulares recientes de las fuentes disponibles.": "Recent headlines from available publishers.",
   "Contacto": "Contact",
   "Mi cuenta": "My account",
   "Privacidad": "Privacy",

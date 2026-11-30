@@ -68,7 +68,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
       try {
         const response = await fetch("/api/noticias/preview", { signal: controller.signal });
         const stories: unknown = response.ok ? await response.json() : null;
-        if (Array.isArray(stories) && stories.length && (directoryPage || stories.some((story) => story?.image && !story.archived))) return stories as Story[];
+        if (Array.isArray(stories) && stories.length && stories.some((story) => story && !story.archived)) return stories as Story[];
         const direct = await readBrowserFeeds();
         return direct.length ? direct : Array.isArray(stories) ? stories as Story[] : [];
       } catch {
@@ -81,7 +81,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
     refresh();
     const timer = window.setInterval(refresh, rotationMs);
     return () => { controller.abort(); window.clearInterval(timer); };
-  }, [directoryPage]);
+  }, []);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -95,13 +95,15 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
   const inEdition = ({ href }: Story) => locale === "es" || newsLanguage(href) === "en";
   const archive = archivedHeadlines.filter((story) => inEdition(story) && !live?.some(({ href }) => href === story.href));
   const photoAvailable = ({ image }: Story) => Boolean(image && !unavailable.has(image));
-  const published = (live ?? []).filter((story) => !story.archived && inEdition(story));
+  const published = (live ?? []).filter((story) => !story.archived && inEdition(story))
+    .map(story => Date.parse(story.date) < Date.now() - 72 * 3600_000 ? { ...story, archived: true } : story);
+  const recent = published.filter(story => !story.archived);
   const withPhoto = published.filter(photoAvailable);
   const backupPhotos = (locale === "en" ? [...archive, ...directoryArchive.filter(inEdition)] : archive)
     .filter((story) => photoAvailable(story) && !published.some(({ href }) => href === story.href));
   const stories = [...withPhoto, ...backupPhotos, ...published.filter((story) => !photoAvailable(story)), ...archive.filter((story) => !photoAvailable(story))];
   const pool = withPhoto.length + backupPhotos.length >= count ? [...withPhoto, ...backupPhotos] : stories;
-  const groups = directoryGroups(published, [...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), photoAvailable, locale);
+  const groups = directoryGroups(recent, [...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), photoAvailable, locale);
   const canRotate = directoryPage ? groups.some(({ stories, slots }) => stories.length > slots) : pool.length > count;
 
   useEffect(() => {
@@ -125,7 +127,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
         {!directoryPage && <a href={directory}>Ver toda la actualidad <ArrowUpRight size={17} aria-hidden="true" /></a>}
       </header>
       <p className="ai-news-status" role="status">{live === null ? "Buscando titulares recientes."
-        : published.length ? "Titulares de las fuentes disponibles." : "Selección de archivo mientras se restablecen los titulares."}</p>
+        : recent.length ? "Titulares recientes de las fuentes disponibles." : "Selección de archivo mientras se restablecen los titulares."}</p>
       <ul className="ai-news-stories" data-directory={directoryPage || undefined} role="list" ref={articleList}>
         {shown.map((story) => { const { title, href, date, image } = story; return <li key={href}>
           <article>

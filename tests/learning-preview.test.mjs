@@ -90,8 +90,9 @@ test("el feed de noticias ignora fuentes caídas, enlaces ajenos, HTML y duplica
   assert.deepEqual(results.map(({ title, href }) => [title, href]), [["S&P", link], ["Anterior", link + "/old"]]);
   assert.equal(results[0].image, "https://content-media.investing.com/news/ejemplo.jpg");
   assert.equal(results[1].image, undefined);
+  const initialRequests = requests;
   assert.deepEqual(await news(), results);
-  assert.equal(requests, 16);
+  assert.equal(requests, initialRequests);
 });
 
 test("Actualidad conserva seis tarjetas y sustituye fuentes si falta la foto", () => {

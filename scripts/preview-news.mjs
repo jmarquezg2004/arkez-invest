@@ -2,18 +2,23 @@ const sources = [
   { name: "Reserva Federal", feed: "https://www.federalreserve.gov/feeds/press_monetary.xml", hosts: ["www.federalreserve.gov"], limit: 3 },
   { name: "Investing España", feed: "https://es.investing.com/rss/news_285.rss", hosts: ["es.investing.com"] },
   { name: "Investing España", feed: "https://es.investing.com/rss/news.rss", hosts: ["es.investing.com"] },
-  { name: "Investing.com", feed: "https://www.investing.com/rss/news_285.rss", hosts: ["www.investing.com", "investing.com"], direct: true },
+  { name: "Investing.com", feed: "https://www.investing.com/rss/news_285.rss", hosts: ["www.investing.com", "investing.com"] },
   { name: "Cointelegraph", feed: "https://es.cointelegraph.com/rss", hosts: ["es.cointelegraph.com", "cointelegraph.com"] },
   { name: "Cointelegraph", feed: "https://cointelegraph.com/rss", hosts: ["cointelegraph.com"] },
   { name: "Yahoo Finanzas", feed: "https://es.finance.yahoo.com/news/rss", hosts: ["es.finance.yahoo.com", "finance.yahoo.com"] },
   { name: "Yahoo Finanzas", feed: "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EGSPC,%5EDJI,%5EIXIC&region=US&lang=en-US", hosts: ["finance.yahoo.com", "es.finance.yahoo.com"] },
   { name: "The Wall Street Journal", feed: "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain", hosts: ["www.wsj.com", "wsj.com"] },
-  { name: "CNBC", feed: "https://www.cnbc.com/id/100003114/device/rss/rss.html", hosts: ["www.cnbc.com", "cnbc.com"], direct: true },
+  { name: "CNBC", feed: "https://www.cnbc.com/id/100003114/device/rss/rss.html", hosts: ["www.cnbc.com", "cnbc.com"] },
+  { name: "CNBC", feed: "https://www.cnbc.com/id/10001147/device/rss/rss.html", hosts: ["www.cnbc.com", "cnbc.com"] },
+  { name: "The Wall Street Journal", feed: "https://feeds.a.dj.com/rss/RSSMarketsMain.xml", hosts: ["www.wsj.com", "wsj.com"] },
+  { name: "Investing.com", feed: "https://www.investing.com/rss/news.rss", hosts: ["www.investing.com", "investing.com"] },
+  { name: "The Motley Fool", feed: "https://feeds.fool.com/usmf/foolwatch", hosts: ["www.fool.com", "fool.com"] },
+  { name: "CoinDesk", feed: "https://www.coindesk.com/arc/outboundfeeds/rss/", hosts: ["www.coindesk.com", "coindesk.com"] },
 ];
 const foolTrending = "https://www.fool.com/trending-news/";
 export const newsImageHosts = ["content-media.investing.com", "images.cointelegraph.com", "s.yimg.com", "media.zenfs.com", "images.wsj.net",
   "image.cnbcfm.com", "g.foolcdn.com", "cdn.content.foolcdn.com", "www.coingecko.com", "assets.coingecko.com", "coin-images.coingecko.com",
-  "s3.coinmarketcap.com", "academy-public.coinmarketcap.com"];
+  "cdn.sanity.io", "s3.coinmarketcap.com", "academy-public.coinmarketcap.com"];
 const articleHosts = {
   "Yahoo Finanzas": ["finance.yahoo.com", "es.finance.yahoo.com"],
   Cointelegraph: ["cointelegraph.com", "es.cointelegraph.com"],
@@ -21,6 +26,7 @@ const articleHosts = {
   "The Motley Fool": ["www.fool.com", "fool.com"],
   CoinGecko: ["www.coingecko.com"],
   CoinMarketCap: ["coinmarketcap.com"],
+  CoinDesk: ["www.coindesk.com", "coindesk.com"],
 };
 const maxBytes = 1_000_000;
 
@@ -155,16 +161,21 @@ function rssItems(xml) {
   });
 }
 
-async function readFeed(source, load) {
+async function readFeed(source, load, server, now) {
   const url = new URL("https://api.rss2json.com/v1/api.json");
   url.searchParams.set("rss_url", source.feed);
-  const direct = source.direct ? rssItems(await feedBody(new URL(source.feed), load).catch(() => null)) : [];
-  const data = direct.length ? null : await feedBody(url, load).then((body) => JSON.parse(body)).catch(() => null);
-  const useDirect = ["Cointelegraph", "Yahoo Finanzas"].includes(source.name);
-  const raw = useDirect && (!Array.isArray(data?.items) || data.items.some((item) => !item || !headlineImage(item)))
-    ? rssItems(await feedBody(new URL(source.feed), load).catch(() => null)) : [];
-  const items = direct.length ? direct : raw.length ? raw : data?.status === "ok" && Array.isArray(data.items) ? data.items : [];
-  return items.slice(0, source.limit ?? 10).flatMap((item) => {
+  const raw = () => feedBody(new URL(source.feed), load).then(rssItems).catch(() => []);
+  const converted = () => feedBody(url, load).then((body) => {
+    const data = JSON.parse(body);
+    return data?.status === "ok" && Array.isArray(data.items) ? data.items : [];
+  }).catch(() => []);
+  let items = await (server ? raw() : converted());
+  const fresh = items.some((item) => item && Date.parse(item.pubDate?.replace(" ", "T") + "Z") >= now - 72 * 3600_000);
+  if (!items.length || (server && !fresh)) {
+    const alternatives = await (server ? converted() : raw());
+    items = [...items, ...alternatives];
+  }
+  return items.flatMap((item) => {
     if (typeof item?.title !== "string" || typeof item.link !== "string" || typeof item.pubDate !== "string") return [];
     const title = decodeHeadline(item.title);
     if (!title || title.length > 240 || /[<>]/.test(title) || !/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(item.pubDate)) return [];
@@ -172,44 +183,50 @@ async function readFeed(source, load) {
     const href = URL.parse(item.link);
     const date = Date.parse(item.pubDate.replace(" ", "T") + "Z");
     if (!href || href.protocol !== "https:" || href.username || href.password || href.port ||
-        !source.hosts.includes(href.hostname) || !Number.isFinite(date)) return [];
+        !source.hosts.includes(href.hostname) || !Number.isFinite(date) || date > now + 3 * 3600_000) return [];
     href.search = "";
     href.hash = "";
     const media = headlineImage(item);
     return [{ title, href: href.href, date: new Date(date).toISOString(), source: source.name, ...(media ? { image: media } : {}) }];
-  });
+  }).sort((a, b) => b.date.localeCompare(a.date)).slice(0, source.limit ?? 10);
 }
 
 export function createPreviewNews({ load = fetch, now = Date.now, enrich = false, archive = [] } = {}) {
   let expires = 0;
-  let request;
+  let pending;
+  let previous = [];
   return () => {
-    if (request && now() < expires) return request;
-    expires = now() + 5 * 60_000;
-    request = Promise.allSettled([...sources.map((source) => readFeed(source, load)),
-      ...(enrich ? [readFoolTrending(load)] : [])]).then((results) => {
+    if (pending) return pending;
+    const time = now();
+    if (time < expires) return Promise.resolve(previous);
+    pending = Promise.allSettled([...sources.map((source) => readFeed(source, load, enrich, time)),
+      ...(enrich ? [readFoolTrending(load)] : [])]).then(async (results) => {
       const seen = new Map();
       for (const story of results.flatMap((result) => result.status === "fulfilled" ? result.value : [])
+        .filter(({ date }) => Date.parse(date) <= time + 3 * 3600_000)
         .sort((a, b) => b.date.localeCompare(a.date))) {
         const existing = seen.get(story.href);
         if (!existing) seen.set(story.href, story);
         else if (!existing.image && story.image) existing.image = story.image;
       }
       const stories = [...seen.values()];
-      if (!enrich) return stories;
+      expires = now() + (stories.length ? 5 : 1) * 60_000;
+      if (!enrich) return (previous = stories.length ? stories : previous);
       const archiveByHref = new Map(archive.map((story) => [story.href, story]));
       const selected = [...stories.map((story) => ({
         ...story, image: story.image ?? archiveByHref.get(story.href)?.image,
       })), ...archive.filter(({ href }) => !seen.has(href))];
       const tried = new Map();
-      return Promise.all(selected.map((story) => {
+      if (!stories.length && previous.length) return previous;
+      previous = await Promise.all(selected.map((story) => {
         const count = tried.get(story.source) ?? 0;
         if (story.image || !articleHosts[story.source] || count >= 5) return story;
         tried.set(story.source, count + 1);
         return addArticleImage(story, load);
       }));
-    });
-    return request;
+      return previous;
+    }).finally(() => { pending = undefined; });
+    return pending;
   };
 }
 

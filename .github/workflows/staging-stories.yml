@@ -134,3 +134,38 @@ jobs:
                   expect(result.get_by_role("link", name="Ver planes de Research")).to_be_visible()
               print("XP: segunda consulta muestra los accesos a cuenta y planes", flush=True)
           PY
+
+  news:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Verificar titulares recientes publicados en staging
+        env:
+          STAGING: https://arkez-invest-staging.pages.dev
+        run: |
+          set -euo pipefail
+          ready=false
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 12 -D headers.txt -o /dev/null "$STAGING/prototipos/arkez-integrado/actualidad/" &&
+              awk -v revision="$GITHUB_SHA" 'tolower($1)=="x-arkez-revision:" && $2 ~ "^" revision "\r?$" { found=1 } END { exit !found }' headers.txt; then
+              ready=true
+              break
+            fi
+            sleep 8
+          done
+          test "$ready" = true
+          curl -fsS --max-time 45 "$STAGING/api/noticias/preview" -o news.json
+          python - <<'PY'
+          from collections import Counter
+          from datetime import datetime, timedelta, timezone
+          import json
+
+          with open("news.json") as stream:
+              stories = json.load(stream)
+          recent = [story for story in stories if not story.get("archived") and
+                    datetime.fromisoformat(story["date"]) >= datetime.now(timezone.utc) - timedelta(days=3)]
+          print("Fuentes recientes:", dict(Counter(story["source"] for story in recent)))
+          for story in recent[:12]:
+              print(story["date"], story["source"], story["title"], bool(story.get("image")))
+          assert recent, "El endpoint entregó solo titulares de archivo o antiguos"
+          PY

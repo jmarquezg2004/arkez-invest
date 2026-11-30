@@ -7,6 +7,7 @@ export const directorySources = [
   { source: "CNBC", href: "https://www.cnbc.com/markets/" },
   { source: "The Motley Fool", href: "https://www.fool.com/trending-news/" },
   { source: "CoinGecko", href: "https://www.coingecko.com/research/latest" },
+  { source: "CoinDesk", href: "https://www.coindesk.com/" },
   { source: "CoinMarketCap", href: "https://coinmarketcap.com/academy" },
 ] as const;
 
@@ -19,8 +20,11 @@ export function directoryGroups<T extends { source: string; href: string }>(
   const withPhotos = (source: string) => forSource(source).filter(hasPhoto);
   const existingGroup = (source: string, slots: number) => {
     const recent = live.filter((story) => story.source === source);
-    return { slots, stories: recent.length > slots ? recent : forSource(source) };
+    const pool = forSource(source);
+    return { slots, stories: [...pool.filter(story => recent.some(({ href }) => href === story.href)), ...pool.filter(story => !recent.some(({ href }) => href === story.href))] };
   };
+  const recent = (source: string) => live.filter((story) => story.source === source);
+  const latestMarket = ["Yahoo Finanzas", "CNBC", "The Motley Fool"].flatMap(recent).filter(hasPhoto);
   const yahoo = withPhotos("Yahoo Finanzas");
   const cnbc = withPhotos("CNBC");
   const fool = withPhotos("The Motley Fool");
@@ -33,8 +37,17 @@ export function directoryGroups<T extends { source: string; href: string }>(
       .filter(({ href }) => !selected.has(href));
     market[0].stories = [...market[0].stories, ...backup.slice(0, 2 - market[0].stories.length)];
   }
-  const cryptoSources = ["Cointelegraph", "CoinGecko", "CoinMarketCap"];
-  const crypto = cryptoSources.map(withPhotos).find((stories) => stories.length)
+  if (latestMarket.length) {
+    const current = market.flatMap(({ stories }) => stories).filter(story => latestMarket.includes(story));
+    if (current.length < 2) {
+      const pool = [...new Map([...current, ...latestMarket, ...market.flatMap(({ stories }) => stories)].map(story => [story.href, story])).values()];
+      market.splice(0, market.length, { slots: 2, stories: pool });
+    }
+  }
+  const cryptoSources = ["Cointelegraph", "CoinGecko", "CoinMarketCap", "CoinDesk"];
+  const crypto = cryptoSources.map(source => recent(source).filter(hasPhoto)).find(stories => stories.length)
+    ?? cryptoSources.map(withPhotos).find((stories) => stories.length)
+    ?? cryptoSources.map(recent).find(stories => stories.length)
     ?? cryptoSources.map(forSource).find((stories) => stories.length) ?? [];
   return [...market, existingGroup("The Wall Street Journal", 2), existingGroup(locale === "en" ? "Investing.com" : "Investing España", 1),
     { slots: 1, stories: crypto }];
