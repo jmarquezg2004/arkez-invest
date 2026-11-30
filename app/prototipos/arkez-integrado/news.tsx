@@ -98,16 +98,16 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
   const published = (live ?? []).filter((story) => !story.archived && inEdition(story))
     .map(story => Date.parse(story.date) < Date.now() - 72 * 3600_000 ? { ...story, archived: true } : story);
   const recent = published.filter(story => !story.archived);
-  const reviewed = reviewedHeadlines.filter(story => inEdition(story) && !recent.some(({ href }) => href === story.href))
+  const reviewed: Story[] = reviewedHeadlines.filter(story => inEdition(story) && !recent.some(({ href }) => href === story.href))
     .map(story => Date.parse(story.date) < Date.now() - 72 * 3600_000 ? { ...story, archived: true } : story);
-  const current = [...recent, ...reviewed.filter(story => !("archived" in story))];
+  const current = [...recent, ...reviewed.filter(story => !story.archived)];
   const reviewedOnly = live !== null && !recent.length && current.length > 0;
   const withPhoto = published.filter(photoAvailable);
   const backupPhotos = (locale === "en" ? [...archive, ...directoryArchive.filter(inEdition)] : archive)
     .filter((story) => photoAvailable(story) && !published.some(({ href }) => href === story.href));
   const stories = [...withPhoto, ...backupPhotos, ...published.filter((story) => !photoAvailable(story)), ...archive.filter((story) => !photoAvailable(story))];
   const pool = reviewedOnly ? current : withPhoto.length + backupPhotos.length >= count ? [...withPhoto, ...backupPhotos] : stories;
-  const groups = directoryGroups(recent, [...reviewed, ...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), photoAvailable, locale);
+  const groups = directoryGroups<Story>(recent, [...reviewed, ...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), photoAvailable, locale);
   const canRotate = directoryPage ? (reviewedOnly && current.length >= 6) || groups.some(({ stories, slots }) => stories.length > slots) : pool.length > count;
 
   useEffect(() => {
