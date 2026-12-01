@@ -1,6 +1,6 @@
 {
   "title": "Bases financieras para invertir",
-  "intro": "Una guía para entender qué estás comparando, desde una cuenta a nombre propio hasta un fondo o un valor tokenizado.",
+  "intro": "Aprende a leer un presupuesto, valorar un negocio y distinguir lo que compras en un fondo, una acción o un token. Cada capítulo parte de un caso resuelto.",
   "chapters": [
     {
       "id": "llc",
@@ -18,10 +18,6 @@
         [
           "Costo y obligaciones",
           "Registro, agente registrado, mantenimiento, contabilidad y declaraciones pueden generar costos. El tratamiento fiscal depende de la estructura y de la residencia. Una LLC estadounidense de un solo propietario extranjero puede tener que presentar el Formulario 5472 con un Formulario 1120 pro forma si hubo operaciones reportables."
-        ],
-        [
-          "Caso para resolver",
-          "Una persona estudia una cuenta individual y dos socios evalúan administrar un inmueble juntos. Identifica en cada caso quién sería titular del activo, quién decidiría, qué obligaciones tendría y quién podría reclamar ante un conflicto."
         ]
       ],
       "sources": [
@@ -33,7 +29,33 @@
           "IRS · Formulario 5472",
           "https://www.irs.gov/instructions/i5472"
         ]
-      ]
+      ],
+      "example": {
+        "title": "Una cuenta individual y un proyecto entre socios",
+        "columns": [
+          "Pregunta",
+          "Cuenta individual",
+          "LLC con dos socios"
+        ],
+        "rows": [
+          [
+            "¿A nombre de quién?",
+            "Persona titular",
+            "LLC, si la cuenta es de la entidad"
+          ],
+          [
+            "¿Quién decide?",
+            "Persona titular o su autorizada",
+            "Quien autorice el acuerdo de la LLC"
+          ],
+          [
+            "¿Qué debe comprobarse?",
+            "Elegibilidad y reglas del intermediario",
+            "Registro, acuerdo, costos y obligaciones fiscales"
+          ]
+        ],
+        "answer": "La estructura cambia a nombre de quién queda la cuenta y quién responde por sus obligaciones."
+      }
     },
     {
       "id": "bases",
@@ -42,7 +64,7 @@
       "points": [
         [
           "Flujo de caja",
-          "En un mes ficticio entran 1.000 unidades y salen 720 en gastos esenciales, 180 en compromisos y 60 en otros gastos. Quedan 40. Si los gastos suben 60, aparece un déficit de 20."
+          "El saldo es la diferencia entre lo que entra y lo que sale en un periodo. Un gasto anual también cuenta: dividirlo entre doce ayuda a estimar cuánto reservar cada mes."
         ],
         [
           "Deuda y liquidez",
@@ -62,7 +84,108 @@
           "Investor.gov · Fondos y ETF",
           "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/characteristics-mutual-funds-exchange-traded-funds"
         ]
-      ]
+      ],
+      "example": {
+        "title": "¿Cuánto queda al cierre del mes?",
+        "columns": [
+          "Movimiento",
+          "Mes inicial",
+          "Con un gasto extra"
+        ],
+        "rows": [
+          [
+            "Ingresos",
+            "1.000",
+            "1.000"
+          ],
+          [
+            "Gastos esenciales",
+            "−720",
+            "−720"
+          ],
+          [
+            "Compromisos",
+            "−180",
+            "−180"
+          ],
+          [
+            "Otros gastos",
+            "−60",
+            "−120"
+          ],
+          [
+            "Saldo",
+            "40",
+            "−20"
+          ]
+        ],
+        "answer": "Un imprevisto de 60 convierte un sobrante de 40 en un faltante de 20. Cifras ilustrativas."
+      }
+    },
+    {
+      "id": "valoracion",
+      "title": "¿Qué explica el precio de una acción?",
+      "intro": "Una fábrica imaginaria publica sus resultados. Calcula cuánto vale en bolsa y compara ese precio con lo que gana el negocio.",
+      "points": [
+        [
+          "Valor de mercado",
+          "Multiplica todas las acciones en circulación por el precio de una sola. La cifra cambia con la cotización aunque la fábrica produzca lo mismo."
+        ],
+        [
+          "Rentabilidad de los activos (ROA)",
+          "En el ejercicio se divide la ganancia anual entre los activos. En un informe real, comprueba si se usan los activos promedio y si las cifras corresponden al mismo periodo."
+        ],
+        [
+          "Precio sobre ganancias (PER)",
+          "Divide el valor bursátil entre la ganancia anual. Un PER de 15 equivale a pagar 15 unidades por cada unidad de ganancia anual. Una pérdida vuelve poco informativo este cálculo."
+        ],
+        [
+          "Rendimiento de las ganancias",
+          "El inverso del PER describe las ganancias en relación con el precio. El 6,67 % del ejemplo es una relación contable. El dividendo y el retorno futuro dependen de otros factores."
+        ]
+      ],
+      "sources": [
+        [
+          "Investor.gov · Acciones",
+          "https://www.investor.gov/introduction-investing/investing-basics/investment-products/stocks"
+        ]
+      ],
+      "example": {
+        "title": "La fábrica de bicicletas y su precio en bolsa",
+        "columns": [
+          "Dato",
+          "Cálculo",
+          "Resultado"
+        ],
+        "rows": [
+          [
+            "Ganancia anual",
+            "45.000.000 × 12 % de ROA",
+            "5.400.000"
+          ],
+          [
+            "Valor a 900 por acción",
+            "60.000 × 900",
+            "54.000.000"
+          ],
+          [
+            "Valor a 1.350 por acción",
+            "60.000 × 1.350",
+            "81.000.000"
+          ],
+          [
+            "PER al nuevo precio",
+            "81.000.000 ÷ 5.400.000",
+            "15 veces"
+          ],
+          [
+            "Rendimiento de las ganancias",
+            "1 ÷ 15",
+            "6,67 %"
+          ]
+        ],
+        "answer": "La cotización subió 50 % con la misma ganancia. El precio que paga el mercado por cada unidad de ganancia pasó de 10 a 15."
+      }
     },
     {
       "id": "pais-intermediario",
@@ -91,7 +214,38 @@
           "FINRA · BrokerCheck",
           "https://brokercheck.finra.org/"
         ]
-      ]
+      ],
+      "example": {
+        "title": "Dos rutas para estudiar el costo total",
+        "columns": [
+          "Dato a verificar",
+          "Cuenta local",
+          "Cuenta en el exterior"
+        ],
+        "rows": [
+          [
+            "Entidad firmante",
+            "Nombre legal en el contrato",
+            "Nombre legal y jurisdicción"
+          ],
+          [
+            "Mover el dinero",
+            "Transferencia local y retiro",
+            "Giro, cambio de divisa y retiro"
+          ],
+          [
+            "Atención de reclamos",
+            "Canal y autoridad local",
+            "Canal, autoridad y cobertura aplicable"
+          ],
+          [
+            "Conservar comprobantes",
+            "Extracto y soportes fiscales",
+            "Extracto, soportes y tipo de cambio"
+          ]
+        ],
+        "answer": "Con la misma comisión anunciada, el costo puede cambiar por conversión de divisa y retiros."
+      }
     },
     {
       "id": "intermediarios",
@@ -128,7 +282,43 @@
           "SEC · Valores tokenizados",
           "https://www.sec.gov/newsroom/speeches-statements/corp-fin-statement-tokenized-securities-012826-statement-tokenized-securities"
         ]
-      ]
+      ],
+      "example": {
+        "title": "Cinco términos que aparecen en las aplicaciones",
+        "columns": [
+          "Término",
+          "Qué representa",
+          "Pregunta para leer el contrato"
+        ],
+        "rows": [
+          [
+            "Wallet",
+            "Control o custodia de claves",
+            "¿Quién puede recuperar el acceso?"
+          ],
+          [
+            "Exchange",
+            "Plataforma que ejecuta intercambios",
+            "¿Puedo retirar el activo?"
+          ],
+          [
+            "Bróker",
+            "Intermediario de valores",
+            "¿Quién custodia las posiciones?"
+          ],
+          [
+            "Banco",
+            "Proveedor de servicios bancarios",
+            "¿Es un depósito o un producto de inversión?"
+          ],
+          [
+            "FIC",
+            "Fondo de inversión colectiva",
+            "¿Cuándo y cómo puedo pedir el retiro?"
+          ]
+        ],
+        "answer": "Una misma marca puede ofrecer varios servicios con contratos y responsables distintos."
+      }
     },
     {
       "id": "etf",
@@ -161,7 +351,38 @@
           "Investor.gov · ETF apalancados e inversos",
           "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/sec"
         ]
-      ]
+      ],
+      "example": {
+        "title": "Dos días con el mismo punto de partida",
+        "columns": [
+          "Momento",
+          "Índice",
+          "Fondo 2× diario ideal"
+        ],
+        "rows": [
+          [
+            "Inicio",
+            "100",
+            "100"
+          ],
+          [
+            "Día 1, índice +10 %",
+            "110",
+            "120"
+          ],
+          [
+            "Día 2, índice −10 %",
+            "99",
+            "96"
+          ],
+          [
+            "Cambio acumulado",
+            "−1 %",
+            "−4 %"
+          ]
+        ],
+        "answer": "El multiplicador se aplica a cada jornada sobre un valor nuevo. El ejemplo omite comisiones y costos de financiación."
+      }
     },
     {
       "id": "indices",
@@ -194,7 +415,33 @@
           "Amundi · Ficha de ejemplo",
           "https://www.amundietf.com/amundi/esp/es/retail/LU1681043599"
         ]
-      ]
+      ],
+      "example": {
+        "title": "Dos fondos pueden compartir la misma exposición",
+        "columns": [
+          "Supuesto ilustrativo",
+          "Peso de la cartera",
+          "Peso de la empresa X en el fondo"
+        ],
+        "rows": [
+          [
+            "Fondo A",
+            "60 %",
+            "8 %"
+          ],
+          [
+            "Fondo B",
+            "40 %",
+            "3 %"
+          ],
+          [
+            "Peso combinado de X",
+            "(60 % × 8 %) + (40 % × 3 %)",
+            "6 %"
+          ]
+        ],
+        "answer": "Para detectar empresas repetidas, mira las posiciones dentro de cada fondo y cuánto pesa cada fondo en la cartera."
+      }
     },
     {
       "id": "gestoras",
@@ -231,7 +478,33 @@
           "State Street · Cartera de SPY",
           "https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy"
         ]
-      ]
+      ],
+      "example": {
+        "title": "Sigue la pista de una posición",
+        "columns": [
+          "Si quieres averiguar…",
+          "Consulta…",
+          "Fíjate en…"
+        ],
+        "rows": [
+          [
+            "Qué tiene un ETF",
+            "Cartera del producto",
+            "Fecha, pesos y restricciones"
+          ],
+          [
+            "Qué posiciones reporta un gestor",
+            "Tabla de un 13F",
+            "Trimestre y alcance del formulario"
+          ],
+          [
+            "Por qué cambió un peso",
+            "Dos cortes comparables",
+            "Acciones declaradas y cambios de precio"
+          ]
+        ],
+        "answer": "El 13F es una foto parcial y se publica después del cierre del trimestre. Un cambio de peso por sí solo no revela una compra."
+      }
     },
     {
       "id": "tokenizacion",
@@ -260,7 +533,33 @@
           "SEC · Formas de valores tokenizados",
           "https://www.sec.gov/newsroom/speeches-statements/corp-fin-statement-tokenized-securities-012826-statement-tokenized-securities"
         ]
-      ]
+      ],
+      "example": {
+        "title": "Tres instrumentos con el mismo nombre comercial",
+        "columns": [
+          "Instrumento",
+          "Qué documento leer",
+          "Derecho por confirmar"
+        ],
+        "rows": [
+          [
+            "Acción en bolsa",
+            "Términos de la clase y custodia",
+            "Participación y derechos de esa clase"
+          ],
+          [
+            "Token emitido por la empresa",
+            "Documentos de emisión",
+            "Derechos frente al emisor"
+          ],
+          [
+            "Token de un tercero",
+            "Contrato y acuerdo de custodia",
+            "Reclamo frente al tercero y redención"
+          ]
+        ],
+        "answer": "Una cotización parecida puede corresponder a derechos distintos. Identifica quién debe cumplir cada obligación."
+      }
     },
     {
       "id": "inmobiliario",
@@ -281,7 +580,7 @@
         ],
         [
           "Una iniciativa y una plataforma declarada",
-          "Caliber describió una iniciativa para tokenizar fondos inmobiliarios. Otro declarante describió una plataforma basada en participaciones residenciales escrituradas, incluidos tokens aún sin emitir. En ambos casos, los estados y documentos de oferta sirven para distinguir lo anunciado de lo efectivamente emitido, distribuido o negociado."
+          "Caliber anunció una iniciativa para tokenizar fondos. Otro emisor describió una plataforma de participaciones residenciales con tokens pendientes de emisión. Consulta qué se emitió, qué pagos se hicieron y qué se negoció."
         ],
         [
           "Qué significa que funcione",
@@ -305,7 +604,33 @@
           "EDGAR · Plataforma residencial",
           "https://www.sec.gov/Archives/edgar/data/1534708/000149315226053181/ex99-2.htm"
         ]
-      ]
+      ],
+      "example": {
+        "title": "Un inmueble, dos contratos posibles",
+        "columns": [
+          "Pregunta",
+          "Participación en el vehículo",
+          "Préstamo al vehículo"
+        ],
+        "rows": [
+          [
+            "¿De dónde sale el pago?",
+            "Distribución si hay saldo y se aprueba",
+            "Interés según los términos de la deuda"
+          ],
+          [
+            "¿Qué pasa si falta dinero?",
+            "Puede caer la distribución",
+            "Puede haber retraso o impago"
+          ],
+          [
+            "¿Cómo salgo?",
+            "Reventa o redención según reglas",
+            "Vencimiento, cesión o mercado secundario"
+          ]
+        ],
+        "answer": "Pide los documentos que acreditan el derecho, el titular del inmueble, las comisiones y las condiciones de salida."
+      }
     }
   ],
   "funds": [
@@ -349,5 +674,18 @@
       "Bank of America",
       "https://www.sec.gov/Archives/edgar/data/70858/000007085826000589/0000070858-26-000589-index.htm"
     ]
-  ]
+  ],
+  "valuationChart": {
+    "title": "Valor en bolsa de la misma fábrica (millones de unidades)",
+    "bars": [
+      {
+        "label": "A 900 por acción",
+        "value": 54
+      },
+      {
+        "label": "A 1.350 por acción",
+        "value": 81
+      }
+    ]
+  }
 }

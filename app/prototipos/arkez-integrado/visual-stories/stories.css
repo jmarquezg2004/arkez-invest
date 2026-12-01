@@ -17,6 +17,7 @@
 .avs-panels [data-panel="2"] img { left:-100%; transform-origin:75% 25%; }
 .avs-panels [data-panel="3"] img { top:-100%; transform-origin:25% 75%; }
 .avs-panels [data-panel="4"] img { left:-100%; top:-100%; transform-origin:75% 75%; }
+.avs-panels .avs-art[data-single-panel] img { inset:0; width:100%; height:100%; transform-origin:center; }
 .avs .avs-panels p { margin:0; padding:.62rem .7rem; border-inline-start:3px solid var(--avs-accent); color:#263d51; font-size:.94rem; line-height:1.4; }
 .avs figcaption { border-inline-start:3px solid #aa7d39; margin-top:.9rem; padding-inline-start:.68rem; font-size:.94rem; font-weight:740; }
 @media (max-width:620px) {

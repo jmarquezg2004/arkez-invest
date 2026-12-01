@@ -23,12 +23,35 @@ export function InvestmentFoundations() {
         <ol>{guide.chapters.map(({ id, title }) => <li key={id}><a href={"#" + id}>{title}</a></li>)}</ol>
       </nav>
       <article>
-        {guide.chapters.map(({ id, title, intro, points, sources }) => <section key={id} id={id} aria-labelledby={id + "-title"}>
-          <h2 id={id + "-title"}>{title}</h2>
-          <p>{intro}</p>
-          <dl className="arkez-foundations-points">{points.map(([label, detail]) => <div key={label}>
-            <dt>{label}</dt><dd>{detail}</dd>
-          </div>)}</dl>
+        {guide.chapters.map(({ id, title, intro, points, sources, example }, index) => <section key={id} id={id} aria-labelledby={id + "-title"}>
+          <header className="arkez-lesson-title">
+            <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <h2 id={id + "-title"}>{title}</h2>
+          </header>
+          <p className="arkez-lesson-intro">{intro}</p>
+          <div className="arkez-lesson-body">
+            <figure className="arkez-lesson-case">
+              <figcaption>{example.title}</figcaption>
+              <table>
+                <thead><tr>{example.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
+                <tbody>{example.rows.map(([label, ...values]) => <tr key={label}>
+                  <th scope="row">{label}</th>{values.map((value, position) => <td key={example.columns[position + 1]}>{value}</td>)}
+                </tr>)}</tbody>
+              </table>
+              <p>{example.answer}</p>
+            </figure>
+            <dl className="arkez-foundations-points">{points.map(([label, detail]) => <div key={label}>
+              <dt>{label}</dt><dd>{detail}</dd>
+            </div>)}</dl>
+          </div>
+          {id === "valoracion" && <figure className="arkez-fund-figure">
+            <figcaption><strong>{guide.valuationChart.title}</strong></figcaption>
+            {guide.valuationChart.bars.map(({ label, value }) => <div className="arkez-value-bar" key={label}>
+              <span>{label}</span>
+              <div className="arkez-fund-scale" aria-hidden="true"><span style={{ width: value / 90 * 100 + "%" }} /></div>
+              <strong>{value}</strong>
+            </div>)}
+          </figure>}
           {id === "etf" && <>
             <DailyResetExample />
             <figure className="arkez-fund-figure">

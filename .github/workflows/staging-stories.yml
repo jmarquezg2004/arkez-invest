@@ -73,6 +73,7 @@ jobs:
           python -m pip install playwright==1.55.0
           python - <<'PY'
           import os
+          import re
           from playwright.sync_api import expect, sync_playwright
 
           with sync_playwright() as playwright:
@@ -84,7 +85,21 @@ jobs:
               expect(page.locator(".arkez-daily-reset dd")).to_have_text(["99", "96"])
               pdf = page.get_by_role("link", name="Descargar guía en PDF").get_attribute("href")
               assert page.request.get(os.environ["STAGING"] + pdf).body().startswith(b"%PDF")
-              print("Research: guía gratuita y simulador de ETF publicados", flush=True)
+              expect(page.locator("section#valoracion table")).to_contain_text("81.000.000")
+              print("Research: guía gratuita, caso de valoración, PDF y simulador de ETF publicados", flush=True)
+              page.goto(base + "/ruta-de-aprendizaje/", wait_until="domcontentloaded")
+              for option in ["Entender cómo funciona una empresa", "Estoy empezando desde cero",
+                             "Marcas y comercio digital", "Resolver una duda hoy",
+                             "Explorar gráficos o diagramas", "Quiénes son sus clientes, socios y proveedores"]:
+                  page.get_by_role("radio", name=option, exact=True).check()
+                  page.get_by_role("button", name="Ver mi ruta" if "proveedores" in option else "Continuar").click()
+              story = page.locator("#historia-tema-consumo")
+              panel = story.locator('[data-panel="2"] img')
+              panel.scroll_into_view_if_needed()
+              expect(panel).to_have_attribute("src", re.compile(r"consumo-pago[.]"))
+              expect(panel).to_have_css("left", "0px")
+              panel.evaluate("(img) => img.decode()")
+              print("Ruta de aprendizaje: la viñeta de pago tiene su propia ilustración", flush=True)
               page.goto(base + "/research/cuenta/", wait_until="domcontentloaded")
               expect(page.get_by_role("heading", name="Mi cuenta")).to_be_visible()
               expect(page.get_by_role("link", name="Ver planes de Research", exact=True).last).to_be_visible()
