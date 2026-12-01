@@ -48,7 +48,7 @@ export function InvestmentFoundations() {
             <figcaption><strong>{guide.valuationChart.title}</strong></figcaption>
             {guide.valuationChart.bars.map(({ label, value }) => <div className="arkez-value-bar" key={label}>
               <span>{label}</span>
-              <div className="arkez-fund-scale" aria-hidden="true"><span style={{ width: value / 90 * 100 + "%" }} /></div>
+              <meter className="arkez-fund-scale" min={0} max={90} value={value} aria-hidden="true" />
               <strong>{value}</strong>
             </div>)}
           </figure>}
@@ -58,7 +58,7 @@ export function InvestmentFoundations() {
               <figcaption><strong>Dos ETF de gran tamaño que siguen el S&P 500</strong><br />Cifras publicadas el 27 de noviembre de 2026, en millones de USD.</figcaption>
               {guide.funds.map(([symbol, manager, assets, metric, href]) => <div className="arkez-fund-bar" key={symbol}>
                 <a href={String(href)}>{symbol} · {manager}</a>
-                <div className="arkez-fund-scale" aria-hidden="true"><span style={{ width: Number(assets) / 9000 + "%" }} /></div>
+                <meter className="arkez-fund-scale" min={0} max={900000} value={Number(assets)} aria-hidden="true" />
                 <span>{millions.format(Number(assets))} · {metric}</span>
               </div>)}
               <p>Escala común de 0 a 900.000 millones de USD. Los gestores publican las métricas con las etiquetas indicadas. El gráfico muestra dos ejemplos y su tamaño, no un ranking mundial.</p>

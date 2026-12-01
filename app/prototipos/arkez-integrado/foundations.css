@@ -23,8 +23,10 @@
 .arkez-daily-reset input { display:block; width:100%; accent-color:#184b68; }
 .arkez-daily-reset dd { margin:0; font-size:1.6rem; font-weight:800; font-variant-numeric:tabular-nums; }
 .arkez-fund-bar { display:grid; gap:.3rem; margin:.8rem 0; }
-.arkez-fund-scale { height:.65rem; background:#d4dee8; border-radius:.3rem; overflow:hidden; }
-.arkez-fund-scale span { display:block; height:100%; background:#1c5875; }
+.arkez-fund-scale { display:block; width:100%; height:.65rem; border-radius:.3rem; overflow:hidden; background:#d4dee8; }
+.arkez-fund-scale::-webkit-meter-bar { background:#d4dee8; border:0; }
+.arkez-fund-scale::-webkit-meter-optimum-value { background:#1c5875; }
+.arkez-fund-scale::-moz-meter-bar { background:#1c5875; }
 .arkez-fund-figure > p { font-size:.9rem; margin-bottom:0; }
 
 .arkez-foundations-index ol {
