@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Check, LockKeyhole } from "lucide-react";
 import { base, researchAccountPath } from "./routes";
-import { researchPlans } from "./research-plan-data";
+import { researchNotice, researchPlans } from "./research-plan-data";
 
 export function ResearchCheckout() {
   const [selection, setSelection] = useState<(typeof researchPlans)[number]>(researchPlans[0]);
@@ -50,16 +50,16 @@ export function ResearchCheckout() {
 
   return <main className="ai-checkout">
     <div className="container-shell">
-      <a className="ai-checkout-back" href={base + "/research/#planes-research"}><ArrowLeft size={18} aria-hidden="true" /> Volver a los planes</a>
+      <a className="ai-checkout-back" href={base + "/research/#planes-research"}><ArrowLeft size={18} aria-hidden="true" /> Volver a la guía y el taller</a>
       <header className="ai-checkout-header">
         <p className="eyebrow">Arkez Research</p>
-        <h1>Revisa tu plan <em>de aprendizaje.</em></h1>
-        <p>Elige un recurso y revisa el contenido, el precio y la modalidad antes de continuar.</p>
+        <h1>Taller Arkez <em>+ Guía avanzada.</em></h1>
+        <p>Revisa el contenido, el precio y la modalidad antes de continuar. Pago único de USD 49.</p>
         <a href={researchAccountPath}>Iniciar sesión en Mi cuenta <ArrowUpRight size={15} aria-hidden="true" /></a>
       </header>
       <div className="ai-checkout-layout">
         <fieldset className="ai-checkout-options">
-          <legend>Elige tu plan</legend>
+          <legend>Tu pedido</legend>
           {researchPlans.map((plan) => <label key={plan.id}>
             <input type="radio" name="research-plan" checked={selection.id === plan.id} onChange={() => {
               setSelection(plan);
@@ -88,6 +88,7 @@ export function ResearchCheckout() {
               : checkoutStatus === "ready" ? "Stripe solo admite pagos de prueba en esta vista."
                 : checkoutStatus === "error" ? "El pago de prueba aún no está disponible. Puedes volver a intentarlo."
                   : checkoutStatus === "loading" ? "Comprobando el acceso al pago…" : "Vista previa. El pago asociado a cuentas aún no está configurado."}</p>
+          <p className="ai-plan-notice">{researchNotice}</p>
           {checkoutStatus === "simulated" && <a href={researchAccountPath + "?pedido=simulado"}>Ir a Mi cuenta <ArrowUpRight size={15} aria-hidden="true" /></a>}
         </section>
       </div>

@@ -6,7 +6,7 @@ import { base, researchCheckoutPath } from "./routes";
 import { useLanguage } from "./language";
 import { researchPlans } from "./research-plan-data";
 
-type Account = { email: string; remaining: number; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
+type Account = { email: string; remaining: number; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
 
 const copy = {
   es: {
@@ -20,7 +20,13 @@ const copy = {
     returned: "Si acabas de pagar, usa el mismo correo con el que iniciaste el pedido. La factura y el material aparecen cuando Stripe confirma el pago y Arkez completa la entrega.",
     returnToStory: "Retomar la consulta", reload: "Actualizar pagos", resume: "Volver al pedido",
     credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
-    invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver planes de Research", payer: "Cuenta",
+    invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver la guía gratis y el taller", payer: "Cuenta",
+    guideOffer: "Al verificar tu correo te enviamos gratis la Guía de comparación en PDF.",
+    consent: "Quiero recibir novedades y recursos de Arkez por correo (opcional).",
+    guideSent: "Guía de comparación enviada a tu correo.", guidePending: "Tu Guía de comparación está en camino. Si no llega, vuelve a entrar más tarde.",
+    consentOn: "Recibes novedades de Arkez.", consentOff: "No recibes novedades de Arkez.", consentEnable: "Recibir novedades", consentDisable: "Dejar de recibir novedades",
+    workshop: "Inscribirme en el Taller Arkez + Guía avanzada (USD 49)",
+    notice: "Contenido educativo; no constituye asesoría de inversión personalizada.",
   },
   en: {
     title: "My account", intro: "Open your Visual Stories and review payments linked to your account.",
@@ -33,7 +39,13 @@ const copy = {
     returned: "If you just paid, use the same email you used to start the order. The invoice and materials appear once Stripe confirms the payment and Arkez completes delivery.",
     returnToStory: "Resume lookup", reload: "Refresh payments", resume: "Return to your order",
     credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
-    invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View Research plans", payer: "Account",
+    invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View the free guide and the workshop", payer: "Account",
+    guideOffer: "Once you verify your email, we’ll send you the Comparison Guide PDF for free.",
+    consent: "I want to receive Arkez news and resources by email (optional).",
+    guideSent: "Comparison Guide sent to your email.", guidePending: "Your Comparison Guide is on its way. If it doesn’t arrive, sign in again later.",
+    consentOn: "You receive Arkez news.", consentOff: "You don’t receive Arkez news.", consentEnable: "Receive news", consentDisable: "Stop receiving news",
+    workshop: "Join the Arkez Workshop + Advanced Guide (USD 49)",
+    notice: "Educational content; it does not constitute personalized investment advice.",
   },
 };
 
@@ -44,6 +56,7 @@ export function ResearchAccount() {
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [consent, setConsent] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -77,13 +90,14 @@ export function ResearchAccount() {
       const action = account ? "logout" : sent ? "verify" : "start";
       const response = await fetch("/api/research/cuenta", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, email, code }),
+        body: JSON.stringify({ action, email, code, marketingConsent: consent }),
       });
       if (!response.ok) throw new Error();
       if (action === "start") setSent(true);
       else {
         setSent(false);
         setCode("");
+        setConsent(false);
         if (action === "logout") setEmail("");
         await refresh();
       }
@@ -104,6 +118,18 @@ export function ResearchAccount() {
           : account ? <>
             <h2>{account.email}</h2>
             <dl><div><dt>{text.credits}</dt><dd>{account.remaining}</dd></div></dl>
+            <p>{account.guideSent ? text.guideSent : text.guidePending}</p>
+            <p>{account.marketingConsent ? text.consentOn : text.consentOff}{" "}
+              <button type="button" disabled={busy} onClick={async () => {
+                setBusy(true); setError(false);
+                try {
+                  const response = await fetch("/api/research/cuenta", { method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "consent", consent: !account.marketingConsent }) });
+                  if (!response.ok) throw new Error();
+                  await refresh();
+                } catch { setError(true); } finally { setBusy(false); }
+              }}>{account.marketingConsent ? text.consentDisable : text.consentEnable}</button></p>
+            <p><a href={researchCheckoutPath + "?plan=taller"}>{text.workshop} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
             {account.stories.length > 0 && <><h3>{text.stories}</h3><ul>{account.stories.map(ticker => <li key={ticker}>
               <a href={base + "/research/?ticker=" + encodeURIComponent(ticker)}>{ticker} <ArrowUpRight size={14} aria-hidden="true" /></a>
             </li>)}</ul></>}
@@ -123,13 +149,15 @@ export function ResearchAccount() {
             }}>{text.reload}</button></p>}
             <button className="nx-button nx-button-learning" type="button" disabled={busy} onClick={() => void submit()}>{text.logOut}</button>
           </> : <form className="research-account-form" onSubmit={submit}>
-            <p>{sent ? text.codeSent : text.instructions}</p>
+            <p>{sent ? text.codeSent : text.instructions} {text.guideOffer}</p>
             <label>{text.email}<input type="email" autoComplete="email" maxLength={254} required value={email} readOnly={sent} onChange={event => setEmail(event.target.value)} /></label>
             {sent && <label>{text.code}<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} required value={code} onChange={event => setCode(event.target.value)} /></label>}
+            {sent && <label className="research-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> {text.consent}</label>}
             <button className="nx-button nx-button-learning" type="submit" disabled={busy}>{sent ? text.signIn : text.send}</button>
             {sent && <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setError(false); }}>{text.change}</button>}
           </form>}
         {error && <p role="status">{text.error}</p>}
+        <p className="ai-plan-notice">{text.notice}</p>
         <p><a href={base + "/research/#planes-research"}>{text.plans} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
       </section>
     </div>

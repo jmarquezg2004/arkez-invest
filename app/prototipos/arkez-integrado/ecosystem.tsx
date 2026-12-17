@@ -45,10 +45,10 @@ export function Ecosystem() {
         <a className="ve-cta" href={base + learningPathRoute}>Encuentra tu ruta gratuita <ArrowUpRight size={17} aria-hidden="true" /></a>
       </div>
       <div><h3>Propuestas de planes educativos</h3>
-        <details><summary>Guía de comparación · US$5</summary><p>Propuesta: lista de criterios, glosario y ejemplos de costos para practicar.</p></details>
-        <details><summary>Taller autoguiado · US$10</summary><p>Propuesta: guía, plantilla de escenarios y un caso resuelto con cifras ficticias.</p></details>
-        <p>Precios de referencia para la vista previa. Los planes aún no están a la venta.</p>
-        <a className="avs-reading-link" href={base + "/contacto/"}>Solicitar una conversación para cotizar consultoría</a>
+        <details><summary>Guía de comparación · Gratis</summary><p>Lista de criterios, glosario y ejemplos de costos. Llega a tu correo al verificar tu cuenta.</p></details>
+        <details><summary>Taller Arkez + Guía avanzada · USD 49</summary><p>Pago único: cuaderno de casos, laboratorio financiero y guía avanzada.</p></details>
+        <p>Contenido educativo; no constituye asesoría de inversión personalizada.</p>
+        <a className="avs-reading-link" href={base + "/research/consultoria/"}>Cotizar consultoría o un proyecto a medida</a>
         <EcosystemInterest />
       </div>
     </section>

@@ -42,12 +42,16 @@ async function researchAccount(request, env) {
     const user = await researchIdentity(request, env);
     if (!user) return researchReply(401, { error: "account-required" });
     const db = env.RESEARCH_DB;
-    const [{ results: stories }, { results: payments }] = await db.batch([
+    const [{ results: stories }, { results: payments }, { results: leads }] = await db.batch([
       db.prepare("SELECT ticker FROM research_claims WHERE account = ? AND expires IS NULL ORDER BY ticker").bind(user.id),
       db.prepare(`SELECT p.plan, p.created_at, d.invoice_url, d.sent_at FROM research_payments p
         LEFT JOIN research_deliveries d ON d.checkout_session = p.checkout_session WHERE p.account = ? ORDER BY p.created_at DESC`).bind(user.id),
+      db.prepare("SELECT marketing_consent, guide_sent_at FROM research_leads WHERE account = ?").bind(user.id),
     ]);
-    return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments, remaining: Math.max(0, 1 + payments.length - stories.length) });
+    const lead = leads[0];
+    return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments,
+      remaining: Math.max(0, 1 + payments.length - stories.length),
+      guideSent: Boolean(lead?.guide_sent_at), marketingConsent: lead?.marketing_consent === 1 });
   }
   if (request.method !== "POST") return researchReply(405, { error: "method" });
   if (request.headers.get("Origin") !== new URL(request.url).origin) return researchReply(403, { error: "origin" });
@@ -59,6 +63,14 @@ async function researchAccount(request, env) {
     if (!user) return researchReply(401, { error: "account-required" });
     return researchCreateCheckout(request, env, user, data.plan);
   }
+  if (data?.action === "consent") {
+    const user = await researchIdentity(request, env);
+    if (!user) return researchReply(401, { error: "account-required" });
+    if (typeof data.consent !== "boolean") return researchReply(422, { error: "consent" });
+    await env.RESEARCH_DB.prepare("UPDATE research_leads SET marketing_consent = ?, consent_at = ? WHERE account = ?")
+      .bind(data.consent ? 1 : 0, data.consent ? Date.now() : null, user.id).run();
+    return researchReply(200, { marketingConsent: data.consent });
+  }
   const email = typeof data?.email === "string" ? data.email.trim().toLowerCase() : "";
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return researchReply(422, { error: "email" });
   if (data.action === "start") {
@@ -68,11 +80,14 @@ async function researchAccount(request, env) {
   if (data.action !== "verify" || typeof data.code !== "string" || !/^\d{6,10}$/.test(data.code)) return researchReply(422, { error: "code" });
   const response = await researchAuthRequest(env, "verify", { method: "POST", body: JSON.stringify({ email, token: data.code, type: "email" }) });
   if (!response.ok) return researchReply(response.status === 429 ? 429 : 401, { error: "code" });
-  const { access_token: token, expires_in: expires } = await response.json();
+  const { access_token: token, expires_in: expires, user } = await response.json();
   if (typeof token !== "string" || !/^[A-Za-z0-9._-]{1,3800}$/.test(token) || !Number.isInteger(expires) || expires <= 0) {
     return researchReply(502, { error: "session" });
   }
-  return researchReply(200, {}, { "Set-Cookie": researchCookieValue(token, Math.min(expires, 3600)) });
+  // La guía gratuita nunca bloquea el acceso: si el correo falla, el lead queda guardado y se reintenta en el próximo acceso.
+  const guideSent = typeof user?.id === "string" && user.email === email
+    ? await researchGrantGuide(request, env, { id: user.id, email }, data.marketingConsent === true).catch(() => false) : false;
+  return researchReply(200, { guideSent }, { "Set-Cookie": researchCookieValue(token, Math.min(expires, 3600)) });
 }
 
 async function researchReadText(request, limit) {

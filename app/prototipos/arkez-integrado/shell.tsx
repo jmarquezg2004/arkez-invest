@@ -4,14 +4,15 @@ import { contactLink, legalLinks, mainNavigation, type SiteLink } from "@/lib/na
 import { PreviewLinks } from "./preview-links";
 import { LanguageSwitch, PreviewLanguage } from "./language";
 import { IsaAssistant } from "./isa";
-import { aiChainPath, aiMapPath, base, foundationsPath, learningPathRoute, monitorPath, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
+import { aiChainPath, aiMapPath, base, foundationsPath, consultPath, learningPathRoute, monitorPath, researchCheckoutPath, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
 
 const library = [
   { label: "Bases financieras para invertir", href: foundationsPath },
   { label: "Catálogo Explore", href: base + "/explore/" },
   { label: "Informes de empresas", href: base + "/research/" },
   { label: "Mi cuenta", href: researchAccountPath },
-  { label: "Planes de Research", href: base + "/research/#planes-research" },
+  { label: "Guía gratis y Taller", href: base + "/research/#planes-research" },
+  { label: "Consultoría y proyectos a medida", href: consultPath },
   { label: "Arkez Visual Stories", href: visualStoriesPath },
   { label: "Arkez Monitor y FX", href: monitorPath },
   { label: "Recursos de Nubank", href: base + "/explore/nubank/" },
@@ -65,6 +66,12 @@ export function ResearchEntry() {
         <a href={base + "/research/"}><LibraryBig size={24} /><span>Ver los informes</span><ArrowUpRight size={19} /></a>
         <a href={aiMapPath}><Network size={24} aria-hidden="true" /><span>Abrir el mapa de relaciones de IA</span><ArrowUpRight size={19} /></a>
       </div>
+      <div className="ai-entry-offer">
+        <a href={researchAccountPath + "?guia=1"}><strong>Guía de comparación gratis</strong><span>Te la enviamos al verificar tu correo</span></a>
+        <a href={researchCheckoutPath + "?plan=taller"} data-featured="true"><strong>Taller Arkez + Guía avanzada · USD 49</strong><span>Pago único</span></a>
+        <a href={consultPath}><strong>Consultoría y proyectos a medida</strong><span>Precio por cotización</span></a>
+      </div>
+      <p className="ai-plan-notice">Contenido educativo; no constituye asesoría de inversión personalizada.</p>
     </div>
   </section>;
 }

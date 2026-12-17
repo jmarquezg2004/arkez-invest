@@ -1,14 +1,43 @@
 const researchDeliveryGuide = "bienvenida-a-arkez-research.pdf";
+const researchNotice = "Contenido educativo; no constituye asesoría de inversión personalizada.";
+const researchFreeGuide = { title: "Guía de comparación", files: ["guia-de-comparacion.pdf"] };
+// Único producto de pago. El id "taller" se conserva por compatibilidad con la restricción de D1.
 const researchProducts = {
-  guia: { title: "Guía de comparación", priceVariable: "ARKEZ_STRIPE_GUIDE_TEST_PRICE", amount: 500,
-    files: ["primeros-pasos-para-invertir.pdf"] },
-  taller: { title: "Taller autoguiado", priceVariable: "ARKEZ_STRIPE_WORKSHOP_TEST_PRICE", amount: 1000,
+  taller: { title: "Taller Arkez + Guía avanzada", priceVariable: "ARKEZ_STRIPE_PRODUCT_TEST_PRICE", amount: 4900,
     files: ["lectura-de-mercados.pdf", "laboratorio-financiero.xlsx"] },
 };
 
+function researchMailConfigured(env) {
+  return Boolean(env.ARKEZ_RESEND_KEY && env.ARKEZ_DELIVERY_FROM);
+}
+
+async function researchAttachments(request, env, files) {
+  const origin = new URL(request.url).origin;
+  return Promise.all(files.map(async (filename) => {
+    const file = await env.ASSETS.fetch(new Request(origin + "/recursos/archivos/" + filename));
+    if (!file.ok) throw new Error("Research attachment unavailable");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!bytes.length || bytes.length > 2_000_000) throw new Error("Unexpected research attachment");
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 4096) binary += String.fromCharCode(...bytes.subarray(i, i + 4096));
+    return { filename, content: btoa(binary) };
+  }));
+}
+
+async function researchSendMail(env, idempotencyKey, message) {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST", redirect: "error", signal: AbortSignal.timeout(10_000),
+    headers: { Authorization: "Bearer " + env.ARKEZ_RESEND_KEY, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify({ from: env.ARKEZ_DELIVERY_FROM, ...message }),
+  });
+  if (!response.ok) return null;
+  const { id } = await response.json();
+  return typeof id === "string" && id ? id : null;
+}
+
 function researchStripeConfigured(env) {
   return /^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(env.ARKEZ_STRIPE_TEST_KEY ?? "")
-    && Boolean(env.ARKEZ_STRIPE_TEST_WEBHOOK_SECRET && env.ARKEZ_RESEND_KEY && env.ARKEZ_DELIVERY_FROM);
+    && Boolean(env.ARKEZ_STRIPE_TEST_WEBHOOK_SECRET) && researchMailConfigured(env);
 }
 
 async function researchStripe(env, path, fields, idempotencyKey) {
@@ -27,7 +56,8 @@ async function researchStripe(env, path, fields, idempotencyKey) {
   return result;
 }
 
-async function researchCreateCheckout(request, env, user, plan) {
+async function researchCreateCheckout(request, env, user, requested) {
+  const plan = requested ?? "taller";
   const product = researchProducts[plan];
   if (!Object.hasOwn(researchProducts, plan) || !/^price_[A-Za-z0-9]+$/.test(env[product.priceVariable] ?? "") || !researchStripeConfigured(env)) {
     return researchReply(503, { error: "checkout-unavailable" });
@@ -79,29 +109,43 @@ async function researchDeliverOrder(request, env, session, ref, product) {
   // Resend guarantees idempotency for 24 hours. Avoid an automatic duplicate after that window.
   if (Date.now() - delivery.first_attempt >= 23 * 3600_000) return researchReply(503, { error: "delivery-review" });
   const origin = new URL(request.url).origin;
-  const attachments = await Promise.all([...product.files, researchDeliveryGuide].map(async (filename) => {
-    const file = await env.ASSETS.fetch(new Request(origin + "/recursos/archivos/" + filename));
-    if (!file.ok) throw new Error("Research attachment unavailable");
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!bytes.length || bytes.length > 2_000_000) throw new Error("Unexpected research attachment");
-    let binary = "";
-    for (let i = 0; i < bytes.length; i += 4096) binary += String.fromCharCode(...bytes.subarray(i, i + 4096));
-    return { filename, content: btoa(binary) };
-  }));
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(10_000),
-    headers: { Authorization: "Bearer " + env.ARKEZ_RESEND_KEY, "Content-Type": "application/json", "Idempotency-Key": "research-order/" + session.id },
-    body: JSON.stringify({
-      from: env.ARKEZ_DELIVERY_FROM, to: [ref.email],
-      subject: "Pedido de prueba de Arkez Research · " + product.title,
-      text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nLa guía de bienvenida explica cómo empezar con el material adjunto.\nArkez Research`,
-      attachments,
-    }),
+  const attachments = await researchAttachments(request, env, [...product.files, researchDeliveryGuide]);
+  const id = await researchSendMail(env, "research-order/" + session.id, {
+    to: [ref.email],
+    subject: "Pedido de prueba de Arkez Research · " + product.title,
+    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nLa guía de bienvenida explica cómo empezar con el material adjunto.\n\n${researchNotice}\nArkez Research`,
+    attachments,
   });
-  if (!response.ok) return researchReply(503, { error: "delivery-retry" });
-  const { id } = await response.json();
-  if (typeof id !== "string" || !id) return researchReply(503, { error: "delivery-retry" });
+  if (!id) return researchReply(503, { error: "delivery-retry" });
   await db.prepare("UPDATE research_deliveries SET sent_at = ?, email_id = ? WHERE checkout_session = ? AND sent_at IS NULL")
     .bind(Date.now(), id, session.id).run();
   return researchReply(200, { received: true });
+}
+
+// Guía gratuita: se registra el lead y se envía una sola vez por cuenta, aunque se repita el acceso.
+async function researchGrantGuide(request, env, user, consent) {
+  const db = env.RESEARCH_DB;
+  const now = Date.now();
+  await db.batch([
+    db.prepare("INSERT OR IGNORE INTO research_leads (account, email, marketing_consent, consent_at, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(user.id, user.email, consent ? 1 : 0, consent ? now : null, now),
+    db.prepare("UPDATE research_leads SET email = ?, consent_at = CASE WHEN ? = 1 AND marketing_consent = 0 THEN ? ELSE consent_at END, marketing_consent = MAX(marketing_consent, ?) WHERE account = ?")
+      .bind(user.email, consent ? 1 : 0, now, consent ? 1 : 0, user.id),
+  ]);
+  if (!researchMailConfigured(env) || !env.ASSETS?.fetch) return false;
+  const lead = await db.prepare("SELECT guide_first_attempt, guide_sent_at FROM research_leads WHERE account = ?").bind(user.id).first();
+  if (lead.guide_sent_at) return true;
+  if (lead.guide_first_attempt && now - lead.guide_first_attempt >= 23 * 3600_000) return false;
+  if (!lead.guide_first_attempt) await db.prepare("UPDATE research_leads SET guide_first_attempt = ? WHERE account = ? AND guide_first_attempt IS NULL").bind(now, user.id).run();
+  const origin = new URL(request.url).origin;
+  const product = researchProducts.taller;
+  const id = await researchSendMail(env, "research-guide/" + user.id, {
+    to: [user.email],
+    subject: "Tu " + researchFreeGuide.title + " de Arkez Research",
+    text: `Gracias por verificar tu correo. Adjuntamos la ${researchFreeGuide.title} en PDF.\n\n¿Quieres practicar con casos reales? El ${product.title} (pago único de USD ${product.amount / 100}) incluye el cuaderno de casos y el laboratorio financiero: ${origin}/prototipos/arkez-integrado/research/pedido/\n\n${researchNotice}\nArkez Research`,
+    attachments: await researchAttachments(request, env, researchFreeGuide.files),
+  });
+  if (!id) return false;
+  await db.prepare("UPDATE research_leads SET guide_sent_at = ?, guide_email_id = ? WHERE account = ? AND guide_sent_at IS NULL").bind(Date.now(), id, user.id).run();
+  return true;
 }

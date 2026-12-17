@@ -242,3 +242,30 @@ body:has(.ai-preview) > :is(.site-header,.site-footer) { display:none; }
 .ai-checkout-summary [role="status"] { font-size:.86rem; }
 .ai-checkout :is(a,button,input):focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 @media (max-width:700px) { .ai-checkout-layout { grid-template-columns:minmax(0,1fr); } }
+
+/* Oferta: guía gratis, taller de pago único y consultoría */
+.ai-entry-offer { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem; margin-top:1rem; }
+.ai-entry-offer a { display:grid; gap:.2rem; min-width:0; padding:.85rem 1rem; border:1px solid #d3c7ac; border-radius:.6rem; background:#fffdf7; color:#142944; }
+.ai-entry-offer a[data-featured="true"] { background:#142944; color:#fff8e8; border-color:#142944; }
+.ai-entry-offer strong { font-weight:820; }
+.ai-entry-offer span { font-size:.9rem; opacity:.85; }
+.ai-plan-notice { margin-top:.9rem; font-size:.9rem; color:#4b5a6c; }
+@media (max-width:760px) { .ai-entry-offer { grid-template-columns:1fr; } }
+
+.ai-consult-layout { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:2rem; align-items:start; }
+.ai-consult-form { display:grid; gap:.9rem; padding:1.2rem; background:#fff; border:1px solid #d3c7ac; border-radius:.65rem; }
+.ai-consult-form label { display:grid; gap:.3rem; font-weight:700; color:#142944; }
+.ai-consult-form input, .ai-consult-form select, .ai-consult-form textarea { font:inherit; font-weight:500; padding:.6rem .7rem; border:1px solid #b9ad93; border-radius:.45rem; background:#fffdf7; color:#0d1e35; }
+.ai-consult-form textarea { min-height:9rem; resize:vertical; }
+.ai-consult-form fieldset { border:0; padding:0; margin:0; display:grid; gap:.4rem; }
+.ai-consult-form legend { font-weight:700; color:#142944; margin-bottom:.3rem; }
+.ai-consult-form .ai-consult-options { display:flex; flex-wrap:wrap; gap:.5rem; }
+.ai-consult-form .ai-consult-options label { display:flex; align-items:center; gap:.4rem; font-weight:600; padding:.45rem .7rem; border:1px solid #d3c7ac; border-radius:999px; }
+.ai-consult-trap { position:absolute !important; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.ai-consult-row { display:grid; grid-template-columns:1fr 1fr; gap:.9rem; }
+.ai-consult-aside ul { padding-left:1.1rem; display:grid; gap:.4rem; }
+@media (max-width:860px) { .ai-consult-layout, .ai-consult-row { grid-template-columns:1fr; } }
+.ai-consult-aside { display:grid; gap:.6rem; color:#142944; }
+.ai-consult-aside h2 { font-size:clamp(1.3rem,2.2vw,1.7rem); font-weight:820; }
+.ai-consult-aside ul { list-style:disc; margin:0; }
+.ai-consult-aside a { display:inline-flex; align-items:center; gap:.3rem; font-weight:760; }

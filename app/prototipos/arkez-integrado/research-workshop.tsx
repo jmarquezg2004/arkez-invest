@@ -24,14 +24,14 @@ export function ResearchWelcome() {
         <a className="nx-button nx-button-learning" href={base + "/research/#consultar-ticker"}>Hacer una consulta gratuita <ArrowUpRight size={17} aria-hidden="true" /></a>
       </article>
     </div>
-    <p className="ai-learning-follow"><a href={base + "/research/#taller-research"}>Practicar con un caso</a> · <a href={base + "/research/#planes-research"}>Ver planes y consultoría educativa</a></p>
+    <p className="ai-learning-follow"><a href={base + "/research/#taller-research"}>Practicar con un caso</a> · <a href={base + "/research/#planes-research"}>Guía gratis, Taller y consultoría</a></p>
   </section>;
 }
 
 export function ResearchWorkshop() {
   return <section className="ai-research-pricing ai-research-workshop" id="taller-research" aria-labelledby="research-workshop-title">
     <header><p className="ve-kicker">Práctica guiada</p><h2 id="research-workshop-title">Cómo investigar antes de sacar conclusiones</h2>
-      <p>Contrasta fuentes, prueba tus hipótesis y guarda tus observaciones. Los ejercicios sirven para aprender y no constituyen asesoría de inversión.</p>
+      <p>Contrasta fuentes, prueba tus hipótesis y guarda tus observaciones. Contenido educativo; no constituye asesoría de inversión personalizada.</p>
     </header>
     <div className="ai-learning-picks ai-workshop-lessons">
       <article className="ai-lesson-row"><div><Network aria-hidden="true" /><h3>Relaciones y movimientos internos</h3>

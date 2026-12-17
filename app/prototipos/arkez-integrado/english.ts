@@ -2,6 +2,7 @@ import { pages } from "@/lib/content";
 import { beginnerTopics } from "./learning-path";
 import research from "./english-research.json";
 import monitor from "./english-monitor.json";
+import offer from "./english-offer.json";
 
 const copy: Record<string, string> = {
   "Inicio": "Home",
@@ -555,6 +556,7 @@ export function english(raw: string): string | undefined {
   if (Object.hasOwn(home, text)) return home[text];
   if (Object.hasOwn(research, text)) return (research as Record<string, string>)[text];
   if (Object.hasOwn(monitor, text)) return (monitor as Record<string, string>)[text];
+  if (Object.hasOwn(offer, text)) return (offer as Record<string, string>)[text];
   for (const [pattern, build] of patterns) {
     const match = text.match(pattern);
     if (match) return build(...match);

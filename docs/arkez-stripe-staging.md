@@ -1,23 +1,71 @@
-# Cuentas, facturas y entregas de Arkez Research en staging
+# Cuentas, guía gratuita, taller y consultoría de Arkez Research en staging
 
-**Mi cuenta** está en `/prototipos/arkez-integrado/research/cuenta/`. El correo verificado identifica la cuenta. El saldo incluye una consulta gratuita y una adicional por cada pago de prueba confirmado. Abrir otra vez el mismo símbolo conserva el saldo. Los fallos de generación liberan la reserva. D1 guarda las historias completadas para que se puedan volver a abrir sin IA.
+Modelo de producto:
+
+| Oferta | Precio | Cómo se entrega |
+| --- | --- | --- |
+| Guía de comparación | Gratis | Al verificar el correo con el código de Supabase. Se envía por Resend una sola vez por cuenta y el correo queda como lead en D1. |
+| Taller Arkez + Guía avanzada | USD 49, pago único | Stripe Checkout (modo prueba). El webhook acredita el pago y envía el material por Resend sin duplicar. |
+| Consultoría y proyectos a medida | Por cotización | Formulario sin pago en línea. Se guarda en D1 y avisa por Resend a `ARKEZ_CONSULT_NOTIFY_TO`. |
+
+Todas las ofertas muestran el aviso: *Contenido educativo; no constituye asesoría de inversión personalizada.*
+
+**Mi cuenta** está en `/prototipos/arkez-integrado/research/cuenta/` y la consultoría en `/prototipos/arkez-integrado/research/consultoria/`. El saldo incluye una consulta gratuita y una adicional por cada pago de prueba confirmado.
+
+## Variables y enlaces en Cloudflare Pages
+
+Configúralos en **Production** y en **Preview**, porque son entornos separados.
+
+| Nombre | Tipo | Valor |
+| --- | --- | --- |
+| `RESEARCH_DB` | Enlace D1 | Base D1 de staging con 0001, 0002 y 0003 aplicadas |
+| `ARKEZ_AUTH_URL` | Texto | `https://<proyecto>.supabase.co/` (con `/` final, sin ruta) |
+| `ARKEZ_AUTH_KEY` | Secreto | Clave publicable (anon) de Supabase |
+| `ARKEZ_STRIPE_TEST_KEY` | Secreto | `sk_test_…` o `rk_test_…` |
+| `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET` | Secreto | `whsec_…` del webhook de Stripe Sandbox |
+| `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` | Texto | `price_…` del Taller Arkez + Guía avanzada (USD 49, pago único) |
+| `ARKEZ_RESEND_KEY` | Secreto | Clave de Resend con permiso de envío |
+| `ARKEZ_DELIVERY_FROM` | Texto | Remitente verificado, p. ej. `Arkez Research <research@arkezinvest.com>` |
+| `ARKEZ_CONSULT_NOTIFY_TO` | Texto | Correo que recibe los avisos de consultoría |
+
+`ARKEZ_STRIPE_GUIDE_TEST_PRICE` y `ARKEZ_STRIPE_WORKSHOP_TEST_PRICE` ya no se usan. Bórralas si existen.
 
 ## Activación
 
-1. Crea una base D1 para staging, aplica `deployment/research/0001.sql` y `deployment/research/0002.sql` en orden y enlázala al proyecto Pages como `RESEARCH_DB`. Si la base ya tiene la primera migración, aplica únicamente la segunda.
-2. Configura Supabase Auth y el remitente del correo de acceso. Habilita el registro por correo y usa `{{ .Token }}` en la plantilla del código. Configura `ARKEZ_AUTH_URL` con la URL HTTPS del proyecto y `ARKEZ_AUTH_KEY` con su clave publicable.
-3. En Stripe Sandbox, crea dos precios de pago único en USD. Configura los identificadores `price_…` como `ARKEZ_STRIPE_GUIDE_TEST_PRICE` (USD 5) y `ARKEZ_STRIPE_WORKSHOP_TEST_PRICE` (USD 10). Guarda `ARKEZ_STRIPE_TEST_KEY` como secreto de ejecución en Pages. El servidor crea la sesión de Stripe Checkout con facturación habilitada y con el correo verificado de la cuenta como correo del cliente de Stripe.
-4. Registra el webhook HTTPS `/api/research/pago` en Stripe Sandbox para `checkout.session.completed` y `checkout.session.async_payment_succeeded`. Guarda el secreto como `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET`.
-5. Verifica un dominio de envío en Resend y configura `ARKEZ_DELIVERY_FROM` con el remitente autorizado y `ARKEZ_RESEND_KEY` como secreto. La entrega adjunta los archivos del plan al correo verificado de la cuenta e incluye el enlace a la factura de Stripe. El cuadro de pagos de **Mi cuenta** muestra el estado y permite abrir la factura. En staging el correo y la factura indican que el pedido es de prueba.
-6. Completa un pedido de prueba con un correo autorizado para las pruebas. Verifica el importe, el crédito, el estado de entrega, el enlace a la factura y los adjuntos. Reenvía el evento desde Stripe Sandbox para confirmar que no se duplica el correo ni el crédito.
+1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql`, `0002.sql` y `0003.sql`. Si ya tiene las dos primeras, aplica solo `0003.sql`. Enlázala al proyecto Pages como `RESEARCH_DB`.
+2. **Supabase.** Habilita el registro por correo y usa `{{ .Token }}` en la plantilla del código. Configura `ARKEZ_AUTH_URL` y `ARKEZ_AUTH_KEY`.
+3. **Stripe Sandbox.** Crea un único producto, "Taller Arkez + Guía avanzada", con un precio de pago único de USD 49. Configura su `price_…` como `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` y guarda `ARKEZ_STRIPE_TEST_KEY` como secreto. Archiva los precios antiguos de USD 5 y USD 10.
+4. **Webhook.** Registra `https://<dominio de staging>/api/research/pago` para `checkout.session.completed` y `checkout.session.async_payment_succeeded`. Guarda el secreto como `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET`. El webhook solo acepta eventos de prueba firmados, con importe 4900 USD centavos y referencia creada por el servidor. Un reenvío no duplica el pago, el crédito ni el correo: lo impiden la clave primaria de la sesión, `sent_at` y la `Idempotency-Key` de Resend.
+5. **Resend.** Verifica el dominio de envío y configura `ARKEZ_RESEND_KEY`, `ARKEZ_DELIVERY_FROM` y `ARKEZ_CONSULT_NOTIFY_TO`.
+6. **Redespliega** la rama para que tome las variables (Deployments → Retry deployment).
 
-| Plan | Adjuntos |
-| --- | --- |
-| Guía de comparación (USD 5) | Antes de invertir (PDF) |
-| Taller autoguiado (USD 10) | Cómo leer un movimiento de mercado (PDF) y Laboratorio financiero (XLSX) |
+## Guía gratuita y leads
 
-Cada pedido incluye la guía común **Bienvenida a Research** (PDF) para entrar a Mi cuenta, encontrar los materiales y usar la consulta adicional. El correo incluye también un enlace directo a Mi cuenta. Stripe regresa a esa página, que muestra el estado confirmado por el servidor.
+- Al verificar el código, el servidor crea o actualiza `research_leads`. La casilla de novedades empieza desmarcada; `marketing_consent` solo pasa a 1 si el usuario la marca. Un acceso posterior sin marcarla no retira el consentimiento. Para retirarlo se usa el botón de Mi cuenta (acción `consent`).
+- La guía (`public/recursos/archivos/guia-de-comparacion.pdf`) se envía una vez por cuenta con la clave `research-guide/<cuenta>`. Si Resend falla, el acceso funciona igual y el envío se reintenta en el próximo acceso durante 23 horas.
+- La última página del PDF invita al taller de USD 49. Para regenerarla con la URL pública: `ARKEZ_TALLER_URL=https://… python3 scripts/generate-free-guide.py`.
+- Exporta leads con consentimiento: `SELECT email, consent_at FROM research_leads WHERE marketing_consent = 1;`
 
-El catálogo de adjuntos se define en `scripts/research-delivery.mjs`. Los informes o modelos de consultoría se cotizan y preparan según el encargo. Para ofrecerlos como productos de entrega automática, cada uno requiere un precio de Stripe y sus archivos en el catálogo. La factura estándar de Stripe en modo de prueba no tiene validez fiscal. Antes de activar cobros reales en Colombia, el responsable de facturación debe confirmar si corresponde un flujo de facturación electrónica ante la DIAN.
+## Consultoría
 
-Las entregas pendientes se reintentan a partir del webhook. Si un correo queda en estado incierto durante más de 23 horas después del primer intento, revisa la sesión y el estado en Resend antes de reenviar manualmente.
+- Endpoint `POST /api/consultoria` con JSON: `name`, `email`, `company` (opcional), `projectType` (`consultoria` | `estructuracion` | `a-medida`), `budget` (`<1000` | `1000-5000` | `5000+`), `description` (20–4.000 caracteres) y `website` (campo trampa, vacío).
+- Antispam: el campo trampa responde 200 sin guardar nada. Se admiten como máximo 3 solicitudes por IP por hora y 30 en total por hora; por encima responde 429 con `Retry-After: 3600`. La IP no se guarda: se usa un hash truncado con sal diaria.
+- Además, conviene una regla de Rate limiting de Cloudflare sobre `/api/consultoria` y `/api/research/cuenta`.
+- Consulta las solicitudes: `SELECT created_at, name, email, company, project_type, budget, notified_at FROM consult_requests ORDER BY created_at DESC;`
+
+## Prueba de punta a punta en homologación
+
+1. Entra a Mi cuenta con un correo de prueba, marca o no la casilla y verifica el código. Comprueba que llega la guía y que aparece una fila en `research_leads`.
+2. Vuelve a entrar con el mismo correo y comprueba que no llega una segunda guía.
+3. Compra el taller con la tarjeta `4242 4242 4242 4242`. Comprueba el importe de USD 49, el crédito, la factura y los adjuntos (cuaderno PDF, laboratorio XLSX y bienvenida).
+4. Reenvía el evento desde Stripe y comprueba que no se duplican el correo ni el crédito.
+5. Envía el formulario de consultoría y comprueba la fila en `consult_requests` y el aviso en `ARKEZ_CONSULT_NOTIFY_TO`. Envía 4 solicitudes desde la misma conexión y comprueba el 429.
+
+Pruebas automáticas: `node --test tests/research-account.test.mjs` (simulación de Supabase, Stripe, Resend y D1 sobre SQLite con las tres migraciones).
+
+## Pendiente antes de cobrar de verdad
+
+- **Guía avanzada:** el taller entrega hoy el cuaderno de casos y el laboratorio. El PDF de la guía avanzada aún no existe. Añádelo a `researchProducts.taller.files` en `scripts/research-delivery.mjs` cuando esté listo.
+- **Facturación:** la factura de Stripe en modo de prueba no tiene validez fiscal. Antes de cobrar en Colombia, confirma con el responsable de facturación el flujo de facturación electrónica ante la DIAN.
+- **Pasarela:** Stripe exige una entidad en un país soportado (por ejemplo, una LLC en EE. UU.).
+- Las entregas pendientes se reintentan desde el webhook. Si un correo queda en estado incierto más de 23 horas después del primer intento, revisa Resend antes de reenviarlo manualmente.

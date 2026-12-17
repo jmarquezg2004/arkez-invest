@@ -1,4 +1,20 @@
+export const researchNotice = "Contenido educativo; no constituye asesoría de inversión personalizada.";
+
+// Recurso gratuito: se entrega por correo al verificar la cuenta con el código.
+export const freeGuide = {
+  id: "guia-gratis", name: "Guía de comparación", price: "Gratis",
+  description: "Aprende a ordenar información antes de comparar dos alternativas.",
+  points: ["Guía en PDF enviada a tu correo", "Lista de criterios para comparar costos, riesgo y liquidez", "Una consulta de Research incluida en tu cuenta"],
+} as const;
+
+// Único producto de pago.
 export const researchPlans = [
-  { id: "guia", name: "Guía de comparación", price: "USD 5", description: "Aprende a ordenar información antes de comparar dos alternativas.", points: ["Consulta adicional de Research", "Antes de invertir (guía PDF)", "Ejemplos para revisar costos y fuentes"] },
-  { id: "taller", name: "Taller autoguiado", price: "USD 10", description: "Pon a prueba una hipótesis con un caso de práctica.", points: ["Consulta adicional de Research", "Laboratorio financiero (plantilla Excel)", "Cómo leer un movimiento de mercado (cuaderno PDF)"] },
+  { id: "taller", name: "Taller Arkez + Guía avanzada", price: "USD 49",
+    description: "Pon a prueba tus hipótesis con casos de práctica y un laboratorio financiero.",
+    points: ["Guía avanzada", "Cuaderno de casos: cómo leer un movimiento de mercado (PDF)", "Laboratorio financiero (plantilla Excel)", "Consulta adicional de Research"] },
 ] as const;
+
+export const consultOffer = {
+  name: "Consultoría y proyectos a medida", price: "Por cotización",
+  points: ["Consultoría de negocio y fintech", "Estructuración de proyectos", "Proyectos a medida con alcance definido"],
+} as const;

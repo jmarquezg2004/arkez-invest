@@ -19,7 +19,8 @@ import { ResearchAccount } from "../research-account";
 import { InvestmentFoundations } from "../foundations";
 import { ResearchCheckout } from "../research-checkout";
 import { ArkezMonitor } from "../monitor";
-import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
+import { ConsultRequest } from "../consult-form";
+import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
 import { serviceEditorial } from "../service-editorial";
 import { Ecosystem } from "../ecosystem";
 import { MarketLookup } from "../market-lookup";
@@ -75,6 +76,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
   if (path === researchAccountRoute) return <ResearchAccount />;
   if (path === researchCheckoutRoute) return <ResearchCheckout />;
   if (path === monitorRoute) return <ArkezMonitor />;
+  if (path === consultRoute) return <ConsultRequest />;
   if (path === "/research/") return <ReportLibrary />;
   if (path === "/research/oddity/") return <ReportLibrary companyOnly />;
   if (path === "/research/oddity/informe/" || path === "/research/oddity/modelo/") return <OddityReport model={path.endsWith("/modelo/")} />;
