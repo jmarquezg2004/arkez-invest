@@ -26,6 +26,11 @@ export default {
       for (const [name, value] of Object.entries(stagingHeaders)) headers.set(name, value);
       return new Response(response.body, { status: response.status, headers });
     }
+    let decodedPath = url.pathname;
+    try { decodedPath = decodeURIComponent(url.pathname); } catch {}
+    if (decodedPath.replace(/[\\/]+/g, "/").toLowerCase().includes(researchPrivatePrefix)) {
+      return new Response("Not found", { status: 404, headers: { ...stagingHeaders, "Cache-Control": "no-store" } });
+    }
     if (url.pathname === isaRoot) return askIsa(request, env);
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405, headers: { ...stagingHeaders, Allow: "GET, HEAD" } });

@@ -13,7 +13,7 @@ from reportlab.platypus import Paragraph
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ROOT / "public/recursos/archivos"
 SOURCE = FILES / "primeros-pasos-para-invertir.pdf"
-DEST = FILES / "guia-de-comparacion.pdf"
+DEST = ROOT / "deployment/research/privado/guia-de-comparacion.pdf"
 os.environ.setdefault("SOURCE_DATE_EPOCH", "1763596800")
 NAVY, GOLD, COPY = map(HexColor, ("#0D1E35", "#E6C376", "#45566B"))
 PAGE_W, PAGE_H = A4

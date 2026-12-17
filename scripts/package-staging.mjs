@@ -39,5 +39,7 @@ const worker = read(join(root, "deployment", "arkez-staging-worker.mjs"));
 const revision = (process.env.CF_PAGES_COMMIT_SHA ?? "").match(/^[a-f0-9]{7,40}$/i)?.[0] ?? "";
 const program = `const stagingRevision = ${JSON.stringify(revision)};\nconst stagingPolicies = ${JSON.stringify(policies)};\n${news}\n${archive}\nconst bundledMarketDirectory = ${marketDirectory};\n${market}\n${companyStory}\n${isaPolicy}\n${isa}\n${research}\n${delivery}\n${consult}\n${worker}`;
 writeFileSync(join(destination, "_worker.js"), program);
+// Paid material: present only in the staging bundle, served to the worker through ASSETS, never to visitors.
+cpSync(join(root, "deployment", "research", "privado"), join(destination, "recursos", "privado"), { recursive: true });
 writeFileSync(join(destination, "_headers"), "/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable\n");
 console.log(destination);

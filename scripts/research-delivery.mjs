@@ -4,17 +4,21 @@ const researchFreeGuide = { title: "Guía de comparación", files: ["guia-de-com
 // Único producto de pago. El id "taller" se conserva por compatibilidad con la restricción de D1.
 const researchProducts = {
   taller: { title: "Taller Arkez + Guía avanzada", priceVariable: "ARKEZ_STRIPE_PRODUCT_TEST_PRICE", amount: 4900,
-    files: ["lectura-de-mercados.pdf", "laboratorio-financiero.xlsx"] },
+    files: ["guia-avanzada-arkez.pdf", "lectura-de-mercados.pdf", "laboratorio-financiero.xlsx"] },
 };
 
 function researchMailConfigured(env) {
   return Boolean(env.ARKEZ_RESEND_KEY && env.ARKEZ_DELIVERY_FROM);
 }
 
+// Paid files are copied only into the staging bundle and the worker refuses public requests to them.
+const researchPrivatePrefix = "/recursos/privado/";
+const researchPrivateFiles = new Set(["guia-avanzada-arkez.pdf", "guia-de-comparacion.pdf"]);
 async function researchAttachments(request, env, files) {
   const origin = new URL(request.url).origin;
   return Promise.all(files.map(async (filename) => {
-    const file = await env.ASSETS.fetch(new Request(origin + "/recursos/archivos/" + filename));
+    const folder = researchPrivateFiles.has(filename) ? researchPrivatePrefix : "/recursos/archivos/";
+    const file = await env.ASSETS.fetch(new Request(origin + folder + filename));
     if (!file.ok) throw new Error("Research attachment unavailable");
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!bytes.length || bytes.length > 2_000_000) throw new Error("Unexpected research attachment");
@@ -113,7 +117,7 @@ async function researchDeliverOrder(request, env, session, ref, product) {
   const id = await researchSendMail(env, "research-order/" + session.id, {
     to: [ref.email],
     subject: "Pedido de prueba de Arkez Research · " + product.title,
-    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nLa guía de bienvenida explica cómo empezar con el material adjunto.\n\n${researchNotice}\nArkez Research`,
+    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nEmpieza por la Guía avanzada (PDF, 9 casos) y usa el laboratorio para repetir los cálculos con tus propios supuestos. La guía de bienvenida explica cómo organizar el material.\n\n${researchNotice}\nArkez Research`,
     attachments,
   });
   if (!id) return researchReply(503, { error: "delivery-retry" });

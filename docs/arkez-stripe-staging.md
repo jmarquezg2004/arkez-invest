@@ -42,7 +42,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 ## Guía gratuita y leads
 
 - Al verificar el código, el servidor crea o actualiza `research_leads`. La casilla de novedades empieza desmarcada; `marketing_consent` solo pasa a 1 si el usuario la marca. Un acceso posterior sin marcarla no retira el consentimiento. Para retirarlo se usa el botón de Mi cuenta (acción `consent`).
-- La guía (`public/recursos/archivos/guia-de-comparacion.pdf`) se envía una vez por cuenta con la clave `research-guide/<cuenta>`. Si Resend falla, el acceso funciona igual y el envío se reintenta en el próximo acceso durante 23 horas.
+- La guía (`deployment/research/privado/guia-de-comparacion.pdf`, fuera de la exportación pública como la Guía avanzada) se envía una vez por cuenta con la clave `research-guide/<cuenta>`. Si Resend falla, el acceso funciona igual y el envío se reintenta en el próximo acceso durante 23 horas.
 - La última página del PDF invita al taller de USD 49. Para regenerarla con la URL pública: `ARKEZ_TALLER_URL=https://… python3 scripts/generate-free-guide.py`.
 - Exporta leads con consentimiento: `SELECT email, consent_at FROM research_leads WHERE marketing_consent = 1;`
 
@@ -57,7 +57,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 1. Entra a Mi cuenta con un correo de prueba, marca o no la casilla y verifica el código. Comprueba que llega la guía y que aparece una fila en `research_leads`.
 2. Vuelve a entrar con el mismo correo y comprueba que no llega una segunda guía.
-3. Compra el taller con la tarjeta `4242 4242 4242 4242`. Comprueba el importe de USD 49, el crédito, la factura y los adjuntos (cuaderno PDF, laboratorio XLSX y bienvenida).
+3. Compra el taller con la tarjeta `4242 4242 4242 4242`. Comprueba el importe de USD 49, el crédito, la factura y los adjuntos (Guía avanzada PDF, cuaderno PDF, laboratorio XLSX y bienvenida).
 4. Reenvía el evento desde Stripe y comprueba que no se duplican el correo ni el crédito.
 5. Envía el formulario de consultoría y comprueba la fila en `consult_requests` y el aviso en `ARKEZ_CONSULT_NOTIFY_TO`. Envía 4 solicitudes desde la misma conexión y comprueba el 429.
 
@@ -65,7 +65,7 @@ Pruebas automáticas: `node --test tests/research-account.test.mjs` (simulación
 
 ## Pendiente antes de cobrar de verdad
 
-- **Guía avanzada:** el taller entrega hoy el cuaderno de casos y el laboratorio. El PDF de la guía avanzada aún no existe. Añádelo a `researchProducts.taller.files` en `scripts/research-delivery.mjs` cuando esté listo.
+- **Guía avanzada:** `deployment/research/privado/guia-avanzada-arkez.pdf` (12 páginas, 9 casos). Se genera con `python3 scripts/generate-advanced-guide.py` desde `resources/guia-avanzada.json`. No está en `public/`: `package-staging.mjs` la copia solo al paquete de staging y el worker responde 404 a `/recursos/privado/*`; solo se entrega como adjunto del pedido. Antes de producción, revisa el contenido con un asesor legal.
 - **Facturación:** la factura de Stripe en modo de prueba no tiene validez fiscal. Antes de cobrar en Colombia, confirma con el responsable de facturación el flujo de facturación electrónica ante la DIAN.
 - **Pasarela:** Stripe exige una entidad en un país soportado (por ejemplo, una LLC en EE. UU.).
 - Las entregas pendientes se reintentan desde el webhook. Si un correo queda en estado incierto más de 23 horas después del primer intento, revisa Resend antes de reenviarlo manualmente.
