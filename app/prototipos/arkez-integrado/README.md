@@ -35,3 +35,12 @@ el dispositivo lo tiene disponible. Si el servicio remoto falla y el navegador a
 una descarga, ISA ofrece iniciarla de forma explícita. Sin un modelo local compatible,
 las preguntas abiertas dependen del binding `AI` de Cloudflare Pages. Las consultas
 resueltas desde el catálogo o el modelo local no requieren una llamada a Workers AI.
+
+## La edición Arkez (diseño)
+
+El aspecto de novela gráfica financiera vive en `edition.css`, que se carga al final del
+`layout.tsx` de la vista integrada y solo afecta a `/prototipos/arkez-integrado/`. Define los
+tokens `--ed-*` (papel, tinta, vino, verde azulado, mostaza), las bandas oscuras, los marcos
+con sombra plana y los botones. Fraunces, Space Grotesk e IBM Plex Mono se sirven desde
+`node_modules` con `next/font/local`, así que la CSP no necesita orígenes externos. Para
+volver al estilo anterior basta con quitar la importación de `edition.css` y el `div.ai-edition`.

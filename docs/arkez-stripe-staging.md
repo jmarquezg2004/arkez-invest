@@ -16,28 +16,43 @@ Todas las ofertas muestran el aviso: *Contenido educativo; no constituye asesor�
 
 Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
+> Como el repositorio tiene `wrangler.jsonc`, el panel bloquea los enlaces y puede bloquear las variables de texto. `RESEARCH_DB` (D1) y `AI` se declaran en `wrangler.jsonc`. **Crea todas las demás como tipo *Secret*** en Settings → Variables and Secrets: el código las lee igual. Nunca las pegues en el chat ni en el repositorio.
+
 | Nombre | Tipo | Valor |
 | --- | --- | --- |
-| `RESEARCH_DB` | Enlace D1 | Base D1 de staging con 0001, 0002 y 0003 aplicadas |
-| `ARKEZ_AUTH_URL` | Texto | `https://<proyecto>.supabase.co/` (con `/` final, sin ruta) |
+| `RESEARCH_DB` | Enlace D1 (en `wrangler.jsonc`) | `arkez-research-staging`, con 0001, 0002 y 0003 aplicadas |
+| `ARKEZ_AUTH_URL` | Secreto | `https://<proyecto>.supabase.co/` (con `/` final, sin ruta) |
 | `ARKEZ_AUTH_KEY` | Secreto | Clave publicable (anon) de Supabase |
 | `ARKEZ_STRIPE_TEST_KEY` | Secreto | `sk_test_…` o `rk_test_…` |
 | `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET` | Secreto | `whsec_…` del webhook de Stripe Sandbox |
-| `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` | Texto | `price_…` del Taller Arkez + Guía avanzada (USD 49, pago único) |
+| `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` | Secreto | `price_…` del Taller Arkez + Guía avanzada (USD 49, pago único) |
 | `ARKEZ_RESEND_KEY` | Secreto | Clave de Resend con permiso de envío |
-| `ARKEZ_DELIVERY_FROM` | Texto | Remitente verificado, p. ej. `Arkez Research <research@arkezinvest.com>` |
-| `ARKEZ_CONSULT_NOTIFY_TO` | Texto | Correo que recibe los avisos de consultoría |
+| `ARKEZ_DELIVERY_FROM` | Secreto | Remitente verificado, p. ej. `Arkez Research <research@arkezinvest.com>` |
+| `ARKEZ_CONSULT_NOTIFY_TO` | Secreto | Correo que recibe los avisos de consultoría |
 
 `ARKEZ_STRIPE_GUIDE_TEST_PRICE` y `ARKEZ_STRIPE_WORKSHOP_TEST_PRICE` ya no se usan. Bórralas si existen.
 
 ## Activación
 
 1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql`, `0002.sql` y `0003.sql`. Si ya tiene las dos primeras, aplica solo `0003.sql`. Enlázala al proyecto Pages como `RESEARCH_DB`.
-2. **Supabase.** Habilita el registro por correo y usa `{{ .Token }}` en la plantilla del código. Configura `ARKEZ_AUTH_URL` y `ARKEZ_AUTH_KEY`.
+2. **Supabase.**
+   - Crea el proyecto (región cercana, p. ej. São Paulo o us-east). En **Project Settings → API** copia la *Project URL* (`ARKEZ_AUTH_URL`, con `/` final) y la clave *anon / publishable* (`ARKEZ_AUTH_KEY`). Nunca uses la `service_role`.
+   - **Authentication → Sign In / Providers → Email:** activado, con *Allow new users to sign up*. El servidor llama a `/auth/v1/otp` con `create_user: true` y verifica con `type: "email"`.
+   - **Authentication → Emails → Templates:** en *Magic Link* y *Confirm signup* incluye `{{ .Token }}` (el código de 6 dígitos), por ejemplo: «Tu código de Arkez es {{ .Token }}. Caduca en 1 hora».
+   - **SMTP propio:** el correo integrado de Supabase admite muy pocos envíos por hora. En **Authentication → Emails → SMTP Settings** usa Resend (`smtp.resend.com`, puerto 465, usuario `resend`, contraseña = una clave de Resend) con el mismo remitente verificado.
 3. **Stripe Sandbox.** Crea un único producto, "Taller Arkez + Guía avanzada", con un precio de pago único de USD 49. Configura su `price_…` como `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` y guarda `ARKEZ_STRIPE_TEST_KEY` como secreto. Archiva los precios antiguos de USD 5 y USD 10.
 4. **Webhook.** Registra `https://<dominio de staging>/api/research/pago` para `checkout.session.completed` y `checkout.session.async_payment_succeeded`. Guarda el secreto como `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET`. El webhook solo acepta eventos de prueba firmados, con importe 4900 USD centavos y referencia creada por el servidor. Un reenvío no duplica el pago, el crédito ni el correo: lo impiden la clave primaria de la sesión, `sent_at` y la `Idempotency-Key` de Resend.
-5. **Resend.** Verifica el dominio de envío y configura `ARKEZ_RESEND_KEY`, `ARKEZ_DELIVERY_FROM` y `ARKEZ_CONSULT_NOTIFY_TO`.
-6. **Redespliega** la rama para que tome las variables (Deployments → Retry deployment).
+5. **Resend.** Añade el dominio (mejor un subdominio, p. ej. `mail.arkezinvest.com`) y crea en Cloudflare DNS los registros que indique (MX, SPF/TXT y DKIM) en modo **DNS only** (nube gris). Cuando aparezca *Verified*, crea una clave con permiso *Sending access* y configura `ARKEZ_RESEND_KEY`, `ARKEZ_DELIVERY_FROM` (con ese dominio) y `ARKEZ_CONSULT_NOTIFY_TO`. Añadir registros DNS en un subdominio de envío no cambia la web.
+6. **Redespliega** la rama para que tome las variables (Deployments → Retry deployment, o un nuevo push).
+
+### Comprobaciones rápidas tras cada paso
+
+| Después de | Comprueba | Resultado esperado |
+| --- | --- | --- |
+| D1 | Enviar el formulario de consultoría | «Recibimos tu solicitud» y una fila en `consult_requests` (verificado el 17/12/2026) |
+| Supabase | Mi cuenta → pedir código | Llega el código; al verificarlo aparece la sesión y una fila en `research_leads` |
+| Resend | Mismo acceso con un correo nuevo | Llega la Guía de comparación (PDF de 9 páginas) una sola vez |
+| Stripe | Comprar el taller con `4242 4242 4242 4242` | Pago de USD 49 y correo con 4 adjuntos, entre ellos la Guía avanzada |
 
 ## Guía gratuita y leads
 
