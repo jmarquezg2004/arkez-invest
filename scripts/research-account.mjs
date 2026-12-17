@@ -110,7 +110,8 @@ async function researchPayment(request, env) {
   const checks = await Promise.all(hashes.map((hash) => crypto.subtle.verify("HMAC", key,
     Uint8Array.from(hash.match(/../g), (byte) => Number.parseInt(byte, 16)), signed)));
   if (!checks.includes(true)) return researchReply(400, { error: "signature" });
-  const event = JSON.parse(payload);
+  let event;
+  try { event = JSON.parse(payload); } catch { return researchReply(400, { error: "payload" }); }
   const session = event.data?.object;
   if (!["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)
     || session?.livemode !== false || event.livemode !== false || session.mode !== "payment" || session.payment_status !== "paid"

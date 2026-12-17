@@ -94,7 +94,7 @@ export function ArkezMonitor() {
               <li><b>Los pasas a USDT</b><span>En el exchange, pagando la comisión.</span></li>
               <li><b>Vendes USDT en pesos</b><span>Al precio de venta P2P.</span></li>
             </ol>
-            <p className="mx-verdict">{verdict}</p>
+            <p className="mx-verdict" aria-live="polite">{verdict}</p>
           </div>
           <Panel image={liquidez} say="Si el margen no paga el riesgo, no es arbitraje: es apuesta." />
         </div>
@@ -166,7 +166,7 @@ export function ArkezMonitor() {
             <Field id="mx-sale" label="Valor de venta" value={sell} onChange={setSell} step={100000} suffix="COP" />
             <Field id="mx-months" label="Meses que lo tuviste" value={months} onChange={setMonths} suffix="meses" />
             <p className="mx-gain"><span>Resultado</span><strong>{`${cop.format(gain)} COP`}</strong></p>
-            <p className="mx-verdict">{kind}</p>
+            <p className="mx-verdict" aria-live="polite">{kind}</p>
           </div>
           <Panel image={registro} say="Sin soporte, la DIAN supone que todo fue ganancia." />
         </div>
