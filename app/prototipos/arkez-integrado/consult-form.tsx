@@ -52,13 +52,14 @@ export function ConsultRequest() {
       <header className="ai-checkout-header">
         <p className="eyebrow">Arkez Research</p>
         <h1>{consultOffer.name}</h1>
-        <p>Cuéntanos qué necesitas. No hay pago en línea: preparamos una propuesta de alcance y un precio por cotización.</p>
+        <p>Para proyectos más grandes y consultorías profesionales personalizadas. Cuéntanos qué necesitas: no hay pago en línea, preparamos una propuesta de alcance y un precio por cotización.</p>
       </header>
       <div className="ai-consult-layout">
         <aside className="ai-consult-aside">
           <h2>Qué podemos hacer</h2>
           <ul>{consultOffer.points.map((point) => <li key={point}>{point}</li>)}</ul>
           <p>Respondemos por correo con preguntas de diagnóstico, alcance, tiempos y cotización.</p>
+          <p>La consultoría cubre negocio, fintech y estructuración. No incluye recomendaciones de compra o venta de activos.</p>
           <p className="ai-plan-notice">{researchNotice}</p>
           <p><a href={base + "/research/#planes-research"}>Ver la guía gratis y el taller <ArrowUpRight size={15} aria-hidden="true" /></a></p>
         </aside>

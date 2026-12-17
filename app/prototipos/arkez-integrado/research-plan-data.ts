@@ -16,5 +16,5 @@ export const researchPlans = [
 
 export const consultOffer = {
   name: "Consultoría y proyectos a medida", price: "Por cotización",
-  points: ["Consultoría de negocio y fintech", "Estructuración de proyectos", "Proyectos a medida con alcance definido"],
+  points: ["Consultoría de negocio y fintech", "Estructuración de proyectos", "Proyectos grandes y a medida con alcance definido"],
 } as const;
