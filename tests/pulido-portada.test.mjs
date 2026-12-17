@@ -10,7 +10,7 @@ test("actualidad descarta política y operaciones de directivos", () => {
   for (const title of ["Senate passes bill banning Chinese automakers in U.S.", "U.S. Senator wins leadership of Senate panel overseeing CFTC",
     "Ejecutivo de Jack in the Box vende acciones por 42.852 dólares", "General counsel sells $114,238 in company stock",
     "Costco executive Gary Millerchip sells $2.06M in stock", "El consejero general de Oruka Therapeutics vende 114.238 dólares en acciones"]) assert.match(title, offTopic);
-  for (const title of ["Fed holds rates steady", "Nvidia sube 4 % tras resultados", "Bitcoin falls as ETF outflows grow", "US, Colombia tie up trade deal easing tariffs on key exports"]) assert.doesNotMatch(title, offTopic);
+  for (const title of ["Fed holds rates steady", "Nvidia sube 4 % tras resultados", "Bitcoin falls as ETF outflows grow", "US, Colombia tie up trade deal easing tariffs on key exports", "Trump tariffs hit chip stocks"]) assert.doesNotMatch(title, offTopic);
 });
 
 test("la CSP no abre conexiones a terceros para noticias", () => {

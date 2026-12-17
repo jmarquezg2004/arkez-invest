@@ -1,5 +1,6 @@
 import { pages } from "@/lib/content";
 import { beginnerTopics } from "./learning-path";
+import research from "./english-research.json";
 
 const copy: Record<string, string> = {
   "Inicio": "Home",
@@ -551,6 +552,7 @@ export function english(raw: string): string | undefined {
   const text = raw.replace(/\u00a0/g, " ");
   if (Object.hasOwn(copy, text)) return copy[text];
   if (Object.hasOwn(home, text)) return home[text];
+  if (Object.hasOwn(research, text)) return (research as Record<string, string>)[text];
   for (const [pattern, build] of patterns) {
     const match = text.match(pattern);
     if (match) return build(...match);

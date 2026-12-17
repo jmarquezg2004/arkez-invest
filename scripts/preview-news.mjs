@@ -17,7 +17,7 @@ const sources = [
   { name: "BBC Mundo", feed: "https://feeds.bbci.co.uk/mundo/rss.xml", hosts: ["www.bbc.com", "www.bbc.co.uk"], business: true },
   { name: "CoinDesk", feed: "https://www.coindesk.com/arc/outboundfeeds/rss/", hosts: ["www.coindesk.com", "coindesk.com"] },
 ];
-export const offTopic = /\b(senators?|senate|house speaker|congress(?:man|woman)?|lawmakers?|elections?|campaign|democrats?|republicans?|gop|white house|trump|biden|senador(?:a|es)?|senado|congresistas?|elecciones|campaña)\b|\b(?:vende|compra) (?:acciones por )?(?:US)?\$?[\d.,]+ ?(?:mil(?:lones)? (?:de )?)?d[oó]lares\b|\b(?:sells|buys) \$[\d,.]+[KMB]? (?:in|of|worth)\b/i;
+export const offTopic = /\b(senators?|senate|house speaker|congress(?:man|woman)?|lawmakers?|elections?|campaign|democrats?|republicans?|gop|white house|senador(?:a|es)?|senado|congresistas?|elecciones|campaña)\b|\b(?:vende|compra) (?:acciones por )?(?:US)?\$?[\d.,]+ ?(?:mil(?:lones)? (?:de )?)?d[oó]lares\b|\b(?:sells|buys) \$[\d,.]+[KMB]? (?:in|of|worth)\b/i;
 const foolTrending = "https://www.fool.com/trending-news/";
 export const newsImageHosts = ["content-media.investing.com", "images.cointelegraph.com", "s.yimg.com", "media.zenfs.com", "images.wsj.net",
   "image.cnbcfm.com", "g.foolcdn.com", "cdn.content.foolcdn.com", "www.coingecko.com", "assets.coingecko.com", "coin-images.coingecko.com",
