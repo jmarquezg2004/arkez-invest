@@ -2,14 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Newspaper } from "lucide-react";
-import { createPreviewNews } from "@/scripts/preview-news.mjs";
-import { archivedHeadlines, directoryArchive, reviewedHeadlines } from "@/scripts/news-archive.mjs";
+import { archivedHeadlines as allArchived, directoryArchive as allDirectory, reviewedHeadlines as allReviewed } from "@/scripts/news-archive.mjs";
+import { offTopic } from "@/scripts/preview-news.mjs";
 import { useLanguage } from "./language";
 import { directoryBatch, directoryGroups, directorySources, newsLanguage } from "./news-mix";
 
+const onTopic = <T extends { title: string }>(stories: readonly T[]) => stories.filter(({ title }) => !offTopic.test(title));
+const archivedHeadlines = onTopic(allArchived);
+const reviewedHeadlines = onTopic(allReviewed);
+const directoryArchive = onTopic(allDirectory);
+
 type Story = { title: string; href: string; date: string; source: string; image?: string; archived?: boolean; reviewed?: boolean };
 
-const readBrowserFeeds = createPreviewNews();
 const rotationMs = 5 * 60_000;
 const publishers = [
   ["Investing España", "https://es.investing.com/news/"],
@@ -64,15 +68,15 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
 
   useEffect(() => {
     const controller = new AbortController();
+    // Headlines come only from the Arkez API: feeds are read and cached server-side, so the
+    // browser never contacts publishers directly (CSP stays at connect-src 'self').
     async function loadStories() {
       try {
         const response = await fetch("/api/noticias/preview", { signal: controller.signal });
         const stories: unknown = response.ok ? await response.json() : null;
-        if (Array.isArray(stories) && stories.length && stories.some((story) => story && !story.archived)) return stories as Story[];
-        const direct = await readBrowserFeeds();
-        return direct.length ? direct : Array.isArray(stories) ? stories as Story[] : [];
+        return Array.isArray(stories) ? onTopic(stories as Story[]) : [];
       } catch {
-        return controller.signal.aborted ? [] : readBrowserFeeds();
+        return [];
       }
     }
     const refresh = () => { void loadStories().then((stories) => {
@@ -91,7 +95,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
     return () => query.removeEventListener("change", update);
   }, []);
 
-  const count = 2;
+  const count = 3;
   const inEdition = ({ href }: Story) => locale === "es" || newsLanguage(href) === "en";
   const archive = archivedHeadlines.filter((story) => inEdition(story) && !live?.some(({ href }) => href === story.href));
   const photoAvailable = ({ image }: Story) => Boolean(image && !unavailable.has(image));
@@ -135,12 +139,13 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
       <p className="ai-news-status" role="status">{live === null ? "Buscando titulares recientes."
         : recent.length ? "Titulares recientes de las fuentes disponibles."
           : reviewedOnly ? "Selección editorial reciente. La actualización automática de titulares está interrumpida." : "Selección de archivo mientras se restablecen los titulares."}</p>
-      <ul className="ai-news-stories" data-directory={directoryPage || undefined} role="list" ref={articleList}>
+      <ul className="ai-news-stories" data-directory={directoryPage || undefined} data-compact={!directoryPage || undefined} role="list" ref={articleList}>
         {shown.map((story) => { const { title, href, date, image } = story; return <li key={href}>
           <article>
             <a href={href} target="_blank" rel="noopener noreferrer">
-              <StoryCover key={image} story={unavailable.has(image ?? "") ? { ...story, image: undefined } : story}
+              {directoryPage ? <StoryCover key={image} story={unavailable.has(image ?? "") ? { ...story, image: undefined } : story}
                 onUnavailable={() => { if (image) setUnavailable((current) => new Set([...current, image])); }} />
+                : <span className="ai-news-source" translate="no">{story.source}</span>}
               <div className="ai-news-copy">
                 <p><time dateTime={date} data-arkez-localized>{dateFormat[locale].format(new Date(date))}</time>{story.archived ? <span> · Archivo</span> : story.reviewed ? <span> · Selección editorial</span> : null}</p>
                 <h3 translate="no" lang={newsLanguage(href)}>{title}</h3>
@@ -152,7 +157,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
       </ul>
       {canRotate && <div className="ai-news-sources">
         <button type="button" onClick={() => setBatch((current) => current + 1)}>Ver otros titulares</button>
-        <button type="button" aria-pressed={rotating} onClick={() => setRotating(!rotating)}>Rotación cada 5 minutos</button>
+        <button type="button" aria-pressed={!rotating} onClick={() => setRotating(!rotating)}>{rotating ? "Pausar rotación" : "Reanudar rotación"}</button>
       </div>}
       <div className="ai-news-sources">
         <span>Consultar directamente</span>

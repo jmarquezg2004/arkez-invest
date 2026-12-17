@@ -22,9 +22,9 @@ const benefits = [
   { title: "Aplica lo aprendido", text: "Usa guías y herramientas en tus finanzas o con tu equipo." },
 ];
 
-export function HomeSections({ news }: { news?: React.ReactNode } = {}) {
+export function HomeSections({ news, compact = false }: { news?: React.ReactNode; compact?: boolean } = {}) {
   return <>
-      <section className="container-shell home-services section-spacing" id="portafolio" aria-labelledby="learn-title">
+      {!compact && <section className="container-shell home-services section-spacing" id="portafolio" aria-labelledby="learn-title">
         <div className="home-services-heading" data-reveal>
           <h2 id="learn-title">Elige qué quieres aprender</h2>
           <a className="commercial-text-link" href="/servicios/consultoria-financiera/">Consultar por acompañamiento financiero</a>
@@ -45,9 +45,9 @@ export function HomeSections({ news }: { news?: React.ReactNode } = {}) {
             </li>;
           })}
         </ul>
-      </section>
+      </section>}
 
-      <section className="commercial-tool home-tool section-spacing" id="laboratorio" aria-labelledby="home-tool-title">
+      {!compact && <section className="commercial-tool home-tool section-spacing" id="laboratorio" aria-labelledby="home-tool-title">
         <div className="container-shell">
           <div className="home-tool-grid">
             <div className="home-tool-copy" data-reveal>
@@ -60,11 +60,11 @@ export function HomeSections({ news }: { news?: React.ReactNode } = {}) {
           </div>
           <LearningLabDisclosure />
         </div>
-      </section>
+      </section>}
 
       <InnovationPreview compact />
 
-      <section className="experience-audiences section-spacing" id="clientes" aria-labelledby="audience-title">
+      {!compact && <section className="experience-audiences section-spacing" id="clientes" aria-labelledby="audience-title">
         <div className="container-shell" data-reveal>
           <h2 id="audience-title">Qué puedes hacer con lo que aprendes</h2>
           <ul className="commercial-benefits" role="list">
@@ -76,7 +76,7 @@ export function HomeSections({ news }: { news?: React.ReactNode } = {}) {
             <a className="commercial-text-link" href="/servicios/metodologia/">Cómo enseñamos</a>
           </div>
         </div>
-      </section>
+      </section>}
 
       {news ?? <section className="home-reading section-spacing" id="noticias" aria-labelledby="home-library-title">
         <div className="container-shell">
@@ -105,7 +105,7 @@ export function HomeSections({ news }: { news?: React.ReactNode } = {}) {
         </div>
       </section>}
 
-      <section className="container-shell home-platforms section-spacing" id="ecosistema" aria-labelledby="home-ecosystem-title">
+      {!compact && <section className="container-shell home-platforms section-spacing" id="ecosistema" aria-labelledby="home-ecosystem-title">
         <div className="home-services-heading" data-reveal>
           <h2 id="home-ecosystem-title">Explora el ecosistema financiero</h2>
           <a className="commercial-text-link" href={ecosystemLink.href}>Consultar el directorio</a>
@@ -119,7 +119,8 @@ export function HomeSections({ news }: { news?: React.ReactNode } = {}) {
             </a></li>
           ))}
         </ul>
-      </section>
+        <p className="home-platform-note">Enlaces externos con fines educativos. Arkez Invest no está afiliada a estas entidades ni recibe pagos por mencionarlas.</p>
+      </section>}
 
       <section className="commercial-contact section-spacing" id="contacto" aria-labelledby="home-contact-title">
         <div className="container-shell commercial-split" data-reveal>

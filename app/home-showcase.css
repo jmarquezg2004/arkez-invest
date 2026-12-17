@@ -111,6 +111,7 @@
 .home-resource h3 { font-size: 1.12rem; font-weight: 800; margin-bottom: .35rem; }
 .home-resource a { display: block; min-height: 44px; width: fit-content; color: #173d5f; text-decoration: underline; text-underline-offset: .2em; }
 .home-platform-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+.home-platform-note { margin: .9rem 0 0; color: #51606f; font-size: .85rem; }
 .home-platform-list a { display: flex; align-items: center; min-height: 5rem; padding: .55rem; gap: .55rem; height: 100%; border: 1px solid #bccbd9; border-radius: .55rem; transition: background-color var(--motion-quick); }
 .home-platform-list a:is(:hover, :focus-visible) { background: #eff4f7; }
 .home-platform-mark { flex: none; width: 2.45rem; height: 2.45rem; display: grid; place-items: center; border-radius: .4rem; background: #e9edf2; color: #173b60; }

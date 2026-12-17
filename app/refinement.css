@@ -44,14 +44,14 @@
 .experience-copy h1, .hub-page-intro .hub-copy h1 {
   font-size: var(--arkez-type-display);
   line-height: 1.04;
-  letter-spacing: -.062em;
+  letter-spacing: -.035em;
   text-wrap: balance;
 }
 .experience-copy h1 span { text-wrap: balance; }
 .section-spacing h2, .hub-editorial-heading :is(h2,h3), .journey-intro h2 {
   font-size: var(--arkez-type-feature);
   line-height: 1.06;
-  letter-spacing: -.065em;
+  letter-spacing: -.035em;
   text-wrap: balance;
 }
 .section-title { font-size: var(--arkez-type-section); }

@@ -19,7 +19,7 @@
   font-size: clamp(2.9rem, 5.1vw, 5.35rem);
   font-weight: 720;
   line-height: .98;
-  letter-spacing: -.073em;
+  letter-spacing: -.035em;
   text-wrap: balance;
   overflow-wrap: break-word;
 }
@@ -29,7 +29,7 @@
   color: #f0cd88;
   font-family: Georgia, serif;
   font-weight: 400;
-  letter-spacing: -.063em;
+  letter-spacing: -.035em;
 }
 .hub-copy > p:not(.eyebrow) { margin-top: 1.35rem; max-width: 46ch; color: #d3dfee; line-height: 1.7; }
 .hub-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1.05rem; margin-top: 1.65rem; }
@@ -55,7 +55,7 @@
   font-size: clamp(2.15rem, 4.18vw, 4.3rem);
   font-weight: 735;
   line-height: 1.03;
-  letter-spacing: -.065em;
+  letter-spacing: -.035em;
   text-wrap: balance;
 }
 .hub-editorial-heading > p { max-width: 33ch; color: #46566a; line-height: 1.65; }
@@ -107,7 +107,7 @@
   from { transform: translateX(4px); }
   to { transform: translateX(0); }
 }
-.hub-panel h4 { margin-block: .2rem .55rem; font-size: clamp(1.55rem, 2.8vw, 2.65rem); font-weight: 770; line-height: 1.06; letter-spacing: -.055em; }
+.hub-panel h4 { margin-block: .2rem .55rem; font-size: clamp(1.55rem, 2.8vw, 2.65rem); font-weight: 770; line-height: 1.06; letter-spacing: -.03em; }
 .hub-panel > p:not(.eyebrow) { color: #46566a; max-width: 55ch; line-height: 1.62; }
 .hub-panel-links { display: flex; flex-wrap: wrap; column-gap: 1.2rem; }
 .hub-panel-links a, .hub-guide-topic > a { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; color: #745010; font-weight: 800; font-size: .89rem; }
@@ -172,7 +172,7 @@
 .hub-guide-nav a:hover { background: #e9eff5; }
 .hub-guide-topic { padding-bottom: clamp(2rem, 4.4vw, 4rem); border-bottom: 1px solid #d7dee1; }
 .hub-guide-topic + .hub-guide-topic { margin-top: clamp(2rem, 4.4vw, 4rem); }
-.hub-guide-topic h2 { margin-block: .4rem .85rem; font-size: clamp(1.9rem, 3.45vw, 3.65rem); font-weight: 745; line-height: 1.06; letter-spacing: -.054em; text-wrap: balance; }
+.hub-guide-topic h2 { margin-block: .4rem .85rem; font-size: clamp(1.9rem, 3.45vw, 3.65rem); font-weight: 745; line-height: 1.06; letter-spacing: -.03em; text-wrap: balance; }
 .hub-guide-topic p:not(.eyebrow) { max-width: 68ch; color: #405269; line-height: 1.66; }
 .hub-guide-example { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem clamp(.8rem, 3vw, 2rem); margin-bottom: .6rem; }
 .hub-guide-example > div { padding-left: .75rem; border-left: 2px solid #b3c6db; }

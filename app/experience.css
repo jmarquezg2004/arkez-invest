@@ -65,7 +65,7 @@
   margin-top: 1.2rem;
   font-size: clamp(3rem, 5.15vw, 5.25rem);
   font-weight: 720;
-  letter-spacing: -.077em;
+  letter-spacing: -.035em;
   line-height: .98;
   text-wrap: balance;
 }
@@ -74,7 +74,7 @@
   margin-top: .16em;
   color: #f0cd88;
   font: italic 400 1em/.99 Georgia, serif;
-  letter-spacing: -.063em;
+  letter-spacing: -.035em;
   text-wrap: balance;
 }
 .experience-description {
@@ -120,7 +120,7 @@
   font-size: clamp(2.25rem, 4.9vw, 4.35rem);
   font-weight: 720;
   line-height: 1.01;
-  letter-spacing: -.071em;
+  letter-spacing: -.035em;
   text-wrap: balance;
 }
 .experience-section-heading > p, .experience-section-description { color: #46566a; font-size: 1.055rem; line-height: 1.65; }
@@ -198,7 +198,7 @@
 }
 .page-hero[data-group="recursos"]::before { background-position: center, 74% 61%; }
 .page-hero[data-group="nosotros"]::before, .page-hero[data-group="legal"]::before { opacity: .35; }
-.page-hero h1 { font-size: clamp(2.4rem, 5.75vw, 5.6rem); font-weight: 725; line-height: 1.01; letter-spacing: -.071em; }
+.page-hero h1 { font-size: clamp(2.4rem, 5.75vw, 5.6rem); font-weight: 725; line-height: 1.01; letter-spacing: -.035em; }
 .page-intro { color: #d6e1ef; }
 .page-body .content-sections > section { padding-block: 1.25rem; border-bottom: 1px solid var(--experience-rule); }
 .page-body .content-sections h2 { font-size: clamp(1.48rem, 3vw, 2.25rem); letter-spacing: -.043em; }

@@ -29,7 +29,7 @@ export function IntegratedShell({ children }: { children: React.ReactNode }) {
     <header className="ai-preview-header">
       <div className="ai-preview-nav">
         <Brand href={base + "/"} />
-        <details className="ai-preview-mobile"><summary>Menú <ArrowDownRight size={16} /></summary><Nav label="Menú móvil de Arkez" /></details>
+        <details className="ai-preview-mobile"><summary>Menú <ArrowDownRight size={16} /></summary><Nav label="Menú móvil de Arkez" contact /></details>
         <div className="ai-preview-desktop"><Nav label="Menú principal de Arkez" /></div>
         <LanguageSwitch />
         <a className="ai-contact" href={previewHref(contactLink.href)}>Contacto <ArrowUpRight size={16} /></a>
@@ -41,14 +41,15 @@ export function IntegratedShell({ children }: { children: React.ReactNode }) {
   </div></PreviewLanguage>;
 }
 
-function Nav({ label }: { label: string }) {
+function Nav({ label, contact = false }: { label: string; contact?: boolean }) {
   return <nav aria-label={label}><a href={base + "/"}>Inicio</a>
     {groups.map((group) => "children" in group ? <details name={label} key={group.href}>
       <summary>{group.label}<ArrowDownRight size={14} /></summary>
-      <div className="ai-preview-menu"><a href={previewHref(group.href)}>Ver {group.label.toLowerCase()}</a>
+      <div className="ai-preview-menu"><a href={previewHref(group.href)}>{`Ver ${group.label.toLowerCase()}`}</a>
         {group.children.map(({ label: name, href }) => <a key={href} href={previewHref(href)}>{name}</a>)}
       </div>
     </details> : <a key={group.href} href={previewHref(group.href)}>{group.label}</a>)}
+    {contact && <a className="ai-menu-contact" href={previewHref(contactLink.href)}>Contacto</a>}
   </nav>;
 }
 

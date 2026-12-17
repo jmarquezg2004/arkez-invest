@@ -90,7 +90,7 @@
 .journey { background: linear-gradient(160deg, #101f34, #172d47 59%, #0b182a); color: #fff; padding-block: clamp(4rem, 8vw, 8rem); }
 .journey-intro { max-width: 49rem; margin-bottom: 2rem; }
 .journey-intro .eyebrow { color: #f0d49d; }
-.journey-intro h2 { margin: .55rem 0 .85rem; font-size: clamp(2.35rem, 5.4vw, 5rem); line-height: .99; letter-spacing: -.072em; font-weight: 720; text-wrap: balance; }
+.journey-intro h2 { margin: .55rem 0 .85rem; font-size: clamp(2.35rem, 5.4vw, 5rem); line-height: .99; letter-spacing:-.035em; font-weight: 720; text-wrap: balance; }
 .journey-intro > p:last-child { max-width: 51ch; color: #d7e5f4; line-height: 1.65; }
 .journey-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .85fr); gap: clamp(1.2rem, 5vw, 4.5rem); align-items: start; }
 .journey-stage {
@@ -101,7 +101,7 @@
 .journey-stage figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; border-bottom: 1px solid #9eb7d273; padding-bottom: .65rem; color: #ddedfb; font-size: .8rem; font-weight: 750; }
 .journey-stage figcaption span { white-space: nowrap; color: #f1d49c; }
 .journey-frame { display: grid; align-content: start; gap: .85rem; min-height: clamp(12.5rem, 25vw, 22rem); padding-top: .8rem; animation: instrument-enter var(--motion-normal) var(--motion-ease) both; }
-.journey-frame > strong { font-size: clamp(1.4rem, 3.4vw, 3.25rem); line-height: 1.08; letter-spacing: -.05em; color: #f5dcae; }
+.journey-frame > strong { font-size: clamp(1.4rem, 3.4vw, 3.25rem); line-height: 1.08; letter-spacing:-.03em; color: #f5dcae; }
 .journey-frame svg { max-height: 13rem; width: 100%; }
 .journey-frame .allocation-band { margin-top: .65rem; }
 .journey-flow { fill: none; stroke: #edcf94; stroke-width: 2.2; stroke-dasharray: 1; animation: trace-draw var(--motion-scene) var(--motion-ease) both; }
@@ -179,7 +179,7 @@
 }
 
 .hero-market-close { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .6rem; margin-top: .55rem; }
-.hero-market-close strong { color: #f1d094; font-size: 1.85rem; line-height: 1.04; letter-spacing: -.05em; }
+.hero-market-close strong { color: #f1d094; font-size: 1.85rem; line-height: 1.04; letter-spacing:-.03em; }
 .hero-market-close span { color: #d6e5fa; font-size: .72rem; }
 .hero-plot > .market-trace { max-height: 6rem; margin-block: .4rem .1rem; }
 @media (max-width: 760px) {

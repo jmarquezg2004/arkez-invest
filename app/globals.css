@@ -112,7 +112,7 @@ a:focus-visible, summary:focus-visible {
 .page-hero .eyebrow { color: var(--color-gold); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
 .hero-actions .button { min-height: 50px; font-size: .9375rem; }
-.section-title { max-width: 28ch; font-size: clamp(2rem, 3.75vw, 3.45rem); line-height: 1.12; font-weight: 830; letter-spacing: -.052em; }
+.section-title { max-width: 28ch; font-size: clamp(2rem, 3.75vw, 3.45rem); line-height: 1.12; font-weight: 830; letter-spacing: -.03em; }
 .eyebrow + .section-title { margin-top: .55rem; }
 .section-description { max-width: 44rem; margin-block: .9rem 1.7rem; color: var(--color-slate-copy); line-height: 1.7; font-size: 1.06rem; }
 .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -180,7 +180,7 @@ a:focus-visible, summary:focus-visible {
 .breadcrumbs a:hover { text-decoration: underline; }
 .breadcrumbs a:focus-visible { outline-color: var(--color-gold); }
 .breadcrumbs [aria-current] { color: var(--color-gold); }
-.page-hero h1 { max-width: 19ch; margin-top: .55rem; font-size: clamp(2.35rem, 5.8vw, 5rem); font-weight: 820; letter-spacing: -.06em; line-height: 1.08; text-wrap: balance; }
+.page-hero h1 { max-width: 19ch; margin-top: .55rem; font-size: clamp(2.35rem, 5.8vw, 5rem); font-weight: 820; letter-spacing: -.035em; line-height: 1.08; text-wrap: balance; }
 .page-intro { max-width: 42rem; margin-top: 1rem; color: #e0e8f1; font-size: clamp(1.05rem, 1.8vw, 1.28rem); line-height: 1.62; }
 .page-body { padding-block: clamp(2.6rem, 5.6vw, 5rem); min-height: 16rem; }
 .content-sections { display: grid; gap: 1.65rem; max-width: 50rem; }

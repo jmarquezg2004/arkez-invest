@@ -27,14 +27,14 @@
 .nx-product { min-width: 0; padding: clamp(.8rem,1.7vw,1.35rem); border: 1px solid #566982; border-radius: 1.15rem; background: #122134; }
 .nx-product[data-expanded="true"] { border-color: #bb9d69; background: #1b2c40; box-shadow: 0 14px 40px #030b145c; }
 .nx-product > header p { display: flex; align-items: center; gap: .45rem; color: #e8cf9c; font-size: .77rem; font-weight: 810; }
-.nx-product > header button { width: 100%; min-height: 51px; display: flex; align-items: center; justify-content: space-between; gap: .5rem; text-align: left; font-size: clamp(1rem,1.8vw,1.55rem); line-height: 1.17; font-weight: 780; letter-spacing: -.046em; }
+.nx-product > header button { width: 100%; min-height: 51px; display: flex; align-items: center; justify-content: space-between; gap: .5rem; text-align: left; font-size: clamp(1rem,1.8vw,1.55rem); line-height: 1.17; font-weight: 780; letter-spacing: -.03em; }
 .nx-product > header button span { color: #f3d9a7; font-size: 1.4rem; }
 .nx-product-surface { min-width: 0; display: grid; align-content: start; gap: .8rem; color: #152d24; background: #f3f6ef; border-radius: .77rem; padding: clamp(.65rem,1.35vw,1.12rem); }
 .nx-product-top { display: flex; flex-wrap: wrap; align-items: center; gap: .36rem; font-size: .77rem; font-weight: 830; }
 .nx-product-top svg { color: #2c6553; flex: none; }
 .nx-product-top small { flex: 1 0 100%; color: #4b6258; font-size: .73rem; font-weight: 680; }
 .nx-product-balance > span { display: block; font-size: .77rem; color: #4b6258; }
-.nx-product-balance > strong { display: block; font-size: clamp(1.45rem,2.25vw,2.4rem); font-weight: 800; letter-spacing: -.073em; line-height: 1.05; }
+.nx-product-balance > strong { display: block; font-size: clamp(1.45rem,2.25vw,2.4rem); font-weight: 800; letter-spacing: -.035em; line-height: 1.05; }
 .nx-product-bars { height: 4.7rem; display: grid; gap: 6%; grid-template-columns: repeat(5,minmax(0,1fr)); align-content: stretch; border-bottom: 1px solid #a9b5a9; }
 .nx-product-bars > div { position: relative; height: 100%; }
 .nx-product-bars meter { position: absolute; inset: 0; width: 100%; height: 100%; writing-mode: vertical-lr; direction: rtl; }
@@ -57,7 +57,7 @@
 .nx-property-preview::after { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(transparent,#09121edb 72%); }
 .nx-property-preview > div { padding: .55rem; }
 .nx-property-preview small { display: block; font-size: .74rem; }
-.nx-property-preview strong { display: block; color: #ffdfa3; font-size: clamp(1.23rem,2.2vw,1.95rem); line-height: 1.14; letter-spacing: -.06em; }
+.nx-property-preview strong { display: block; color: #ffdfa3; font-size: clamp(1.23rem,2.2vw,1.95rem); line-height: 1.14; letter-spacing: -.035em; }
 .nx-product-comparison div { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: .4rem; padding: .3rem 0; border-bottom: 1px solid #d4c1a4; font-size: .76rem; }
 .nx-product-comparison dd { font-weight: 820; }
 .nx-product-rates { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .25rem; }
@@ -95,7 +95,7 @@
 .nx-origin-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 50%; background: #e2eae0; color: #2e654e; }
 .nx-consolidated { align-self: start; border-radius: .65rem; padding: .7rem; background: #ecf1e9; }
 .nx-consolidated > p { font-size: .78rem; }
-.nx-consolidated > strong { display: block; font-size: clamp(1.2rem,2.25vw,2.35rem); line-height: 1.12; font-weight: 800; letter-spacing: -.073em; }
+.nx-consolidated > strong { display: block; font-size: clamp(1.2rem,2.25vw,2.35rem); line-height: 1.12; font-weight: 800; letter-spacing: -.035em; }
 .nx-consolidated-meter { display: flex; gap: 3px; height: .65rem; margin-block: .5rem; overflow: hidden; border-radius: 20px; }
 .nx-consolidated-meter span:first-child { flex: 42; background: #5b8c74; }
 .nx-consolidated-meter span:last-child { flex: 68; background: #315d47; }
@@ -117,7 +117,7 @@
 .nx-method-display { min-width: 0; min-height: 18.75rem; padding: clamp(.65rem,2.8vw,1.6rem); overflow: clip; border: 1px solid #a7b3a9; border-radius: 1rem; background: #dce6dc; }
 .nx-method-display .nx-product-surface { padding: clamp(.85rem,2vw,1.35rem); }
 .nx-evidence { color: #1e362b; background: #f6f8f1; border-radius: .65rem; padding: 1.35rem; }
-.nx-evidence > h3 { font-size: clamp(1.3rem,2.8vw,2.45rem); font-weight: 780; letter-spacing: -.055em; }
+.nx-evidence > h3 { font-size: clamp(1.3rem,2.8vw,2.45rem); font-weight: 780; letter-spacing: -.03em; }
 .nx-evidence dl { margin-top: .55rem; }
 .nx-evidence dl > div { display: grid; grid-template-columns: 1fr 1.8fr; gap: .45rem; padding: .45rem 0; border-top: 1px solid #c6d3c7; }
 .nx-evidence dt { font-weight: 800; }
@@ -184,7 +184,7 @@
 .nx-network-key span::before { content: ""; display: inline-block; width: .9rem; margin-right: .3rem; transform: translateY(-.18rem); border-top: 2px solid #567259; }
 .nx-network-key span:last-child::before { border-top-style: dashed; }
 .nx-network-detail { display: grid; align-content: start; gap: .65rem; padding: clamp(.75rem,2vw,1.2rem); border-left: 1px solid #b7c8ba; }
-.nx-network-selected h4 { font-size: clamp(1.22rem,2.3vw,2.05rem); font-weight: 810; letter-spacing: -.05em; line-height: 1.15; margin: .15rem 0 .3rem; }
+.nx-network-selected h4 { font-size: clamp(1.22rem,2.3vw,2.05rem); font-weight: 810; letter-spacing: -.03em; line-height: 1.15; margin: .15rem 0 .3rem; }
 .nx-network-detail :is(p,time,li small) { color: #40574c; font-size: .8rem; }
 .nx-lab .nx-network-detail .nx-kicker { color: #77531f; font-weight: 820; }
 .nx-network-detail li { border-top: 1px solid #bfccbf; padding-top: .42rem; margin-bottom: .45rem; }

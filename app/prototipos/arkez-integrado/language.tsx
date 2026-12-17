@@ -14,14 +14,12 @@ const Language = createContext<{ locale: Locale; setLocale(locale: Locale): void
 export const useLanguage = () => useContext(Language);
 
 function initialLanguage(): Locale {
+  // Spanish is the source language. English only applies after an explicit choice, so
+  // English-language browsers never land on a half-translated page.
   try {
     const saved = localStorage.getItem(key);
     if (saved === "es" || saved === "en") return saved;
   } catch {}
-  for (const value of navigator.languages ?? [navigator.language]) {
-    const language = value.toLowerCase().split("-")[0];
-    if (language === "en" || language === "es") return language;
-  }
   return "es";
 }
 

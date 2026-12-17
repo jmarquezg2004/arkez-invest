@@ -82,6 +82,20 @@ export function IsaAssistant() {
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const [context, setContext] = useState({ heading: "", excerpt: "" });
+  const [docked, setDocked] = useState(false);
+
+  useEffect(() => {
+    // Step aside while the hero or the footer is on screen so the launcher never covers CTAs or legal links.
+    const targets = [...document.querySelectorAll(".nx-hero, .ai-preview-footer")];
+    if (!targets.length || !("IntersectionObserver" in window)) return;
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target);
+      setDocked(visible.size > 0);
+    }, { threshold: 0.15 });
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, []);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<IsaAnswer | null>(null);
   const [busy, setBusy] = useState<"ask" | "download" | false>(false);
@@ -173,8 +187,8 @@ export function IsaAssistant() {
   }
 
   return <div data-arkez-localized>
-    <button className="isa-launch" type="button" ref={launcher} aria-haspopup="dialog" onClick={open}>
-      <Sparkles aria-hidden="true" size={19} />{copy.launch}
+    <button className="isa-launch" type="button" ref={launcher} aria-haspopup="dialog" aria-label={copy.launch} data-docked={docked || undefined} tabIndex={docked ? -1 : undefined} onClick={open}>
+      <Sparkles aria-hidden="true" size={19} /><span>{copy.launch}</span>
     </button>
     <dialog className="isa-panel" ref={dialog} aria-labelledby="isa-title" onClose={() => {
       request.current?.abort();
