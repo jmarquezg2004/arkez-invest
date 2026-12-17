@@ -7,6 +7,7 @@ import "./integrated.css";
 import "./learning-quiz.css";
 import "./lesson.css";
 import "./visual-stories/stories.css";
+import "./monitor.css";
 import { IntegratedShell } from "./shell";
 
 export const metadata: Metadata = {

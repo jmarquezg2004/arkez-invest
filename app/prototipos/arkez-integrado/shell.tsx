@@ -4,7 +4,7 @@ import { contactLink, legalLinks, mainNavigation, type SiteLink } from "@/lib/na
 import { PreviewLinks } from "./preview-links";
 import { LanguageSwitch, PreviewLanguage } from "./language";
 import { IsaAssistant } from "./isa";
-import { aiChainPath, aiMapPath, base, foundationsPath, learningPathRoute, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
+import { aiChainPath, aiMapPath, base, foundationsPath, learningPathRoute, monitorPath, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
 
 const library = [
   { label: "Bases financieras para invertir", href: foundationsPath },
@@ -13,6 +13,7 @@ const library = [
   { label: "Mi cuenta", href: researchAccountPath },
   { label: "Planes de Research", href: base + "/research/#planes-research" },
   { label: "Arkez Visual Stories", href: visualStoriesPath },
+  { label: "Arkez Monitor y FX", href: monitorPath },
   { label: "Recursos de Nubank", href: base + "/explore/nubank/" },
   { label: "Cadena de valor de la IA", href: aiChainPath },
   { label: "Mapa de relaciones de IA", href: aiMapPath },

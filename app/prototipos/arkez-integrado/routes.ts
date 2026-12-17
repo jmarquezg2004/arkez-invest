@@ -15,9 +15,11 @@ export const foundationsPath = base + foundationsRoute;
 export const researchAccountRoute = "/research/cuenta/";
 export const researchAccountPath = base + researchAccountRoute;
 export const researchCheckoutRoute = "/research/pedido/";
+export const monitorRoute = "/monitor/";
+export const monitorPath = base + monitorRoute;
 export const researchCheckoutPath = base + researchCheckoutRoute;
 export const researchRoutes = [
-  foundationsRoute, researchAccountRoute, researchCheckoutRoute,
+  foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute,
   "/explore/", "/explore/oddity/", "/visual-stories/", "/research/", visualStoriesRoute, oddityStoryRoute, "/explore/ecosistema-ia/",
   "/explore/nubank/", ...resourceTypes.map(({ id }) => `/explore/nubank/${id}/`),
   "/research/oddity/", "/research/oddity/informe/", "/research/oddity/modelo/",
