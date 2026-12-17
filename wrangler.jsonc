@@ -4,3 +4,16 @@
   "compatibility_date": "2026-11-20",
   "ai": { "binding": "AI" }
 }
+{
+  "name": "arkez-invest-staging",
+  "pages_build_output_dir": "./out",
+  "compatibility_date": "2026-11-20",
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    {
+      "binding": "RESEARCH_DB",
+      "database_name": "arkez-research-staging",
+      "database_id": "12db123c-ad1c-4413-a3c6-534e5b2aa826"
+    }
+  ]
+}
