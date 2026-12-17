@@ -1,0 +1,104 @@
+/* La edición Arkez — printed financial graphic novel.
+   Paper ground with halftone dots, ink rules, hard offset shadows, Fraunces display,
+   Space Grotesk text, Plex Mono for kickers and data. Scoped to the integrated preview. */
+.ai-edition { display: contents;
+  --ed-paper:#f6efe2; --ed-paper2:#efe4cf; --ed-panel:#fffaf0; --ed-ink:#16120f; --ed-night:#1d1813;
+  --ed-maroon:#7a2333; --ed-teal:#1f6f78; --ed-mustard:#e3a83b; --ed-muted:#5b4f45; --ed-dot:rgba(22,18,15,.12);
+  --ed-shadow:6px 6px 0 var(--ed-ink); --ed-shadow-sm:4px 4px 0 var(--ed-ink);
+  --ed-dots:radial-gradient(var(--ed-dot) 1px,transparent 1.2px);
+}
+html:has(.ai-edition), body:has(.ai-edition) { background:#f6efe2; }
+
+/* Type */
+.ai-edition .ai-preview { font-family:var(--ed-text),"Space Grotesk",system-ui,sans-serif; background:var(--ed-paper); color:var(--ed-ink);
+  background-image:var(--ed-dots); background-size:7px 7px; }
+.ai-edition .ai-preview :is(h1,h2,h3,.section-title) { font-family:var(--ed-display),Georgia,serif; letter-spacing:-.02em; font-optical-sizing:auto; }
+.ai-edition .ai-preview :is(h1,h2) { font-weight:850; line-height:1.04; }
+.ai-edition .ai-preview h3 { font-weight:750; }
+.ai-edition .ai-preview :is(h1,h2) em { font-style:italic; font-weight:700; }
+.ai-edition .ai-preview :is(.eyebrow,.nx-kicker,.ve-kicker,.ai-kicker,.ai-mon-eyebrow,.page-hero .eyebrow,.breadcrumbs) {
+  font-family:var(--ed-mono),ui-monospace,monospace; font-weight:500; letter-spacing:.04em; text-transform:uppercase; }
+
+/* Paper pages carry ink headings; dark bands keep their own light colours (equal specificity, later wins) */
+.ai-edition .ai-preview :is(.ai-entry,.ai-checkout-header,.ai-checkout,.page-body,.nx-compare,.nx-method,.hub-preview,.ve-research) :is(h1,h2,h3) { color:var(--ed-ink); }
+.ai-edition .ai-preview .ai-checkout-summary :is(h1,h2,h3) { color:#f8f4e9; }
+.ai-edition .ai-preview .ai-entry-offer a[data-featured="true"] { background:var(--ed-maroon); color:#fff; }
+.ai-edition .ai-preview :is(.ai-checkout,.ve-research) { background:transparent; }
+.ai-edition .ai-preview .ve-resource-grid > li { border-radius:0; border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow); background:var(--ed-panel); }
+.ai-edition .ai-preview .ai-checkout-summary { border-radius:0; border:3px solid var(--ed-ink); box-shadow:6px 6px 0 var(--ed-maroon); background:var(--ed-night); }
+.ai-edition .ai-preview .ai-checkout-summary :is(.ai-plan-notice,a) { color:#e9dcc6; }
+
+/* Masthead */
+.ai-edition .ai-preview-header { background:var(--ed-paper); border-bottom:3px solid var(--ed-ink); box-shadow:none; }
+.ai-edition .ai-preview-nav a, .ai-edition .ai-preview-nav button { font-family:var(--ed-text); }
+.ai-edition .ai-preview-nav .ai-contact { background:var(--ed-ink); color:var(--ed-paper); border-radius:0; box-shadow:3px 3px 0 var(--ed-maroon); }
+.ai-edition .ai-language button[aria-pressed="true"], .ai-edition .ai-language [aria-current="true"] { background:var(--ed-ink); color:var(--ed-paper); }
+
+/* Bands: dark sections become ink / maroon / teal pages separated by ink rules */
+.ai-edition .ai-preview :is(.nx-hero,.nx-services,.nx-lab,.commercial-contact,.ai-preview-footer,.ve,.ve-explore-hero,.page-hero,
+  .hub-intro,.ve-company-hero) { background-color:var(--ed-night); }
+.ai-edition .ai-preview :is(.nx-product,.nx-lab-shell,.nx-lab-report,.nx-path-visual,.nx-switch,.ai-market,.ve-search,.ve-cover,.ve-resource-image,
+  .ai-checkout-summary,.ai-quiz-experience,.innovation-artwork,.instrument-signal,.artwork-trace,.ecosystem select) { background-color:#2a231c; }
+.ai-edition .ai-preview .nx-paths :is(.nx-path-visual,.nx-switch) { background-color:#185a61; }
+.ai-edition .ai-preview .nx-paths { background:var(--ed-teal); }
+.ai-edition .ai-preview .ai-news { background:var(--ed-maroon); }
+.ai-edition .ai-preview :is(.nx-compare,.nx-method,.ai-entry,.hub-preview) { background-color:var(--ed-paper); background-image:var(--ed-dots); background-size:7px 7px; }
+.ai-edition .ai-preview :is(.page-body,.ai-inner) { background:transparent; }
+.ai-edition .ai-preview :is(.hub-options,.hub-instrument,.hub-practice,.ai-news-page a,.ecosystem a) { background-color:var(--ed-panel); }
+.ai-edition .ai-preview .hub-practice { background-color:var(--ed-paper2); }
+.ai-edition .ai-preview :is(.ve,.ai-market,.ecosystem) select { background-color:#2a231c; }
+.ai-edition .ai-preview :is(.ai-market article,.allocation-plot) { background-color:#2a231c; }
+.ai-edition .ai-preview .ai-quiz-scene-label { background-color:rgba(29,24,19,.93); }
+.ai-edition .ai-preview :is(.nx-pad,.ai-entry,.ai-news,.commercial-contact,.hub-preview,.page-hero) { border-top:3px solid var(--ed-ink); }
+.ai-edition .ai-preview-footer { border-top:3px solid var(--ed-ink); }
+.ai-edition .ai-preview .nx-hero-image { filter:saturate(.85) contrast(1.05) sepia(.18); }
+.ai-edition .ai-preview :is(.ve-explore-hero,.page-hero,.ve-company-hero,.ai-inner-art) img { filter:saturate(.85) sepia(.2); }
+
+/* Buttons: inked, square, hard shadow */
+.ai-edition .ai-preview :is(.button,.nx-button,.ve-cta,.ai-entry-links a,.hub-actions a,.ai-plan a,.ai-consult-form button[type="submit"]) {
+  border-radius:0; border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow-sm); font-family:var(--ed-text); font-weight:700;
+  transition:transform .15s ease, box-shadow .15s ease; }
+.ai-edition .ai-preview :is(.button,.nx-button,.ve-cta,.ai-entry-links a,.hub-actions a,.ai-plan a,.ai-consult-form button[type="submit"]):hover {
+  transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ed-ink); }
+.ai-edition .ai-preview :is(.button-gold,.nx-button:not(.nx-button-light)) { background:var(--ed-mustard); color:var(--ed-ink); }
+.ai-edition .ai-preview :is(.button-dark,.ai-entry-links a) { background:var(--ed-maroon); color:#fff; }
+.ai-edition .ai-preview :is(.nx-button-light,.button-ghost,.button-outline) { background:var(--ed-panel); color:var(--ed-ink); }
+
+/* Panels and cards: comic frames */
+.ai-edition .ai-preview :is(.nx-consolidation,.nx-lab-shell,.nx-product-surface,.feature-card,.library-card,.hub-panel,.lab-panel,
+  .innovation-artwork,.hub-home-instrument,.ai-plan,.ai-entry-offer > *,.ai-consult-form,.ai-account-panel,.ai-market,.nx-viz,.tools-starter,.ai-lesson-row) {
+  border-radius:0; border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow); }
+.ai-edition .ai-preview :is(.feature-card,.library-card,.hub-panel,.lab-panel,.ai-plan,.ai-entry-offer > :not([data-featured="true"]),.ai-consult-form,.hub-home-instrument) { background:var(--ed-panel); }
+.ai-edition .ai-preview :is(.ve-cover,.library-cover) { border-radius:0; border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow); }
+.ai-edition .ai-preview :is(input,select,textarea) { border-radius:0; border:2px solid var(--ed-ink); font-family:var(--ed-text); }
+.ai-edition .ai-preview .ai-plan-price { font-family:var(--ed-mono); }
+
+.ai-edition .ai-preview .ve-side { background:var(--ed-night); border-right:3px solid var(--ed-ink); }
+.ai-edition .ai-preview .ai-quiz { background:var(--ed-teal) radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.2px) 0 0/7px 7px; border-top:3px solid var(--ed-ink); }
+.ai-edition .ai-preview .ai-quiz-experience { border-radius:0; border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow); overflow:hidden; }
+
+/* Visual Stories and Bases financieras: the comics already speak this language; align their frames */
+.ai-edition .ai-preview :is(.avs-library,.avs-company,.arkez-foundations) { background:transparent; color:var(--ed-ink); }
+.ai-edition .ai-preview .arkez-foundations-hero { background:var(--ed-maroon); border-bottom:3px solid var(--ed-ink); }
+.ai-edition .ai-preview .avs { --avs-ink:var(--ed-ink); border:3px solid var(--ed-ink); border-top-width:.5rem; border-radius:0; box-shadow:var(--ed-shadow); }
+.ai-edition .ai-preview :is(.avs-cards a,.avs-outlook li,.avs-company-comic .avs-panels > li) { border-radius:0; border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow-sm); }
+.ai-edition .ai-preview .avs-company-comic { box-shadow:var(--ed-shadow); }
+.ai-edition .ai-preview .avs-stage-board { border-radius:0; border:3px solid var(--ed-ink); background:var(--ed-night); }
+.ai-edition .ai-preview .avs-dialogue { font-family:var(--ed-text); }
+
+.ai-edition .ai-preview .tools-starter { padding:1.1rem 1.3rem; background:var(--ed-panel); }
+.ai-edition .ai-preview .lab-tabs button[aria-selected="true"] { background:var(--ed-ink); color:var(--ed-paper); border-radius:0; }
+.ai-edition .ai-preview .ai-eco-grid > li { border-radius:0; border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow-sm); background:var(--ed-panel); }
+
+/* On ink pages the frames are drawn in paper and the shadow in maroon */
+.ai-edition .ai-preview :is(.nx-hero,.nx-services,.nx-lab,.nx-paths,.ve,.page-hero,.hub-intro,.ai-news,.commercial-contact)
+  :is(.nx-product,.nx-lab-shell,.ai-market,.ve-cover,.nx-viz,.innovation-artwork,.hub-panel) {
+  border-color:var(--ed-paper); box-shadow:6px 6px 0 var(--ed-maroon); }
+.ai-edition .ai-preview :is(.nx-hero,.nx-services,.nx-lab,.nx-paths,.ve,.page-hero,.hub-intro,.ai-news,.commercial-contact)
+  :is(.button,.nx-button,.ve-cta,.hub-actions a) { border-color:var(--ed-paper); box-shadow:4px 4px 0 var(--ed-maroon); }
+
+/* Isa launcher as a speech bubble */
+.ai-edition .isa-launch { border-radius:22px; border:3px solid var(--ed-ink); background:#fff; color:var(--ed-ink); box-shadow:var(--ed-shadow-sm); font-weight:700; }
+.ai-edition .isa-panel { border-radius:0; border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow); }
+
+@media (prefers-reduced-motion:reduce) { .ai-edition .ai-preview * { transition:none !important; } }
