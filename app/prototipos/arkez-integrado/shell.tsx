@@ -83,7 +83,7 @@ export function ResearchEntry() {
       </div>
       <div className="ai-entry-offer">
         <a href={researchAccountPath + "?guia=1"}><strong>Guía de comparación gratis</strong><span>Te la enviamos al verificar tu correo</span></a>
-        <a href={researchCheckoutPath + "?plan=taller"} data-featured="true"><strong>Taller Arkez + Guía avanzada · USD 49</strong><span>Pago único</span></a>
+        <a href={researchCheckoutPath + "?plan=taller"} data-featured="true"><strong>Taller Arkez + Guía Premium · USD 49</strong><span>Pago único</span></a>
         <a href={consultPath}><strong>Consultoría y proyectos a medida</strong><span>Precio por cotización</span></a>
       </div>
       <p className="ai-plan-notice">Contenido educativo; no constituye asesoría de inversión personalizada.</p>

@@ -5,7 +5,7 @@ Modelo de producto:
 | Oferta | Precio | Cómo se entrega |
 | --- | --- | --- |
 | Guía de comparación | Gratis | Al verificar el correo con el código de Supabase. Se envía por Resend una sola vez por cuenta y el correo queda como lead en D1. |
-| Taller Arkez + Guía avanzada | USD 49, pago único | Stripe Checkout (modo prueba). El webhook acredita el pago y envía el material por Resend sin duplicar. |
+| Taller Arkez + Guía Premium | USD 49, pago único | Stripe Checkout (modo prueba). El webhook acredita el pago y envía el material por Resend sin duplicar. |
 | Consultoría y proyectos a medida | Por cotización | Formulario sin pago en línea. Se guarda en D1 y avisa por Resend a `ARKEZ_CONSULT_NOTIFY_TO`. |
 
 Todas las ofertas muestran el aviso: *Contenido educativo; no constituye asesoría de inversión personalizada.*
@@ -25,7 +25,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 | `ARKEZ_AUTH_KEY` | Secreto | Clave publicable (anon) de Supabase |
 | `ARKEZ_STRIPE_TEST_KEY` | Secreto | `sk_test_…` o `rk_test_…` |
 | `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET` | Secreto | `whsec_…` del webhook de Stripe Sandbox |
-| `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` | Secreto | `price_…` del Taller Arkez + Guía avanzada (USD 49, pago único) |
+| `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` | Secreto | `price_…` del Taller Arkez + Guía Premium (USD 49, pago único) |
 | `ARKEZ_RESEND_KEY` | Secreto | Clave de Resend con permiso de envío |
 | `ARKEZ_DELIVERY_FROM` | Secreto | Remitente verificado, p. ej. `Arkez Research <research@arkezinvest.com>` |
 | `ARKEZ_CONSULT_NOTIFY_TO` | Secreto | Correo que recibe los avisos de consultoría |
@@ -40,7 +40,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
    - **Authentication → Sign In / Providers → Email:** activado, con *Allow new users to sign up*. El servidor llama a `/auth/v1/otp` con `create_user: true` y verifica con `type: "email"`.
    - **Authentication → Emails → Templates:** en *Magic Link* y *Confirm signup* incluye `{{ .Token }}` (el código de 6 dígitos), por ejemplo: «Tu código de Arkez es {{ .Token }}. Caduca en 1 hora».
    - **SMTP propio:** el correo integrado de Supabase admite muy pocos envíos por hora. En **Authentication → Emails → SMTP Settings** usa Resend (`smtp.resend.com`, puerto 465, usuario `resend`, contraseña = una clave de Resend) con el mismo remitente verificado.
-3. **Stripe Sandbox.** Crea un único producto, "Taller Arkez + Guía avanzada", con un precio de pago único de USD 49. Configura su `price_…` como `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` y guarda `ARKEZ_STRIPE_TEST_KEY` como secreto. Archiva los precios antiguos de USD 5 y USD 10.
+3. **Stripe Sandbox.** Crea un único producto, "Taller Arkez + Guía Premium", con un precio de pago único de USD 49. Configura su `price_…` como `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` y guarda `ARKEZ_STRIPE_TEST_KEY` como secreto. Archiva los precios antiguos de USD 5 y USD 10.
 4. **Webhook.** Registra `https://<dominio de staging>/api/research/pago` para `checkout.session.completed` y `checkout.session.async_payment_succeeded`. Guarda el secreto como `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET`. El webhook solo acepta eventos de prueba firmados, con importe 4900 USD centavos y referencia creada por el servidor. Un reenvío no duplica el pago, el crédito ni el correo: lo impiden la clave primaria de la sesión, `sent_at` y la `Idempotency-Key` de Resend.
 5. **Resend.** Añade el dominio (mejor un subdominio, p. ej. `mail.arkezinvest.com`) y crea en Cloudflare DNS los registros que indique (MX, SPF/TXT y DKIM) en modo **DNS only** (nube gris). Cuando aparezca *Verified*, crea una clave con permiso *Sending access* y configura `ARKEZ_RESEND_KEY`, `ARKEZ_DELIVERY_FROM` (con ese dominio) y `ARKEZ_CONSULT_NOTIFY_TO`. Añadir registros DNS en un subdominio de envío no cambia la web.
 6. **Redespliega** la rama para que tome las variables (Deployments → Retry deployment, o un nuevo push).
@@ -52,12 +52,12 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 | D1 | Enviar el formulario de consultoría | «Recibimos tu solicitud» y una fila en `consult_requests` (verificado el 17/12/2026) |
 | Supabase | Mi cuenta → pedir código | Llega el código; al verificarlo aparece la sesión y una fila en `research_leads` |
 | Resend | Mismo acceso con un correo nuevo | Llega la Guía de comparación (PDF de 9 páginas) una sola vez |
-| Stripe | Comprar el taller con `4242 4242 4242 4242` | Pago de USD 49 y correo con 4 adjuntos, entre ellos la Guía avanzada |
+| Stripe | Comprar el taller con `4242 4242 4242 4242` | Pago de USD 49 y correo con 4 adjuntos, entre ellos la Guía Premium |
 
 ## Guía gratuita y leads
 
 - Al verificar el código, el servidor crea o actualiza `research_leads`. La casilla de novedades empieza desmarcada; `marketing_consent` solo pasa a 1 si el usuario la marca. Un acceso posterior sin marcarla no retira el consentimiento. Para retirarlo se usa el botón de Mi cuenta (acción `consent`).
-- La guía (`deployment/research/privado/guia-de-comparacion.pdf`, fuera de la exportación pública como la Guía avanzada) se envía una vez por cuenta con la clave `research-guide/<cuenta>`. Si Resend falla, el acceso funciona igual y el envío se reintenta en el próximo acceso durante 23 horas.
+- La guía (`deployment/research/privado/guia-de-comparacion.pdf`, fuera de la exportación pública como la Guía Premium) se envía una vez por cuenta con la clave `research-guide/<cuenta>`. Si Resend falla, el acceso funciona igual y el envío se reintenta en el próximo acceso durante 23 horas.
 - La última página del PDF invita al taller de USD 49. Para regenerarla con la URL pública: `ARKEZ_TALLER_URL=https://… python3 scripts/generate-free-guide.py`.
 - Exporta leads con consentimiento: `SELECT email, consent_at FROM research_leads WHERE marketing_consent = 1;`
 
@@ -72,7 +72,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 1. Entra a Mi cuenta con un correo de prueba, marca o no la casilla y verifica el código. Comprueba que llega la guía y que aparece una fila en `research_leads`.
 2. Vuelve a entrar con el mismo correo y comprueba que no llega una segunda guía.
-3. Compra el taller con la tarjeta `4242 4242 4242 4242`. Comprueba el importe de USD 49, el crédito, la factura y los adjuntos (Guía avanzada PDF, cuaderno PDF, laboratorio XLSX y bienvenida).
+3. Compra el taller con la tarjeta `4242 4242 4242 4242`. Comprueba el importe de USD 49, el crédito, la factura y los adjuntos (Guía Premium PDF, cuaderno PDF, laboratorio XLSX y bienvenida).
 4. Reenvía el evento desde Stripe y comprueba que no se duplican el correo ni el crédito.
 5. Envía el formulario de consultoría y comprueba la fila en `consult_requests` y el aviso en `ARKEZ_CONSULT_NOTIFY_TO`. Envía 4 solicitudes desde la misma conexión y comprueba el 429.
 
@@ -80,7 +80,7 @@ Pruebas automáticas: `node --test tests/research-account.test.mjs` (simulación
 
 ## Pendiente antes de cobrar de verdad
 
-- **Guía avanzada:** `deployment/research/privado/guia-avanzada-arkez.pdf` (12 páginas, 9 casos). Se genera con `python3 scripts/generate-advanced-guide.py` desde `resources/guia-avanzada.json`. No está en `public/`: `package-staging.mjs` la copia solo al paquete de staging y el worker responde 404 a `/recursos/privado/*`; solo se entrega como adjunto del pedido. Antes de producción, revisa el contenido con un asesor legal.
+- **Guía Premium:** `deployment/research/privado/guia-premium-arkez.pdf` (34 páginas: diagnóstico, cinco conceptos, mapa de 24 instrumentos, Buffett, Bogle, Graham, Lynch y Dalio, 7 carteras modelo educativas, 3 casos, due diligence y plan de 90 días). Se genera con `python3 scripts/generate-premium-guide.py`; todas las cifras se calculan en el script. No está en `public/`: `package-staging.mjs` la copia solo al paquete de staging y el worker responde 404 a `/recursos/privado/*`; solo se entrega como adjunto del pedido. Antes de producción, revisa el contenido con un asesor legal.
 - **Facturación:** la factura de Stripe en modo de prueba no tiene validez fiscal. Antes de cobrar en Colombia, confirma con el responsable de facturación el flujo de facturación electrónica ante la DIAN.
 - **Pasarela:** Stripe exige una entidad en un país soportado (por ejemplo, una LLC en EE. UU.).
 - Las entregas pendientes se reintentan desde el webhook. Si un correo queda en estado incierto más de 23 horas después del primer intento, revisa Resend antes de reenviarlo manualmente.

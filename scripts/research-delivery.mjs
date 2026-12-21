@@ -3,8 +3,8 @@ const researchNotice = "Contenido educativo; no constituye asesoría de inversi�
 const researchFreeGuide = { title: "Guía de comparación", files: ["guia-de-comparacion.pdf"] };
 // Único producto de pago. El id "taller" se conserva por compatibilidad con la restricción de D1.
 const researchProducts = {
-  taller: { title: "Taller Arkez + Guía avanzada", priceVariable: "ARKEZ_STRIPE_PRODUCT_TEST_PRICE", amount: 4900,
-    files: ["guia-avanzada-arkez.pdf", "lectura-de-mercados.pdf", "laboratorio-financiero.xlsx"] },
+  taller: { title: "Taller Arkez + Guía Premium", priceVariable: "ARKEZ_STRIPE_PRODUCT_TEST_PRICE", amount: 4900,
+    files: ["guia-premium-arkez.pdf", "lectura-de-mercados.pdf", "laboratorio-financiero.xlsx"] },
 };
 
 function researchMailConfigured(env) {
@@ -13,7 +13,7 @@ function researchMailConfigured(env) {
 
 // Paid files are copied only into the staging bundle and the worker refuses public requests to them.
 const researchPrivatePrefix = "/recursos/privado/";
-const researchPrivateFiles = new Set(["guia-avanzada-arkez.pdf", "guia-de-comparacion.pdf"]);
+const researchPrivateFiles = new Set(["guia-premium-arkez.pdf", "guia-de-comparacion.pdf"]);
 async function researchAttachments(request, env, files) {
   const origin = new URL(request.url).origin;
   return Promise.all(files.map(async (filename) => {
@@ -117,7 +117,7 @@ async function researchDeliverOrder(request, env, session, ref, product) {
   const id = await researchSendMail(env, "research-order/" + session.id, {
     to: [ref.email],
     subject: "Pedido de prueba de Arkez Research · " + product.title,
-    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nEmpieza por la Guía avanzada (PDF, 9 casos) y usa el laboratorio para repetir los cálculos con tus propios supuestos. La guía de bienvenida explica cómo organizar el material.\n\n${researchNotice}\nArkez Research`,
+    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nEmpieza por la Guía Premium (PDF, 34 páginas): diagnóstico, estrategias de cinco grandes inversionistas, carteras modelo y plan de 90 días, y usa el laboratorio para repetir los cálculos con tus propios supuestos. La guía de bienvenida explica cómo organizar el material.\n\n${researchNotice}\nArkez Research`,
     attachments,
   });
   if (!id) return researchReply(503, { error: "delivery-retry" });

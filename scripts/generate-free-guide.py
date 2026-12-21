@@ -41,7 +41,7 @@ def cta_page():
     canvas.rect(LEFT, PAGE_H - 120, 50, 3, fill=1, stroke=0)
     canvas.setFont("Helvetica-Bold", 12)
     canvas.drawString(LEFT, PAGE_H - 150, "SIGUIENTE PASO")
-    y = text(canvas, "Practica con casos reales en el Taller Arkez + Guía avanzada", PAGE_H - 175,
+    y = text(canvas, "Practica con casos reales en el Taller Arkez + Guía Premium", PAGE_H - 175,
              ParagraphStyle("t", fontName="Times-Bold", fontSize=40, leading=42, textColor=white))
     y = text(canvas, "Ya sabes comparar dos alternativas. El taller te lleva a aplicarlo: separar observaciones, "
                      "hipótesis y evidencia en acciones, ETF y criptoactivos, con un laboratorio financiero en Excel.",

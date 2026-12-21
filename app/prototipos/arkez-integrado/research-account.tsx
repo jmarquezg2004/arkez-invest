@@ -25,7 +25,7 @@ const copy = {
     consent: "Quiero recibir novedades y recursos de Arkez por correo (opcional).",
     guideSent: "Guía de comparación enviada a tu correo.", guidePending: "Tu Guía de comparación está en camino. Si no llega, vuelve a entrar más tarde.",
     consentOn: "Recibes novedades de Arkez.", consentOff: "No recibes novedades de Arkez.", consentEnable: "Recibir novedades", consentDisable: "Dejar de recibir novedades",
-    workshop: "Inscribirme en el Taller Arkez + Guía avanzada (USD 49)",
+    workshop: "Inscribirme en el Taller Arkez + Guía Premium (USD 49)",
     notice: "Contenido educativo; no constituye asesoría de inversión personalizada.",
   },
   en: {
@@ -44,7 +44,7 @@ const copy = {
     consent: "I want to receive Arkez news and resources by email (optional).",
     guideSent: "Comparison Guide sent to your email.", guidePending: "Your Comparison Guide is on its way. If it doesn’t arrive, sign in again later.",
     consentOn: "You receive Arkez news.", consentOff: "You don’t receive Arkez news.", consentEnable: "Receive news", consentDisable: "Stop receiving news",
-    workshop: "Join the Arkez Workshop + Advanced Guide (USD 49)",
+    workshop: "Join the Arkez Workshop + Premium Guide (USD 49)",
     notice: "Educational content; it does not constitute personalized investment advice.",
   },
 };

@@ -70,7 +70,7 @@ function setup() {
     ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
     ARKEZ_RESEND_KEY: "mail-test", ARKEZ_DELIVERY_FROM: "research@example.com",
     ASSETS: { fetch: async (request) => {
-      assert.match(request.url, /\/recursos\/(?:privado\/(?:guia-avanzada-arkez|guia-de-comparacion)\.pdf|archivos\/(?:lectura-de-mercados\.pdf|laboratorio-financiero\.xlsx|bienvenida-a-arkez-research\.pdf))$/);
+      assert.match(request.url, /\/recursos\/(?:privado\/(?:guia-premium-arkez|guia-de-comparacion)\.pdf|archivos\/(?:lectura-de-mercados\.pdf|laboratorio-financiero\.xlsx|bienvenida-a-arkez-research\.pdf))$/);
       return new Response("%PDF-1.7");
     } },
     ARKEZ_STRIPE_TEST_WEBHOOK_SECRET: stripeSecret,
@@ -131,8 +131,8 @@ test("un pago de prueba genera factura y envía el material una sola vez al corr
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments").get().n, 1);
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].to, ["user@example.com"]);
-  assert.deepEqual(sent[0].attachments.map(({ filename }) => filename), ["guia-avanzada-arkez.pdf", "lectura-de-mercados.pdf", "laboratorio-financiero.xlsx", "bienvenida-a-arkez-research.pdf"]);
-  assert.match(sent[0].subject, /Taller Arkez \+ Guía avanzada/);
+  assert.deepEqual(sent[0].attachments.map(({ filename }) => filename), ["guia-premium-arkez.pdf", "lectura-de-mercados.pdf", "laboratorio-financiero.xlsx", "bienvenida-a-arkez-research.pdf"]);
+  assert.match(sent[0].subject, /Taller Arkez \+ Guía Premium/);
   assert.match(sent[0].text, /no constituye asesoría de inversión personalizada/);
   assert.ok(sent[0].text.includes(origin + "/prototipos/arkez-integrado/research/cuenta/"));
   assert.match(sent[0].text, /https:\/\/invoice\.stripe\.com\/i\/test/);
@@ -210,12 +210,12 @@ test("la solicitud de consultoría se guarda, avisa por correo y frena el spam",
   assert.equal(count(), 4);
 });
 
-test("la Guía avanzada pagada no está en la exportación pública y el worker la bloquea", async () => {
+test("la Guía Premium pagada no está en la exportación pública y el worker la bloquea", async () => {
   const { existsSync, readFileSync: read } = await import("node:fs");
   const root = new URL("../", import.meta.url);
-  assert.ok(existsSync(new URL("deployment/research/privado/guia-avanzada-arkez.pdf", root)));
+  assert.ok(existsSync(new URL("deployment/research/privado/guia-premium-arkez.pdf", root)));
   assert.equal(existsSync(new URL("public/recursos/privado", root)), false);
-  assert.equal(existsSync(new URL("public/recursos/archivos/guia-avanzada-arkez.pdf", root)), false);
+  assert.equal(existsSync(new URL("public/recursos/archivos/guia-premium-arkez.pdf", root)), false);
   assert.equal(existsSync(new URL("public/recursos/archivos/guia-de-comparacion.pdf", root)), false);
   const worker = read(new URL("deployment/arkez-staging-worker.mjs", root), "utf8");
   assert.match(worker, /decodeURIComponent\(url\.pathname\)/);
