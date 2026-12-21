@@ -45,8 +45,8 @@ export function Ecosystem() {
         <a className="ve-cta" href={base + learningPathRoute}>Encuentra tu ruta gratuita <ArrowUpRight size={17} aria-hidden="true" /></a>
       </div>
       <div><h3>Propuestas de planes educativos</h3>
-        <details><summary>Guía de comparación · Gratis</summary><p>Lista de criterios, glosario y ejemplos de costos. Llega a tu correo al verificar tu cuenta.</p></details>
-        <details><summary>Taller Arkez + Guía Premium · USD 49</summary><p>Pago único: cuaderno de casos, laboratorio financiero y Guía Premium.</p></details>
+        <details><summary>Guía de comparación · Gratis</summary><p>Seis preguntas antes de invertir con el caso de Isa, señales de alerta y una hoja de decisión. Llega a tu correo al verificar tu cuenta.</p></details>
+        <details><summary>Plan Plus · USD 49 al mes</summary><p>Incluye el Taller Arkez, la Guía Premium, 600 créditos y una sesión en vivo al mes.</p></details>
         <p>Contenido educativo; no constituye asesoría de inversión personalizada.</p>
         <a className="avs-reading-link" href={base + "/research/consultoria/"}>Cotizar consultoría o un proyecto a medida</a>
         <EcosystemInterest />

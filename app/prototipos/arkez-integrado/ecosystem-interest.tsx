@@ -12,8 +12,9 @@ export function EcosystemInterest() {
       <label htmlFor="ecosystem-plan">Plan de interés</label>
       <select id="ecosystem-plan" value={plan} required onChange={(event) => { setPlan(event.target.value); setConfirmedPlan(""); }}>
         <option value="">Elige un plan</option>
-        <option>Guía de comparación · Gratis</option>
-        <option>Taller Arkez + Guía Premium · USD 49</option>
+        <option>Plan Gratis · USD 0</option>
+        <option>Plan Básico · USD 20 al mes</option>
+        <option>Plan Plus · USD 49 al mes</option>
       </select>
       <button type="submit" className="ve-cta">Simular solicitud</button>
       {confirmedPlan && <p role="status">Solicitud de prueba completada para {confirmedPlan}. Sin envío ni cobro.</p>}

@@ -91,6 +91,7 @@ const copy: Record<string, string> = {
   "Formación práctica": "Hands-on learning",
   "Personas y empresas": "Individuals and businesses",
   "Laboratorio financiero": "Finance lab",
+  "Laboratorio Arkez": "Arkez Lab",
   "Simulador de portafolios": "Portfolio simulator",
   "Innovación": "Innovation",
   "Ecosistema": "Ecosystem",

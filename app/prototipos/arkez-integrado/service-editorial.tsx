@@ -9,7 +9,7 @@ const serviceScenes = {
   "analisis-de-mercados": { cover: "lectura-de-mercados", art: "study", tone: "blue", Icon: ChartNoAxesCombined, title: "Explora un gráfico de mercado", label: "Consultar un ticker", href: "/prototipos/arkez-integrado/research/#consultar-ticker" },
   "finanzas-empresariales": { cover: "liquidez-operativa", art: "chain", tone: "teal", Icon: Building2, title: "¿Qué pasa si un cobro se retrasa?", label: "Abrir caso de flujo de caja", href: "/recursos/guias/#liquidez-operativa" },
   "consultoria-financiera": { cover: "vista-dashboard", art: "globe", tone: "blue", Icon: Compass, title: "Compara dos escenarios", label: "Ver el ejercicio", href: "/recursos/guias/#comparar-escenarios" },
-  "formacion-practica": { cover: "laboratorio-financiero", art: "chip", tone: "teal", Icon: ClipboardList, title: "Laboratorio financiero", label: "Descargar plantilla Excel", href: "/recursos/archivos/laboratorio-financiero.xlsx" },
+  "formacion-practica": { cover: "laboratorio-financiero", art: "chip", tone: "teal", Icon: ClipboardList, title: "Laboratorio Arkez", label: "Descargar plantilla Excel", href: "/recursos/archivos/laboratorio-financiero.xlsx" },
 } as const satisfies Record<(typeof offers)[number]["id"], { cover: string; art: Art; tone: string; Icon: typeof Compass; title: string; label: string; href: string }>;
 
 export function serviceEditorial(path: string) {
