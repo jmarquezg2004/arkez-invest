@@ -5,7 +5,7 @@ import { beginnerTopics, learningPath, learningQuestions } from "../app/prototip
 import { createNewsPhoto, createPreviewNews } from "../scripts/preview-news.mjs";
 import { createPreviewServer } from "../scripts/preview.mjs";
 import { answerFromLibrary } from "../app/prototipos/arkez-integrado/isa-knowledge.ts";
-import { directoryBatch, directoryGroups } from "../app/prototipos/arkez-integrado/news-mix.ts";
+import { directoryBatch, directoryGroups, newsTopic } from "../app/prototipos/arkez-integrado/news-mix.ts";
 import { archivedHeadlines, directoryArchive } from "../scripts/news-archive.mjs";
 
 test("ISA responde la consulta de transferencias desde el catálogo bilingüe", () => {
@@ -117,24 +117,29 @@ test("Actualidad obtiene RSS directo y vuelve a consultar la fuente tras cinco m
   assert.equal(directLoads, 2);
 });
 
-test("Actualidad conserva seis tarjetas y sustituye fuentes si falta la foto", () => {
+test("Actualidad rota las seis noticias, incluida The Motley Fool, sin depender de fotos", () => {
   const archive = [...directoryArchive, ...archivedHeadlines];
   const live = [
-    { source: "Yahoo Finanzas", href: "https://finance.yahoo.com/news/a", image: "yahoo-a" },
-    { source: "Yahoo Finanzas", href: "https://finance.yahoo.com/news/b", image: "yahoo-b" },
-    { source: "Cointelegraph", href: "https://cointelegraph.com/news/a", image: "coin" },
-    { source: "CNBC", href: "https://www.cnbc.com/2026/11/27/a.html", image: "cnbc" },
+    { source: "Yahoo Finanzas", href: "https://finance.yahoo.com/news/a" },
+    { source: "Yahoo Finanzas", href: "https://finance.yahoo.com/news/b" },
+    { source: "Cointelegraph", href: "https://cointelegraph.com/news/a" },
+    { source: "CNBC", href: "https://www.cnbc.com/2026/11/27/a.html" },
+    { source: "The Motley Fool", href: "https://www.fool.com/investing/2026/12/20/a/" },
   ];
-  for (const broken of [[], ["yahoo-b", "coin"], ["yahoo-b", "coin", ...archive.filter((item) => item.source === "CoinGecko").map((item) => item.image)]]) {
-    const groups = directoryGroups(live, archive, ({ image }) => Boolean(image && !broken.includes(image)));
-    const expected = broken.length === 0 ? ["Yahoo Finanzas", "Yahoo Finanzas", "Cointelegraph"]
-      : ["CNBC", "The Motley Fool", broken.length === 2 ? "CoinGecko" : "CoinMarketCap"];
-    for (const batch of [directoryBatch(groups, 0), directoryBatch(groups, 1)]) {
-      assert.deepEqual(batch.map(({ source }) => source), [...expected.slice(0,2), "The Wall Street Journal", "The Wall Street Journal", "Investing España", expected[2]]);
-      assert.equal(new Set(batch.map(({ href }) => href)).size, 6);
-      assert.ok(batch.every(({ image }) => image && !broken.includes(image)));
-    }
+  const groups = directoryGroups(live, archive);
+  const seen = new Set();
+  const batches = [0, 1, 2, 3].map((batch) => directoryBatch(groups, batch));
+  for (const batch of batches) {
+    assert.equal(batch.length, 6);
+    assert.equal(new Set(batch.map(({ href }) => href)).size, 6);
+    assert.deepEqual(batch.slice(2, 5).map(({ source }) => source), ["The Wall Street Journal", "The Wall Street Journal", "Investing España"]);
+    for (const story of batch.slice(0, 2)) seen.add(story.source);
   }
+  assert.deepEqual([...seen].sort(), ["CNBC", "The Motley Fool", "Yahoo Finanzas"]);
+  assert.notDeepEqual(batches[0].map(({ href }) => href), batches[1].map(({ href }) => href));
+  assert.equal(newsTopic("Bitcoin vuelve a superar los 100.000 dólares"), "cripto");
+  assert.equal(newsTopic("La Fed recorta las tasas de interés"), "tasas");
+  assert.equal(newsTopic("Wall Street cierra mixto"), "mercados");
 });
 
 test("recupera la imagen editorial del artículo si el RSS de Yahoo no trae foto", async () => {

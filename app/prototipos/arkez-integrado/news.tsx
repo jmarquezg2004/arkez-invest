@@ -5,7 +5,18 @@ import { ArrowUpRight, Newspaper } from "lucide-react";
 import { archivedHeadlines as allArchived, directoryArchive as allDirectory, reviewedHeadlines as allReviewed } from "@/scripts/news-archive.mjs";
 import { offTopic } from "@/scripts/preview-news.mjs";
 import { useLanguage } from "./language";
-import { directoryBatch, directoryGroups, directorySources, newsLanguage } from "./news-mix";
+import { directoryBatch, directoryGroups, directorySources, newsLanguage, newsTopic } from "./news-mix";
+import cripto from "./noticias-art/cripto.webp";
+import divisas from "./noticias-art/divisas.webp";
+import empresas from "./noticias-art/empresas.webp";
+import materias from "./noticias-art/materias.webp";
+import mercados from "./noticias-art/mercados.webp";
+import retiro from "./noticias-art/retiro.webp";
+import tasas from "./noticias-art/tasas.webp";
+import tecnologia from "./noticias-art/tecnologia.webp";
+
+const topicImages = { cripto, divisas, empresas, materias, mercados, retiro, tasas, tecnologia };
+const stepMs = 7_000;
 
 const onTopic = <T extends { title: string }>(stories: readonly T[]) => stories.filter(({ title }) => !offTopic.test(title));
 const archivedHeadlines = onTopic(allArchived);
@@ -42,26 +53,12 @@ const dateFormat = {
   en: new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
 };
 
-function StoryCover({ story, onUnavailable }: { story: Story; onUnavailable(): void }) {
-  const [attempt, setAttempt] = useState(0);
-  const src = story.image && attempt < 2
-    ? attempt === 0 ? story.image : `/api/noticias/imagen?url=${encodeURIComponent(story.image)}`
-    : undefined;
-  return <div className="ai-news-cover" data-original={src ? undefined : "unavailable"}>
-    {src ? <img key={src} src={src} alt="" width="960" height="540" loading="lazy" decoding="async" onError={() => {
-      setAttempt(attempt + 1);
-      if (attempt === 1) onUnavailable();
-    }} />
-      : <small>Foto original no disponible</small>}
-    <span>{story.source}</span>
-  </div>;
-}
-
 export function PreviewNews({ directory, directoryPage = false }: { directory: string; directoryPage?: boolean }) {
   const { locale } = useLanguage();
   const articleList = useRef<HTMLUListElement>(null);
   const [live, setLive] = useState<Story[] | null>(null);
-  const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(new Set());
+  const hold = useRef(false);
+  const [tick, setTick] = useState(0);
 
   const [batch, setBatch] = useState(0);
   const [rotating, setRotating] = useState(false);
@@ -98,7 +95,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
   const count = 3;
   const inEdition = ({ href }: Story) => locale === "es" || newsLanguage(href) === "en";
   const archive = archivedHeadlines.filter((story) => inEdition(story) && !live?.some(({ href }) => href === story.href));
-  const photoAvailable = ({ image }: Story) => Boolean(image && !unavailable.has(image));
+  const photoAvailable = ({ image }: Story) => Boolean(image);
   const published = (live ?? []).filter((story) => !story.archived && inEdition(story))
     .map(story => Date.parse(story.date) < Date.now() - 72 * 3600_000 ? { ...story, archived: true } : story);
   const recent = published.filter(story => !story.archived);
@@ -111,20 +108,29 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
     .filter((story) => photoAvailable(story) && !published.some(({ href }) => href === story.href));
   const stories = [...withPhoto, ...backupPhotos, ...published.filter((story) => !photoAvailable(story)), ...archive.filter((story) => !photoAvailable(story))];
   const pool = reviewedOnly ? current : withPhoto.length + backupPhotos.length >= count ? [...withPhoto, ...backupPhotos] : stories;
-  const groups = directoryGroups<Story>(recent, [...reviewed, ...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), photoAvailable, locale);
-  const canRotate = directoryPage ? (reviewedOnly && current.length >= 6) || groups.some(({ stories, slots }) => stories.length > slots) : pool.length > count;
+  const groups = directoryGroups<Story>(recent, [...reviewed, ...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), locale);
+  const canRotate = directoryPage ? true : pool.length > count;
 
   useEffect(() => {
-    if (!rotating || !canRotate) return;
+    if (!directoryPage || !rotating) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden && !hold.current) setTick((current) => current + 1);
+    }, stepMs);
+    return () => window.clearInterval(timer);
+  }, [directoryPage, rotating]);
+
+  useEffect(() => {
+    if (directoryPage || !rotating || !canRotate) return;
     const timer = window.setInterval(() => {
       if (!document.hidden && !articleList.current?.contains(document.activeElement)) setBatch((current) => current + 1);
     }, rotationMs);
     return () => window.clearInterval(timer);
-  }, [rotating, canRotate]);
-  const regularBatch = directoryBatch(groups, batch);
+  }, [directoryPage, rotating, canRotate]);
+  const pageBatch = directoryPage ? Math.floor(tick / 6) : batch;
+  const regularBatch = directoryBatch(groups, pageBatch);
   const reviewedBatch = [...new Map([...current, ...regularBatch].map(story => [story.href, story])).values()].slice(0, 6);
-  const shown = directoryPage ? reviewedOnly && batch % 2 === 0 ? reviewedBatch : regularBatch
-    : pool.length <= count ? pool : Array.from({ length: count }, (_, i) => pool[(batch * count + i) % pool.length]);
+  const shown = directoryPage ? reviewedOnly && pageBatch % 2 === 0 ? reviewedBatch : regularBatch
+    : pool.length <= count ? pool : Array.from({ length: count }, (_, i) => pool[(pageBatch * count + i) % pool.length]);
   const sourceLinks = directoryPage ? directorySources.filter(({ source }) => shown.some((story) => story.source === source))
     .map(({ source, href }) => [source, href] as const) : locale === "en" ? publishers.map(([name, href]) => name === "Investing España"
     ? ["Investing.com", "https://www.investing.com/news/"] as const : [name === "Yahoo Finanzas" ? "Yahoo Finance" : name, href.replace("https://es.", "https://")] as const) : publishers;
@@ -139,13 +145,12 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
       <p className="ai-news-status" role="status">{live === null ? "Buscando titulares recientes."
         : recent.length ? "Titulares recientes de las fuentes disponibles."
           : reviewedOnly ? "Selección editorial reciente. La actualización automática de titulares está interrumpida." : "Selección de archivo mientras se restablecen los titulares."}</p>
-      <ul className="ai-news-stories" data-directory={directoryPage || undefined} data-compact={!directoryPage || undefined} role="list" ref={articleList}>
-        {shown.map((story) => { const { title, href, date, image } = story; return <li key={href}>
+      {directoryPage ? <DirectoryBoard stories={shown} step={tick % 6} locale={locale} hold={hold} />
+        : <ul className="ai-news-stories" data-compact role="list" ref={articleList}>
+        {shown.map((story) => { const { title, href, date } = story; return <li key={href}>
           <article>
             <a href={href} target="_blank" rel="noopener noreferrer">
-              {directoryPage ? <StoryCover key={image} story={unavailable.has(image ?? "") ? { ...story, image: undefined } : story}
-                onUnavailable={() => { if (image) setUnavailable((current) => new Set([...current, image])); }} />
-                : <span className="ai-news-source" translate="no">{story.source}</span>}
+              <span className="ai-news-source" translate="no">{story.source}</span>
               <div className="ai-news-copy">
                 <p><time dateTime={date} data-arkez-localized>{dateFormat[locale].format(new Date(date))}</time>{story.archived ? <span> · Archivo</span> : story.reviewed ? <span> · Selección editorial</span> : null}</p>
                 <h3 translate="no" lang={newsLanguage(href)}>{title}</h3>
@@ -154,9 +159,9 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
             </a>
           </article>
         </li>; })}
-      </ul>
+      </ul>}
       {canRotate && <div className="ai-news-sources">
-        <button type="button" onClick={() => setBatch((current) => current + 1)}>Ver otros titulares</button>
+        <button type="button" onClick={() => directoryPage ? setTick((current) => (Math.floor(current / 6) + 1) * 6) : setBatch((current) => current + 1)}>Ver otros titulares</button>
         <button type="button" aria-pressed={!rotating} onClick={() => setRotating(!rotating)}>{rotating ? "Pausar rotación" : "Reanudar rotación"}</button>
       </div>}
       <div className="ai-news-sources">
@@ -173,4 +178,33 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
       </div></>}
     </div>
   </section>;
+}
+
+function DirectoryBoard({ stories, step, locale, hold }: { stories: Story[]; step: number; locale: "es" | "en"; hold: { current: boolean } }) {
+  if (!stories.length) return null;
+  const at = step % stories.length;
+  const featured = stories[at];
+  const art = topicImages[newsTopic(featured.title)];
+  const pause = (value: boolean) => () => { hold.current = value; };
+  return <div className="ai-news-board" onMouseEnter={pause(true)} onMouseLeave={pause(false)} onFocus={pause(true)} onBlur={pause(false)}>
+    <a className="ai-news-feature" href={featured.href} target="_blank" rel="noopener noreferrer" aria-live="polite">
+      <figure>
+        <img key={featured.href} src={art.src} width={art.width} height={art.height} alt="" decoding="async" />
+        <figcaption>{locale === "en" ? "Arkez illustration (AI)" : "Ilustración Arkez (IA)"}</figcaption>
+      </figure>
+      <div key={featured.href}>
+        <p><span translate="no">{featured.source}</span> · <time dateTime={featured.date} data-arkez-localized>{dateFormat[locale].format(new Date(featured.date))}</time></p>
+        <h3 translate="no" lang={newsLanguage(featured.href)}>{featured.title}</h3>
+        <span className="ai-news-read">{locale === "en" ? "Read on " : "Leer en "}{featured.source} <ArrowUpRight size={17} aria-hidden="true" /></span>
+      </div>
+    </a>
+    <ol className="ai-news-list" role="list" style={{ ["--rows" as string]: stories.length }}>
+      {stories.map((story, index) => { const pos = (index - at + stories.length) % stories.length; return <li key={story.href} style={{ ["--pos" as string]: pos }} data-active={pos === 0 || undefined}>
+        <a href={story.href} target="_blank" rel="noopener noreferrer">
+          <p><span translate="no">{story.source}</span> · <time dateTime={story.date} data-arkez-localized>{dateFormat[locale].format(new Date(story.date))}</time>{story.archived ? " · Archivo" : ""}</p>
+          <h3 translate="no" lang={newsLanguage(story.href)}>{story.title}</h3>
+        </a>
+      </li>; })}
+    </ol>
+  </div>;
 }

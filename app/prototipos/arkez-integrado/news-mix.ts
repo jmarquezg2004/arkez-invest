@@ -14,48 +14,46 @@ export const directorySources = [
 ] as const;
 
 export function directoryGroups<T extends { source: string; href: string }>(
-  live: readonly T[], archive: readonly T[], hasPhoto: (story: T) => boolean, locale: "en" | "es" = "es",
+  live: readonly T[], archive: readonly T[], locale: "en" | "es" = "es",
 ) {
+  // Headlines no longer need a photo: every source keeps its whole pool, so each group rotates.
   const unique = new Map(live.map((story) => [story.href, story]));
-  for (const story of archive) if (!unique.has(story.href) || (hasPhoto(story) && !hasPhoto(unique.get(story.href)!))) unique.set(story.href, story);
-  const forSource = (source: string) => Array.from(unique.values()).filter((story) => story.source === source);
-  const withPhotos = (source: string) => forSource(source).filter(hasPhoto);
-  const secondary = live.filter(({ source }) => /^(BBC Business|BBC Mundo)$/.test(source));
-  const existingGroup = (source: string, slots: number, alternatives: readonly T[] = []) => {
-    const recent = live.filter((story) => story.source === source);
-    const pool = forSource(source);
-    const recentLinks = new Set(recent.map(({ href }) => href));
-    return { slots, stories: [...pool.filter(story => recentLinks.has(story.href)),
-      ...(recent.length < slots ? alternatives : []), ...pool.filter(story => !recentLinks.has(story.href))] };
+  for (const story of archive) if (!unique.has(story.href)) unique.set(story.href, story);
+  const recentLinks = new Set(live.map(({ href }) => href));
+  const forSource = (source: string) => {
+    const pool = Array.from(unique.values()).filter((story) => story.source === source);
+    return [...pool.filter(({ href }) => recentLinks.has(href)), ...pool.filter(({ href }) => !recentLinks.has(href))];
   };
-  const recent = (source: string) => live.filter((story) => story.source === source);
-  const latestMarket = ["Yahoo Finanzas", "CNBC", "The Motley Fool"].flatMap(recent).filter(hasPhoto);
-  const yahoo = withPhotos("Yahoo Finanzas");
-  const cnbc = withPhotos("CNBC");
-  const fool = withPhotos("The Motley Fool");
-  const market = yahoo.length >= 2 ? [{ slots: 2, stories: yahoo }]
-    : cnbc.length && fool.length ? [{ slots: 1, stories: cnbc }, { slots: 1, stories: fool }]
-      : [{ slots: 2, stories: [...cnbc, ...fool, ...yahoo] }];
-  if (market.length === 1 && market[0].stories.length < 2) {
-    const selected = new Set(market[0].stories.map(({ href }) => href));
-    const backup = ["CNBC", "The Motley Fool", "Yahoo Finanzas"].flatMap(forSource)
-      .filter(({ href }) => !selected.has(href));
-    market[0].stories = [...market[0].stories, ...backup.slice(0, 2 - market[0].stories.length)];
-  }
-  if (latestMarket.length) {
-    const current = market.flatMap(({ stories }) => stories).filter(story => latestMarket.includes(story));
-    if (!current.length) {
-      const pool = [...new Map([...current, ...latestMarket, ...market.flatMap(({ stories }) => stories)].map(story => [story.href, story])).values()];
-      market.splice(0, market.length, { slots: 2, stories: pool });
-    }
-  }
-  const cryptoSources = ["Cointelegraph", "CoinGecko", "CoinMarketCap", "CoinDesk"];
-  const crypto = cryptoSources.map(source => recent(source).filter(hasPhoto)).find(stories => stories.length)
-    ?? cryptoSources.map(withPhotos).find((stories) => stories.length)
-    ?? cryptoSources.map(recent).find(stories => stories.length)
-    ?? cryptoSources.map(forSource).find((stories) => stories.length) ?? [];
-  return [...market, existingGroup("The Wall Street Journal", 2), existingGroup(locale === "en" ? "Investing.com" : "Investing España", 1, secondary),
-    { slots: 1, stories: crypto }];
+  // Alternate sources (recent first) so Yahoo, CNBC and The Motley Fool all take turns.
+  const interleave = (sources: readonly string[]) => {
+    const lists = sources.map(forSource);
+    const out: T[] = [];
+    for (let i = 0; i < Math.max(0, ...lists.map((list) => list.length)); i += 1) for (const list of lists) if (list[i]) out.push(list[i]);
+    return out;
+  };
+  const secondary = live.filter(({ source }) => /^(BBC Business|BBC Mundo)$/.test(source));
+  const investing = forSource(locale === "en" ? "Investing.com" : "Investing España");
+  return [
+    { slots: 2, stories: interleave(["Yahoo Finanzas", "CNBC", "The Motley Fool"]) },
+    { slots: 2, stories: forSource("The Wall Street Journal") },
+    { slots: 1, stories: investing.length ? investing : secondary },
+    { slots: 1, stories: interleave(["Cointelegraph", "CoinGecko", "CoinMarketCap", "CoinDesk"]) },
+  ];
+}
+
+export const topicArt = ["cripto", "tasas", "divisas", "materias", "tecnologia", "retiro", "empresas", "mercados"] as const;
+const topicPatterns: Record<(typeof topicArt)[number], RegExp> = {
+  cripto: /bitcoin|btc|ether|crypto|cripto|blockchain|token|stablecoin|solana|xrp|coin/i,
+  tasas: /\bfed\b|reserva federal|federal reserve|tasas?|interest rate|rate cut|tipos de inter|banco central|central bank|powell|bce|ecb|bond|bono|treasur|inflaci|inflation/i,
+  divisas: /d[oó]lar|dollar|euro\b|yen|peso|divisa|currency|forex|\bfx\b/i,
+  materias: /oil|petr[oó]leo|crudo|gold|\boro\b|energ|commodit|gas\b|cobre|copper|opec/i,
+  tecnologia: /\bai\b|\bia\b|inteligencia artificial|artificial intelligence|nvidia|chip|semiconduct|tech|tecnol|software|apple|microsoft|google|alphabet|amazon|meta\b|tesla/i,
+  retiro: /retire|retiro|jubila|pensi|social security|401\(k\)|\bira\b|tax|impuesto|dividend/i,
+  empresas: /earnings|resultados|beneficio|revenue|ingresos|profit|ganancia|ipo|merger|fusi[oó]n|acquisi|adquisi|ceo|guidance/i,
+  mercados: /./,
+};
+export function newsTopic(title: string) {
+  return topicArt.find((topic) => topicPatterns[topic].test(title)) ?? "mercados";
 }
 
 export function directoryBatch<T>(groups: readonly { slots: number; stories: readonly T[] }[], batch: number) {
