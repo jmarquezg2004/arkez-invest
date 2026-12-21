@@ -150,7 +150,9 @@ test("la guía gratuita se envía una sola vez y el consentimiento empieza desma
   assert.deepEqual(sent[0].to, ["user@example.com"]);
   assert.deepEqual(sent[0].attachments.map(({ filename }) => filename), ["guia-de-comparacion.pdf"]);
   assert.match(sent[0].text, /USD 49/);
-  assert.match(sent[0].text, /research\/pedido\//);
+  assert.match(sent[0].text, /planes\//);
+  assert.match(sent[0].text, /laboratorio-financiero\.xlsx/);
+  assert.doesNotMatch(sent[0].text, /pago único/);
   assert.match(sent[0].text, /no constituye asesoría de inversión personalizada/);
   const lead = () => ({ ...sql.prepare("SELECT email, marketing_consent, consent_at IS NOT NULL AS dated FROM research_leads").get() });
   assert.deepEqual(lead(), { email: "user@example.com", marketing_consent: 0, dated: 0 });

@@ -40,7 +40,7 @@ export const innovationTopics = [
     id: "academia", title: "Academia financiera digital", short: "Aprendizaje aplicado",
     summary: "Relaciona cursos y guías con ejercicios, casos y simulaciones que te permitan explicar un resultado con tus propias palabras.",
     explanation: "Un itinerario de aprendizaje puede empezar con liquidez, horizonte y riesgo, y pasar a casos en los que se modifica un supuesto a la vez. Comparar el resultado con la hipótesis inicial ayuda a distinguir un error de cálculo de un supuesto poco realista.",
-    example: "En la hoja de escenarios del Laboratorio financiero, retrasa un cobro 30 días y mantén los pagos fijos. Anota en qué momento aparece una brecha de caja y qué datos faltaría verificar.",
+    example: "En la hoja Mi caja del Laboratorio Arkez, baja los ingresos extra a cero y mira cómo cambian tu ahorro, los meses que aguantas en Mi colchón y el tablero.",
     risk: "Un caso de práctica simplifica el mercado. Documenta comisiones, impuestos, restricciones y supuestos que debas incorporar para evaluar una situación real.",
     steps: ["Concepto", "Caso de práctica", "Comparación", "Evaluación"],
     visual: "Ciclo de aprendizaje aplicado",

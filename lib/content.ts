@@ -224,8 +224,8 @@ export const pages: Readonly<Record<string, ContentPage>> = {
     group: "Recursos",
     description: "Ejercicios y preguntas para revisar fuentes, comparar escenarios y evaluar información financiera.",
     sections: [
-      { id: "comparar-escenarios", title: "Cómo comparar dos escenarios financieros", body: "Abre el Laboratorio financiero y revisa las hojas Instrucciones, Presupuesto, Escenarios, Inversiones, Riesgo y Dashboard. En Escenarios, usa la misma moneda y período, y cambia una sola variable por alternativa. Las celdas doradas contienen ejemplos ficticios. Las celdas azules se reservan para tus datos. El Dashboard tiene un selector para alternar entre ambos conjuntos.", links: [{ href: "/recursos/archivos/laboratorio-financiero.xlsx", label: "Abrir el Laboratorio financiero (XLSX)" }],
-        preview: { href: "/recursos/portadas/vista-dashboard.webp", alt: "Dashboard del libro con saldos por mes, comparación de escenarios y pesos por posición del ejemplo ficticio.", width: 970, height: 670 },
+      { id: "comparar-escenarios", title: "Cómo comparar dos escenarios financieros", body: "Abre el Laboratorio Arkez y sigue sus seis pasos en orden: Mi caja, Mi colchón, Mi meta, Comparar, Prueba de estrés y Mi tablero. Solo se escriben las celdas amarillas; el resto se calcula. En Comparar, usa el mismo monto y plazo para las dos opciones y cambia un supuesto a la vez. El libro trae el caso de Isa como ejemplo para que veas cómo se llena.", links: [{ href: "/recursos/archivos/laboratorio-financiero.xlsx", label: "Abrir el Laboratorio Arkez (XLSX)" }],
+        preview: { href: "/recursos/portadas/vista-dashboard.webp", alt: "Tablero del Laboratorio Arkez con ahorro mensual, meses de colchón, proyección de la meta y caída en un año malo del caso de Isa.", width: 970, height: 670 },
       },
       { id: "liquidez-operativa", edition: "liquidez-operativa", title: worksheets["liquidez-operativa"].title, body: worksheets["liquidez-operativa"].intro,
         topics: worksheets["liquidez-operativa"].topics, links: [

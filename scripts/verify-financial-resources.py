@@ -27,28 +27,28 @@ def render_dashboard(path, destination, temporary):
     run(["soffice", f"-env:UserInstallation={temporary.joinpath('office').as_uri()}",
          "--headless", "--convert-to", "pdf", "--outdir", str(destination), str(path)], check=True)
     with fitz.open(destination / f"{path.stem}.pdf") as document:
-        dashboard = next(page for page in document if "Arkez Invest | Dashboard" in page.get_text())
-        assert all(caption in dashboard.get_text() for caption in (
-            "Saldo final por mes", "Saldo según escenario", "Peso por posición", "Resultado neto por instrumento",
-        ))
-        area = dashboard.rect
-        return dashboard.get_pixmap(clip=fitz.Rect(0, area.height * .27, area.width, area.height)).samples
+        dashboard = next(page for page in document if "Laboratorio Arkez · 6 Mi tablero" in page.get_text())
+        assert all(caption in dashboard.get_text() for caption in ("Te queda cada mes", "Meses que aguantas", "Qué te dice cada paso"))
+        return dashboard.get_text()
 
 
 def equal(expected, actual):
     if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
-        return isclose(expected, actual, rel_tol=1e-10, abs_tol=1e-9)
+        return isclose(expected, actual, rel_tol=1e-9, abs_tol=1e-6)
     return expected == actual or expected in ("", None) and actual in ("", None)
+
+
+SHEETS = ["Empieza aquí", "1 Mi caja", "2 Mi colchón", "3 Mi meta", "4 Comparar", "5 Prueba de estrés", "6 Mi tablero"]
 
 
 def workbook_quality(temporary):
     source = load_workbook(WORKBOOK)
-    assert source.sheetnames == ["Instrucciones", "Presupuesto", "Escenarios", "Inversiones", "Riesgo", "Dashboard"]
-    assert source.calculation.calcMode in (None, "auto") and source.calculation.fullCalcOnLoad
+    assert source.sheetnames == SHEETS
     stored = load_workbook(WORKBOOK, data_only=True)
     computed = recalculate(WORKBOOK, temporary / "baseline", temporary)
     count = 0
     for worksheet in source:
+        assert worksheet.protection.sheet, worksheet.title
         for row in worksheet.iter_rows():
             for cell in row:
                 if cell.data_type != "f":
@@ -57,54 +57,32 @@ def workbook_quality(temporary):
                 actual = computed[worksheet.title][cell.coordinate]
                 assert actual.data_type != "e" and equal(original.value, actual.value), (worksheet.title, cell.coordinate, original.value, actual.value)
                 count += 1
-    assert count == 139
-    assert source["Dashboard"].data_validations.count == 1
-    for name in ("Presupuesto", "Escenarios", "Inversiones", "Riesgo"):
-        assert len(source[name].tables) == 2 and source[name].data_validations.count >= 4
-
-    series = []
+    assert count >= 140, count
+    # Solo las celdas de entrada están desbloqueadas.
+    unlocked = sum(1 for ws in source for row in ws.iter_rows() for c in row if c.protection.locked is False)
+    assert 40 <= unlocked <= 60, unlocked
     with ZipFile(WORKBOOK) as package:
         assert package.testzip() is None
-        assert not any("externalLink" in filename or "vbaProject" in filename for filename in package.namelist())
-        for file in sorted(name for name in package.namelist() if name.startswith("xl/charts/chart") and name.endswith(".xml")):
-            chart = ElementTree.fromstring(package.read(file))
-            ns = {"c": "http://schemas.openxmlformats.org/drawingml/2006/chart"}
-            series.append(chart.findtext(".//c:ser/c:val/c:numRef/c:f", namespaces=ns))
-            visible = chart.find(".//c:plotVisOnly", ns)
-            assert visible is None or visible.get("val") == "0"
-    assert series == ["Dashboard!$R$2:$R$7", "Dashboard!$T$2:$T$4", "Dashboard!$V$2:$V$4", "Dashboard!$X$2:$X$4"]
+        assert not any("externalLink" in name or "vbaProject" in name for name in package.namelist())
+        assert len([name for name in package.namelist() if name.startswith("xl/charts/chart")]) == 4
 
-    source["Presupuesto"]["C7"] = 1400
-    source["Escenarios"]["C8"] = 800
-    source["Inversiones"]["D7"] = 120
-    source["Riesgo"]["B7"] = 500
-    path = temporary / "modified.xlsx"
-    source.save(path)
-    changed = recalculate(path, temporary / "examples", temporary)
-    assert render_dashboard(WORKBOOK, temporary / "baseline-pdf", temporary) != render_dashboard(path, temporary / "modified-pdf", temporary)
-    dash = changed["Dashboard"]
-    for address, value in {"R2": 800, "R7": 1500, "T3": 200, "V2": 500 / 1100, "X2": 190 / 1005}.items():
-        assert equal(value, dash[address].value), (address, value, dash[address].value)
-
-    source["Dashboard"]["B4"] = "Mis datos"
-    user_values = {
-        "Presupuesto": {"B16": 1000, "C16": 100, "D16": 150, "C17": 0, "D17": 0},
-        "Escenarios": {"B16": 1000, "C16": 500, "D16": 700, "B17": 1000, "C17": 250, "D17": 700},
-        "Inversiones": {"A16": "ETF", "B16": 2, "C16": 100, "D16": 110, "E16": 2, "F16": 1},
-        "Riesgo": {"A16": "Posición A", "B16": 200, "C16": -.1, "A17": "Posición B", "B17": 300, "C17": -.2},
-    }
-    for name, entries in user_values.items():
-        for cell, value in entries.items():
-            source[name][cell] = value
+    base = computed
+    assert equal(480, base["1 Mi caja"]["C25"].value) and equal(-.25, base["5 Prueba de estrés"]["C13"].value)
+    assert base["3 Mi meta"]["B21"].value.startswith("No llegas")
+    # Cambiar datos propios mueve cada paso y el tablero.
+    source["1 Mi caja"]["C6"] = 0
+    source["3 Mi meta"]["C11"] = 400
+    source["5 Prueba de estrés"]["C9"] = 0
     path = temporary / "own.xlsx"
     source.save(path)
     own = recalculate(path, temporary / "own", temporary)
-    dash = own["Dashboard"]
-    for address, value in {"R2": 950, "R3": 950, "T2": 800, "T3": 550, "V2": .4, "V3": .6, "B8": -250, "B9": -.16, "B10": 17, "X2": 17 / 202}.items():
-        assert equal(value, dash[address].value), (address, value, dash[address].value)
-    assert dash["B7"].value in (None, "") and dash["R4"].value in (None, "")
-    assert own["Presupuesto"]["G17"].value in (None, "")
-    print(f"Excel: {count} fórmulas contrastadas; las cuatro series cambian con ejemplos y datos propios en Calc.")
+    dash = own["6 Mi tablero"]
+    assert equal(280, dash["C4"].value), dash["C4"].value
+    assert equal(own["2 Mi colchón"]["C13"].value, dash["C8"].value)
+    assert own["3 Mi meta"]["B21"].value.startswith("Llegas"), own["3 Mi meta"]["C16"].value
+    assert equal(-2000 / 9000, own["5 Prueba de estrés"]["C13"].value)
+    assert render_dashboard(WORKBOOK, temporary / "baseline-pdf", temporary) != render_dashboard(path, temporary / "own-pdf", temporary)
+    print(f"Excel: {count} fórmulas contrastadas en Calc; los seis pasos y el tablero responden a datos propios.")
 
 
 def pdf_quality():

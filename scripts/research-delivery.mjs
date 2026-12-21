@@ -146,7 +146,7 @@ async function researchGrantGuide(request, env, user, consent) {
   const id = await researchSendMail(env, "research-guide/" + user.id, {
     to: [user.email],
     subject: "Tu " + researchFreeGuide.title + " de Arkez Research",
-    text: `Gracias por verificar tu correo. Adjuntamos la ${researchFreeGuide.title} en PDF.\n\n¿Quieres practicar con casos reales? El ${product.title} (pago único de USD ${product.amount / 100}) incluye el cuaderno de casos y el laboratorio financiero: ${origin}/prototipos/arkez-integrado/research/pedido/\n\n${researchNotice}\nArkez Research`,
+    text: `Gracias por verificar tu correo. Adjuntamos la ${researchFreeGuide.title} en PDF: seis preguntas para comparar antes de invertir, con el caso de Isa.\n\nHaz los mismos cálculos con tus números en el Laboratorio Arkez (Excel gratis): ${origin}/recursos/archivos/laboratorio-financiero.xlsx\n\nSi quieres ir más a fondo, el plan Plus (USD 49 al mes) incluye el ${product.title}, 600 créditos y una sesión en vivo al mes. Compara los planes: ${origin}/prototipos/arkez-integrado/planes/\n\n${researchNotice}\nArkez Research`,
     attachments: await researchAttachments(request, env, researchFreeGuide.files),
   });
   if (!id) return false;

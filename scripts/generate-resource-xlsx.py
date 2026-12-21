@@ -263,17 +263,17 @@ def create_cover():
     draw.rectangle((26, 122, 63, 125), fill=GOLD)
     bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
     draw.text((26, 141), "LIBRO DE TRABAJO", font=ImageFont.truetype(bold, 13), fill=GOLD)
-    draw.multiline_text((26, 181), "Laboratorio\nfinanciero", font=ImageFont.truetype(bold, 31), fill="white", spacing=5)
+    draw.multiline_text((26, 181), "Laboratorio\nArkez", font=ImageFont.truetype(bold, 31), fill="white", spacing=5)
     for index, height in enumerate((24, 39, 31, 53, 64)):
         x = 28 + index * 42
         draw.rectangle((x, 365 - height, x + 23, 365), fill=GOLD if index == 4 else "#86A7CA")
-    draw.text((26, 398), "XLSX  ·  6 hojas", font=ImageFont.truetype(bold, 13), fill="white")
+    draw.text((26, 398), "XLSX  ·  6 pasos", font=ImageFont.truetype(bold, 13), fill="white")
     image.save(COVERS / "laboratorio-financiero.webp", quality=88)
 
 
 def create_dashboard_preview(pdf):
     with fitz.open(pdf) as document:
-        page = next(page for page in document if "Arkez Invest | Dashboard" in page.get_text())
+        page = next(page for page in document if "Laboratorio Arkez · 6 Mi tablero" in page.get_text())
         pixmap = page.get_pixmap(matrix=fitz.Matrix(1.6, 1.6), alpha=False)
         image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
     bounds = ImageChops.difference(image, Image.new("RGB", image.size, "white")).getbbox()
@@ -291,5 +291,6 @@ if __name__ == "__main__":
     if args.dashboard_pdf:
         create_dashboard_preview(args.dashboard_pdf)
     else:
-        create_workbook()
+        import runpy
+        runpy.run_path(str(ROOT / "scripts/generate-lab-xlsx.py"), run_name="__main__")  # el libro guiado reemplaza al anterior
         create_cover()
