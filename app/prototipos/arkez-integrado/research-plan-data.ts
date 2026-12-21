@@ -11,7 +11,7 @@ export const freeGuide = {
 export const researchPlans = [
   { id: "taller", name: "Taller Arkez + Guía Premium", price: "USD 49",
     description: "Pon a prueba tus hipótesis con casos de práctica y un laboratorio financiero.",
-    points: ["Guía Premium (PDF, 34 páginas): estrategias de 5 grandes inversionistas, 7 carteras modelo educativas, due diligence y plan de 90 días", "Cuaderno de casos: cómo leer un movimiento de mercado (PDF)", "Laboratorio financiero (plantilla Excel)", "Consulta adicional de Research"] },
+    points: ["Guía Premium (PDF, 44 páginas): método de fases de Weinstein, estrategias de 5 grandes inversionistas, 7 carteras modelo, gestión de riesgo, cripto paso a paso y plan de 90 días", "Cuaderno de casos: cómo leer un movimiento de mercado (PDF)", "Laboratorio financiero (plantilla Excel)", "Consulta adicional de Research"] },
 ] as const;
 
 export const consultOffer = {

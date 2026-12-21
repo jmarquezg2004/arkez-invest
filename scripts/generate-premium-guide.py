@@ -26,7 +26,27 @@ DATE = datetime(2026, 12, 21, tzinfo=timezone.utc)
 os.environ["SOURCE_DATE_EPOCH"] = str(int(DATE.timestamp()))
 rl_config.invariant = 1
 
-PAPER, PANEL, PAPER2 = map(HexColor, ("#F6EFE2", "#FFFAF0", "#EFE4CF"))
+# ---------- typography themes (ARKEZ_GUIDE_THEME=A|B|C) ----------
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+FONT_DIR = Path(__file__).resolve().parent / "fonts"
+THEMES = {
+    "A": {"name": "Edición Arkez", "display": "fraunces-900-normal", "italic": "fraunces-400-italic", "text": "space-grotesk-400-normal",
+          "bold": "space-grotesk-700-normal", "mono": "ibm-plex-mono-600-normal", "paper": "#F6EFE2"},
+    "B": {"name": "Editorial financiero", "display": "instrument-serif-400-normal", "italic": "instrument-serif-400-italic", "text": "geist-sans-400-normal",
+          "bold": "geist-sans-700-normal", "mono": "geist-mono-600-normal", "paper": "#F5F3EC"},
+    "C": {"name": "Moderno", "display": "bricolage-grotesque-800-normal", "italic": "bricolage-grotesque-400-normal", "text": "inter-400-normal",
+          "bold": "inter-700-normal", "mono": "jetbrains-mono-700-normal", "paper": "#FBF8F2"},
+}
+THEME = THEMES[os.environ.get("ARKEZ_GUIDE_THEME", "A")]
+F = {}
+for role in ("display", "italic", "text", "bold", "mono"):
+    pdfmetrics.registerFont(TTFont(THEME[role], str(FONT_DIR / f"{THEME[role]}.ttf")))
+    F[role] = THEME[role]
+pdfmetrics.registerFontFamily(F["text"], normal=F["text"], bold=F["bold"], italic=F["text"], boldItalic=F["bold"])
+pdfmetrics.registerFontFamily(F["display"], normal=F["display"], bold=F["display"], italic=F["italic"], boldItalic=F["italic"])
+
+PAPER, PANEL, PAPER2 = map(HexColor, (THEME["paper"], "#FFFAF0", "#EFE4CF"))
 INK, MAROON, TEAL, MUSTARD, MUTED, NIGHT = map(HexColor, ("#16120F", "#7A2333", "#1F6F78", "#E3A83B", "#5B4F45", "#1D1813"))
 PAGE_W, PAGE_H = A4
 M = 50
@@ -34,19 +54,19 @@ W = PAGE_W - 2 * M
 NOTICE = "Contenido educativo; no constituye asesoría de inversión personalizada."
 
 S = {
-    "h1": ParagraphStyle("h1", fontName="Times-Bold", fontSize=30, leading=32, textColor=INK, spaceAfter=10),
-    "h2": ParagraphStyle("h2", fontName="Times-Bold", fontSize=19, leading=22, textColor=INK, spaceBefore=12, spaceAfter=6),
-    "h3": ParagraphStyle("h3", fontName="Times-Bold", fontSize=13.5, leading=16, textColor=MAROON, spaceBefore=8, spaceAfter=3),
-    "kicker": ParagraphStyle("kicker", fontName="Courier-Bold", fontSize=9, leading=11, textColor=MAROON, spaceAfter=4),
-    "lead": ParagraphStyle("lead", fontName="Helvetica", fontSize=12.5, leading=18, textColor=INK, spaceAfter=8),
-    "body": ParagraphStyle("body", fontName="Helvetica", fontSize=10.5, leading=15, textColor=INK, spaceAfter=6),
-    "bullet": ParagraphStyle("bullet", fontName="Helvetica", fontSize=10.5, leading=14.5, textColor=INK, leftIndent=14, bulletIndent=2, spaceAfter=3),
-    "small": ParagraphStyle("small", fontName="Helvetica", fontSize=8.5, leading=11, textColor=MUTED),
-    "cell": ParagraphStyle("cell", fontName="Helvetica", fontSize=9, leading=11.5, textColor=INK),
-    "cellb": ParagraphStyle("cellb", fontName="Helvetica-Bold", fontSize=9, leading=11.5, textColor=INK),
-    "head": ParagraphStyle("head", fontName="Courier-Bold", fontSize=8, leading=10, textColor=PAPER),
-    "box": ParagraphStyle("box", fontName="Helvetica", fontSize=10, leading=14, textColor=INK),
-    "quote": ParagraphStyle("quote", fontName="Times-Italic", fontSize=14, leading=19, textColor=INK, spaceAfter=6),
+    "h1": ParagraphStyle("h1", fontName=F["display"], fontSize=30, leading=32, textColor=INK, spaceAfter=10),
+    "h2": ParagraphStyle("h2", fontName=F["display"], fontSize=19, leading=22, textColor=INK, spaceBefore=12, spaceAfter=6),
+    "h3": ParagraphStyle("h3", fontName=F["display"], fontSize=13.5, leading=16, textColor=MAROON, spaceBefore=8, spaceAfter=3),
+    "kicker": ParagraphStyle("kicker", fontName=F["mono"], fontSize=9, leading=11, textColor=MAROON, spaceAfter=4),
+    "lead": ParagraphStyle("lead", fontName=F["text"], fontSize=12.5, leading=18, textColor=INK, spaceAfter=8),
+    "body": ParagraphStyle("body", fontName=F["text"], fontSize=10.5, leading=15, textColor=INK, spaceAfter=6),
+    "bullet": ParagraphStyle("bullet", fontName=F["text"], fontSize=10.5, leading=14.5, textColor=INK, leftIndent=14, bulletIndent=2, spaceAfter=3),
+    "small": ParagraphStyle("small", fontName=F["text"], fontSize=8.5, leading=11, textColor=MUTED),
+    "cell": ParagraphStyle("cell", fontName=F["text"], fontSize=9, leading=11.5, textColor=INK),
+    "cellb": ParagraphStyle("cellb", fontName=F["bold"], fontSize=9, leading=11.5, textColor=INK),
+    "head": ParagraphStyle("head", fontName=F["mono"], fontSize=8, leading=10, textColor=PAPER),
+    "box": ParagraphStyle("box", fontName=F["text"], fontSize=10, leading=14, textColor=INK),
+    "quote": ParagraphStyle("quote", fontName=F["italic"], fontSize=14, leading=19, textColor=INK, spaceAfter=6),
 }
 
 
@@ -74,8 +94,10 @@ def fv_monthly(payment, annual, years):
 
 
 # ---------- images ----------
-def art(path, width=W, ratio=None):
+def art(path, width=W, ratio=None, max_h=None):
     im = Image.open(ROOT / path).convert("RGB")
+    if max_h and width * im.size[1] / im.size[0] > max_h:
+        width = max_h * im.size[0] / im.size[1]
     if ratio:
         w, h = im.size
         if w / h > ratio:
@@ -89,7 +111,7 @@ def art(path, width=W, ratio=None):
 
 class Framed(Flowable):
     def __init__(self, img, w, h):
-        super().__init__(); self.img, self.w, self.h = img, w, h
+        super().__init__(); self.img, self.w, self.h = img, w, h; self.hAlign = "CENTER"
     def wrap(self, *_):
         return self.w + 6, self.h + 10
     def draw(self):
@@ -130,13 +152,13 @@ class Bars(Flowable):
         c = self.canv; bw = self.width - self.label_w - 80
         for i, (lab, v, txt) in enumerate(self.rows):
             y = (len(self.rows) - 1 - i) * self.row_h + 6
-            c.setFillColor(INK); c.setFont("Helvetica", 9); c.drawString(0, y + 4, lab)
+            c.setFillColor(INK); c.setFont(F["text"], 9); c.drawString(0, y + 4, lab)
             L = bw * abs(v) / self.maxv
             col = self.color if v >= 0 else MAROON
             if isinstance(self.color, list): col = self.color[i % len(self.color)]
             c.setFillColor(col); c.setStrokeColor(INK); c.setLineWidth(1)
             c.rect(self.label_w, y, L, self.row_h - 7, stroke=1, fill=1)
-            c.setFillColor(INK); c.setFont("Helvetica-Bold", 9); c.drawString(self.label_w + L + 6, y + 4, txt)
+            c.setFillColor(INK); c.setFont(F["bold"], 9); c.drawString(self.label_w + L + 6, y + 4, txt)
 
 
 class Allocation(Flowable):
@@ -153,15 +175,121 @@ class Allocation(Flowable):
             c.setFillColor(self.COLORS[i % len(self.COLORS)]); c.setStrokeColor(INK); c.setLineWidth(1.2)
             c.rect(x, y, w, self.h, stroke=1, fill=1)
             if w > 26:
-                c.setFillColor(white if i in (0, 2, 3, 4) else INK); c.setFont("Helvetica-Bold", 8.5)
+                c.setFillColor(white if i in (0, 2, 3, 4) else INK); c.setFont(F["bold"], 8.5)
                 c.drawCentredString(x + w / 2, y + 7.5, f"{round(share * 100)}%")
             x += w
         x = 0
-        c.setFont("Helvetica", 8)
+        c.setFont(F["text"], 8)
         for i, (lab, share) in enumerate(self.parts):
             c.setFillColor(self.COLORS[i % len(self.COLORS)]); c.rect(x, 8, 8, 8, stroke=0, fill=1)
             c.setFillColor(INK); txt = f"{lab}"; c.drawString(x + 11, 9, txt)
-            x += c.stringWidth(txt, "Helvetica", 8) + 24
+            x += c.stringWidth(txt, F["text"], 8) + 24
+
+
+class Donut(Flowable):
+    """Donut chart for a model portfolio: % inside large slices, full legend with % beside it."""
+    COLORS = [TEAL, MUSTARD, MAROON, HexColor("#3E7B4F"), HexColor("#8A6FB0"), HexColor("#9AA5B1")]
+    def __init__(self, title, parts, note, width=W / 2 - 8, d=92):
+        super().__init__(); self.title, self.parts, self.note, self.width, self.d = title, parts, note, width, d
+        self.np = P(note, "small")
+    def wrap(self, aw, ah):
+        self.nh = self.np.wrap(self.width - 12, ah)[1]
+        return self.width, self.d + 40 + self.nh
+    def draw(self):
+        c = self.canv; d = self.d; top = self.d + 40 + self.nh
+        c.setFillColor(PANEL); c.setStrokeColor(INK); c.setLineWidth(1.4); c.rect(0, 0, self.width, top, stroke=1, fill=1)
+        c.setFillColor(MAROON); c.setFont(F["display"], 12.5); c.drawString(8, top - 18, self.title)
+        cx, cy, r = 10 + d / 2, self.nh + 10 + d / 2, d / 2
+        ang = 90
+        for i, (lab, share) in enumerate(self.parts):
+            ext = -360 * share
+            c.setFillColor(self.COLORS[i % 6]); c.setStrokeColor(PANEL); c.setLineWidth(1.5)
+            c.wedge(cx - r, cy - r, cx + r, cy + r, ang, ext, stroke=1, fill=1)
+            if share >= 0.15:
+                mid = math.radians(ang + ext / 2); rr = r * 0.78
+                c.setFillColor(INK if self.COLORS[i % 6] in (MUSTARD,) else white); c.setFont(F["bold"], 8.5)
+                c.drawCentredString(cx + rr * math.cos(mid), cy + rr * math.sin(mid) - 3, f"{share * 100:g}%".replace(".", ","))
+            ang += ext
+        c.setFillColor(PANEL); c.circle(cx, cy, r * 0.56, stroke=0, fill=1)
+        c.setFillColor(INK); c.setFont(F["display"], 15); c.drawCentredString(cx, cy - 1, f"{self.parts[0][1] * 100:g}%".replace(".", ","))
+        c.setFont(F["text"], 6.5); c.drawCentredString(cx, cy - 11, self.parts[0][0][:18].lower())
+        ly = cy + r - 10; lx = cx + r + 12
+        for i, (lab, share) in enumerate(self.parts):
+            c.setFillColor(self.COLORS[i % 6]); c.rect(lx, ly - 1, 8, 8, stroke=0, fill=1)
+            c.setFillColor(INK); c.setFont(F["bold"], 8); c.drawString(lx + 11, ly, f"{share * 100:g} %".replace(".", ","))
+            c.setFont(F["text"], 7.5); c.drawString(lx + 40, ly, lab)
+            ly -= 14
+        self.np.drawOn(c, 6, 6)
+
+
+def grid2(items):
+    rows = [items[i:i + 2] + ([""] if len(items[i:i + 2]) == 1 else []) for i in range(0, len(items), 2)]
+    return Table(rows, colWidths=[W / 2, W / 2], style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                                         ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 10)])
+
+
+class StageChart(Flowable):
+    """Schematic weekly chart of Weinstein's four stages with a 30-week moving average and volume."""
+    def __init__(self, width=W, height=250):
+        super().__init__(); self.width, self.height = width, height
+        import random
+        rnd = random.Random(7); px = []; v = 20.0
+        plan = [(45, 0.0, 0.9), (50, 0.55, 1.1), (30, 0.0, 1.6), (45, -0.5, 1.3)]
+        for n, drift, noise in plan:
+            for _ in range(n):
+                v = max(8, v + drift + rnd.uniform(-noise, noise)); px.append(v)
+        self.px = px
+        self.ma = [sum(px[max(0, i - 29):i + 1]) / len(px[max(0, i - 29):i + 1]) for i in range(len(px))]
+        self.bounds = [0, 45, 95, 125, 170]
+    def wrap(self, *_):
+        return self.width, self.height
+    def draw(self):
+        c = self.canv; n = len(self.px); vol_h = 40; top = self.height - 22; bot = vol_h + 14
+        lo, hi = min(self.px) - 2, max(self.px) + 3
+        X = lambda i: i * self.width / (n - 1)
+        Y = lambda v: bot + (v - lo) / (hi - lo) * (top - bot)
+        fills = [HexColor("#E8E2D3"), HexColor("#D6EBDD"), HexColor("#F6E7C4"), HexColor("#F2D5D8")]
+        names = ["Fase 1 · Base", "Fase 2 · Avance", "Fase 3 · Techo", "Fase 4 · Caída"]
+        for k in range(4):
+            a, b = X(self.bounds[k]), X(min(self.bounds[k + 1], n - 1))
+            c.setFillColor(fills[k]); c.rect(a, 0, b - a, self.height, stroke=0, fill=1)
+            c.setFillColor(INK); c.setFont(F["bold"], 9); c.drawString(a + 5, self.height - 13, names[k])
+        c.setStrokeColor(INK); c.setLineWidth(1)
+        for i in range(n):
+            lvl = 1.0 + (2.6 if 45 <= i <= 50 else 0) + (1.8 if 125 <= i <= 130 else 0) + (0.8 if 95 <= i < 125 else 0) + ((i * 7) % 5) * 0.12
+            h = vol_h * min(lvl / 4.2, 1)
+            c.setFillColor(TEAL if i < 125 else MAROON); c.rect(X(i) - 1, 4, 2, h, stroke=0, fill=1)
+        c.setFont(F["text"], 7); c.setFillColor(MUTED); c.drawString(4, vol_h + 3, "volumen semanal")
+        path = c.beginPath(); path.moveTo(X(0), Y(self.px[0]))
+        for i in range(1, n): path.lineTo(X(i), Y(self.px[i]))
+        c.setStrokeColor(INK); c.setLineWidth(1.3); c.drawPath(path, stroke=1, fill=0)
+        path = c.beginPath(); path.moveTo(X(29), Y(self.ma[29]))
+        for i in range(30, n): path.lineTo(X(i), Y(self.ma[i]))
+        c.setStrokeColor(MAROON); c.setLineWidth(2.4); c.drawPath(path, stroke=1, fill=0)
+        c.setStrokeColor(MAROON); c.setLineWidth(2.4); c.line(90, vol_h + 5, 108, vol_h + 5)
+        c.setFillColor(MAROON); c.setFont(F["bold"], 7.5); c.drawString(112, vol_h + 3, "media de 30 semanas")
+        bx = X(46); by = Y(self.px[46])
+        c.setFillColor(TEAL); c.circle(bx, by, 4, stroke=0, fill=1)
+        c.setFillColor(INK); c.setFont(F["bold"], 8); c.drawString(bx + 6, by - 14, "Ruptura con volumen: entrada")
+        sx = X(126); sy = Y(self.px[126])
+        c.setFillColor(MAROON); c.circle(sx, sy, 4, stroke=0, fill=1)
+        c.setStrokeColor(MAROON); c.setLineWidth(0.8); c.line(sx, sy + 4, sx + 18, self.height - 34)
+        c.setFillColor(INK); c.drawString(sx + 20, self.height - 36, "Cierre bajo la media:")
+        c.drawString(sx + 20, self.height - 46, "salida")
+        c.setStrokeColor(INK); c.setLineWidth(1.4); c.rect(0, 0, self.width, self.height, stroke=1, fill=0)
+
+
+def run_prob(n, k, p_loss):
+    """Probability of at least one run of k or more losses in n independent trades."""
+    state = [1.0] + [0.0] * (k - 1); hit = 0.0
+    for _ in range(n):
+        new = [0.0] * k
+        for j, pr in enumerate(state):
+            new[0] += pr * (1 - p_loss)
+            if j + 1 >= k: hit += pr * p_loss
+            else: new[j + 1] += pr * p_loss
+        state = new
+    return hit
 
 
 def table(rows, widths, head=True, zebra=True, bold_first=True):
@@ -203,7 +331,7 @@ class Doc(BaseDocTemplate):
         c.setFillColor(HexColor("#E7DCC8"))
         for x in range(10, int(PAGE_W), 14):
             for y in range(10, int(PAGE_H), 14): c.circle(x, y, 0.45, stroke=0, fill=1)
-        c.setFillColor(INK); c.setFont("Courier-Bold", 8.5)
+        c.setFillColor(INK); c.setFont(F["mono"], 8.5)
         c.drawString(M, PAGE_H - 40, "ARKEZ INVEST · GUÍA PREMIUM")
         c.setFillColor(MAROON); c.drawRightString(PAGE_W - M, PAGE_H - 40, self.part.upper())
         c.setStrokeColor(INK); c.setLineWidth(1.6); c.line(M, PAGE_H - 48, PAGE_W - M, PAGE_H - 48)
@@ -211,9 +339,9 @@ class Doc(BaseDocTemplate):
 
     def footer(self, c, doc, light=False):
         c.setStrokeColor(white if light else INK); c.setLineWidth(0.8); c.line(M, 44, PAGE_W - M, 44)
-        c.setFillColor(white if light else MUTED); c.setFont("Helvetica", 7.5)
+        c.setFillColor(white if light else MUTED); c.setFont(F["text"], 7.5)
         c.drawString(M, 32, NOTICE)
-        c.setFont("Courier-Bold", 9); c.drawRightString(PAGE_W - M, 32, str(doc.page))
+        c.setFont(F["mono"], 9); c.drawRightString(PAGE_W - M, 32, str(doc.page))
 
     def afterFlowable(self, f):
         if isinstance(f, Paragraph) and f.style.name == "h1":
@@ -238,24 +366,27 @@ class Cover(Flowable):
         c.setFillColor(NIGHT); c.rect(0, 0, PAGE_W, PAGE_H - ih + 2, stroke=0, fill=1)
         c.setFillColor(MUSTARD); c.rect(0, PAGE_H - ih - 6, PAGE_W, 8, stroke=0, fill=1)
         y = PAGE_H - ih - 60
-        c.setFillColor(MUSTARD); c.setFont("Courier-Bold", 11); c.drawString(M, y, "ARKEZ INVEST · TALLER ARKEZ · EDICIÓN 2027")
-        c.setFillColor(white); c.setFont("Times-Bold", 44); c.drawString(M, y - 52, "Guía Premium")
-        c.setFont("Times-Italic", 30); c.setFillColor(HexColor("#F1C9CF")); c.drawString(M, y - 88, "Estrategias para invertir con criterio")
-        c.setFillColor(HexColor("#E9DCC6")); c.setFont("Helvetica", 12)
+        c.setFillColor(MUSTARD); c.setFont(F["mono"], 11); c.drawString(M, y, "ARKEZ INVEST · TALLER ARKEZ · EDICIÓN 2027")
+        c.setFillColor(white); c.setFont(F["display"], 44); c.drawString(M, y - 52, "Guía Premium")
+        c.setFont(F["italic"], 30); c.setFillColor(HexColor("#F1C9CF")); c.drawString(M, y - 88, "Estrategias para invertir con criterio")
+        c.setFillColor(HexColor("#E9DCC6")); c.setFont(F["text"], 12)
         for i, line in enumerate(["Para principiantes e intermedios. De tu diagnóstico a tu primera cartera,",
                                   "con las estrategias de cinco grandes inversionistas, carteras modelo educativas,",
                                   "due diligence y un plan de 90 días."]):
             c.drawString(M, y - 122 - i * 17, line)
-        c.setFont("Helvetica", 8.5); c.setFillColor(HexColor("#BDB3A3"))
+        c.setFont(F["text"], 8.5); c.setFillColor(HexColor("#BDB3A3"))
         c.drawString(M, 52, NOTICE); c.drawString(M, 40, "Cifras ilustrativas; los rendimientos pasados no garantizan resultados futuros.")
 
 
-def part_page(story, number, title, lead, image):
+def part_page(story, number, title, lead, image, points=()):
     story += [NextPageTemplate("part"), PageBreak(), PartMarker(title), Spacer(1, 30),
               Paragraph(f"PARTE {number}", ParagraphStyle("pk", parent=S["kicker"], textColor=MUSTARD, fontSize=12)),
               Paragraph(title, ParagraphStyle("pt", parent=S["h1"], textColor=white, fontSize=38, leading=40)),
               Paragraph(lead, ParagraphStyle("pl", parent=S["lead"], textColor=HexColor("#E8F1F1"), fontSize=13, leading=19)),
-              Spacer(1, 18), art(image, W, 16 / 10), NextPageTemplate("page"), PageBreak()]
+              Spacer(1, 16), art(image, W, max_h=290), Spacer(1, 16)]
+    if points:
+        story.append(Box([P("<b>En esta parte</b>", "box"), *bullets(points)], fill=PANEL, shadow=MUSTARD))
+    story += [NextPageTemplate("page"), PageBreak()]
 
 
 def chapter(story, kicker, title, lead=None):
@@ -277,9 +408,10 @@ def build():
                   ["3. El mapa", "24 instrumentos comparados por riesgo, liquidez y horizonte", "40 min"],
                   ["4. Cinco grandes inversionistas", "Buffett, Bogle, Graham, Lynch y Dalio: reglas, carteras y errores", "90 min"],
                   ["5. Construye tu estrategia", "Carteras modelo educativas, núcleo y satélite, tu política escrita", "60 min"],
-                  ["6. Estrategias en práctica", "Aportes periódicos, rebalanceo, escaleras, ingresos y cripto", "60 min"],
-                  ["7. Verifica antes de invertir", "Due diligence de 6 pasos, la prueba del 5 % mensual y unboxing", "45 min"],
-                  ["8. Plan de 90 días y plantillas", "Semana a semana, diario de decisiones y revisión trimestral", "30 min"]],
+                  ["6. Estrategias en práctica", "Aportes periódicos, rebalanceo, escaleras, ingresos y cripto paso a paso", "75 min"],
+                  ["7. El método Arkez", "Fases de Weinstein, entradas antes de la tendencia, tamaño de posición y 12 reglas para no perder dinero", "120 min"],
+                  ["8. Verifica antes de invertir", "Due diligence de 6 pasos, la prueba del 5 % mensual y la prueba piloto", "45 min"],
+                  ["9. Plan de 90 días y plantillas", "Semana a semana, diario de decisiones y revisión trimestral", "30 min"]],
                  [0.32, 0.53, 0.15]), Spacer(1, 14),
            Box([P("<b>Tres reglas de la casa.</b>", "box"), *bullets([
                "Todo ejemplo numérico está calculado y es ilustrativo. Cambia los supuestos por los tuyos en el laboratorio del taller.",
@@ -289,7 +421,9 @@ def build():
 
     # PART 1
     part_page(st, 1, "Tu punto de partida", "Antes de elegir un producto hay que saber cuánto puedes invertir, por cuánto tiempo y cuánta caída puedes soportar sin vender.",
-              "app/prototipos/arkez-integrado/visual-stories/escenas/ahorro.webp")
+              "app/prototipos/arkez-integrado/visual-stories/escenas/ahorro.webp",
+              ["El diagnóstico en cinco preguntas y qué significa cada respuesta.", "Tus cuatro cifras de partida: gasto esencial, colchón, aporte y capital.",
+               "Por qué pagar una tarjeta al 30 % le gana a cualquier inversión prudente.", "Dónde guardar el fondo de emergencia sin perderle valor."])
     chapter(st, "PARTE 1 · CAPÍTULO 1", "El diagnóstico en cinco preguntas",
             "Las mismas cinco preguntas del cuestionario de Arkez, con la lógica completa detrás de cada respuesta.")
     st += [table([["Pregunta", "Si respondes...", "Qué significa"],
@@ -323,7 +457,9 @@ def build():
 
     # PART 2
     part_page(st, 2, "Cinco conceptos que lo explican todo", "Con estos cinco conceptos puedes leer la ficha de cualquier producto y detectar lo que no te dicen.",
-              "app/prototipos/arkez-integrado/illustrations/compuesto.webp")
+              "scripts/guide-art/conceptos.webp",
+              ["Interés compuesto con tablas: por qué los últimos diez años valen la mitad.", "Las caídas reales del mercado y cuánto tardaron en recuperarse.",
+               "Cuánto te quita una comisión de 1 % o 2 % en 30 años.", "Cómo calcular tu rendimiento real después de inflación."])
     chapter(st, "PARTE 2 · CONCEPTO 1", "Interés compuesto: el tiempo hace el trabajo pesado",
             "Ganas rendimientos sobre tus rendimientos. Al principio parece lento; después de 15 o 20 años domina el resultado.")
     rows = [["Aporte mensual de USD 200", "10 años", "20 años", "30 años"]]
@@ -361,7 +497,10 @@ def build():
 
     # PART 3
     part_page(st, 3, "El mapa de instrumentos", "Veinticuatro formas de invertir en una sola tabla, para comparar antes de profundizar en el mapa del sitio.",
-              "components/arkez-experience/prisma.webp")
+              "components/arkez-experience/prisma.webp",
+              ["24 instrumentos comparados por riesgo, liquidez, horizonte y forma de ganar.",
+               "Cómo leer la tabla: ninguna fila es mejor que otra. Una buena cartera combina filas de riesgo bajo (para lo que vas a necesitar) con filas de mayor riesgo (para lo que puede esperar).",
+               "Opciones, futuros y DeFi exigen formación específica antes de usar dinero real. Cada fila tiene su ficha completa en el mapa de inversiones de Arkez."])
     chapter(st, "PARTE 3", "Todos los instrumentos, comparados")
     inst = [["Instrumento", "Riesgo 1-5", "Liquidez", "Horizonte", "Cómo ganas"],
             ["Cuenta de alto rendimiento", "1", "Alta", "Días", "Intereses"], ["CDT", "1", "Baja", "1-24 meses", "Tasa pactada"],
@@ -376,14 +515,13 @@ def build():
             ["Stablecoins", "3", "Alta", "Corto", "Préstamo a terceros"], ["DeFi", "5", "Media", "Variable", "Comisiones y tokens"],
             ["Tienda online propia", "3", "Baja", "1-3 años", "Margen por venta"], ["Amazon y Mercado Libre", "3", "Baja", "1-3 años", "Margen por venta"],
             ["Opciones", "5", "Alta", "Días-meses", "Primas o valorización"], ["Futuros y CFD", "5", "Alta", "Días-meses", "Diferencia de precio"]]
-    st += [table(inst, [0.3, 0.12, 0.13, 0.17, 0.28]), Spacer(1, 8),
-           Box([P("<b>Cómo leer la tabla.</b> Ninguna fila es mejor que otra. Una buena cartera combina filas de riesgo bajo (para lo que vas a necesitar) "
-                  "con filas de mayor riesgo (para lo que puede esperar). Opciones, futuros y DeFi exigen formación específica antes de usar dinero real. "
-                  "Cada fila tiene su ficha completa en el mapa de inversiones de Arkez.", "box")])]
+    st += [table(inst, [0.3, 0.12, 0.13, 0.17, 0.28])]
 
     # PART 4
     part_page(st, 4, "Cinco grandes inversionistas", "Cinco métodos probados durante décadas. No para copiar sus posiciones, sino para entender qué regla te sirve a ti.",
-              "app/prototipos/arkez-integrado/illustrations/dos-lentes.webp")
+              "scripts/guide-art/inversionistas.webp",
+              ["Las reglas y las cifras que miran Buffett, Bogle, Graham, Lynch y Dalio.", "Cómo aplicar cada método en cuatro pasos y cuándo no es para ti.",
+               "Los cinco lado a lado y una tabla para elegir o armar tu estrategia."])
     investors = [
         ("Warren Buffett", "Calidad a precio razonable, por décadas", "app/prototipos/arkez-integrado/illustrations/fabrica.webp",
          "Presidente de Berkshire Hathaway desde 1965. Empezó como discípulo de Benjamin Graham comprando empresas muy baratas y, con Charlie Munger, "
@@ -492,29 +630,30 @@ def build():
 
     # PART 5
     part_page(st, 5, "Construye tu estrategia", "Carteras modelo educativas para ver cómo se combinan los instrumentos, y la política escrita que convierte una idea en un plan.",
-              "app/prototipos/arkez-integrado/visual-stories/escenas/fondos.webp")
+              "app/prototipos/arkez-integrado/visual-stories/escenas/fondos.webp",
+              ["Siete carteras modelo en gráficos circulares.", "Núcleo y satélite: dos partes con reglas distintas.",
+               "Tu política de inversión en una página.", "Tres casos completos con números."])
     chapter(st, "PARTE 5 · CAPÍTULO 1", "Siete carteras modelo, para estudiar",
             "Ilustrativas, no recomendaciones. Sirven para entender cómo cambia el riesgo según la mezcla. Adapta instrumentos a tu país y moneda.")
     models = [
         ("Conservadora", [("Acciones globales", 0.20), ("Renta fija", 0.60), ("Liquidez", 0.20)], "Prioriza estabilidad. Caídas esperadas moderadas; rendimiento cercano a la renta fija."),
         ("Balanceada 60/40", [("Acciones globales", 0.60), ("Bonos", 0.40)], "La referencia clásica. En 2022 cayó a la vez en acciones y bonos: ninguna mezcla protege de todo."),
         ("Crecimiento", [("Acciones globales", 0.80), ("Bonos", 0.20)], "Para horizontes largos y tolerancia alta. Caídas de 30 % o más son posibles."),
-        ("Tres fondos (Bogle)", [("Acciones EE. UU.", 0.50), ("Acciones internacionales", 0.30), ("Bonos", 0.20)], "Simple, barata y diversificada. Se ajusta moviendo el peso de bonos."),
+        ("Tres fondos (Bogle)", [("Acciones EE. UU.", 0.50), ("Internacionales", 0.30), ("Bonos", 0.20)], "Simple, barata y diversificada. Se ajusta moviendo el peso de bonos."),
         ("90/10 (Buffett 2013)", [("Índice S&P 500", 0.90), ("Bonos corto plazo", 0.10)], "Máxima simplicidad. Concentrada en EE. UU. y con caídas como las del índice."),
         ("Todo tiempo (Dalio, simplificada)", [("Acciones", 0.30), ("Bonos largos", 0.40), ("Bonos intermedios", 0.15), ("Oro", 0.075), ("Materias primas", 0.075)],
          "Busca caídas menores. Sensible a subidas de tasas por el peso en bonos largos."),
         ("Ingresos", [("Escalera CDT y bonos", 0.40), ("Acciones de dividendos", 0.25), ("REIT", 0.20), ("Liquidez", 0.15)],
          "Flujo periódico. Revisa que dividendos y distribuciones estén cubiertos por utilidades y FFO."),
     ]
-    for name, parts, note in models:
-        st.append(KeepTogether([Paragraph(name, S["h3"]), Allocation(parts), P(note, "small"), Spacer(1, 6)]))
+    st.append(grid2([Donut(name, parts, note) for name, parts, note in models]))
     chapter(st, "PARTE 5 · CAPÍTULO 2", "Núcleo y satélite")
     st += [P("Divide la cartera en dos partes con reglas distintas:", "body"),
            table([["", "Núcleo", "Satélite"], ["Peso", "70 % a 90 %", "10 % a 30 %"], ["Instrumentos", "ETF amplios, bonos, CDT", "Acciones elegidas, REIT, cripto, temáticos"],
                   ["Decisiones", "Una vez al año: rebalancear", "Con tesis escrita y revisión trimestral"], ["Objetivo", "El promedio del mercado al menor costo", "Aprender y buscar un extra acotado"],
                   ["Si sale mal", "Esperas: es el mercado completo", "La pérdida máxima está limitada por su peso"]], [0.22, 0.39, 0.39]), Spacer(1, 10),
            Paragraph("Tu política de inversión en una página", S["h2"]),
-           P("Escribir tus reglas antes de invertir es la herramienta más efectiva contra el pánico y la euforia. Completa la plantilla de la Parte 8:", "body"),
+           P("Escribir tus reglas antes de invertir es la herramienta más efectiva contra el pánico y la euforia. Completa la plantilla de la Parte 9:", "body"),
            *bullets(["<b>Objetivo y fecha:</b> para qué es el dinero y cuándo lo necesitas.", "<b>Mezcla objetivo:</b> porcentajes por clase de activo y bandas de tolerancia (por ejemplo, más o menos 5 puntos).",
                      "<b>Instrumentos permitidos y prohibidos:</b> qué sí y qué no vas a usar.", "<b>Aporte:</b> monto y día del mes.",
                      "<b>Rebalanceo:</b> cuándo y cómo.", "<b>Qué harás en una caída de 20 %:</b> escrito hoy, con la cabeza fría."])]
@@ -547,11 +686,23 @@ def build():
                   ["Riesgo que acepta", "Caídas de 30 % en papel", "Recortes de dividendos", "Perder USD 5.000"],
                   ["Revisión", "Anual + trimestral del satélite", "Trimestral (FFO, razón de pago)", "Mensual del negocio"]],
                  [0.19, 0.27, 0.27, 0.27]),
-           P("Lo que comparten: base primero, reglas escritas, pérdida máxima decidida de antemano y una fecha fija de revisión.", "body")]
+           P("Lo que comparten: base primero, reglas escritas, pérdida máxima decidida de antemano y una fecha fija de revisión.", "body"),
+           Paragraph("Siete errores al armar la cartera", S["h2"]),
+           table([["Error", "Cómo se ve", "Corrección"],
+                  ["Diversificación falsa", "Cinco ETF que tienen las mismas 10 empresas", "Revisa el solapamiento de posiciones antes de sumar un fondo"],
+                  ["Todo en una moneda", "Ahorros, deudas e inversiones en pesos", "Parte del núcleo en dólares si tus metas lo están"],
+                  ["Satélite que crece solo", "La acción favorita pasa de 5 % a 30 %", "Rebalancear con las reglas de la política"],
+                  ["Colchón invertido", "El fondo de emergencia en acciones", "Liquidez aparte, siempre"],
+                  ["Costos invisibles", "Fondo con 2 % anual y entrada de 3 %", "Comparar el costo total antes de entrar"],
+                  ["Cambiar de método cada año", "De Buffett a cripto a trading según la noticia", "Un método por al menos 3 años, medido contra su índice"],
+                  ["Sin fecha de revisión", "La cartera se revisa cuando hay pánico", "Revisión trimestral en el calendario"]],
+                 [0.24, 0.38, 0.38])]
 
     # PART 6
     part_page(st, 6, "Estrategias en práctica", "Las técnicas que convierten una estrategia en hábitos: cómo aportar, cómo rebalancear y cómo generar ingresos sin comerse el capital.",
-              "app/prototipos/arkez-integrado/illustrations/frecuencia.webp")
+              "scripts/guide-art/practica.webp",
+              ["Aportes periódicos con un ejemplo calculado.", "Rebalanceo por calendario, por bandas y con aportes.",
+               "Escaleras de CDT y bonos, ingresos sin comerse el capital y la regla del 4 %.", "Cripto en ocho pasos: de la primera compra a la custodia propia."])
     chapter(st, "PARTE 6 · TÉCNICA 1", "Aportes periódicos (promedio de costo)")
     prices = [100, 80, 60, 70, 90, 110]
     units = [200 / p for p in prices]
@@ -583,22 +734,187 @@ def build():
              "balanceadas de EE. UU. por 30 años en la historia que analizó. Es una referencia, no una garantía, y depende del país y del periodo.", "body"),
            Box([P(f"<b>Para tu meta.</b> Con la regla del 4 %, un ingreso pasivo de USD 4.000 al mes (48.000 al año) requiere cerca de {money(48000 / 0.04)} invertidos. "
                   "Esa es la cifra realista detrás de 'vivir de las inversiones'.", "box")], fill=HexColor("#FFF3D6"))]
-    chapter(st, "PARTE 6 · TÉCNICA 5", "Cripto con reglas")
-    st += [*bullets(["<b>Peso máximo:</b> un porcentaje que aceptes ver caer 80 % (muchos usan entre 1 % y 5 % de la cartera).",
-                     "<b>Custodia:</b> aprende a retirar a una billetera propia y guarda la frase de recuperación fuera de línea.",
-                     "<b>Exchange:</b> regulado donde operas, con prueba de reservas publicada.", "<b>Rendimientos:</b> si te ofrecen intereses, pregunta quién los paga y qué pasa si no paga.",
-                     "<b>Rebalanceo:</b> si sube mucho y supera tu peso máximo, vende el exceso."]),
-           Paragraph("Cuánto pesa una caída de 80 %", S["h2"]),
-           P("Con una cartera de USD 20.000, el peso que eliges decide si la caída es una anécdota o un problema:", "body"),
+    chapter(st, "PARTE 6 · TÉCNICA 5", "Cripto paso a paso, sin regalar tu dinero",
+            "Lo que los exchanges no te explican: cuánto poner, cómo comprar sin pagar de más, cómo custodiar y cuándo vender.")
+    st += [art("scripts/guide-art/cripto.webp", W, max_h=230), Spacer(1, 10),
+           Paragraph("Paso 1 · Decide el peso antes que la moneda", S["h2"]),
+           P("Cripto puede caer 75 % a 80 % (Bitcoin lo hizo en 2018 y en 2022). Elige el porcentaje cuya caída de 80 % puedas ver sin vender. "
+             "Con una cartera de USD 20.000:", "body"),
            table([["Peso en cripto", "Monto", "Pérdida si cae 80 %", "Efecto en la cartera"]] +
                  [[pct(w, 0), money(20000 * w), money(20000 * w * 0.8), "−" + pct(w * 0.8, 1)] for w in (0.01, 0.03, 0.05, 0.10, 0.25)],
                  [0.22, 0.22, 0.28, 0.28]),
-           Spacer(1, 8), art("app/prototipos/arkez-integrado/mapa/stablecoins.webp", W * 0.5)]
+           P("Entre 1 % y 5 % la caída es una anécdota; con 25 % es un problema de vida. Escribe tu número en la política de inversión.", "body"),
+           Paragraph("Paso 2 · Elige dónde comprar con cinco verificaciones", S["h2"]),
+           table([["Verificación", "Cómo se hace", "Descarta si"],
+                  ["Licencia", "Busca el registro en tu país o donde opera (EE. UU.: FinCEN y licencias estatales; Unión Europea: MiCA)", "No encuentras registro con su razón social"],
+                  ["Reservas", "Prueba de reservas publicada y verificada por un tercero, reciente", "Solo hay un anuncio sin auditor"],
+                  ["Historia", "Años operando, hackeos previos y cómo pagó a los clientes", "Congeló retiros sin explicación"],
+                  ["Costos", "Comisión maker/taker, diferencial (spread) y costo de retiro", "No publica la tabla de costos"],
+                  ["Retiro", "Retira USD 20 a tu banco o billetera antes de depositar más", "El retiro tarda días o pide más pagos"]],
+                 [0.16, 0.5, 0.34]),
+           Paragraph("Paso 3 · Blinda la cuenta antes del primer depósito", S["h2"]),
+           *bullets(["Correo exclusivo para el exchange y contraseña única de gestor.", "Doble factor con aplicación o llave física, nunca por SMS.",
+                     "Lista blanca de direcciones de retiro y código antiphishing activados.", "Nadie del soporte te pedirá la frase de recuperación ni acceso remoto."]),
+           Paragraph("Paso 4 · Compra sin pagar de más", S["h2"]),
+           P("La compra 'rápida' de las aplicaciones suele cobrar diferencial y comisión a la vez. Compara una compra de USD 1.000:", "body"),
+           table([["Forma de compra", "Diferencial", "Comisión", "Costo total"]] +
+                 [[n, pct(sp, 1), pct(fe, 1), money(1000 * (sp + fe), 2)] for n, sp, fe in (("Botón de compra rápida", 0.015, 0.015), ("Mercado (taker)", 0.001, 0.006), ("Orden límite (maker)", 0.0, 0.004))],
+                 [0.34, 0.2, 0.2, 0.26]),
+           P("Usa órdenes límite en la sección de trading avanzado. Empieza por los activos de mayor capitalización y liquidez antes de "
+             "explorar tokens pequeños: si no puedes explicar quién usa un token y por qué, no lo compres.", "body"),
+           Paragraph("Paso 5 · Aportes periódicos, no apuestas de una vez", S["h2"])]
+    wk = [60000, 52000, 47000, 55000, 49000, 58000, 63000, 61000]
+    un = [100 / x for x in wk]
+    st += [P("Una compra fija semanal reparte el riesgo de entrar en un mal momento. Ejemplo con USD 100 a la semana:", "body"),
+           table([["Semana", "Precio", "Compra", "Unidades"]] + [[str(i + 1), money(x), money(100), f"{u:.6f}".replace(".", ",")] for i, (x, u) in enumerate(zip(wk, un))]
+                 + [["Total", f"Promedio {money(sum(wk) / len(wk))}", money(800), f"{sum(un):.6f}".replace(".", ",")]], [0.16, 0.34, 0.2, 0.3]),
+           P(f"Costo promedio pagado: {money(800 / sum(un))} por unidad, por debajo del precio promedio del periodo ({money(sum(wk) / len(wk))}).", "body"),
+           Paragraph("Paso 6 · Custodia propia cuando el monto importe", S["h2"]),
+           *bullets(["Cuando tu saldo supere lo que no aceptarías perder si el exchange cierra (para muchos, USD 1.000), pásalo a una billetera física.",
+                     "Primero envía un monto de prueba y confirma que llegó; luego el resto.",
+                     "La frase de recuperación va en papel o placa de acero, en dos lugares. Nunca en foto, nube ni correo.",
+                     "Deja en el exchange solo lo que vas a operar este mes."]),
+           Paragraph("Paso 7 · Reglas de salida escritas", S["h2"]),
+           *bullets(["<b>Rebalanceo:</b> si cripto pasa de 2 veces tu peso objetivo (por ejemplo, de 5 % a 10 %), vende el exceso y llévalo al núcleo.",
+                     "<b>Tendencia:</b> aplica las fases de la Parte 7 al gráfico semanal de Bitcoin. Con cierre semanal bajo la media de 30 semanas y la media bajando (fase 4), "
+                     "suspende compras nuevas; reanuda cuando recupere la media.",
+                     "<b>Ganancias:</b> cuando un token pequeño se multiplique por 3, retira al menos el capital inicial."]),
+           Paragraph("Paso 8 · Registro e impuestos", S["h2"]),
+           P("Exporta cada trimestre el historial de compras, ventas, comisiones y transferencias. Declara según las normas de tu país: "
+             "sin ese registro no podrás demostrar tu costo y pagarás impuestos sobre ganancias que no tuviste.", "body"),
+           Box([P("<b>Señales de alarma.</b> Rendimientos fijos de 1 % diario o semanal, 'bots' que operan por ti, pagos por traer amigos, "
+                  "stablecoins que pagan mucho más que la tasa del Tesoro de EE. UU. y cualquier presión para depositar hoy.", "box")],
+               fill=HexColor("#F8E1E1"), shadow=MAROON), ]
 
-    # PART 7
-    part_page(st, 7, "Verifica antes de invertir", "La due diligence que separa una inversión de una promesa, la prueba del 5 % mensual y el método unboxing.",
-              "app/prototipos/arkez-integrado/mapa/due.webp")
-    chapter(st, "PARTE 7 · CAPÍTULO 1", "La prueba del 5 % mensual")
+    # PART 7 · METHOD
+    part_page(st, 7, "El método Arkez: tendencia, momento y riesgo",
+              "Para quien ya tiene su núcleo y quiere operar un satélite de acciones. Es la parte que más dinero ahorra: dice cuándo no entrar.",
+              "scripts/guide-art/fases.webp",
+              ["Las cuatro fases de Weinstein: dónde se gana, dónde se pierde y dónde solo se espera.", "Cómo entrar en fase 2 antes de que la acción salga en las noticias.",
+               "Los cuatro radares de entrada temprana y el patrón del líder en compresión, con su prueba real.",
+               "Tamaño de posición, expectativa y las 12 reglas para no perder dinero."])
+    chapter(st, "PARTE 7 · CAPÍTULO 1", "Las cuatro fases de una acción",
+            "Stan Weinstein (Secrets for Profiting in Bull and Bear Markets, 1988) observó que toda acción alterna cuatro fases. "
+            "Reconocer la fase vale más que cualquier indicador, porque decide si el viento sopla a favor o en contra.")
+    st += [StageChart(), Spacer(1, 4), P("Ilustración esquemática con datos simulados. Gráfico semanal, línea gruesa: media móvil de 30 semanas.", "small"), Spacer(1, 6),
+           table([["Fase", "Cómo se reconoce (gráfico semanal)", "Qué hacer", "Riesgo"],
+                  ["1 · Base", "Precio de lado alrededor de la media de 30 semanas, que se aplana. Volumen bajo.", "Paciencia. Vigilar, no comprar: puede durar meses o años.", "Capital inmovilizado"],
+                  ["2 · Avance", "Ruptura de la base con volumen. Precio sobre la media, que sube. Máximos y mínimos crecientes.", "Aquí se gana. Entrar en la ruptura o en el primer retroceso a la media.", "Bajo si respetas el stop"],
+                  ["3 · Techo", "La media se aplana, el precio la cruza arriba y abajo, volumen alto sin avance.", "Tomar ganancias y subir stops. No abrir posiciones nuevas.", "Alto: caídas bruscas"],
+                  ["4 · Caída", "Precio bajo la media, que baja. Mínimos decrecientes, rebotes débiles.", "Evitar. Nunca promediar a la baja aquí.", "Muy alto"]],
+                 [0.13, 0.37, 0.32, 0.18]),
+           Paragraph("Cómo calcular la media de 30 semanas", S["h2"]),
+           *bullets(["Usa el gráfico semanal: cada vela es una semana y cuenta el precio de cierre del viernes.",
+                     "La media de 30 semanas es el promedio de los últimos 30 cierres semanales (en TradingView: SMA 30 en temporalidad 1W; algunos usan la EMA de 30).",
+                     "Mira la pendiente de las últimas 8 semanas: subiendo, plana o bajando. La pendiente pesa tanto como la posición del precio.",
+                     "Confirma con fuerza relativa: la acción debe comportarse mejor que el S&P 500 y que su sector en las últimas 13 a 26 semanas."])]
+    chapter(st, "PARTE 7 · CAPÍTULO 2", "Entrar en fase 2: la lista de verificación")
+    st += [P("La ganancia grande está al inicio de la fase 2. Antes de entrar, todo esto debe cumplirse:", "body"),
+           table([["#", "Condición", "Por qué"],
+                  ["1", "Base de al menos 8 a 12 semanas con la media de 30 aplanada o girando al alza", "Sin base no hay acumulación que sostenga la subida"],
+                  ["2", "Cierre semanal sobre la resistencia de la base y sobre la media", "El cierre filtra las rupturas falsas de un día"],
+                  ["3", "Volumen de la semana de ruptura de al menos 2 veces el promedio", "Indica compradores grandes; sin volumen se devuelve"],
+                  ["4", "Fuerza relativa positiva frente al S&P 500", "Los líderes suben primero y caen último"],
+                  ["5", "El sector y el mercado no están en fase 4", "Tres de cada cuatro acciones siguen al mercado"],
+                  ["6", "No subió más de 40 % en 30 días sin retroceso", "Comprar tarde convierte un buen patrón en mala entrada"]],
+                 [0.06, 0.52, 0.42]),
+           Paragraph("Dónde entrar, dónde salir", S["h2"]),
+           table([["Momento", "Regla"],
+                  ["Entrada A", "En la ruptura confirmada (cierre sobre la base con volumen)"],
+                  ["Entrada B", "En el primer retroceso a la línea de ruptura o a la media de 30, si el volumen baja en el retroceso"],
+                  ["Stop inicial", "Bajo el mínimo de la base o bajo la media de 30; si queda a más de 10 %, la posición es más pequeña"],
+                  ["Stop dinámico", "Se sube bajo cada mínimo de retroceso; nunca se baja"],
+                  ["Salida", "Cierre semanal bajo la media de 30 con la media aplanándose (paso a fase 3) o stop tocado"]], [0.2, 0.8])]
+    chapter(st, "PARTE 7 · CAPÍTULO 3", "Entrar antes, no después: los cuatro radares",
+            "El error más caro de un principiante es comprar lo que ya subió hoy. Estos cuatro radares buscan acciones antes del movimiento.")
+    st += [table([["Radar", "Qué buscas", "Señal de que es tarde"],
+                  ["1 · Acumulación pre-ruptura", "Volumen inusual con el precio todavía plano (entre -2 % y +3 % en el día), base en fase 1 tardía", "Ya subió 6 % a 15 % hoy: eso es historia, no entrada"],
+                  ["2 · Retroceso con giro", "Acción en tendencia que cayó 20 % a 30 % desde su máximo y empieza a girar al alza", "Sigue marcando mínimos nuevos hoy"],
+                  ["3 · Rebote desde mínimos", "Sale de mínimos de 52 semanas con cruce alcista de medias cortas en semanal (5 sobre 10)", "El rebote ya lleva varias semanas"],
+                  ["4 · Resultados con base", "Dos trimestres seguidos superando estimados, próximo reporte en 1 a 2 semanas, precio en base", "Está en máximos de 52 semanas antes del reporte"]],
+                 [0.24, 0.46, 0.3]),
+           P("Universo de trabajo: empresas de USD 400 millones a USD 50.000 millones de capitalización, con volumen suficiente para entrar y salir "
+             "sin mover el precio. Si una acción tiene volumen inusual pero ninguna noticia lo explica, anótalo así: puede ser acumulación silenciosa o ruido. "
+             "No le inventes una historia para que encaje.", "body"),
+           Box([P("<b>Resultados no garantizan reacción.</b> En septiembre de 2026, BlackBerry (BB) reportó una sorpresa positiva de 67,8 % en utilidades, "
+                  "la mayor de su serie, y la acción cayó 5,4 % al día siguiente por dudas sobre la guía y la mezcla de negocio. Operar antes de un reporte "
+                  "es un riesgo binario: si lo tomas, que sea con una posición que aceptes perder.", "box")], fill=HexColor("#FFF3D6"))]
+    chapter(st, "PARTE 7 · CAPÍTULO 4", "Caso real: el líder en compresión",
+            "Un patrón de la bitácora de Arkez: líderes de temas fuertes que corrigen 45 % a 60 % en una cuña bajista, se comprimen y rompen. Prueba real de un mes.")
+    bt = [("FPS", -0.54, 0.276, 0.31, -0.08, "Sí, con volumen 4 a 6 veces"), ("RKLB", -0.58, 0.157, 0.18, -0.05, "Sí"), ("CIFR", -0.49, 0.144, 0.27, -0.085, "Sí, volumen 2 veces"),
+          ("RDW", -0.60, 0.086, 0.13, -0.05, "Sí, volumen 3 veces"), ("ASTS", -0.56, 0.046, 0.14, -0.06, "Rompió y devolvió"), ("WULF", -0.49, 0.040, 0.20, -0.06, "Rompió y devolvió"),
+          ("WYFI", -0.60, 0.037, 0.12, -0.12, "No"), ("ONDS", -0.46, -0.002, 0.04, -0.09, "Volumen sin avance"), ("AMPX", -0.59, -0.013, 0.07, -0.11, "No"), ("LGN", -0.50, -0.020, 0.09, -0.06, "No")]
+    avg = sum(r[2] for r in bt) / len(bt); pos = sum(1 for r in bt if r[2] > 0)
+    trig = [r for r in bt if r[5].startswith("Sí")]; avg_t = sum(r[2] for r in trig) / len(trig)
+    notrig = [r for r in bt if not r[5].startswith("Sí")]; avg_n = sum(r[2] for r in notrig) / len(notrig)
+    st += [([table([["Acción", "Caída desde el pico", "Retorno del mes", "Máximo en el mes", "Peor caída", "Gatillo confirmado"]] +
+                 [[t, pct(dd, 0), pct(r, 1), pct(mx, 0), pct(mn, 1), g] for t, dd, r, mx, mn, g in bt], [0.12, 0.17, 0.16, 0.16, 0.14, 0.25]),
+           P("Corte: cierre del 31 de agosto de 2026 a cierre del 25 de septiembre de 2026, precios diarios.", "small")])[0], P("Corte: cierre del 31 de agosto de 2026 a cierre del 25 de septiembre de 2026, precios diarios.", "small"),
+           Bars([("Con gatillo confirmado (4)", avg_t, pct(avg_t, 1)), ("Los 10 del filtro", avg, pct(avg, 1)), ("Sin gatillo (6)", avg_n, pct(avg_n, 1))],
+                color=[TEAL, MUSTARD, MAROON], label_w=150, maxv=0.2), Spacer(1, 6),
+           P(f"El filtro solo dio {pct(avg, 1)} promedio con {pos} de 10 en positivo. Lo que separó a los ganadores no fue cuánto habían caído "
+             f"sino el gatillo: con ruptura confirmada el promedio fue {pct(avg_t, 1)}; sin ella, {pct(avg_n, 1)}.", "body"),
+           Paragraph("El gatillo que decidió el resultado", S["h2"]),
+           *bullets(["Volumen del día de al menos 2 veces el promedio de 50 días.", "Cierre sobre el máximo de cierre de los últimos 10 días y sobre la directriz bajista.",
+                     "Seguimiento: entrar al cierre del 2.º o 3.er día solo si sigue sobre el cierre de la ruptura. Si lo devuelve, se descarta (ASTS y WULF).",
+                     "Volumen alto con precio plano es absorción, no gatillo (ONDS).", "Stop bajo el mínimo del día de ruptura o a -10 %; objetivo 1 en +15 % a +20 %."]),
+           Box([P("<b>Lectura honesta.</b> Diez acciones y un solo mes no prueban nada estadísticamente. Es un caso de estudio que muestra el método: "
+                  "filtro para la lista, gatillo para la entrada, stop para el error. Los menos sólidos (empresas pequeñas, poco dinero institucional) fueron los peores.", "box")])]
+    chapter(st, "PARTE 7 · CAPÍTULO 5", "Cuánto comprar: el tamaño de posición",
+            "La pregunta no es cuánto puedes ganar sino cuánto pierdes si te equivocas. Se decide antes de comprar, con una fórmula.")
+    cap, risk = 50000, 0.01
+    st += [Box([P(f"<b>Fórmula.</b> Acciones a comprar = (capital × riesgo por operación) ÷ (precio de entrada − stop). "
+                  f"Con capital de {money(cap)} y riesgo de 1 %, arriesgas {money(cap * risk)} por operación.", "box")], fill=HexColor("#E3F0F0")), Spacer(1, 8),
+           table([["Entrada", "Stop", "Distancia", "Acciones", "Valor de la posición", "% del capital"]] +
+                 [[money(20, 2), money(st_, 2), pct(1 - st_ / 20, 0), f"{int(cap * risk / (20 - st_))}", money(int(cap * risk / (20 - st_)) * 20), pct(int(cap * risk / (20 - st_)) * 20 / cap, 1)]
+                  for st_ in (18.6, 18.0, 17.0)], [0.14, 0.14, 0.14, 0.14, 0.24, 0.2]),
+           P("Cuanto más lejos el stop, más pequeña la posición: la pérdida máxima es la misma. Así un error nunca te saca del juego.", "body"),
+           Paragraph("Expectativa: por qué puedes acertar menos de la mitad y ganar", S["h2"])]
+    combos = [(0.30, 3.0), (0.40, 2.5), (0.50, 2.0), (0.60, 1.0), (0.70, 0.5)]
+    st += [table([["Aciertos", "Ganancia media (en R)", "Pérdida media", "Expectativa por operación", "En 50 operaciones con R = USD 500"]] +
+                 [[pct(w, 0), f"{g:g} R".replace(".", ","), "1 R", f"{w * g - (1 - w):+.2f} R".replace(".", ","), money(50 * 500 * (w * g - (1 - w)))] for w, g in combos],
+                 [0.14, 0.22, 0.16, 0.24, 0.24]),
+           P("R es lo que arriesgas por operación. Con 40 % de aciertos y ganancias de 2,5 veces el riesgo, el sistema gana. "
+             "Con 70 % de aciertos pero ganancias de medio R, pierde: cortar rápido las ganancias y dejar correr las pérdidas es la forma más común de arruinarse.", "body"),
+           Paragraph("Las rachas perdedoras llegan seguro", S["h2"])]
+    st += [table([["Riesgo por operación", "Capital tras 10 pérdidas seguidas", "Subida necesaria para recuperar"]] +
+                 [[pct(r, 1), pct((1 - r) ** 10, 1), pct(1 / (1 - r) ** 10 - 1, 1)] for r in (0.005, 0.01, 0.02, 0.05, 0.10)], [0.3, 0.36, 0.34]),
+           P(f"Con 50 % de aciertos, la probabilidad de vivir al menos una racha de 6 pérdidas seguidas en 100 operaciones es {pct(run_prob(100, 6, 0.5), 0)}; "
+             f"con 40 % de aciertos, {pct(run_prob(100, 6, 0.6), 0)}. Arriesgando 1 % la racha cuesta cerca de 6 %; arriesgando 10 %, casi la mitad del capital.", "body")]
+    chapter(st, "PARTE 7 · CAPÍTULO 6", "Las 12 reglas Arkez para no perder dinero")
+    st += [art("scripts/guide-art/riesgo.webp", W, max_h=200), Spacer(1, 8),
+           table([["#", "Regla", "Error que evita"],
+                  ["1", "Arriesga 0,5 % a 1 % del capital por operación; nunca más de 2 %.", "Que una mala racha te saque del mercado"],
+                  ["2", "Define el stop antes de entrar y ponlo en la plataforma junto con la orden.", "Decidir con miedo y en caliente"],
+                  ["3", "Nunca promedies a la baja una acción en fase 4 o bajo su media de 30 semanas.", "Convertir un error pequeño en uno grande"],
+                  ["4", "No persigas: más de 40 % en 30 días, o más de 5 días o 15 % sobre la ruptura, es tarde.", "Comprar el techo de otro"],
+                  ["5", "Ruptura sin volumen de al menos 2 veces el promedio no es gatillo.", "Rupturas falsas"],
+                  ["6", "Si la ruptura se devuelve en 3 sesiones, sal sin discutir.", "Esperar que 'vuelva'"],
+                  ["7", "No llegues a un reporte de resultados con una posición que no aceptes perder.", "El riesgo binario de los resultados"],
+                  ["8", "Máximo 10 % del capital por acción del satélite y 25 % por tema o sector.", "Que un solo tema hunda la cartera"],
+                  ["9", "En +15 % a +20 % toma una parte y sube el stop al precio de entrada.", "Ganancias que se vuelven pérdidas"],
+                  ["10", "Si el S&P 500 está bajo su media de 30 semanas y esta baja, reduce el tamaño a la mitad o espera.", "Nadar contra el mercado"],
+                  ["11", "Sin apalancamiento (margen, CFD, opciones) hasta tener 50 operaciones registradas con expectativa positiva.", "Perder más de lo que tienes"],
+                  ["12", "Registra cada operación: tesis, gatillo, stop, objetivo y resultado. Revisa cada mes.", "Repetir el mismo error"]],
+                 [0.06, 0.6, 0.34])]
+    chapter(st, "PARTE 7 · CAPÍTULO 7", "Bitácora: lecciones que costaron dinero")
+    st += [table([["Situación", "Qué pasó", "Lección"],
+                  ["Comprar los más subidos del día", "Entradas en acciones con +6 % a +15 % en la sesión que se devolvieron en días", "Los ganadores de hoy son la salida de otros. Busca volumen con precio plano"],
+                  ["Ruptura sin seguimiento", "ASTS y WULF rompieron en septiembre de 2026 y devolvieron la ruptura en 3 sesiones", "Espera 2 a 3 días de confirmación o usa el stop bajo el día de ruptura"],
+                  ["Volumen sin avance", "ONDS tuvo volumen alto con el precio plano y cerró el mes en negativo", "Volumen alto sin avance es venta absorbida, no compra"],
+                  ["Resultados excelentes, acción a la baja", "BB: sorpresa de 67,8 %, caída de 5,4 % al día siguiente", "El mercado reacciona a la guía, no al trimestre pasado"],
+                  ["Promesas de 5 % mensual", "Compuesto equivale a casi 80 % anual; ningún negocio lo sostiene", "Separa movimientos puntuales de estrategias repetibles"],
+                  ["Calidad baja dentro de un buen patrón", "AMPX, LGN y WYFI: los de menor calidad fueron los peores del filtro", "El patrón elige candidatos; la calidad del negocio decide el tamaño"]],
+                 [0.24, 0.4, 0.36]),
+           P("La bitácora se actualiza cada ciclo mensual: corte, acciones, retorno, máximo, mínimo, si hubo gatillo y si se sostuvo. "
+             "Las reglas solo cambian si el patrón se repite en dos ciclos o más.", "body")]
+
+    # PART 8
+    part_page(st, 8, "Verifica antes de invertir", "La due diligence que separa una inversión de una promesa, la prueba del 5 % mensual y la prueba piloto.",
+              "app/prototipos/arkez-integrado/mapa/due.webp",
+              ["Las cuentas que desarman cualquier promesa de 5 % mensual.", "Due diligence en seis pasos con los registros oficiales.",
+               "La prueba piloto: dinero real, monto pequeño y 30 días de registro antes de aportar más."])
+    chapter(st, "PARTE 8 · CAPÍTULO 1", "La prueba del 5 % mensual")
     yearly = 1.05 ** 12 - 1
     st += [P("Las promesas de 5 % o 10 % mensual son la señal de fraude más común. Hagamos las cuentas:", "body"),
            table([["Rendimiento mensual", "Equivale al año", "USD 1.000 en 5 años", "USD 1.000 en 10 años"]] +
@@ -609,7 +925,7 @@ def build():
            Box([P("<b>Preguntas que desarman la promesa.</b>", "box"), *bullets(["¿Qué negocio genera ese rendimiento y por qué no se financia con un banco al 15 % anual?",
                                                                              "¿Qué pasa con mi capital si el negocio pierde un mes?", "¿Puedo retirar todo mañana? Pruébalo con una parte.",
                                                                              "¿Pagan bonos por traer a otras personas?"])], fill=HexColor("#F8E1E1"), shadow=MAROON)]
-    chapter(st, "PARTE 7 · CAPÍTULO 2", "Due diligence en seis pasos")
+    chapter(st, "PARTE 8 · CAPÍTULO 2", "Due diligence en seis pasos")
     dd = [("1. Verifica la regulación", "Busca la entidad en el listado oficial (Superintendencia Financiera en Colombia; FINRA BrokerCheck y SEC en EE. UU.; NFA para futuros). Coincidencia exacta de nombre legal y registro."),
           ("2. Revisa el modelo de negocio", "Explica en una frase de dónde sale el rendimiento. Desconfía de rentabilidades fijas altas sin riesgo, bonos por referidos y urgencia."),
           ("3. Audita finanzas y respaldo", "Estados financieros auditados por una firma independiente, custodia de tus activos separada del intermediario, trayectoria verificable."),
@@ -618,39 +934,43 @@ def build():
           ("6. Investiga la plataforma o empresa", "Razón social, dirección, fundadores, antigüedad del dominio, opiniones fuera de su sitio y un retiro de prueba.")]
     st += [table([["Paso", "Qué hacer"]] + [list(r) for r in dd], [0.32, 0.68]), Spacer(1, 8),
            P("En el sitio, la página Due diligence tiene esta lista como checklist interactiva con semáforo y enlaces a cada registro oficial.", "small")]
-    chapter(st, "PARTE 7 · CAPÍTULO 3", "Unboxing: prueba con dinero real y monto pequeño")
+    chapter(st, "PARTE 8 · CAPÍTULO 3", "Prueba piloto: dinero real, monto pequeño")
     st += [table([["Momento", "Qué haces", "Qué anotas"], ["Día 0", "Apertura y depósito de prueba", "Verificación, mínimo, comisión"], ["Día 1", "Primer movimiento", "¿El saldo coincide?"],
                   ["Día 7", "Primer rendimiento", "¿Coincide con lo anunciado?"], ["Día 14", "Retiro parcial", "Días, costo y pasos extra"], ["Día 30", "Veredicto", "Rentabilidad neta real y soporte"]],
                  [0.18, 0.4, 0.42]),
            P("Regla de oro: no aportes más hasta completar el retiro de prueba.", "body"),
-           Paragraph("Ficha de unboxing", S["h2"]),
+           Paragraph("Ficha de la prueba piloto", S["h2"]),
            table([[l, ""] for l in ["Plataforma y razón social:", "Registro y regulador (enlace):", "Monto de prueba y fecha:", "Rendimiento anunciado:",
                                     "Rendimiento real a 30 días (neto):", "Días y costo del retiro:", "Soporte: tiempo de respuesta:", "Veredicto (seguir, ampliar, salir):"]],
                  [0.42, 0.58], head=False, zebra=False),
-           Spacer(1, 8), art("app/prototipos/arkez-integrado/mapa/unboxing.webp", W * 0.45)]
+           Spacer(1, 8), Box([P("<b>Por qué funciona.</b> Una plataforma fraudulenta casi siempre paga los primeros rendimientos para ganar confianza; "
+                  "donde falla es en el retiro. Por eso el día 14 importa más que el día 7: si el retiro parcial no llega completo y a tiempo, "
+                  "la prueba terminó y el resultado es 'salir', aunque el saldo en pantalla diga que ganas.", "box")], fill=HexColor("#FFF3D6"))]
 
-    # PART 8
-    part_page(st, 8, "Plan de 90 días y plantillas", "Lo que haces cada semana durante tres meses, y las plantillas para escribir tu plan y revisarlo.",
-              "components/arkez-experience/travesia.webp")
-    chapter(st, "PARTE 8 · CAPÍTULO 1", "Plan de 90 días")
+    # PART 9
+    part_page(st, 9, "Plan de 90 días y plantillas", "Lo que haces cada semana durante tres meses, y las plantillas para escribir tu plan y revisarlo.",
+              "components/arkez-experience/travesia.webp",
+              ["Qué haces cada dos semanas durante 90 días y qué debes tener al final.", "Plantillas: política de inversión, diario de decisiones y revisión trimestral.",
+               "Glosario esencial y fuentes verificadas."])
+    chapter(st, "PARTE 9 · CAPÍTULO 1", "Plan de 90 días")
     plan = [["Semanas", "Objetivo", "Tareas", "Entregable"],
             ["1-2", "Diagnóstico", "Cuestionario, gastos reales, deudas por tasa", "Tus cuatro cifras de partida"],
             ["3-4", "Base", "Abrir cuenta para el colchón; plan de pago de deudas", "Colchón en marcha"],
             ["5-6", "Conceptos y mapa", "Partes 2 y 3; simular escenarios en el laboratorio", "Lista de 3 a 5 instrumentos candidatos"],
             ["7-8", "Estrategia", "Parte 4; elegir método y cartera modelo; escribir política", "Política de inversión firmada"],
-            ["9-10", "Verificación", "Due diligence del intermediario; unboxing con monto pequeño", "Cuenta abierta y retiro de prueba hecho"],
+            ["9-10", "Verificación", "Due diligence del intermediario; prueba piloto con monto pequeño", "Cuenta abierta y retiro de prueba hecho"],
             ["11-12", "Primeros aportes", "Programar aporte mensual; diario de decisiones", "Primer aporte y registro"],
             ["13", "Revisión", "Revisión trimestral con la plantilla", "Ajustes escritos, sin cambios impulsivos"]]
     st += [table(plan, [0.13, 0.18, 0.4, 0.29])]
-    chapter(st, "PARTE 8 · PLANTILLA 1", "Política de inversión")
+    chapter(st, "PARTE 9 · PLANTILLA 1", "Política de inversión")
     lines = ["Objetivo del dinero:", "Fecha en que lo necesitaré:", "Aporte mensual y día:", "Mezcla objetivo (%):", "Bandas de rebalanceo:",
              "Instrumentos que sí uso:", "Instrumentos que no uso:", "Tamaño máximo por posición:", "Qué haré si la cartera cae 20 %:", "Fecha de la próxima revisión:"]
     st += [table([[l, ""] for l in lines], [0.42, 0.58], head=False, zebra=False)]
-    chapter(st, "PARTE 8 · PLANTILLA 2", "Diario de decisiones")
+    chapter(st, "PARTE 9 · PLANTILLA 2", "Diario de decisiones")
     st += [P("Una fila por decisión. Revísalo en cada revisión trimestral: aprenderás más de tus razones que de los resultados.", "body"),
            table([["Fecha", "Decisión", "Por qué (tesis)", "Qué me haría cambiar", "Resultado a 1 año"]] + [["", "", "", "", ""] for _ in range(7)],
                  [0.12, 0.18, 0.28, 0.24, 0.18], zebra=False)]
-    chapter(st, "PARTE 8 · PLANTILLA 3", "Revisión trimestral en 30 minutos")
+    chapter(st, "PARTE 9 · PLANTILLA 3", "Revisión trimestral en 30 minutos")
     st += [*bullets(["¿Mi situación cambió (ingresos, gastos, metas, fechas)?", "¿La mezcla real está dentro de las bandas? Si no, rebalancear con aportes.",
                      "¿Algún costo subió o apareció uno nuevo?", "¿La tesis de cada posición del satélite sigue vigente?",
                      "¿Hice algo que mi política no permitía? ¿Por qué?", "Rendimiento real neto del trimestre y del año, contra la inflación.", "Próxima fecha de revisión."])]
