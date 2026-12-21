@@ -247,7 +247,7 @@ class Cover(Flowable):
                                   "due diligence y un plan de 90 días."]):
             c.drawString(M, y - 122 - i * 17, line)
         c.setFont("Helvetica", 8.5); c.setFillColor(HexColor("#BDB3A3"))
-        c.drawString(M, 40, NOTICE + " Cifras ilustrativas; los rendimientos pasados no garantizan resultados futuros.")
+        c.drawString(M, 52, NOTICE); c.drawString(M, 40, "Cifras ilustrativas; los rendimientos pasados no garantizan resultados futuros.")
 
 
 def part_page(story, number, title, lead, image):
@@ -436,14 +436,35 @@ def build():
          "Copiar porcentajes sin entender que dependen de bonos largos, muy sensibles a subidas de tasas como en 2022.",
          "Priorizas caídas pequeñas y una experiencia estable sobre la máxima rentabilidad."),
     ]
+    apply = {
+        "Warren Buffett": (["Haz una lista de 10 negocios que entiendas por tu trabajo o consumo.", "Descarta los que tengan deuda alta o utilidades erráticas en 10 años.",
+                            "Para los que quedan, escribe en un párrafo cuál es su foso y qué lo destruiría.", "Compra solo si el precio deja margen frente a tu estimación; si no, espera en el núcleo indexado."],
+                           "Revisas el precio cada día o vendes cuando cae 15 %."),
+        "John Bogle": (["Elige un ETF o fondo de acciones globales y uno de bonos, con costo total menor a 0,25 %.", "Fija la mezcla (por ejemplo 80/20) y el día del aporte.",
+                        "Automatiza el aporte y no mires el saldo más de una vez al mes.", "Una vez al año, rebalancea con los aportes nuevos."],
+                       "Necesitas sentir que le ganas al mercado para mantener la motivación."),
+        "Benjamin Graham": (["Filtra empresas grandes con P/E menor a 15 y P/VL menor a 1,5 (o producto de ambos menor a 22,5).", "Exige 10 años de utilidades positivas y dividendos ininterrumpidos.",
+                             "Reparte entre 10 y 30 empresas para que un error no pese.", "Mantén la mitad en bonos de alta calidad y rebalancea entre 25 % y 75 %."],
+                            "Te incomoda comprar lo que nadie quiere o ver que lo barato sigue bajando un año."),
+        "Peter Lynch": (["Anota productos o servicios que crecen a tu alrededor.", "Verifica que la empresa que cotiza gane dinero con eso y cuánto pesa en sus ventas.",
+                         "Clasifícala en una de sus seis categorías y calcula el PEG.", "Escribe la historia en dos minutos y una fecha de revisión trimestral."],
+                        "No vas a leer los resultados trimestrales de cada empresa que compres."),
+        "Ray Dalio": (["Separa tus activos por el entorno en que ganan: crecimiento, deflación, inflación.", "Da menos peso a lo más volátil (acciones, cripto) y más a lo estable.",
+                       "Usa ETF líquidos de bonos, oro y materias primas en lugar de productos complejos.", "Mide la caída máxima de la mezcla en 2008, 2020 y 2022 antes de usarla."],
+                      "Buscas el máximo crecimiento en 30 años y toleras caídas grandes."),
+    }
     for k, (name, style, img, bio, rules, metrics, portfolio, mistake, fits) in enumerate(investors):
+        steps, notyou = apply[name]
         st += ([PageBreak()] if k else []) + [P("PARTE 4 · ESTRATEGIA", "kicker"), Paragraph(name, S["h1"]), P(f"<i>{style}</i>", "quote"),
-               Table([[art(img, W * 0.42), [P(bio, "body"), P("<b>Encaja contigo si:</b> " + fits, "body")]]], colWidths=[W * 0.46, W * 0.54],
+               Table([[art(img, W * 0.42), [P(bio, "body"), P("<b>Encaja contigo si:</b> " + fits, "body"), P("<b>Lo que mira en los números:</b> " + "; ".join(m[0].lower() + m[1:] for m in metrics) + ".", "body")]]], colWidths=[W * 0.46, W * 0.54],
                      style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]),
                Paragraph("Las reglas", S["h2"]), *bullets(rules),
-               Paragraph("Lo que mira en los números", S["h2"]), *bullets(metrics),
-               KeepTogether([Box([P("<b>Cómo se ve en una cartera.</b> " + portfolio, "box")], fill=HexColor("#E3F0F0")), Spacer(1, 8),
-                             Box([P("<b>Error frecuente al imitarlo.</b> " + mistake, "box")], fill=HexColor("#F8E1E1"), shadow=MAROON)])]
+               Table([[Box([P("<b>Cómo se ve en una cartera.</b> " + portfolio, "box")], fill=HexColor("#E3F0F0"), width=W * 0.48),
+                       Box([P("<b>Error frecuente al imitarlo.</b> " + mistake, "box")], fill=HexColor("#F8E1E1"), shadow=MAROON, width=W * 0.48)]],
+                     colWidths=[W * 0.5, W * 0.5], style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]),
+               Spacer(1, 6), KeepTogether([Paragraph("Aplícalo en cuatro pasos", S["h2"]),
+                                           table([[str(i + 1), t] for i, t in enumerate(steps)], [0.08, 0.92], head=False),
+                                           Spacer(1, 6), P("<b>No es para ti si:</b> " + notyou, "body")])]
     st += [PageBreak(), P("PARTE 4 · COMPARACIÓN", "kicker"), Paragraph("Los cinco, lado a lado", S["h1"]),
            table([["", "Buffett", "Bogle", "Graham", "Lynch", "Dalio"],
                   ["Idea central", "Negocios excelentes", "Comprar el mercado", "Margen de seguridad", "Crecimiento a buen precio", "Equilibrio de riesgos"],
@@ -457,7 +478,17 @@ def build():
            Paragraph("Combinar sin contradecirse", S["h2"]),
            P("Muchos inversionistas combinan un núcleo pasivo al estilo Bogle (70 % a 90 % de la cartera) con un satélite activo al estilo Buffett o Lynch "
              "(10 % a 30 %). El núcleo asegura el promedio del mercado; el satélite te permite aplicar tu análisis sin arriesgar todo el plan. "
-             "Si te preocupan las caídas, la idea de Dalio se aplica añadiendo activos que se comportan distinto (bonos, oro) al núcleo.", "body")]
+             "Si te preocupan las caídas, la idea de Dalio se aplica añadiendo activos que se comportan distinto (bonos, oro) al núcleo.", "body"),
+           Paragraph("Elige o arma la tuya en tres preguntas", S["h2"]),
+           table([["Pregunta", "Si respondes…", "Punto de partida"],
+                  ["¿Cuántas horas a la semana darás a tus inversiones?", "Menos de 1", "Bogle puro (núcleo 100 %)"],
+                  ["", "1 a 5", "Bogle + satélite Graham o Lynch de 10 %"],
+                  ["", "Más de 5", "Bogle + satélite Buffett o Lynch de hasta 30 %"],
+                  ["¿Qué caída soportas sin vender?", "Menos de 15 %", "Añade la lógica de Dalio: más bonos y oro"],
+                  ["", "20 % a 35 %", "Mezcla 60/40 a 80/20"],
+                  ["¿Te gusta leer estados financieros?", "Sí", "Graham (precio) o Buffett (calidad)"],
+                  ["", "No", "Quédate en el núcleo; el satélite no compensa"]], [0.42, 0.2, 0.38], zebra=False),
+           P("Tu estrategia propia es la combinación de tus tres respuestas, escrita en la política de inversión de la Parte 5.", "small")]
 
     # PART 5
     part_page(st, 5, "Construye tu estrategia", "Carteras modelo educativas para ver cómo se combinan los instrumentos, y la política escrita que convierte una idea en un plan.",
@@ -492,7 +523,7 @@ def build():
             "Personas ficticias con números realistas para ver el método completo. Cambia las cifras por las tuyas.")
     cases = [
         ("Ana, 28 años · Ruta Crecimiento", "Ingreso neto USD 1.800, gasto esencial USD 1.100, sin deudas caras, fondo de emergencia de 2 meses.",
-         ["Completa el colchón a 4 meses (USD 4.400) con 60 % del excedente durante 5 meses.", "Política: 80 % acciones globales en ETF, 20 % bonos; aporte de USD 300 el día 5 de cada mes.",
+         ["Le sobran USD 700 al mes. Completa el colchón a 4 meses (USD 4.400): le faltan USD 2.200, que cubre con USD 400 al mes en unos 6 meses.", "Política: 80 % acciones globales en ETF, 20 % bonos; aporte de USD 300 el día 5 de cada mes desde el primer mes (400 + 300 = 700).",
           "Satélite de 10 % para 3 acciones que estudia con el método Lynch; ninguna supera 4 %.", "Rebalanceo anual en enero, con aportes."],
          lambda: f"Si mantiene USD 300 al mes por 30 años a un 7 % anual supuesto, llegaría a {money(fv_monthly(300, 0.07, 30))} habiendo aportado {money(300 * 360)}."),
         ("Carlos, 45 años · Ruta Ingresos", "Capital de USD 150.000, quiere un ingreso mensual sin vender activos, tolerancia media.",
@@ -505,8 +536,18 @@ def build():
          lambda: f"Su pérdida máxima en el negocio queda limitada a USD 5.000 ({pct(5000 / 20000, 0)} del ahorro), decidida de antemano."),
     ]
     for title, situation, plan_items, result in cases:
-        st.append(KeepTogether([Paragraph(title, S["h2"]), P("<b>Situación.</b> " + situation, "body"), *bullets(plan_items),
-                                Box([P("<b>Los números.</b> " + result(), "box")], fill=HexColor("#E3F0F0")), Spacer(1, 6)]))
+        st += [KeepTogether([Paragraph(title, S["h2"]), P("<b>Situación.</b> " + situation, "body"), *bullets(plan_items[:2])]), KeepTogether([*bullets(plan_items[2:]),
+               Box([P("<b>Los números.</b> " + result(), "box")], fill=HexColor("#E3F0F0"))]), Spacer(1, 6)]
+    st += [Paragraph("Los tres casos, lado a lado", S["h2"]),
+           table([["", "Ana", "Carlos", "Lucía"],
+                  ["Prioridad", "Crecer a 30 años", "Ingreso mensual hoy", "Construir un activo propio"],
+                  ["Primer paso", "Completar el colchón", "Due diligence de intermediarios", "Validar con USD 5.000"],
+                  ["Núcleo", "ETF 80/20", "Escalera CDT y bonos", "Indexado 60/40"],
+                  ["Satélite", "3 acciones (10 %)", "REIT y dividendos", "La tienda en línea"],
+                  ["Riesgo que acepta", "Caídas de 30 % en papel", "Recortes de dividendos", "Perder USD 5.000"],
+                  ["Revisión", "Anual + trimestral del satélite", "Trimestral (FFO, razón de pago)", "Mensual del negocio"]],
+                 [0.19, 0.27, 0.27, 0.27]),
+           P("Lo que comparten: base primero, reglas escritas, pérdida máxima decidida de antemano y una fecha fija de revisión.", "body")]
 
     # PART 6
     part_page(st, 6, "Estrategias en práctica", "Las técnicas que convierten una estrategia en hábitos: cómo aportar, cómo rebalancear y cómo generar ingresos sin comerse el capital.",
@@ -547,7 +588,12 @@ def build():
                      "<b>Custodia:</b> aprende a retirar a una billetera propia y guarda la frase de recuperación fuera de línea.",
                      "<b>Exchange:</b> regulado donde operas, con prueba de reservas publicada.", "<b>Rendimientos:</b> si te ofrecen intereses, pregunta quién los paga y qué pasa si no paga.",
                      "<b>Rebalanceo:</b> si sube mucho y supera tu peso máximo, vende el exceso."]),
-           Spacer(1, 8), art("app/prototipos/arkez-integrado/mapa/stablecoins.webp", W * 0.62)]
+           Paragraph("Cuánto pesa una caída de 80 %", S["h2"]),
+           P("Con una cartera de USD 20.000, el peso que eliges decide si la caída es una anécdota o un problema:", "body"),
+           table([["Peso en cripto", "Monto", "Pérdida si cae 80 %", "Efecto en la cartera"]] +
+                 [[pct(w, 0), money(20000 * w), money(20000 * w * 0.8), "−" + pct(w * 0.8, 1)] for w in (0.01, 0.03, 0.05, 0.10, 0.25)],
+                 [0.22, 0.22, 0.28, 0.28]),
+           Spacer(1, 8), art("app/prototipos/arkez-integrado/mapa/stablecoins.webp", W * 0.5)]
 
     # PART 7
     part_page(st, 7, "Verifica antes de invertir", "La due diligence que separa una inversión de una promesa, la prueba del 5 % mensual y el método unboxing.",
@@ -576,7 +622,12 @@ def build():
     st += [table([["Momento", "Qué haces", "Qué anotas"], ["Día 0", "Apertura y depósito de prueba", "Verificación, mínimo, comisión"], ["Día 1", "Primer movimiento", "¿El saldo coincide?"],
                   ["Día 7", "Primer rendimiento", "¿Coincide con lo anunciado?"], ["Día 14", "Retiro parcial", "Días, costo y pasos extra"], ["Día 30", "Veredicto", "Rentabilidad neta real y soporte"]],
                  [0.18, 0.4, 0.42]),
-           P("Regla de oro: no aportes más hasta completar el retiro de prueba.", "body"), art("app/prototipos/arkez-integrado/mapa/unboxing.webp", W * 0.6)]
+           P("Regla de oro: no aportes más hasta completar el retiro de prueba.", "body"),
+           Paragraph("Ficha de unboxing", S["h2"]),
+           table([[l, ""] for l in ["Plataforma y razón social:", "Registro y regulador (enlace):", "Monto de prueba y fecha:", "Rendimiento anunciado:",
+                                    "Rendimiento real a 30 días (neto):", "Días y costo del retiro:", "Soporte: tiempo de respuesta:", "Veredicto (seguir, ampliar, salir):"]],
+                 [0.42, 0.58], head=False, zebra=False),
+           Spacer(1, 8), art("app/prototipos/arkez-integrado/mapa/unboxing.webp", W * 0.45)]
 
     # PART 8
     part_page(st, 8, "Plan de 90 días y plantillas", "Lo que haces cada semana durante tres meses, y las plantillas para escribir tu plan y revisarlo.",
@@ -629,7 +680,7 @@ def build():
            ("CFTC · Riesgos de las monedas virtuales", "https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/understand_risks_of_virtual_currency.html"),
            ("Superintendencia Financiera de Colombia", "https://www.superfinanciera.gov.co/"),
            ("Libros: B. Graham, El inversor inteligente (1949); P. Lynch, Un paso adelante de Wall Street (1989); J. Bogle, El pequeño libro para invertir con sentido común (2007); R. Dalio, Principios (2017).", "")]
-    st += [P(f'<b>{escape(n)}</b>' + (f'<br/><link href="{u}" color="#1F6F78">{escape(u)}</link>' if u else ""), "body") for n, u in src]
+    st += [P(f'<b>{escape(n)}</b>' + (f' · <link href="{u}" color="#1F6F78">{escape(u)}</link>' if u else ""), "small") for n, u in src]
     st += [Spacer(1, 10), P("Las caídas históricas citadas son aproximadas, de pico a piso, con datos de precios de índices públicos. "
                            "Las carteras modelo y los ejemplos numéricos son ilustrativos. " + NOTICE, "small")]
     return st
