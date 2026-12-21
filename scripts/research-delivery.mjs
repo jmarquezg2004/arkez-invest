@@ -117,7 +117,7 @@ async function researchDeliverOrder(request, env, session, ref, product) {
   const id = await researchSendMail(env, "research-order/" + session.id, {
     to: [ref.email],
     subject: "Pedido de prueba de Arkez Research · " + product.title,
-    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nEmpieza por la Guía Premium (PDF, 57 páginas): diagnóstico, estrategias de cinco grandes inversionistas, el método de fases, el radar del inversionista, gestión de riesgo, carteras modelo y plan de 90 días, y usa el laboratorio para repetir los cálculos con tus propios supuestos. La guía de bienvenida explica cómo organizar el material.\n\n${researchNotice}\nArkez Research`,
+    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nEmpieza por la Guía Premium (PDF, 61 páginas): diagnóstico, estrategias de cinco grandes inversionistas, el método de fases, el radar del inversionista, gestión de riesgo, carteras modelo y plan de 90 días, y usa el laboratorio para repetir los cálculos con tus propios supuestos. La guía de bienvenida explica cómo organizar el material.\n\n${researchNotice}\nArkez Research`,
     attachments,
   });
   if (!id) return researchReply(503, { error: "delivery-retry" });

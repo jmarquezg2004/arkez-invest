@@ -61,14 +61,14 @@ S = {
     "h2": ParagraphStyle("h2", fontName=F["display"], fontSize=19, leading=22, textColor=INK, spaceBefore=12, spaceAfter=6),
     "h3": ParagraphStyle("h3", fontName=F["display"], fontSize=13.5, leading=16, textColor=MAROON, spaceBefore=8, spaceAfter=3),
     "kicker": ParagraphStyle("kicker", fontName=F["mono"], fontSize=9, leading=11, textColor=MAROON, spaceAfter=4),
-    "lead": ParagraphStyle("lead", fontName=F["text"], fontSize=12.5, leading=18, textColor=INK, spaceAfter=8),
-    "body": ParagraphStyle("body", fontName=F["text"], fontSize=10.5, leading=15, textColor=INK, spaceAfter=6),
-    "bullet": ParagraphStyle("bullet", fontName=F["text"], fontSize=10.5, leading=14.5, textColor=INK, leftIndent=14, bulletIndent=2, spaceAfter=3),
+    "lead": ParagraphStyle("lead", fontName=F["text"], fontSize=13, leading=19, textColor=INK, spaceAfter=9),
+    "body": ParagraphStyle("body", fontName=F["text"], fontSize=10.8, leading=15.4, textColor=INK, spaceAfter=6),
+    "bullet": ParagraphStyle("bullet", fontName=F["text"], fontSize=10.8, leading=15, textColor=INK, leftIndent=14, bulletIndent=2, spaceAfter=3),
     "small": ParagraphStyle("small", fontName=F["text"], fontSize=8.5, leading=11, textColor=MUTED),
-    "cell": ParagraphStyle("cell", fontName=F["text"], fontSize=9, leading=11.5, textColor=INK),
-    "cellb": ParagraphStyle("cellb", fontName=F["bold"], fontSize=9, leading=11.5, textColor=INK),
-    "head": ParagraphStyle("head", fontName=F["mono"], fontSize=8, leading=10, textColor=PAPER),
-    "box": ParagraphStyle("box", fontName=F["text"], fontSize=10, leading=14, textColor=INK),
+    "cell": ParagraphStyle("cell", fontName=F["text"], fontSize=9.3, leading=12, textColor=INK),
+    "cellb": ParagraphStyle("cellb", fontName=F["bold"], fontSize=9.3, leading=12, textColor=INK),
+    "head": ParagraphStyle("head", fontName=F["mono"], fontSize=8.6, leading=10.6, textColor=PAPER),
+    "box": ParagraphStyle("box", fontName=F["text"], fontSize=10.5, leading=14.8, textColor=INK),
     "quote": ParagraphStyle("quote", fontName=F["italic"], fontSize=14, leading=19, textColor=INK, spaceAfter=6),
 }
 
@@ -333,10 +333,15 @@ def run_prob(n, k, p_loss):
     return hit
 
 
-def table(rows, widths, head=True, zebra=True, bold_first=True):
+S["cells"] = ParagraphStyle("cells", parent=S["cell"], fontSize=8.6, leading=10.8)
+S["cellbs"] = ParagraphStyle("cellbs", parent=S["cellb"], fontSize=8.6, leading=10.8)
+
+
+def table(rows, widths, head=True, zebra=True, bold_first=True, compact=False):
     data = []
+    cell, cellb = ("cells", "cellbs") if compact else ("cell", "cellb")
     for r, row in enumerate(rows):
-        data.append([P(escape(str(v)), "head" if head and r == 0 else ("cellb" if bold_first and c == 0 else "cell")) for c, v in enumerate(row)])
+        data.append([P(escape(str(v)), "head" if head and r == 0 else (cellb if bold_first and c == 0 else cell)) for c, v in enumerate(row)])
     t = Table(data, colWidths=[W * w for w in widths], repeatRows=1 if head else 0)
     style = [("GRID", (0, 0), (-1, -1), 0.6, INK), ("BOX", (0, 0), (-1, -1), 1.6, INK),
              ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
@@ -407,7 +412,7 @@ class Cover(Flowable):
         c.setFillColor(NIGHT); c.rect(0, 0, PAGE_W, PAGE_H - ih + 2, stroke=0, fill=1)
         c.setFillColor(MUSTARD); c.rect(0, PAGE_H - ih - 6, PAGE_W, 8, stroke=0, fill=1)
         y = PAGE_H - ih - 60
-        c.setFillColor(MUSTARD); c.setFont(F["mono"], 11); c.drawString(M, y, "ARKEZ INVEST · TALLER ARKEZ · EDICIÓN 2027")
+        c.setFillColor(MUSTARD); c.setFont(F["mono"], 11); c.drawString(M, y, "ARKEZ INVEST · INCLUIDA EN EL PLAN PLUS · EDICIÓN 2027")
         c.setFillColor(white); c.setFont(F["display"], 44); c.drawString(M, y - 52, "Guía Premium")
         c.setFont(F["italic"], 30); c.setFillColor(HexColor("#F1C9CF")); c.drawString(M, y - 88, "Estrategias para invertir con criterio")
         c.setFillColor(HexColor("#E9DCC6")); c.setFont(F["text"], 12)
@@ -419,12 +424,79 @@ class Cover(Flowable):
         c.drawString(M, 52, NOTICE); c.drawString(M, 40, "Cifras ilustrativas; los rendimientos pasados no garantizan resultados futuros.")
 
 
+IDEAS = {
+    1: ("Antes de elegir dónde invertir, sabe cuánto puedes invertir, por cuánto tiempo y cuánta caída aguantas.",
+        "Isa descubre que ahorra USD 480 al mes pero su colchón solo cubre 2,4 meses: primero lo completa.",
+        ["Ahorro mensual disponible", "Meses que cubre tu colchón", "Deudas con interés mayor al 10 %", "Plazo de tu meta principal", "Caída máxima que aceptas sin vender"]),
+    2: ("Rentabilidad, riesgo, costos, liquidez e inflación: cinco datos que leen cualquier producto.",
+        "Isa compara dos fondos y nota que el de mayor rentabilidad cobra 1,5 % al año: la diferencia se come la ventaja.",
+        ["Rentabilidad que esperas (realista)", "Peor caída que soportarías", "Costo total al año que pagas hoy", "Días que puedes esperar tu dinero", "Inflación de tu país este año"]),
+    3: ("Cada instrumento resuelve una necesidad distinta; ninguno es bueno o malo en abstracto.",
+        "Isa marca en el mapa solo tres instrumentos que entiende y descarta el resto por ahora.",
+        ["Instrumento 1 que entiendes", "Instrumento 2 que entiendes", "Instrumento 3 que entiendes", "Uno que te atrae pero no entiendes aún", "Qué necesitas aprender de él"]),
+    4: ("No copies posiciones: copia reglas que puedas sostener durante años.",
+        "Isa se queda con la regla de Bogle (bajo costo, largo plazo) y el margen de seguridad de Graham.",
+        ["Inversionista cuya regla te sirve", "Su regla en una frase", "Cómo la aplicarías tú", "Qué regla suya NO puedes seguir", "Por qué"]),
+    5: ("Una estrategia es una mezcla de instrumentos más una política escrita que la hace cumplir.",
+        "Isa escribe su política: 60 % núcleo indexado, 30 % renta fija, 10 % satélite, revisión cada trimestre.",
+        ["Núcleo: qué y qué porcentaje", "Renta fija o liquidez: qué porcentaje", "Satélite: qué y qué tope", "Cuándo rebalanceas", "Qué te haría cambiar de plan"]),
+    6: ("Los hábitos hacen el trabajo: aportar en fecha fija, rebalancear y no comerse el capital.",
+        "Isa programa su aporte de USD 300 el día 5 de cada mes y deja de mirar el precio a diario.",
+        ["Día fijo de aporte", "Monto del aporte", "Regla de rebalanceo (fecha o banda)", "Qué haces con dividendos o intereses", "Alerta que te avisa si te desvías"]),
+    7: ("Tendencia, momento y riesgo se leen con reglas escritas antes de entrar, no después.",
+        "Isa practica en papel tres meses antes de usar dinero real, con un tope de 2 % de riesgo por operación.",
+        ["Regla de entrada", "Regla de salida con pérdida", "Regla de salida con ganancia", "Riesgo máximo por operación (%)", "Cuántas operaciones en papel harás antes"]),
+    8: ("El dinero grande deja huellas públicas: 13F, insiders, flujos y calendario. Se leen, no se persiguen.",
+        "Isa revisa una vez al mes el calendario de resultados y lock-ups de las empresas que sigue.",
+        ["Fuente que revisarás cada mes", "Empresa o fondo que seguirás", "Fecha de su próximo resultado", "Qué señal te haría investigar más", "Qué señal ignorarás"]),
+    9: ("Si no puedes verificar quién custodia tu dinero y cómo gana, no inviertas.",
+        "Isa rechaza una oferta de 5 % mensual después de aplicar la prueba y no encontrar al emisor en el registro.",
+        ["Producto que estás evaluando", "Regulador que lo vigila", "Quién custodia los activos", "Cómo gana dinero (dos frases)", "Monto de tu prueba piloto"]),
+    10: ("Un plan de 90 días convierte lo que aprendiste en hábitos medibles.",
+         "Isa revisa su plan cada trimestre en 30 minutos y anota cada decisión en su diario.",
+         ["Meta de los próximos 90 días", "Hábito semanal", "Fecha de tu revisión trimestral", "Primera decisión que anotarás", "Quién te ayuda a mantener el plan"]),
+}
+
+
+def your_turn(number, title):
+    lines = IDEAS[number][2]
+    t = Table([[P(f"<b>{escape(l)}</b>", "cell"), ""] for l in lines], colWidths=[(W - 28) * .5, (W - 28) * .5])
+    t.setStyle(TableStyle([("LINEBELOW", (1, 0), (1, -1), .8, INK), ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+                           ("TOPPADDING", (0, 0), (-1, -1), 8), ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    return [Box([P(f"<b>Tu turno · Parte {number}</b> · {escape(title)}", "box"), t], fill=HexColor("#FFF3D6"), shadow=MUSTARD)]
+
+
+_LAST_PART = {}
+
+
+_TITLES = {}
+
+
+def close_part(story):
+    _LAST_PART.clear()
+
+
+def workbook(story):
+    story += [PartMarker("Cuaderno de trabajo"), NextPageTemplate("page"), PageBreak(), P("PARA IMPRIMIR", "kicker"),
+              Paragraph("Cuaderno de trabajo", S["h1"]),
+              P("Una ficha por parte. Llénala al terminar cada parte con tus propios datos; si una línea queda vacía, esa es la parte que conviene releer.", "lead")]
+    for n in sorted(_TITLES):
+        story += [Spacer(1, 10), KeepTogether(your_turn(n, _TITLES[n]))]
+
+
 def part_page(story, number, title, lead, image, points=()):
+    close_part(story)
+    _LAST_PART.update(n=number, t=title); _TITLES[number] = title
+    idea, isa, _ = IDEAS[number]
     story += [NextPageTemplate("part"), PageBreak(), PartMarker(title), Spacer(1, 30),
               Paragraph(f"PARTE {number}", ParagraphStyle("pk", parent=S["kicker"], textColor=MUSTARD, fontSize=12)),
               Paragraph(title, ParagraphStyle("pt", parent=S["h1"], textColor=white, fontSize=38, leading=40)),
               Paragraph(lead, ParagraphStyle("pl", parent=S["lead"], textColor=HexColor("#E8F1F1"), fontSize=13, leading=19)),
-              Spacer(1, 16), art(image, W, max_h=290), Spacer(1, 16)]
+              Spacer(1, 10), art(image, W, max_h=190), Spacer(1, 12),
+              Paragraph(f"<b>La idea en una frase.</b> {escape(idea)}", ParagraphStyle("pi", parent=S["quote"], textColor=white, fontSize=13.5, leading=18)),
+              Paragraph(f"<b>Isa en esta parte:</b> {escape(isa)}", ParagraphStyle("pisa", parent=S["body"], textColor=HexColor("#F3E3B5"))),
+              Paragraph(f"Al terminar, llena la ficha {number} del Cuaderno de trabajo, al final de la guía.", ParagraphStyle("pw", parent=S["small"], textColor=HexColor("#D6E4E4"))),
+              Spacer(1, 8)]
     if points:
         story.append(Box([P("<b>En esta parte</b>", "box"), *bullets(points)], fill=PANEL, shadow=MUSTARD))
     story += [NextPageTemplate("page"), PageBreak()]
@@ -456,7 +528,7 @@ def build():
                   ["10. Plan de 90 días y plantillas", "Semana a semana, diario de decisiones y revisión trimestral", "30 min"]],
                  [0.32, 0.53, 0.15]), Spacer(1, 14),
            Box([P("<b>Tres reglas de la casa.</b>", "box"), *bullets([
-               "Todo ejemplo numérico está calculado y es ilustrativo. Cambia los supuestos por los tuyos en el laboratorio del taller.",
+               "Todo ejemplo numérico está calculado y es ilustrativo. Cambia los supuestos por los tuyos en el Laboratorio Arkez (Excel).",
                "Cuando hablamos de un inversionista, describimos su método publicado, no una recomendación de copiar sus posiciones.",
                "Si algo de esta guía no encaja con tu situación fiscal o legal, consulta a un profesional autorizado en tu país."])],
                fill=HexColor("#FFF3D6"))]
@@ -636,7 +708,7 @@ def build():
     for k, (name, style, img, bio, rules, metrics, portfolio, mistake, fits) in enumerate(investors):
         steps, notyou = apply[name]
         st += ([PageBreak()] if k else []) + [P("PARTE 4 · ESTRATEGIA", "kicker"), Paragraph(name, S["h1"]), P(f"<i>{style}</i>", "quote"),
-               Table([[art(img, W * 0.42), [P(bio, "body"), P("<b>Encaja contigo si:</b> " + fits, "body"), P("<b>Lo que mira en los números:</b> " + "; ".join(m[0].lower() + m[1:] for m in metrics) + ".", "body")]]], colWidths=[W * 0.46, W * 0.54],
+               Table([[art(img, W * 0.34), [P(bio, "body"), P("<b>Encaja contigo si:</b> " + fits, "body"), P("<b>Lo que mira en los números:</b> " + "; ".join(m[0].lower() + m[1:] for m in metrics) + ".", "body")]]], colWidths=[W * 0.37, W * 0.63],
                      style=[("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)]),
                Paragraph("Las reglas", S["h2"]), *bullets(rules),
                Table([[Box([P("<b>Cómo se ve en una cartera.</b> " + portfolio, "box")], fill=HexColor("#E3F0F0"), width=W * 0.48),
@@ -654,7 +726,7 @@ def build():
                   ["Habilidad clave", "Valorar negocios", "Disciplina", "Contabilidad", "Seguimiento", "Entender macro"],
                   ["Mayor riesgo", "Error de análisis", "Abandonar el plan", "Trampa de valor", "Pagar caro", "Subida de tasas"],
                   ["Para quién", "Analista paciente", "Ocupado y disciplinado", "Prudente numérico", "Curioso y constante", "Sensible a caídas"]],
-                 [0.16, 0.168, 0.168, 0.168, 0.168, 0.168], bold_first=True), Spacer(1, 10),
+                 [0.16, 0.168, 0.168, 0.168, 0.168, 0.168], bold_first=True, compact=True), Spacer(1, 4),
            Paragraph("Combinar sin contradecirse", S["h2"]),
            P("Muchos inversionistas combinan un núcleo pasivo al estilo Bogle (70 % a 90 % de la cartera) con un satélite activo al estilo Buffett o Lynch "
              "(10 % a 30 %). El núcleo asegura el promedio del mercado; el satélite te permite aplicar tu análisis sin arriesgar todo el plan. "
@@ -667,7 +739,7 @@ def build():
                   ["¿Qué caída soportas sin vender?", "Menos de 15 %", "Añade la lógica de Dalio: más bonos y oro"],
                   ["", "20 % a 35 %", "Mezcla 60/40 a 80/20"],
                   ["¿Te gusta leer estados financieros?", "Sí", "Graham (precio) o Buffett (calidad)"],
-                  ["", "No", "Quédate en el núcleo; el satélite no compensa"]], [0.42, 0.2, 0.38], zebra=False),
+                  ["", "No", "Quédate en el núcleo; el satélite no compensa"]], [0.42, 0.2, 0.38], zebra=False, compact=True),
            P("Tu estrategia propia es la combinación de tus tres respuestas, escrita en la política de inversión de la Parte 5.", "small")]
 
     # PART 5
@@ -1268,6 +1340,7 @@ def build():
           ("Stablecoin", "Token que busca valer una moneda, como el dólar."), ("TER", "Costo total anual de un fondo."),
           ("Volatilidad", "Cuánto varía el precio; medida habitual del riesgo de corto plazo.")]
     st += [table([["Término", "Definición"]] + [list(g) for g in gl], [0.25, 0.75])]
+    workbook(st)
     chapter(st, "REFERENCIA", "Fuentes")
     src = [("Berkshire Hathaway · Carta a los accionistas 2013", "https://www.berkshirehathaway.com/letters/2013ltr.pdf"),
            ("Vanguard · Nuestra historia", "https://corporate.vanguard.com/content/corporatesite/us/en/corp/who-we-are/sets-us-apart/our-history.html"),

@@ -57,7 +57,7 @@ export function RadarPage() {
       </table></div>
     </div></section>
     <section className="lx-band lx-band-teal"><div className="container-shell lx-split">
-      <div><h2>La versión completa está en la Guía Premium</h2><p>La Parte 10, «Radar del inversionista», desarrolla cada fuente paso a paso: cómo leer un 13F, cómo encontrar la fecha de lock-up en un prospecto, qué hacer antes del vencimiento de una opción, cómo ahorrar en dólares sin pagar de más y los resultados de las estrategias del laboratorio en 10 años.</p></div>
+      <div><h2>La versión completa está en la Guía Premium</h2><p>La Parte 8, «Radar del inversionista», desarrolla cada fuente paso a paso: cómo leer un 13F, cómo encontrar la fecha de lock-up en un prospecto, qué hacer antes del vencimiento de una opción, cómo ahorrar en dólares sin pagar de más y los resultados de las estrategias del laboratorio en 10 años.</p></div>
       <div className="lx-hero-actions"><a className="lx-btn" href={learnHref("guia")}>Ver la Guía Premium</a></div>
     </div></section>
     <Notice />

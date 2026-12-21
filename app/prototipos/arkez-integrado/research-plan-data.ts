@@ -11,7 +11,7 @@ export const freeGuide = {
 export const researchPlans = [
   { id: "taller", name: "Taller Arkez + Guía Premium", price: "USD 49",
     description: "Pon a prueba tus hipótesis con casos de práctica y un laboratorio financiero.",
-    points: ["Guía Premium (PDF, 57 páginas): método de fases de Weinstein, Radar del inversionista (tasas, rotación, 13F, insiders, lock-ups y 10 años de pruebas históricas), 5 grandes inversionistas, 7 carteras modelo, cripto paso a paso y plan de 90 días", "Cuaderno de casos: cómo leer un movimiento de mercado (PDF)", "Laboratorio financiero (plantilla Excel)", "Consulta adicional de Research"] },
+    points: ["Guía Premium (PDF, 61 páginas): método de fases de Weinstein, Radar del inversionista (tasas, rotación, 13F, insiders, lock-ups y 10 años de pruebas históricas), 5 grandes inversionistas, 7 carteras modelo, cripto paso a paso y plan de 90 días", "Cuaderno de casos: cómo leer un movimiento de mercado (PDF)", "Laboratorio Arkez en 6 pasos (Excel)", "Consulta adicional de Research"] },
 ] as const;
 
 export const consultOffer = {
