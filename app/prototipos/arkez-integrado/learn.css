@@ -271,3 +271,35 @@
 .lx-book span { color:var(--lx-muted); font-size:.94rem; }
 .lx-book a { font-weight:800; text-decoration:underline; text-underline-offset:.2em; }
 @media (max-width:640px) { .lx-level-head { grid-template-columns:auto 1fr; } .lx-level-head .lx-btn { grid-column:1 / -1; grid-row:auto; justify-self:start; } }
+/* Planes, créditos y Plataformas */
+.lx-lead-inline { max-width:68ch; font-size:1.05rem; margin:.4rem 0 1.4rem; }
+.lx-credit-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.45fr); grid-template-rows:auto 1fr; gap:1.2rem; align-items:start; }
+.lx-credit-grid > * { min-width:0; }
+.lx-credit-table { grid-column:2; grid-row:1 / span 2; }
+.lx-table-wrap { overflow-x:auto; }
+.lx-credit-table table { width:100%; border-collapse:collapse; font-size:.95rem; }
+.lx-credit-table th, .lx-credit-table td { padding:.5rem .4rem; border-bottom:1px solid rgba(23,18,13,.14); text-align:left; vertical-align:top; }
+.lx-credit-table td { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:700; }
+.lx-credit-table thead th { font-size:.78rem; text-transform:uppercase; letter-spacing:.04em; }
+.lx-credit-table thead th:not(:first-child) { text-align:right; }
+.lx-credit-table tbody th { font-weight:600; }
+.lx-credit-table small { display:block; font-weight:400; font-size:.8rem; opacity:.75; }
+.lx-rules { list-style:none; padding:0; margin:1rem 0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem 1.6rem; }
+.lx-rules li { display:flex; gap:.8rem; min-width:0; }
+.lx-rules p { margin:.2rem 0 0; }
+.lx-explain { list-style:none; padding:0; margin:1rem 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.2rem; }
+.lx-explain li { min-width:0; border:2px solid #17120d; background:#fffaf0; padding:1rem 1.1rem; box-shadow:5px 5px 0 #7b2335; }
+.lx-explain strong { display:block; margin:.5rem 0 .3rem; font-size:1.1rem; }
+.lx-explain p { margin:0; }
+.lx-checkbox-list { list-style:none; padding:0; margin:0; display:grid; gap:.55rem; }
+.lx-checkbox-list label { display:flex; gap:.7rem; align-items:flex-start; padding:.7rem .9rem; border:2px solid #17120d; background:#fffaf0; cursor:pointer; }
+.lx-checkbox-list input { width:1.15rem; height:1.15rem; margin-top:.15rem; accent-color:#7b2335; flex:none; }
+.lx-glossary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem 1.6rem; margin:1rem 0 0; }
+.lx-glossary dt { font-weight:800; }
+.lx-glossary dd { margin:.2rem 0 0; }
+.ai-research-offer { margin:2rem 0; }
+.ai-research-offer ul { list-style:none; padding:0; margin:1rem 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; }
+.ai-research-offer li { display:grid; gap:.2rem; padding:.9rem 1rem; border:2px solid #17120d; background:#fffaf0; min-width:0; }
+.ai-research-offer li span { font-size:.92rem; color:#7b2335; font-weight:700; }
+@media (max-width:900px) { .lx-credit-grid { grid-template-columns:minmax(0,1fr); } .lx-explain, .lx-glossary, .ai-research-offer ul { grid-template-columns:repeat(2,minmax(0,1fr)); } .lx-credit-table { grid-column:auto; grid-row:auto; } }
+@media (max-width:620px) { .lx-credit-grid, .lx-explain, .lx-glossary, .lx-rules, .ai-research-offer ul { grid-template-columns:minmax(0,1fr); } }

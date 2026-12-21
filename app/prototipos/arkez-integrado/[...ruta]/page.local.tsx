@@ -21,9 +21,10 @@ import { ResearchCheckout } from "../research-checkout";
 import { ArkezMonitor } from "../monitor";
 import { ConsultRequest } from "../consult-form";
 import { AlliesPage, DueDiligencePage, InvestmentMap, StartHere, UnboxingPage } from "../learn";
-import { alliesRoute, ddRoute, learnRoutes, libraryRoute, mapRoute, radarRoute, retiredRoutes, servicesRoute, startRoute, unboxingRoute } from "../routes";
+import { alliesRoute, ddRoute, learnRoutes, libraryRoute, mapRoute, radarRoute, retiredRoutes, plansRoute, platformsRoute, startRoute, unboxingRoute } from "../routes";
 import { RadarPage } from "../radar";
-import { ServicesPage } from "../services";
+import { PlansPage } from "../plans-page";
+import { PlatformsPage } from "../platforms";
 import { LibraryPage } from "../biblioteca";
 import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
 import { serviceEditorial } from "../service-editorial";
@@ -56,7 +57,8 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
       <p>Ordenamos Arkez para que cada tema tenga un solo destino.</p>
       <a className="avs-reading-link" href={base + retired}>Ir a la página nueva</a></div>
   </main>;
-  if (path === servicesRoute) return <ServicesPage />;
+  if (path === plansRoute) return <PlansPage />;
+  if (path === platformsRoute) return <PlatformsPage />;
   if (path === libraryRoute) return <LibraryPage />;
   if (path === visualStoriesRoute) return <StoryLibrary />;
   if (path === oddityStoryRoute) return <OddityVisualStory />;

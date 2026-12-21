@@ -1,30 +1,21 @@
 import { ArrowRight, Check } from "lucide-react";
-import { consultPath, researchAccountPath, researchCheckoutPath } from "./routes";
-import { consultOffer, freeGuide, researchNotice, researchPlans } from "./research-plan-data";
+import { researchAccountPath } from "./routes";
+import { creditValue, plans, plansNotice, plansStatus } from "./plans-data";
 
-const [workshop] = researchPlans;
-
+/** Tres planes con créditos. Mientras se activa el cobro, cada botón lleva a crear la cuenta con el plan elegido. */
 export function ResearchPlans() {
   return <section className="ai-research-pricing" id="planes" aria-labelledby="planes-title">
-    <header><p className="ve-kicker">Planes Arkez Invest</p><h2 id="planes-title">Empieza gratis y avanza a tu ritmo</h2>
-      <p>Recibe la Guía de comparación sin costo, practica con el Taller de pago único o cotiza un proyecto a medida.</p></header>
+    <header><p className="ve-kicker">Planes Arkez Invest · {creditValue}</p><h2 id="planes-title">Empieza gratis y paga solo por lo que se hace para ti</h2>
+      <p>Todo lo publicado se usa sin pagar. Los créditos cubren lo que producimos a pedido: preguntas a Isa, informes nuevos y sesiones en vivo.</p></header>
     <div className="ai-research-plans">
-      <article>
-        <h3>{freeGuide.name}</h3><p className="ai-plan-price">{freeGuide.price}</p><p>Al verificar tu correo</p>
-        <ul>{freeGuide.points.map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
-        <a className="ve-cta" href={researchAccountPath + "?guia=1"}>Recibir la guía gratis <ArrowRight size={17} aria-hidden="true" /></a>
-      </article>
-      <article data-featured="true">
-        <h3>{workshop.name}</h3><p className="ai-plan-price">{workshop.price}</p><p>Pago único</p>
-        <ul>{workshop.points.map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
-        <a className="ve-cta" href={`${researchCheckoutPath}?plan=${workshop.id}`}>Inscribirme en el taller <ArrowRight size={17} aria-hidden="true" /></a>
-      </article>
-      <article>
-        <h3>{consultOffer.name}</h3><p className="ai-plan-price">{consultOffer.price}</p><p>Sin pago en línea</p>
-        <ul>{consultOffer.points.map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
-        <a className="ve-cta" href={consultPath}>Solicitar una cotización <ArrowRight size={17} aria-hidden="true" /></a>
-      </article>
+      {plans.map(({ id, name, price, period, credits, rollover, points, cta, featured }) => <article key={id} data-featured={featured || undefined}>
+        <h3>{name}</h3><p className="ai-plan-price">{price}</p><p>{period}</p>
+        <p className="ai-plan-credits"><strong>{credits} créditos</strong> al mes<small>{rollover}</small></p>
+        <ul>{points.map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
+        <a className="ve-cta" href={`${researchAccountPath}?plan=${id}${id === "gratis" ? "&guia=1" : ""}`}>{cta} <ArrowRight size={17} aria-hidden="true" /></a>
+      </article>)}
     </div>
-    <p className="ai-plan-notice">{researchNotice}</p>
+    <p className="ai-plan-notice">{plansStatus}</p>
+    <p className="ai-plan-notice">{plansNotice}</p>
   </section>;
 }

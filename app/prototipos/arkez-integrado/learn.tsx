@@ -127,7 +127,7 @@ export function DueDiligencePage() {
     <section className="lx-band lx-band-paper2" id="ejemplo-nubank"><div className="container-shell lx-split">
       <div><p className="lx-kicker">Ejemplo de entregable</p><h2>Así se ve una due diligence terminada: Nubank</h2>
         <p>Este es el formato del informe Research que recibe quien compra el Taller o pide una consultoría: modelo de negocio, cifras publicadas con su fuente, riesgos y preguntas abiertas. Úsalo como plantilla para tus seis pasos.</p>
-        <div className="lx-hero-actions"><a className="lx-btn" href={learnHref("nubank")}>Abrir el informe de Nubank</a><a className="lx-btn lx-btn-ghost" href={learnHref("servicios")}>Ver los planes</a></div></div>
+        <div className="lx-hero-actions"><a className="lx-btn" href={learnHref("nubank")}>Abrir el informe de Nubank</a><a className="lx-btn lx-btn-ghost" href={learnHref("planes")}>Ver los planes</a></div></div>
       <figure className="lx-frame"><Art image={nubankArt} alt="Isa revisa el modelo de negocio de un banco digital en una historieta de Arkez Visual Stories." /></figure>
     </div></section>
     <section className="lx-band lx-band-maroon"><div className="container-shell lx-split">

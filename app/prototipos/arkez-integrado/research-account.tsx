@@ -20,7 +20,7 @@ const copy = {
     returned: "Si acabas de pagar, usa el mismo correo con el que iniciaste el pedido. La factura y el material aparecen cuando Stripe confirma el pago y Arkez completa la entrega.",
     returnToStory: "Retomar la consulta", reload: "Actualizar pagos", resume: "Volver al pedido",
     credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
-    invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver la guía gratis y el taller", contact: "¿Dudas? Escríbenos", payer: "Cuenta",
+    invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver planes y créditos", contact: "¿Dudas? Escríbenos", payer: "Cuenta",
     guideOffer: "Al verificar tu correo te enviamos gratis la Guía de comparación en PDF.",
     consent: "Quiero recibir novedades y recursos de Arkez por correo (opcional).",
     guideSent: "Guía de comparación enviada a tu correo.", guidePending: "Tu Guía de comparación está en camino. Si no llega, vuelve a entrar más tarde.",
@@ -158,7 +158,7 @@ export function ResearchAccount() {
           </form>}
         {error && <p role="status">{text.error}</p>}
         <p className="ai-plan-notice">{text.notice}</p>
-        <p className="ai-account-links"><a href={base + "/servicios/#planes"}>{text.plans} <ArrowUpRight size={15} aria-hidden="true" /></a>
+        <p className="ai-account-links"><a href={base + "/planes/#planes"}>{text.plans} <ArrowUpRight size={15} aria-hidden="true" /></a>
           <a href={base + "/contacto/"}>{text.contact} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
       </section>
     </div>

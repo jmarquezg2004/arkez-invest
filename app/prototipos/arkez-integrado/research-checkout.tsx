@@ -50,7 +50,7 @@ export function ResearchCheckout() {
 
   return <main className="ai-checkout">
     <div className="container-shell">
-      <a className="ai-checkout-back" href={base + "/servicios/#planes"}><ArrowLeft size={18} aria-hidden="true" /> Volver a la guía y el taller</a>
+      <a className="ai-checkout-back" href={base + "/planes/#planes"}><ArrowLeft size={18} aria-hidden="true" /> Volver a los planes</a>
       <header className="ai-checkout-header">
         <p className="eyebrow">Arkez Invest</p>
         <h1>Taller Arkez <em>+ Guía Premium.</em></h1>

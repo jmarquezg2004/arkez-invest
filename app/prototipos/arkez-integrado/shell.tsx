@@ -10,42 +10,42 @@ import { aiChainPath, aiMapPath, base, foundationsPath, consultPath, monitorPath
 type MenuLink = { label: string; href: string; note?: string };
 type MenuGroup = { label: string; href: string; sections: { title: string; links: MenuLink[] }[] };
 
-// Cada destino aparece una sola vez en el menú. El orden va de lo básico a lo avanzado.
+// Cada destino aparece una sola vez en el menú. Orden: aprender, explorar, usar herramientas, profundizar, planes; Recursos al final.
 const menu: (MenuGroup | MenuLink)[] = [
-  { label: "Aprende", href: learnHref("inicio"), sections: [
-    { title: "Ruta por nivel", links: [
-      { label: "1. Empieza aquí", href: learnHref("inicio"), note: "Diagnóstico y ruta en 7 pasos" },
-      { label: "2. Bases financieras", href: foundationsPath, note: "Ahorro, riesgo, costos y plazos" },
-      { label: "3. Mapa de inversiones", href: learnHref("mapa"), note: "De la cuenta remunerada al capital privado" },
-      { label: "4. Visual Stories", href: visualStoriesPath, note: "Historias ilustradas por tema" },
-      { label: "5. Guías y artículos", href: base + "/recursos/", note: "Casos prácticos y lecturas" },
-    ] },
-    { title: "Para profundizar", links: [
-      { label: "Biblioteca: libros y fuentes", href: learnHref("biblioteca"), note: "Lecturas según tu nivel" },
-      { label: "Aliados y cursos", href: learnHref("aliados") },
-    ] },
-  ] },
-  { label: "Analiza", href: learnHref("dd"), sections: [
-    { title: "Empresas", links: [
-      { label: "Due diligence", href: learnHref("dd"), note: "Checklist con un informe de ejemplo" },
-      { label: "Unboxing de empresas", href: learnHref("unboxing") },
-      { label: "Informes de empresas", href: base + "/research/" },
-      { label: "Catálogo Explore", href: base + "/explore/" },
-      { label: "Cadena de valor de la IA", href: aiChainPath },
-    ] },
-    { title: "Mercados", links: [
-      { label: "Radar Arkez", href: learnHref("radar"), note: "Tasas, rotación y laboratorio" },
-      { label: "Monitor y FX", href: monitorPath },
-      { label: "Calculadoras y simuladores", href: base + toolsLink.href },
-    ] },
-  ] },
-  { label: "Actualidad", href: base + newsLink.href },
-  { label: "Servicios", href: base + "/servicios/" },
+  { label: "Aprende", href: learnHref("inicio"), sections: [{ title: "Ruta por nivel", links: [
+    { label: "1. Empieza aquí", href: learnHref("inicio"), note: "Diagnóstico y ruta en 7 pasos" },
+    { label: "2. Bases financieras", href: foundationsPath, note: "Ahorro, riesgo, costos y plazos" },
+    { label: "3. Mapa de inversiones", href: learnHref("mapa"), note: "De la cuenta remunerada al capital privado" },
+    { label: "4. Visual Stories", href: visualStoriesPath, note: "Historias ilustradas por tema" },
+  ] }] },
+  { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
+    { label: "Catálogo de empresas", href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
+    { label: "Unboxing de empresas", href: learnHref("unboxing"), note: "Una empresa explicada en minutos" },
+    { label: "Cadena de valor de la IA", href: aiChainPath },
+    { label: "Actualidad", href: base + newsLink.href, note: "Noticias con su fuente original" },
+  ] }] },
+  { label: "Herramientas", href: base + toolsLink.href, sections: [{ title: "Para usar", links: [
+    { label: "Calculadoras y simuladores", href: base + toolsLink.href },
+    { label: "Radar Arkez", href: learnHref("radar"), note: "Tasas, rotación y laboratorio de backtesting" },
+    { label: "Monitor y FX", href: monitorPath },
+    { label: "Plataformas", href: learnHref("plataformas"), note: "Te explicamos la plataforma que uses" },
+  ] }] },
+  { label: "Research", href: base + "/research/", sections: [{ title: "A fondo, con créditos", links: [
+    { label: "Qué incluye Research", href: base + "/research/", note: "Informes, modelos y análisis a pedido" },
+    { label: "Método de due diligence", href: learnHref("dd"), note: "La checklist que usamos" },
+    { label: "Ejemplo: Nubank", href: learnHref("nubank"), note: "Un informe completo, gratis" },
+  ] }] },
+  { label: "Planes", href: learnHref("planes") },
   { label: "Nosotros", href: base + "/nosotros/", sections: [{ title: "Arkez Invest", links: [
     { label: "Misión y equipo", href: base + "/nosotros/mision-y-equipo/" },
     { label: "Metodología", href: base + "/servicios/metodologia/" },
     { label: "Transparencia", href: base + "/nosotros/transparencia/" },
     { label: "Preguntas frecuentes", href: base + "/recursos/preguntas-frecuentes/" },
+  ] }] },
+  { label: "Recursos", href: base + "/recursos/", sections: [{ title: "Para profundizar", links: [
+    { label: "Biblioteca: libros y fuentes", href: learnHref("biblioteca"), note: "Lecturas según tu nivel" },
+    { label: "Guías y artículos", href: base + "/recursos/", note: "Casos prácticos y lecturas" },
+    { label: "Aliados y cursos", href: learnHref("aliados") },
   ] }] },
 ];
 
@@ -70,7 +70,7 @@ export function IntegratedShell({ children }: { children: React.ReactNode }) {
 }
 
 function Nav({ label, mobile = false }: { label: string; mobile?: boolean }) {
-  return <nav aria-label={label}><a href={base + "/"}>Inicio</a>
+  return <nav aria-label={label}>{mobile && <a href={base + "/"}>Inicio</a>}
     {menu.map((group) => "sections" in group ? <details name={label} key={group.label}>
       <summary>{group.label}<ArrowDownRight size={14} /></summary>
       <div className="ai-preview-menu" data-columns={group.sections.length}>
@@ -92,7 +92,7 @@ export function ResearchEntry() {
         <span>Mapa de inversiones · Due diligence · Unboxing</span>
         <ArrowUpRight size={22} aria-hidden="true" />
       </a>
-      <p className="eyebrow">Explore y Research</p><h2 id="ai-entry-title">Entiende cómo funciona un negocio.</h2>
+      <p className="eyebrow">Explora y Research</p><h2 id="ai-entry-title">Entiende cómo funciona un negocio.</h2>
       <p>Recorre empresas, modelos de negocio y cadenas de valor. Cada informe separa los datos publicados de la explicación educativa.</p>
       <div className="ai-entry-links">
         <a href={foundationsPath}><LibraryBig size={24} /><span>Bases financieras para invertir</span><ArrowUpRight size={19} /></a>
@@ -101,9 +101,9 @@ export function ResearchEntry() {
         <a href={aiMapPath}><Network size={24} aria-hidden="true" /><span>Abrir el mapa de relaciones de IA</span><ArrowUpRight size={19} /></a>
       </div>
       <div className="ai-entry-offer">
-        <a href={researchAccountPath + "?guia=1"}><strong>Guía de comparación gratis</strong><span>Te la enviamos al verificar tu correo</span></a>
-        <a href={researchCheckoutPath + "?plan=taller"} data-featured="true"><strong>Taller Arkez + Guía Premium · USD 49</strong><span>Pago único</span></a>
-        <a href={consultPath}><strong>Consultoría y proyectos a medida</strong><span>Precio por cotización</span></a>
+        <a href={researchAccountPath + "?plan=gratis&guia=1"}><strong>Gratis</strong><span>20 créditos al mes y la guía de comparación</span></a>
+        <a href={learnHref("planes")}><strong>Básico · USD 20 al mes</strong><span>200 créditos, informes y modelos del catálogo</span></a>
+        <a href={learnHref("planes")} data-featured="true"><strong>Plus · USD 49 al mes</strong><span>600 créditos, sesión en vivo, Taller y Guía Premium</span></a>
       </div>
       <p className="ai-plan-notice">Contenido educativo; no constituye asesoría de inversión personalizada.</p>
     </div>

@@ -69,7 +69,7 @@ export function ConsultRequest() {
           <p>Respondemos por correo con preguntas de diagnóstico, alcance, tiempos y cotización.</p>
           <p>La consultoría cubre negocio, fintech y estructuración. No incluye recomendaciones de compra o venta de activos.</p>
           <p className="ai-plan-notice">{researchNotice}</p>
-          <p><a href={base + "/servicios/#planes"}>Ver la guía gratis y el taller <ArrowUpRight size={15} aria-hidden="true" /></a></p>
+          <p><a href={base + "/planes/#planes"}>Ver planes y créditos <ArrowUpRight size={15} aria-hidden="true" /></a></p>
         </aside>
         <form className="ai-consult-form" onSubmit={submit} noValidate={false}>
           <div className="ai-consult-row">

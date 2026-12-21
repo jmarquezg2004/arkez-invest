@@ -24,7 +24,7 @@ export function ResearchWelcome() {
         <a className="nx-button nx-button-learning" href={base + "/research/#consultar-ticker"}>Hacer una consulta gratuita <ArrowUpRight size={17} aria-hidden="true" /></a>
       </article>
     </div>
-    <p className="ai-learning-follow"><a href={base + "/research/#taller-research"}>Practicar con un caso</a> · <a href={base + "/servicios/#planes"}>Guía gratis, Taller y consultoría</a></p>
+    <p className="ai-learning-follow"><a href={base + "/research/#taller-research"}>Practicar con un caso</a> · <a href={base + "/planes/#planes"}>Planes y créditos</a></p>
   </section>;
 }
 

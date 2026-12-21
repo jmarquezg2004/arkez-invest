@@ -27,25 +27,27 @@ export const unboxingRoute = "/unboxing/";
 export const alliesRoute = "/aliados/";
 export const radarRoute = "/radar/";
 export const libraryRoute = "/biblioteca/";
-export const servicesRoute = "/servicios/";
+export const plansRoute = "/planes/";
+export const platformsRoute = "/herramientas/plataformas/";
 export const plansHash = "#planes";
-export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute];
+export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute, plansRoute, platformsRoute];
 /** Páginas antiguas que duplicaban destinos: cada una lleva a un único destino nuevo. */
 export const retiredRoutes: Record<string, string> = {
   "/servicios/educacion-financiera/": startRoute,
   "/servicios/analisis-de-mercados/": "/research/",
-  "/servicios/finanzas-empresariales/": servicesRoute + "#empresas",
-  "/servicios/consultoria-financiera/": servicesRoute + "#personas",
-  "/servicios/formacion-practica/": servicesRoute + plansHash,
-  "/para-quien/": servicesRoute + "#para-quien",
-  "/para-quien/personas/": servicesRoute + "#personas",
-  "/para-quien/empresas/": servicesRoute + "#empresas",
+  "/servicios/": plansRoute,
+  "/servicios/finanzas-empresariales/": plansRoute + "#empresas",
+  "/servicios/consultoria-financiera/": plansRoute + "#personas",
+  "/servicios/formacion-practica/": plansRoute + plansHash,
+  "/para-quien/": plansRoute + "#acompanamiento",
+  "/para-quien/personas/": plansRoute + "#personas",
+  "/para-quien/empresas/": plansRoute + "#empresas",
   "/ruta-de-aprendizaje/": startRoute,
 };
 const learnTargets: Record<string, string> = {
   mapa: mapRoute, radar: radarRoute, dd: ddRoute, unboxing: unboxingRoute, aliados: alliesRoute, inicio: startRoute,
-  bases: foundationsRoute, monitor: monitorRoute, consultoria: consultRoute, guia: "/servicios/#planes", biblioteca: libraryRoute,
-  servicios: servicesRoute, explore: "/explore/", informes: "/research/", stories: visualStoriesRoute, nubank: "/explore/nubank/",
+  bases: foundationsRoute, monitor: monitorRoute, consultoria: consultRoute, guia: plansRoute + plansHash, biblioteca: libraryRoute,
+  planes: plansRoute, plataformas: platformsRoute, research: "/research/", explore: "/explore/", informes: "/research/", stories: visualStoriesRoute, nubank: "/explore/nubank/",
 };
 /** Resolves short keys like "mapa#cdt" or "#atajos" used in the learning data. */
 export function learnHref(key: string) {
@@ -70,7 +72,7 @@ export function previewHref(href: string) {
   const path = cut < 0 ? href : href.slice(0, cut);
   const suffix = cut < 0 ? "" : href.slice(cut);
   const retired = retiredRoutes[path] ?? (path.startsWith(base + "/") ? retiredRoutes[path.slice(base.length)] : undefined);
-  if (retired) return base + retired;
+  if (retired) return base + retired + (retired.includes("#") ? "" : suffix);
   if (path === "/prototipos/arkez-nexacore/") return base + "/" + suffix;
   if (path.startsWith(exploreBase + "/")) return base + "/explore" + path.slice(exploreBase.length) + suffix;
   return publicPaths.has(path) ? base + path + suffix : href;

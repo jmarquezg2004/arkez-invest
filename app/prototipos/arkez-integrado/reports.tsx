@@ -13,13 +13,22 @@ const oddReports = [
   { name: "Modelo de negocio", detail: "Marcas, ingresos y proveedores", href: oddity + "modelo/", art: "chain", Icon: Network },
 ] as const;
 
+const researchOffer = [
+  ["Informes del catálogo", "Incluidos en Básico y Plus"],
+  ["Modelos en Excel publicados", "Incluidos en Básico y Plus"],
+  ["Due diligence a pedido", "40 créditos"],
+  ["Revisión de tu due diligence", "60 créditos"],
+  ["Unboxing de una empresa nueva", "5 créditos"],
+  ["Ejemplo completo: Nubank", "Gratis"],
+] as const;
+
 export function ReportLibrary({ companyOnly = false }: { companyOnly?: boolean }) {
   return <div className="ve ai-library">
     <section className="ve-explore-hero ai-library-hero">
       <ArtImage art={companyOnly ? "report" : "study"} eager />
       <div><p className="ve-kicker">Arkez Research</p>
-        <h1>{companyOnly ? "ODDITY Tech · ODD" : "Informes empresariales"}</h1>
-        <p>{companyOnly ? "Entiende cómo vende ODDITY, quién le paga y qué pasó con sus márgenes." : "Elige un caso de estudio para leer sus cifras, entender el negocio y consultar las fuentes."}</p>
+        <h1>{companyOnly ? "ODDITY Tech · ODD" : "Research: análisis a fondo"}</h1>
+        <p>{companyOnly ? "Entiende cómo vende ODDITY, quién le paga y qué pasó con sus márgenes." : "Informes completos, modelos en Excel y análisis a pedido. El catálogo viene incluido en los planes Básico y Plus; lo que pides a tu medida usa créditos."}</p>
         <a className="ve-cta" href={companyOnly ? oddityStoryPath : visualStoriesPath}>{companyOnly ? "Leer ODDITY en cuatro viñetas" : "Abrir Arkez Visual Stories"} <ArrowUpRight size={18} aria-hidden="true" /></a>
         {!companyOnly && <p><a className="ai-library-link" href={foundationsPath}>Leer la guía gratuita de bases financieras <ArrowUpRight size={16} aria-hidden="true" /></a></p>}
       </div>
@@ -27,7 +36,10 @@ export function ReportLibrary({ companyOnly = false }: { companyOnly?: boolean }
     <div className="container-shell ai-library-body">
       {!companyOnly && <MarketLookup />}
       {!companyOnly && <><ResearchWorkshop />
-        <p className="ai-plan-link">¿Quieres el informe completo, la Guía Premium o una consultoría? <a href={base + "/servicios/#planes"}>Ver los planes de Arkez Invest <ArrowUpRight size={15} aria-hidden="true" /></a></p></>}
+        <section className="ai-research-offer" aria-labelledby="research-offer-title"><h2 id="research-offer-title">Qué incluye Research</h2>
+          <ul>{researchOffer.map(([name, detail]) => <li key={name}><strong>{name}</strong><span>{detail}</span></li>)}</ul>
+          <p className="ai-plan-link">1 crédito = USD 0,10. <a href={base + "/planes/#creditos"}>Ver todos los precios en créditos <ArrowUpRight size={15} aria-hidden="true" /></a></p>
+        </section></>}
       {!companyOnly && <section className="ve-shelf"><header><h2>Nubank</h2></header><ul className="ve-track" role="list"><li className="ve-cover" data-palette="purple">
         <ArtImage art="bank" /><a className="ve-cover-open" href={base + "/explore/nubank/"}><span>NU</span><strong>Informe de ejemplo: Nubank</strong><small>Así se ve una due diligence Research</small><ArrowUpRight size={19} /></a>
       </li></ul></section>}

@@ -60,7 +60,7 @@ const levels: Level[] = [
   {
     id: "nivel-5", level: "Nivel 5", title: "Finanzas para empresas",
     lead: "Para emprendedores y equipos que gestionan caja, márgenes y proyectos.",
-    step: { label: "Ver la consultoría para empresas", key: "servicios#empresas" },
+    step: { label: "Ver la consultoría para empresas", key: "planes#empresas" },
     items: [
       { kind: "libro", title: "Inteligencia financiera", author: "Karen Berman y Joe Knight · 2006", why: "Leer estados financieros sin ser contador." },
       { kind: "libro", title: "Principios de finanzas corporativas", author: "Brealey, Myers y Allen", why: "El manual de referencia: valor presente, costo de capital y estructura de deuda." },
