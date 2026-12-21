@@ -50,9 +50,9 @@ export function ResearchCheckout() {
 
   return <main className="ai-checkout">
     <div className="container-shell">
-      <a className="ai-checkout-back" href={base + "/research/#planes-research"}><ArrowLeft size={18} aria-hidden="true" /> Volver a la guía y el taller</a>
+      <a className="ai-checkout-back" href={base + "/servicios/#planes"}><ArrowLeft size={18} aria-hidden="true" /> Volver a la guía y el taller</a>
       <header className="ai-checkout-header">
-        <p className="eyebrow">Arkez Research</p>
+        <p className="eyebrow">Arkez Invest</p>
         <h1>Taller Arkez <em>+ Guía Premium.</em></h1>
         <p>Revisa el contenido, el precio y la modalidad antes de continuar. Pago único de USD 49.</p>
         <a href={researchAccountPath}>Iniciar sesión en Mi cuenta <ArrowUpRight size={15} aria-hidden="true" /></a>

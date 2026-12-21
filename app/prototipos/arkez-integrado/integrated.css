@@ -17,7 +17,14 @@ body:has(.ai-preview) > :is(.site-header,.site-footer) { display:none; }
 .ai-preview-menu a:first-child { color:#7b5422; }
 .ai-preview-mobile { display:none; }
 .ai-menu-contact { font-weight:810; }
-@media (max-width:440px) { .ai-preview-nav > .ai-contact { display:none; } }
+.ai-preview-menu[data-columns="2"] { display:grid; grid-template-columns:repeat(2,minmax(230px,1fr)); gap:.2rem .6rem; min-width:520px; }
+.ai-preview-menu .ai-menu-title { margin:.35rem .48rem .15rem; font-size:.7rem; font-weight:820; letter-spacing:.08em; text-transform:uppercase; color:#7b5422; }
+.ai-preview-menu a { flex-direction:column; align-items:flex-start; justify-content:center; gap:.05rem; padding-block:.3rem; }
+.ai-preview-menu a:first-child { color:inherit; }
+.ai-preview-menu small { font-size:.74rem; font-weight:560; color:#5b6573; white-space:normal; }
+.ai-preview-nav .ai-account svg { flex:none; }
+@media (max-width:900px) { .ai-preview-menu[data-columns="2"] { grid-template-columns:1fr; min-width:0; } }
+@media (max-width:440px) { .ai-preview-nav > .ai-account { padding-inline:.55rem; font-size:0; gap:0; } .ai-preview-nav > .ai-account svg { width:20px; height:20px; } }
 .ai-preview-content [id] { scroll-margin-top:5rem; }
 .ai-preview .nx-hero { min-height:calc(100svh - 64px); }
 .ai-preview-footer { background:var(--ai-navy); color:#fffbef; min-height:75px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; padding:.4rem max(1rem,calc((100% - 1240px)/2)); gap:.4rem 1rem; }
@@ -282,3 +289,5 @@ body:has(.ai-preview) > :is(.site-header,.site-footer) { display:none; }
 .ai-consult-aside h2 { font-size:clamp(1.3rem,2.2vw,1.7rem); font-weight:820; }
 .ai-consult-aside ul { list-style:disc; margin:0; }
 .ai-consult-aside a { display:inline-flex; align-items:center; gap:.3rem; font-weight:760; }
+.ai-account-links { display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; }
+.ai-plan-link { margin:1.4rem 0; padding:1rem 1.2rem; border:1px solid #d1c5b3; background:#fffaf1; font-weight:650; } .ai-plan-link a { display:inline-flex; align-items:center; gap:.3rem; font-weight:800; text-decoration:underline; text-underline-offset:.2em; }

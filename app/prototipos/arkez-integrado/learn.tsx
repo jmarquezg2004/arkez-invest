@@ -10,6 +10,7 @@ import unboxingArt from "./mapa/unboxing.webp";
 import alliesArt from "./mapa/aliados.webp";
 import startArt from "@/components/arkez-experience/travesia.webp";
 import mapArt from "@/components/arkez-experience/prisma.webp";
+import nubankArt from "./visual-stories/nu-story.webp";
 
 function Art({ image, alt = "", eager = false }: { image: StaticImageData; alt?: string; eager?: boolean }) {
   return <img src={image.src} width={image.width} height={image.height} alt={alt} loading={eager ? "eager" : "lazy"} />;
@@ -123,6 +124,12 @@ export function DueDiligencePage() {
       <p className="lx-hero-note">Marca cada verificación que completes. Nada se guarda ni se envía.</p>
     </Hero>
     <section className="lx-band"><div className="container-shell"><DueDiligenceChecklist /></div></section>
+    <section className="lx-band lx-band-paper2" id="ejemplo-nubank"><div className="container-shell lx-split">
+      <div><p className="lx-kicker">Ejemplo de entregable</p><h2>Así se ve una due diligence terminada: Nubank</h2>
+        <p>Este es el formato del informe Research que recibe quien compra el Taller o pide una consultoría: modelo de negocio, cifras publicadas con su fuente, riesgos y preguntas abiertas. Úsalo como plantilla para tus seis pasos.</p>
+        <div className="lx-hero-actions"><a className="lx-btn" href={learnHref("nubank")}>Abrir el informe de Nubank</a><a className="lx-btn lx-btn-ghost" href={learnHref("servicios")}>Ver los planes</a></div></div>
+      <figure className="lx-frame"><Art image={nubankArt} alt="Isa revisa el modelo de negocio de un banco digital en una historieta de Arkez Visual Stories." /></figure>
+    </div></section>
     <section className="lx-band lx-band-maroon"><div className="container-shell lx-split">
       <div><h2>La regla del 5 % mensual</h2><p>Un 5 % mensual compuesto es cerca de 80 % al año. Muy pocos gestores sostienen 20 % anual por una década. Si alguien promete 5 % fijo al mes sin riesgo, el paso 2 ya falló.</p></div>
       <div className="lx-hero-actions"><a className="lx-btn" href={learnHref("unboxing")}>Siguiente: unboxing con monto pequeño</a></div>

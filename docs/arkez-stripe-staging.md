@@ -20,7 +20,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 | Nombre | Tipo | Valor |
 | --- | --- | --- |
-| `RESEARCH_DB` | Enlace D1 (en `wrangler.jsonc`) | `arkez-research-staging`, con 0001, 0002 y 0003 aplicadas |
+| `RESEARCH_DB` | Enlace D1 (en `wrangler.jsonc`) | `arkez-research-staging`, con 0001 a 0004 aplicadas |
 | `ARKEZ_AUTH_URL` | Secreto | `https://<proyecto>.supabase.co/` (con `/` final, sin ruta) |
 | `ARKEZ_AUTH_KEY` | Secreto | Clave publicable (anon) de Supabase |
 | `ARKEZ_STRIPE_TEST_KEY` | Secreto | `sk_test_…` o `rk_test_…` |
@@ -34,7 +34,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 ## Activación
 
-1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql`, `0002.sql` y `0003.sql`. Si ya tiene las dos primeras, aplica solo `0003.sql`. Enlázala al proyecto Pages como `RESEARCH_DB`.
+1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql`, `0002.sql`, `0003.sql` y `0004.sql`. Si ya tiene las tres primeras, aplica solo `0004.sql` (amplía los tipos de consultoría). Enlázala al proyecto Pages como `RESEARCH_DB`.
 2. **Supabase.**
    - Crea el proyecto (región cercana, p. ej. São Paulo o us-east). En **Project Settings → API** copia la *Project URL* (`ARKEZ_AUTH_URL`, con `/` final) y la clave *anon / publishable* (`ARKEZ_AUTH_KEY`). Nunca uses la `service_role`.
    - **Authentication → Sign In / Providers → Email:** activado, con *Allow new users to sign up*. El servidor llama a `/auth/v1/otp` con `create_user: true` y verifica con `type: "email"`.

@@ -21,8 +21,10 @@ import { ResearchCheckout } from "../research-checkout";
 import { ArkezMonitor } from "../monitor";
 import { ConsultRequest } from "../consult-form";
 import { AlliesPage, DueDiligencePage, InvestmentMap, StartHere, UnboxingPage } from "../learn";
-import { alliesRoute, ddRoute, learnRoutes, mapRoute, radarRoute, startRoute, unboxingRoute } from "../routes";
+import { alliesRoute, ddRoute, learnRoutes, libraryRoute, mapRoute, radarRoute, retiredRoutes, servicesRoute, startRoute, unboxingRoute } from "../routes";
 import { RadarPage } from "../radar";
+import { ServicesPage } from "../services";
+import { LibraryPage } from "../biblioteca";
 import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
 import { serviceEditorial } from "../service-editorial";
 import { Ecosystem } from "../ecosystem";
@@ -47,6 +49,15 @@ export function generateStaticParams() {
 export default async function Page({ params }: { params: Promise<{ ruta: string[] }> }) {
   const { ruta } = await params;
   const path = `/${ruta.join("/")}/`;
+  const retired = retiredRoutes[path];
+  if (retired) return <main className="ai-inner ai-moved">
+    <meta httpEquiv="refresh" content={`0; url=${base}${retired}`} />
+    <div className="container-shell"><h1>Esta página cambió de lugar</h1>
+      <p>Ordenamos Arkez para que cada tema tenga un solo destino.</p>
+      <a className="avs-reading-link" href={base + retired}>Ir a la página nueva</a></div>
+  </main>;
+  if (path === servicesRoute) return <ServicesPage />;
+  if (path === libraryRoute) return <LibraryPage />;
   if (path === visualStoriesRoute) return <StoryLibrary />;
   if (path === oddityStoryRoute) return <OddityVisualStory />;
   if (path === "/visual-stories/" || path === "/explore/oddity/") {

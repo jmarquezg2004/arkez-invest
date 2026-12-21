@@ -76,7 +76,7 @@ export function InvestmentFoundations() {
           <div className="arkez-foundations-points">
             <div><h3>Guía gratuita</h3><p>Lee todos los temas, descarga el PDF y prueba el ejemplo de dos días sin iniciar sesión.</p></div>
             <div><h3>Arkez Research</h3><p>Los planes de prueba ofrecen materiales para practicar, como el taller autoguiado con una hoja Excel. Para investigar una empresa o estructura concreta, puedes solicitar un informe a medida.</p>
-            <p><a href={base + "/research/#planes-research"}>Ver planes de Research</a> · <a href={base + "/contacto/"}>Solicitar un informe</a></p></div>
+            <p><a href={base + "/servicios/#planes"}>Ver planes</a> · <a href={base + "/contacto/"}>Solicitar un informe</a></p></div>
           </div>
         </section>
       </article>

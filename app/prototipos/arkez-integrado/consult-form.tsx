@@ -6,6 +6,8 @@ import { base } from "./routes";
 import { consultOffer, researchNotice } from "./research-plan-data";
 
 const projectTypes = [
+  ["personas", "Consultoría educativa para personas"],
+  ["empresas", "Finanzas para empresas"],
   ["consultoria", "Consultoría de negocio/fintech"],
   ["estructuracion", "Estructuración"],
   ["a-medida", "Proyecto a medida"],
@@ -56,7 +58,7 @@ export function ConsultRequest() {
   return <main className="ai-checkout">
     <div className="container-shell">
       <header className="ai-checkout-header">
-        <p className="eyebrow">Arkez Research</p>
+        <p className="eyebrow">Arkez Invest</p>
         <h1>{consultOffer.name}</h1>
         <p>Para proyectos más grandes y consultorías profesionales personalizadas. Cuéntanos qué necesitas: no hay pago en línea, preparamos una propuesta de alcance y un precio por cotización.</p>
       </header>
@@ -67,7 +69,7 @@ export function ConsultRequest() {
           <p>Respondemos por correo con preguntas de diagnóstico, alcance, tiempos y cotización.</p>
           <p>La consultoría cubre negocio, fintech y estructuración. No incluye recomendaciones de compra o venta de activos.</p>
           <p className="ai-plan-notice">{researchNotice}</p>
-          <p><a href={base + "/research/#planes-research"}>Ver la guía gratis y el taller <ArrowUpRight size={15} aria-hidden="true" /></a></p>
+          <p><a href={base + "/servicios/#planes"}>Ver la guía gratis y el taller <ArrowUpRight size={15} aria-hidden="true" /></a></p>
         </aside>
         <form className="ai-consult-form" onSubmit={submit} noValidate={false}>
           <div className="ai-consult-row">

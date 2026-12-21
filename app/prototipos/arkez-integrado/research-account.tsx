@@ -20,7 +20,7 @@ const copy = {
     returned: "Si acabas de pagar, usa el mismo correo con el que iniciaste el pedido. La factura y el material aparecen cuando Stripe confirma el pago y Arkez completa la entrega.",
     returnToStory: "Retomar la consulta", reload: "Actualizar pagos", resume: "Volver al pedido",
     credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
-    invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver la guía gratis y el taller", payer: "Cuenta",
+    invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver la guía gratis y el taller", contact: "¿Dudas? Escríbenos", payer: "Cuenta",
     guideOffer: "Al verificar tu correo te enviamos gratis la Guía de comparación en PDF.",
     consent: "Quiero recibir novedades y recursos de Arkez por correo (opcional).",
     guideSent: "Guía de comparación enviada a tu correo.", guidePending: "Tu Guía de comparación está en camino. Si no llega, vuelve a entrar más tarde.",
@@ -39,7 +39,7 @@ const copy = {
     returned: "If you just paid, use the same email you used to start the order. The invoice and materials appear once Stripe confirms the payment and Arkez completes delivery.",
     returnToStory: "Resume lookup", reload: "Refresh payments", resume: "Return to your order",
     credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
-    invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View the free guide and the workshop", payer: "Account",
+    invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View the free guide and the workshop", contact: "Questions? Contact us", payer: "Account",
     guideOffer: "Once you verify your email, we’ll send you the Comparison Guide PDF for free.",
     consent: "I want to receive Arkez news and resources by email (optional).",
     guideSent: "Comparison Guide sent to your email.", guidePending: "Your Comparison Guide is on its way. If it doesn’t arrive, sign in again later.",
@@ -110,7 +110,7 @@ export function ResearchAccount() {
 
   return <main className="ai-checkout" data-arkez-localized>
     <div className="container-shell">
-      <header className="ai-checkout-header"><p className="eyebrow">Arkez Research</p><h1>{text.title}</h1><p>{text.intro}</p></header>
+      <header className="ai-checkout-header"><p className="eyebrow">Arkez Invest</p><h1>{text.title}</h1><p>{text.intro}</p></header>
       <section className="ai-checkout-summary" aria-label={text.payer}>
         {arrival === "simulado" && <p>{text.simulated}</p>}
         {arrival === "stripe" && <p>{text.returned}</p>}
@@ -158,7 +158,8 @@ export function ResearchAccount() {
           </form>}
         {error && <p role="status">{text.error}</p>}
         <p className="ai-plan-notice">{text.notice}</p>
-        <p><a href={base + "/research/#planes-research"}>{text.plans} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
+        <p className="ai-account-links"><a href={base + "/servicios/#planes"}>{text.plans} <ArrowUpRight size={15} aria-hidden="true" /></a>
+          <a href={base + "/contacto/"}>{text.contact} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
       </section>
     </div>
   </main>;

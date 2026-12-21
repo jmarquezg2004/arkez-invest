@@ -2,6 +2,8 @@
 // Depende de researchReply, researchReadText y researchSendMail (research-account.mjs y research-delivery.mjs).
 const consultRoot = "/api/consultoria";
 const consultProjectTypes = {
+  personas: "Consultoría educativa para personas",
+  empresas: "Finanzas para empresas",
   consultoria: "Consultoría de negocio/fintech",
   estructuracion: "Estructuración",
   "a-medida": "Proyecto a medida",

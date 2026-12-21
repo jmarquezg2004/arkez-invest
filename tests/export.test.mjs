@@ -216,7 +216,7 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `/prototipos/arkez-explore/nubank/${slug}/`),
     ...(process.env.ARKEZ_LOCAL_PREVIEW === "1" ? [
     ...routes.map((path) => `/prototipos/arkez-integrado${path}`),
-    ...["ruta-de-aprendizaje", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "visual-stories", "explore", "explore/oddity", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
+    ...["ruta-de-aprendizaje", "biblioteca", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "visual-stories", "explore", "explore/oddity", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
       ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `explore/nubank/${slug}`),
     ].map((slug) => `/prototipos/arkez-integrado/${slug}/`),
     ] : []),
@@ -275,14 +275,24 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     assert.match(read(chain), /Red interactiva de empresas y relaciones/);
     assert.match(read(chain), /76 nodos y 162 conexiones visibles/);
     const research = read(base + "research/");
-    assert.match(research, /id="planes-research"/);
-    assert.match(research, /USD 49/);
-    assert.doesNotMatch(research, /USD 5<|USD 10</);
-    assert.ok(!research.includes("?plan=guia"));
-    assert.ok(research.includes(`href="${base}research/pedido/?plan=taller"`));
-    assert.ok(research.includes(`href="${base}research/cuenta/?guia=1"`));
-    assert.ok(research.includes(`href="${base}research/consultoria/"`));
-    assert.match(research, /no constituye asesoría de inversión personalizada/);
+    assert.doesNotMatch(research, /id="planes-research"/);
+    assert.ok(research.includes(`href="${base}servicios/#planes"`));
+    const services = read(base + "servicios/");
+    assert.match(services, /id="planes"/);
+    assert.match(services, /USD 49/);
+    assert.doesNotMatch(services, /USD 5<|USD 10</);
+    assert.ok(!services.includes("?plan=guia"));
+    assert.ok(services.includes(`href="${base}research/pedido/?plan=taller"`));
+    assert.ok(services.includes(`href="${base}research/cuenta/?guia=1"`));
+    assert.ok(services.includes(`href="${base}research/consultoria/?tipo=personas"`));
+    assert.ok(services.includes(`href="${base}research/consultoria/?tipo=empresas"`));
+    assert.match(services, /id="personas"/);
+    assert.match(services, /id="empresas"/);
+    const library = read(base + "biblioteca/");
+    for (const text of ["La psicología del dinero", "El inversor inteligente", "SEC EDGAR", "FRED"]) assert.ok(library.includes(text), text);
+    assert.match(read(base + "para-quien/empresas/"), /servicios\/#empresas/);
+    assert.match(read(base + "due-diligence/"), /id="ejemplo-nubank"/);
+    assert.match(services, /no constituye asesoría de inversión personalizada/);
     const consult = read(base + "research/consultoria/");
     for (const text of ["Consultoría y proyectos a medida", "consult-website", "Consultoría de negocio/fintech", "Estructuración", "Proyecto a medida", "Menos de USD 1.000", "USD 1.000–5.000", "Más de USD 5.000", "no constituye asesoría de inversión personalizada"]) assert.ok(consult.includes(text), text);
     assert.match(read(base + "research/pedido/"), /no constituye asesoría de inversión personalizada/);

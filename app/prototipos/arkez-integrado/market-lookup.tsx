@@ -262,7 +262,7 @@ export function MarketLookup() {
             : "You’ve opened your first Visual Story in this preview. Sign in or create an Arkez Research account to open another. If you’re out of credits, view the plans."}</p>
           <p className="ai-market-access">
             <a className="ve-cta" href={accountHref}>{locale === "es" ? "Entrar o crear una cuenta" : "Sign in or create an account"}</a>
-            <a href={base + "/research/#planes-research"}>{locale === "es" ? "Ver planes de Research" : "View Research plans"}</a>
+            <a href={base + "/servicios/#planes"}>{locale === "es" ? "Ver planes" : "View plans"}</a>
           </p>
         </div>
         : requestStory ? <div className="ai-market-issuer" data-story-error={storyFailure || undefined}>
@@ -288,10 +288,10 @@ export function MarketLookup() {
                       ? "El servicio tuvo un problema al preparar la historia."
                       : "Preparando una explicación de qué vende la empresa, quién paga y qué podría mover la demanda…"}</p>
           {storyFailure === "account-required" && <a className="ve-cta" href={accountHref}>Entrar o crear una cuenta</a>}
-          {storyFailure === "account-quota" && <a className="ve-cta" href={base + "/research/#planes-research"}>Ver planes de Research</a>}
+          {storyFailure === "account-quota" && <a className="ve-cta" href={base + "/servicios/#planes"}>Ver planes</a>}
           {["filing", "draft", "accounts-unavailable"].includes(storyFailure) && <p className="ai-market-access" data-arkez-localized>
             <a href={accountHref}>{locale === "es" ? "Mi cuenta de Research" : "My Research account"}</a>
-            <a href={base + "/research/#planes-research"}>{locale === "es" ? "Ver planes de Research" : "View Research plans"}</a>
+            <a href={base + "/servicios/#planes"}>{locale === "es" ? "Ver planes" : "View plans"}</a>
           </p>}
           {storyFailure && !["inactive", "quota", "not-found", "exchange", "account-required", "account-quota"].includes(storyFailure) && <button className="ve-cta" type="button" onClick={() => {
             setStoryFailure("");

@@ -5,8 +5,8 @@ import { consultOffer, freeGuide, researchNotice, researchPlans } from "./resear
 const [workshop] = researchPlans;
 
 export function ResearchPlans() {
-  return <section className="ai-research-pricing" id="planes-research" aria-labelledby="planes-research-title">
-    <header><p className="ve-kicker">Arkez Research</p><h2 id="planes-research-title">Empieza gratis y avanza a tu ritmo</h2>
+  return <section className="ai-research-pricing" id="planes" aria-labelledby="planes-title">
+    <header><p className="ve-kicker">Planes Arkez Invest</p><h2 id="planes-title">Empieza gratis y avanza a tu ritmo</h2>
       <p>Recibe la Guía de comparación sin costo, practica con el Taller de pago único o cotiza un proyecto a medida.</p></header>
     <div className="ai-research-plans">
       <article>

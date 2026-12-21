@@ -1,39 +1,52 @@
-import { ArrowDownRight, ArrowUpRight, Compass, LibraryBig, Network } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Compass, LibraryBig, Network, UserRound } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { contactLink, legalLinks, mainNavigation, type SiteLink } from "@/lib/navigation";
+import { contactLink, legalLinks, newsLink, toolsLink } from "@/lib/navigation";
 import { PreviewLinks } from "./preview-links";
 import { LanguageSwitch, PreviewLanguage } from "./language";
 import { IsaAssistant } from "./isa";
 import { learnHref } from "./routes";
-import { aiChainPath, aiMapPath, base, foundationsPath, consultPath, learningPathRoute, monitorPath, researchCheckoutPath, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
+import { aiChainPath, aiMapPath, base, foundationsPath, consultPath, monitorPath, researchCheckoutPath, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
 
-const library = [
-  { label: "Bases financieras para invertir", href: foundationsPath },
-  { label: "Catálogo Explore", href: base + "/explore/" },
-  { label: "Informes de empresas", href: base + "/research/" },
-  { label: "Mi cuenta", href: researchAccountPath },
-  { label: "Guía gratis y Taller", href: base + "/research/#planes-research" },
-  { label: "Consultoría y proyectos a medida", href: consultPath },
-  { label: "Arkez Visual Stories", href: visualStoriesPath },
-  { label: "Arkez Monitor y FX", href: monitorPath },
-  { label: "Recursos de Nubank", href: base + "/explore/nubank/" },
-  { label: "Cadena de valor de la IA", href: aiChainPath },
-  { label: "Mapa de relaciones de IA", href: aiMapPath },
-];
-const learn = [
-  { label: "Empieza aquí", href: learnHref("inicio") },
-  { label: "Mapa de inversiones", href: learnHref("mapa") },
-  { label: "Due diligence", href: learnHref("dd") },
-  { label: "Unboxing", href: learnHref("unboxing") },
-  { label: "Radar Arkez", href: learnHref("radar") },
-  { label: "Aliados y cursos", href: learnHref("aliados") },
-];
-const groups: readonly (SiteLink | (SiteLink & { children: readonly SiteLink[] }))[] = [
-  { label: "Aprende", href: learnHref("inicio"), children: learn },
-  ...mainNavigation.map((group) => group.href === "/recursos/" && "children" in group
-    ? { ...group, children: [{ label: "Ruta de aprendizaje", href: base + learningPathRoute }, ...group.children] }
-    : group),
-  { label: "Explore y Research", href: base + "/explore/", children: library },
+type MenuLink = { label: string; href: string; note?: string };
+type MenuGroup = { label: string; href: string; sections: { title: string; links: MenuLink[] }[] };
+
+// Cada destino aparece una sola vez en el menú. El orden va de lo básico a lo avanzado.
+const menu: (MenuGroup | MenuLink)[] = [
+  { label: "Aprende", href: learnHref("inicio"), sections: [
+    { title: "Ruta por nivel", links: [
+      { label: "1. Empieza aquí", href: learnHref("inicio"), note: "Diagnóstico y ruta en 7 pasos" },
+      { label: "2. Bases financieras", href: foundationsPath, note: "Ahorro, riesgo, costos y plazos" },
+      { label: "3. Mapa de inversiones", href: learnHref("mapa"), note: "De la cuenta remunerada al capital privado" },
+      { label: "4. Visual Stories", href: visualStoriesPath, note: "Historias ilustradas por tema" },
+      { label: "5. Guías y artículos", href: base + "/recursos/", note: "Casos prácticos y lecturas" },
+    ] },
+    { title: "Para profundizar", links: [
+      { label: "Biblioteca: libros y fuentes", href: learnHref("biblioteca"), note: "Lecturas según tu nivel" },
+      { label: "Aliados y cursos", href: learnHref("aliados") },
+    ] },
+  ] },
+  { label: "Analiza", href: learnHref("dd"), sections: [
+    { title: "Empresas", links: [
+      { label: "Due diligence", href: learnHref("dd"), note: "Checklist con un informe de ejemplo" },
+      { label: "Unboxing de empresas", href: learnHref("unboxing") },
+      { label: "Informes de empresas", href: base + "/research/" },
+      { label: "Catálogo Explore", href: base + "/explore/" },
+      { label: "Cadena de valor de la IA", href: aiChainPath },
+    ] },
+    { title: "Mercados", links: [
+      { label: "Radar Arkez", href: learnHref("radar"), note: "Tasas, rotación y laboratorio" },
+      { label: "Monitor y FX", href: monitorPath },
+      { label: "Calculadoras y simuladores", href: base + toolsLink.href },
+    ] },
+  ] },
+  { label: "Actualidad", href: base + newsLink.href },
+  { label: "Servicios", href: base + "/servicios/" },
+  { label: "Nosotros", href: base + "/nosotros/", sections: [{ title: "Arkez Invest", links: [
+    { label: "Misión y equipo", href: base + "/nosotros/mision-y-equipo/" },
+    { label: "Metodología", href: base + "/servicios/metodologia/" },
+    { label: "Transparencia", href: base + "/nosotros/transparencia/" },
+    { label: "Preguntas frecuentes", href: base + "/recursos/preguntas-frecuentes/" },
+  ] }] },
 ];
 
 export function IntegratedShell({ children }: { children: React.ReactNode }) {
@@ -41,27 +54,32 @@ export function IntegratedShell({ children }: { children: React.ReactNode }) {
     <header className="ai-preview-header">
       <div className="ai-preview-nav">
         <Brand href={base + "/"} />
-        <details className="ai-preview-mobile"><summary>Menú <ArrowDownRight size={16} /></summary><Nav label="Menú móvil de Arkez" contact /></details>
+        <details className="ai-preview-mobile"><summary>Menú <ArrowDownRight size={16} /></summary><Nav label="Menú móvil de Arkez" mobile /></details>
         <div className="ai-preview-desktop"><Nav label="Menú principal de Arkez" /></div>
         <LanguageSwitch />
-        <a className="ai-contact" href={previewHref(contactLink.href)}>Contacto <ArrowUpRight size={16} /></a>
+        <a className="ai-contact ai-account" href={researchAccountPath}><UserRound size={17} aria-hidden="true" /> Mi cuenta</a>
       </div>
     </header>
     <PreviewLinks>{children}</PreviewLinks>
-    <footer className="ai-preview-footer"><a href={base + "/"}>Arkez Invest</a><div>{legalLinks.map(({ label, href }) => <a key={href} href={previewHref(href)}>{label}</a>)}</div></footer>
+    <footer className="ai-preview-footer"><a href={base + "/"}>Arkez Invest</a><div>
+      <a href={previewHref(contactLink.href)}>Contacto</a>
+      {legalLinks.map(({ label, href }) => <a key={href} href={previewHref(href)}>{label}</a>)}
+    </div></footer>
     <IsaAssistant />
   </div></PreviewLanguage>;
 }
 
-function Nav({ label, contact = false }: { label: string; contact?: boolean }) {
+function Nav({ label, mobile = false }: { label: string; mobile?: boolean }) {
   return <nav aria-label={label}><a href={base + "/"}>Inicio</a>
-    {groups.map((group) => "children" in group ? <details name={label} key={group.href}>
+    {menu.map((group) => "sections" in group ? <details name={label} key={group.label}>
       <summary>{group.label}<ArrowDownRight size={14} /></summary>
-      <div className="ai-preview-menu">{group.children[0]?.href !== group.href && <a href={previewHref(group.href)}>{`Ver ${group.label.toLowerCase()}`}</a>}
-        {group.children.map(({ label: name, href }) => <a key={href} href={previewHref(href)}>{name}</a>)}
+      <div className="ai-preview-menu" data-columns={group.sections.length}>
+        {group.sections.map(({ title, links }) => <div key={title}><p className="ai-menu-title">{title}</p>
+          {links.map(({ label: name, href, note }) => <a key={href} href={href}><span>{name}</span>{note && <small>{note}</small>}</a>)}
+        </div>)}
       </div>
-    </details> : <a key={group.href} href={previewHref(group.href)}>{group.label}</a>)}
-    {contact && <a className="ai-menu-contact" href={previewHref(contactLink.href)}>Contacto</a>}
+    </details> : <a key={group.href} href={group.href}>{group.label}</a>)}
+    {mobile && <a className="ai-menu-contact" href={researchAccountPath}>Mi cuenta</a>}
   </nav>;
 }
 

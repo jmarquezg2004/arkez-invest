@@ -3,7 +3,6 @@ import { Financials } from "@/arkez-visual-engine/components/financials";
 import { ArtImage } from "@/arkez-visual-engine/components/art";
 import { ExportActions } from "@/arkez-visual-engine/renderers/exports";
 import { ResearchWorkshop } from "./research-workshop";
-import { ResearchPlans } from "./research-plans";
 import { MarketLookup } from "./market-lookup";
 import { base, foundationsPath, oddityStoryPath, visualStoriesPath } from "./routes";
 
@@ -27,9 +26,10 @@ export function ReportLibrary({ companyOnly = false }: { companyOnly?: boolean }
     </section>
     <div className="container-shell ai-library-body">
       {!companyOnly && <MarketLookup />}
-      {!companyOnly && <><ResearchWorkshop /><ResearchPlans /></>}
+      {!companyOnly && <><ResearchWorkshop />
+        <p className="ai-plan-link">¿Quieres el informe completo, la Guía Premium o una consultoría? <a href={base + "/servicios/#planes"}>Ver los planes de Arkez Invest <ArrowUpRight size={15} aria-hidden="true" /></a></p></>}
       {!companyOnly && <section className="ve-shelf"><header><h2>Nubank</h2></header><ul className="ve-track" role="list"><li className="ve-cover" data-palette="purple">
-        <ArtImage art="bank" /><a className="ve-cover-open" href={base + "/explore/nubank/"}><span>NU</span><strong>Galería de Nubank</strong><small>Seis recursos de investigación</small><ArrowUpRight size={19} /></a>
+        <ArtImage art="bank" /><a className="ve-cover-open" href={base + "/explore/nubank/"}><span>NU</span><strong>Informe de ejemplo: Nubank</strong><small>Así se ve una due diligence Research</small><ArrowUpRight size={19} /></a>
       </li></ul></section>}
       <section className="ve-shelf"><header><h2>{companyOnly ? "Recursos de ODDITY" : "ODDITY Tech"}</h2>{!companyOnly && <a className="ai-library-link" href={oddity}>Ver caso ODDITY <ArrowUpRight size={16} /></a>}</header>
         <ul className="ve-track" role="list">{oddReports.map(({ name, detail, href, art, Icon }) => <li key={href} className="ve-cover" data-palette="gold">
