@@ -20,6 +20,8 @@ import { InvestmentFoundations } from "../foundations";
 import { ResearchCheckout } from "../research-checkout";
 import { ArkezMonitor } from "../monitor";
 import { ConsultRequest } from "../consult-form";
+import { AlliesPage, DueDiligencePage, InvestmentMap, StartHere, UnboxingPage } from "../learn";
+import { alliesRoute, ddRoute, learnRoutes, mapRoute, startRoute, unboxingRoute } from "../routes";
 import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
 import { serviceEditorial } from "../service-editorial";
 import { Ecosystem } from "../ecosystem";
@@ -38,7 +40,7 @@ const sectionArtwork: Record<string, Art> = {
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return [...publicRoutes, ...researchRoutes, learningPathRoute].map((path) => ({ ruta: path.split("/").filter(Boolean) }));
+  return [...publicRoutes, ...researchRoutes, ...learnRoutes, learningPathRoute].map((path) => ({ ruta: path.split("/").filter(Boolean) }));
 }
 
 export default async function Page({ params }: { params: Promise<{ ruta: string[] }> }) {
@@ -65,6 +67,11 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
       <LearningQuiz base={base} />
     </div>
   </main>;
+  if (path === startRoute) return <StartHere />;
+  if (path === mapRoute) return <InvestmentMap />;
+  if (path === ddRoute) return <DueDiligencePage />;
+  if (path === unboxingRoute) return <UnboxingPage />;
+  if (path === alliesRoute) return <AlliesPage />;
   if (path === "/explore/") return <div className="ve"><Explore market={<MarketLookup />} onMarketPath={base + "/research/"} /></div>;
   if (path === "/explore/ecosistema-ia/") return <div className="ve"><AiChain directory={<AiCompanies />} /></div>;
   if (path === "/explore/nubank/") return <div className="ve"><ResearchIndex data={nubank} /></div>;

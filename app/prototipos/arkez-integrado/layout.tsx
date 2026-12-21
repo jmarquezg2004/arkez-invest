@@ -9,6 +9,7 @@ import "./learning-quiz.css";
 import "./lesson.css";
 import "./visual-stories/stories.css";
 import "./monitor.css";
+import "./learn.css";
 import "./edition.css";
 import { IntegratedShell } from "./shell";
 

@@ -20,6 +20,23 @@ export const consultRoute = "/research/consultoria/";
 export const consultPath = base + consultRoute;
 export const monitorPath = base + monitorRoute;
 export const researchCheckoutPath = base + researchCheckoutRoute;
+export const startRoute = "/empieza-aqui/";
+export const mapRoute = "/mapa-de-inversiones/";
+export const ddRoute = "/due-diligence/";
+export const unboxingRoute = "/unboxing/";
+export const alliesRoute = "/aliados/";
+export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute];
+const learnTargets: Record<string, string> = {
+  mapa: mapRoute, dd: ddRoute, unboxing: unboxingRoute, aliados: alliesRoute, inicio: startRoute,
+  bases: foundationsRoute, monitor: monitorRoute, consultoria: consultRoute, guia: "/research/#planes-research",
+};
+/** Resolves short keys like "mapa#cdt" or "#atajos" used in the learning data. */
+export function learnHref(key: string) {
+  if (key.startsWith("#")) return key;
+  const [name, hash] = key.split("#");
+  const target = learnTargets[name] ?? "/";
+  return base + target + (hash ? "#" + hash : "");
+}
 export const researchRoutes = [
   foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute,
   "/explore/", "/explore/oddity/", "/visual-stories/", "/research/", visualStoriesRoute, oddityStoryRoute, "/explore/ecosistema-ia/",

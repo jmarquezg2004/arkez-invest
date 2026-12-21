@@ -5,6 +5,7 @@ const consultProjectTypes = {
   consultoria: "Consultoría de negocio/fintech",
   estructuracion: "Estructuración",
   "a-medida": "Proyecto a medida",
+  aliado: "Alianza o publicidad en Arkez",
 };
 const consultBudgets = { "<1000": "Menos de USD 1.000", "1000-5000": "USD 1.000–5.000", "5000+": "Más de USD 5.000" };
 const consultLimitPerIp = 3;

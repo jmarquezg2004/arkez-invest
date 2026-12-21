@@ -4,6 +4,7 @@ import { contactLink, legalLinks, mainNavigation, type SiteLink } from "@/lib/na
 import { PreviewLinks } from "./preview-links";
 import { LanguageSwitch, PreviewLanguage } from "./language";
 import { IsaAssistant } from "./isa";
+import { learnHref } from "./routes";
 import { aiChainPath, aiMapPath, base, foundationsPath, consultPath, learningPathRoute, monitorPath, researchCheckoutPath, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
 
 const library = [
@@ -19,7 +20,15 @@ const library = [
   { label: "Cadena de valor de la IA", href: aiChainPath },
   { label: "Mapa de relaciones de IA", href: aiMapPath },
 ];
+const learn = [
+  { label: "Empieza aquí", href: learnHref("inicio") },
+  { label: "Mapa de inversiones", href: learnHref("mapa") },
+  { label: "Due diligence", href: learnHref("dd") },
+  { label: "Unboxing", href: learnHref("unboxing") },
+  { label: "Aliados y cursos", href: learnHref("aliados") },
+];
 const groups: readonly (SiteLink | (SiteLink & { children: readonly SiteLink[] }))[] = [
+  { label: "Aprende", href: learnHref("inicio"), children: learn },
   ...mainNavigation.map((group) => group.href === "/recursos/" && "children" in group
     ? { ...group, children: [{ label: "Ruta de aprendizaje", href: base + learningPathRoute }, ...group.children] }
     : group),
@@ -47,7 +56,7 @@ function Nav({ label, contact = false }: { label: string; contact?: boolean }) {
   return <nav aria-label={label}><a href={base + "/"}>Inicio</a>
     {groups.map((group) => "children" in group ? <details name={label} key={group.href}>
       <summary>{group.label}<ArrowDownRight size={14} /></summary>
-      <div className="ai-preview-menu"><a href={previewHref(group.href)}>{`Ver ${group.label.toLowerCase()}`}</a>
+      <div className="ai-preview-menu">{group.children[0]?.href !== group.href && <a href={previewHref(group.href)}>{`Ver ${group.label.toLowerCase()}`}</a>}
         {group.children.map(({ label: name, href }) => <a key={href} href={previewHref(href)}>{name}</a>)}
       </div>
     </details> : <a key={group.href} href={previewHref(group.href)}>{group.label}</a>)}
@@ -58,6 +67,12 @@ function Nav({ label, contact = false }: { label: string; contact?: boolean }) {
 export function ResearchEntry() {
   return <section className="ai-entry" aria-labelledby="ai-entry-title">
     <div className="container-shell">
+      <a className="lx-start-banner" href={learnHref("inicio")}>
+        <span className="lx-kicker">¿Primera vez aquí?</span>
+        <strong>Empieza aquí: diagnóstico de 5 preguntas y ruta en 7 pasos</strong>
+        <span>Mapa de inversiones · Due diligence · Unboxing</span>
+        <ArrowUpRight size={22} aria-hidden="true" />
+      </a>
       <p className="eyebrow">Explore y Research</p><h2 id="ai-entry-title">Entiende cómo funciona un negocio.</h2>
       <p>Recorre empresas, modelos de negocio y cadenas de valor. Cada informe separa los datos publicados de la explicación educativa.</p>
       <div className="ai-entry-links">

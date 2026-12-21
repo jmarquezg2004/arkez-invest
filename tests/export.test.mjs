@@ -216,7 +216,7 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `/prototipos/arkez-explore/nubank/${slug}/`),
     ...(process.env.ARKEZ_LOCAL_PREVIEW === "1" ? [
     ...routes.map((path) => `/prototipos/arkez-integrado${path}`),
-    ...["ruta-de-aprendizaje", "visual-stories", "explore", "explore/oddity", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
+    ...["ruta-de-aprendizaje", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "visual-stories", "explore", "explore/oddity", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
       ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `explore/nubank/${slug}`),
     ].map((slug) => `/prototipos/arkez-integrado/${slug}/`),
     ] : []),
@@ -369,4 +369,18 @@ test("Innovation Hub exporta las cinco categorías, contenidos y referencias al 
     assert.match(html, /Cartera de referencia/);
     assert.match(html, /Datos ficticios/);
   }
+});
+
+test("la sección Aprende publica sus páginas con avisos y sin rentabilidades prometidas", { skip: indexable || process.env.ARKEZ_LOCAL_PREVIEW !== "1" }, () => {
+  const notice = "Contenido educativo; no constituye asesoría de inversión personalizada.";
+  for (const slug of ["empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados"]) {
+    const html = read(`/prototipos/arkez-integrado/${slug}/`);
+    assert.ok(html.includes(notice), slug);
+  }
+  const map = read("/prototipos/arkez-integrado/mapa-de-inversiones/");
+  for (const id of ["cdt", "bonos", "fondos-mutuos-etf", "finca-raiz", "seguros-dolares", "semovientes", "agricultura", "stablecoins", "defi", "tienda-propia", "marketplaces", "opciones", "futuros"]) {
+    assert.match(map, new RegExp(`id="${id}"`), id);
+  }
+  assert.match(map, /Solo con formación/);
+  assert.match(read("/prototipos/arkez-integrado/"), /lx-start-banner/);
 });

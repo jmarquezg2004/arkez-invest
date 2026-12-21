@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { base } from "./routes";
 import { consultOffer, researchNotice } from "./research-plan-data";
@@ -9,6 +9,7 @@ const projectTypes = [
   ["consultoria", "Consultoría de negocio/fintech"],
   ["estructuracion", "Estructuración"],
   ["a-medida", "Proyecto a medida"],
+  ["aliado", "Alianza o publicidad en Arkez"],
 ] as const;
 const budgets = [
   ["<1000", "Menos de USD 1.000"],
@@ -27,6 +28,11 @@ const messages: Record<Exclude<Status, "idle" | "sending">, string> = {
 
 export function ConsultRequest() {
   const [status, setStatus] = useState<Status>("idle");
+  const [initialType, setInitialType] = useState<string>(projectTypes[0][0]);
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("tipo");
+    if (wanted && projectTypes.some(([value]) => value === wanted)) setInitialType(wanted);
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,8 +77,8 @@ export function ConsultRequest() {
           <label htmlFor="consult-company">Empresa (opcional)<input id="consult-company" name="company" autoComplete="organization" maxLength={160} /></label>
           <fieldset>
             <legend>Tipo de proyecto</legend>
-            <div className="ai-consult-options">{projectTypes.map(([value, label], index) =>
-              <label key={value}><input type="radio" name="projectType" value={value} required defaultChecked={index === 0} />{label}</label>)}</div>
+            <div className="ai-consult-options" key={initialType}>{projectTypes.map(([value, label]) =>
+              <label key={value}><input type="radio" name="projectType" value={value} required defaultChecked={value === initialType} />{label}</label>)}</div>
           </fieldset>
           <fieldset>
             <legend>Rango de presupuesto</legend>
