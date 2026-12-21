@@ -3,6 +3,7 @@ import { beginnerTopics } from "./learning-path";
 import research from "./english-research.json";
 import monitor from "./english-monitor.json";
 import offer from "./english-offer.json";
+import plans from "./english-plans.json";
 
 const copy: Record<string, string> = {
   "Inicio": "Home",
@@ -542,6 +543,7 @@ const usd = (value: string) => value.replace(/\./g, "").replace(",", ".");
 const patterns: [RegExp, (...m: string[]) => string][] = [
   [/^USD ([\d.]+)$/, (_, n) => `USD\u00a0${n.replace(/\./g, ",")}`],
   [/^Año (\d+)$/, (_, n) => `Year ${n}`],
+  [/^(\d+) créditos?$/, (_, n) => `${n} credit${n === "1" ? "" : "s"}`],
   [/^(Saldo|Aportado) en año (\d+)$/, (_, kind, n) => `${kind === "Saldo" ? "Balance" : "Contributed"} in year ${n}`],
   [/^([\d.,]+) mil USD$/, (_, n) => `USD ${usd(n)}K`],
   [/^([\d.,]+) mil$/, (_, n) => `${usd(n)}K`],
@@ -558,6 +560,7 @@ export function english(raw: string): string | undefined {
   if (Object.hasOwn(research, text)) return (research as Record<string, string>)[text];
   if (Object.hasOwn(monitor, text)) return (monitor as Record<string, string>)[text];
   if (Object.hasOwn(offer, text)) return (offer as Record<string, string>)[text];
+  if (Object.hasOwn(plans, text)) return (plans as Record<string, string>)[text];
   for (const [pattern, build] of patterns) {
     const match = text.match(pattern);
     if (match) return build(...match);
