@@ -20,6 +20,9 @@ from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame,
                                 PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle)
 
 ROOT = Path(__file__).resolve().parents[1]
+import sys as _sys
+_sys.path.insert(0, str(ROOT / "scripts"))
+import radar_lab as RL  # noqa: E402
 DEST = ROOT / "deployment/research/privado/guia-premium-arkez.pdf"
 APP = ROOT / "app/prototipos/arkez-integrado"
 DATE = datetime(2026, 12, 21, tzinfo=timezone.utc)
@@ -279,6 +282,44 @@ class StageChart(Flowable):
         c.setStrokeColor(INK); c.setLineWidth(1.4); c.rect(0, 0, self.width, self.height, stroke=1, fill=0)
 
 
+class RotationMap(Flowable):
+    """Static relative-rotation chart (same metric as the Radar page) with 5-week tails."""
+    COLORS = {"XLK": "#1f6f78", "XLF": "#7a2333", "XLE": "#c2410c", "XLV": "#2f855a", "XLI": "#4b5563", "XLY": "#b7791f",
+              "XLP": "#6b46c1", "XLU": "#2b6cb0", "XLB": "#8d6e63", "XLRE": "#d53f8c", "XLC": "#0f766e"}
+    def __init__(self, at, size=W * 0.62, tail=5):
+        super().__init__(); self.at, self.size, self.tail = at, size, tail; self.hAlign = "CENTER"
+        self.series = {s: [RL.rotation_point(s, i) for i in range(at - tail, at + 1)] for s, _ in RL.SECTORS}
+        d = sorted(abs(v - 100) for pts in self.series.values() for p in pts if p for v in p)
+        self.span = max(3, d[int(len(d) * 0.97)]) * 1.15
+    def wrap(self, *_):
+        return self.size, self.size
+    def draw(self):
+        c, n, span = self.canv, self.size, self.span
+        cl = lambda v: min(100 + span, max(100 - span, v))
+        sx = lambda x: (cl(x) - 100 + span) / (2 * span) * n
+        sy = lambda y: (cl(y) - 100 + span) / (2 * span) * n
+        h = n / 2
+        for (x, y, col) in [(h, h, "#E3EFE6"), (h, 0, "#F6EBD6"), (0, 0, "#F3E0E1"), (0, h, "#DCEBEC")]:
+            c.setFillColor(HexColor(col)); c.rect(x, y, h, h, stroke=0, fill=1)
+        c.setStrokeColor(INK); c.setLineWidth(1.6); c.rect(0, 0, n, n, stroke=1, fill=0)
+        c.setLineWidth(0.7); c.line(h, 0, h, n); c.line(0, h, n, h)
+        c.setFont(F["bold"], 9)
+        for txt, x, y, col, right in [("Liderando", n - 6, n - 14, "#2f855a", True), ("Debilitándose", n - 6, 6, "#9a6418", True),
+                                      ("Rezagado", 6, 6, "#7a2333", False), ("Mejorando", 6, n - 14, "#1f6f78", False)]:
+            c.setFillColor(HexColor(col)); (c.drawRightString if right else c.drawString)(x, y, txt)
+        c.setFillColor(MUTED); c.setFont(F["mono"], 7); c.drawRightString(n - 4, h + 4, "fuerza relativa"); c.drawString(h + 4, n - 26, "impulso")
+        for sym, pts in self.series.items():
+            pts = [p for p in pts if p]
+            if not pts: continue
+            col = HexColor(self.COLORS[sym]); c.setStrokeColor(col); c.setLineWidth(1.2)
+            path = c.beginPath(); path.moveTo(sx(pts[0][0]), sy(pts[0][1]))
+            for p in pts[1:]: path.lineTo(sx(p[0]), sy(p[1]))
+            c.drawPath(path, stroke=1, fill=0)
+            x, y = sx(pts[-1][0]), sy(pts[-1][1])
+            c.setFillColor(col); c.setStrokeColor(white); c.setLineWidth(1); c.circle(x, y, 4.2, stroke=1, fill=1)
+            c.setFillColor(INK); c.setFont(F["mono"], 7.5); c.drawString(x + 6, y - 2.5, sym)
+
+
 def run_prob(n, k, p_loss):
     """Probability of at least one run of k or more losses in n independent trades."""
     state = [1.0] + [0.0] * (k - 1); hit = 0.0
@@ -410,8 +451,9 @@ def build():
                   ["5. Construye tu estrategia", "Carteras modelo educativas, núcleo y satélite, tu política escrita", "60 min"],
                   ["6. Estrategias en práctica", "Aportes periódicos, rebalanceo, escaleras, ingresos y cripto paso a paso", "75 min"],
                   ["7. El método Arkez", "Fases de Weinstein, entradas antes de la tendencia, tamaño de posición y 12 reglas para no perder dinero", "120 min"],
-                  ["8. Verifica antes de invertir", "Due diligence de 6 pasos, la prueba del 5 % mensual y la prueba piloto", "45 min"],
-                  ["9. Plan de 90 días y plantillas", "Semana a semana, diario de decisiones y revisión trimestral", "30 min"]],
+                  ["8. Radar del inversionista", "Ciclo de tasas, rotación y liquidez, 13F, congresistas, insiders, resultados, lock-ups, vencimientos, dólares y 10 años de pruebas históricas", "150 min"],
+                  ["9. Verifica antes de invertir", "Due diligence de 6 pasos, la prueba del 5 % mensual y la prueba piloto", "45 min"],
+                  ["10. Plan de 90 días y plantillas", "Semana a semana, diario de decisiones y revisión trimestral", "30 min"]],
                  [0.32, 0.53, 0.15]), Spacer(1, 14),
            Box([P("<b>Tres reglas de la casa.</b>", "box"), *bullets([
                "Todo ejemplo numérico está calculado y es ilustrativo. Cambia los supuestos por los tuyos en el laboratorio del taller.",
@@ -653,7 +695,7 @@ def build():
                   ["Decisiones", "Una vez al año: rebalancear", "Con tesis escrita y revisión trimestral"], ["Objetivo", "El promedio del mercado al menor costo", "Aprender y buscar un extra acotado"],
                   ["Si sale mal", "Esperas: es el mercado completo", "La pérdida máxima está limitada por su peso"]], [0.22, 0.39, 0.39]), Spacer(1, 10),
            Paragraph("Tu política de inversión en una página", S["h2"]),
-           P("Escribir tus reglas antes de invertir es la herramienta más efectiva contra el pánico y la euforia. Completa la plantilla de la Parte 9:", "body"),
+           P("Escribir tus reglas antes de invertir es la herramienta más efectiva contra el pánico y la euforia. Completa la plantilla de la Parte 10:", "body"),
            *bullets(["<b>Objetivo y fecha:</b> para qué es el dinero y cuándo lo necesitas.", "<b>Mezcla objetivo:</b> porcentajes por clase de activo y bandas de tolerancia (por ejemplo, más o menos 5 puntos).",
                      "<b>Instrumentos permitidos y prohibidos:</b> qué sí y qué no vas a usar.", "<b>Aporte:</b> monto y día del mes.",
                      "<b>Rebalanceo:</b> cuándo y cómo.", "<b>Qué harás en una caída de 20 %:</b> escrito hoy, con la cabeza fría."])]
@@ -909,12 +951,249 @@ def build():
            P("La bitácora se actualiza cada ciclo mensual: corte, acciones, retorno, máximo, mínimo, si hubo gatillo y si se sostuvo. "
              "Las reglas solo cambian si el patrón se repite en dos ciclos o más.", "body")]
 
-    # PART 8
-    part_page(st, 8, "Verifica antes de invertir", "La due diligence que separa una inversión de una promesa, la prueba del 5 % mensual y la prueba piloto.",
+    # PART 8 · RADAR
+    part_page(st, 8, "Radar del inversionista: sigue el dinero",
+              "Qué mueve los mercados por encima de cada empresa: las tasas, la liquidez, la rotación entre sectores y lo que hacen quienes manejan "
+              "más dinero. Con fuentes públicas, plazos reales y 10 años de datos semanales.", "scripts/guide-art/radar.webp",
+              ["Tasas, ciclos, rotación y liquidez con datos reales de 2016 a 2026.",
+               "13F, congresistas, insiders, resultados, lock-ups y vencimientos: dónde verlo y sus trampas.",
+               "Dólares a largo plazo, 10 años de estrategias probadas y el marco legal."])
+    H2 = lambda text: [CondPageBreak(150), Paragraph(text, S["h2"])]
+    as_of = RL.WEEKS[-1]
+    as_of_txt = datetime.strptime(as_of, "%Y-%m-%d").strftime("%d/%m/%Y")
+    R = lambda sym, a, b: pct(RL.period_return(sym, a, b))
+    lv = RL.DATA["levels"]
+    L = lambda key, iso: lv[key][RL.week_index(iso)]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 1", "El ciclo de tasas: qué gana y qué pierde",
+            "La intuición es correcta a medias. Cuando suben las tasas, el efectivo y la deuda corta se vuelven atractivos; cuando bajan, los activos "
+            "de riesgo suelen beneficiarse. Pero el resultado depende de por qué se mueven las tasas y de qué tan largo es el plazo.")
+    cyc = [["Episodio", "S&P 500", "Nasdaq 100", "Bonos 20+ (TLT)", "Oro", "Energía", "Bitcoin"]]
+    for name, a, b in [("2022: subidas agresivas", "2021-12-31", "2022-12-30"), ("Jul–dic 2019: recortes sin recesión", "2019-07-26", "2019-12-27"),
+                       ("Feb–mar 2020: recortes de emergencia", "2020-02-21", "2020-03-20"), ("Sep–dic 2024: recortes con inflación pegajosa", "2024-09-13", "2024-12-20")]:
+        cyc.append([name] + [R(sym, a, b) for sym in ["SPY", "QQQ", "TLT", "GLD", "XLE", "BTC"]])
+    st += [table(cyc, [0.28, 0.12, 0.12, 0.13, 0.11, 0.12, 0.12]),
+           P(f"Rendimientos de precio ajustados por dividendos, cierres semanales (Yahoo Finance). En 2022 la letra del Tesoro a 3 meses pasó de "
+             f"{L('us3m', '2021-12-31'):.2f} % a {L('us3m', '2022-12-30'):.2f} %: el efectivo fue de lo poco que no perdió.", "small"),
+           Spacer(1, 6), *H2("Cinco lecciones de la tabla"),
+           *bullets([
+               f"<b>Subir tasas castiga la duración.</b> En 2022, los bonos largos cayeron {R('TLT', '2021-12-31', '2022-12-30')}, tanto como las acciones. "
+               "«Activo seguro» en un ciclo de subidas significa efectivo y deuda de corto plazo, no bonos largos.",
+               f"<b>La inflación favorece lo real.</b> Energía subió {R('XLE', '2021-12-31', '2022-12-30')} en 2022 mientras el Nasdaq caía "
+               f"{R('QQQ', '2021-12-31', '2022-12-30')}. Las materias primas protegen en inflación; no en cualquier ciclo.",
+               f"<b>Recortar por crisis no es alcista.</b> Con los recortes de emergencia de 2020, el S&amp;P 500 cayó {R('SPY', '2020-02-21', '2020-03-20')} "
+               "en cuatro semanas; solo los bonos del Tesoro subieron.",
+               f"<b>El banco central controla la tasa corta, no la larga.</b> Entre septiembre y diciembre de 2024 la Fed recortó 1 punto y aun así el bono a "
+               f"10 años pasó de {L('us10y', '2024-09-13'):.2f} % a {L('us10y', '2024-12-20'):.2f} %; TLT cayó {R('TLT', '2024-09-13', '2024-12-20')}.",
+               "<b>Bitcoin se comporta como el activo de mayor riesgo:</b> sufre con liquidez escasa (2022) y puede dispararse cuando la liquidez vuelve.",
+           ]),
+           *H2("El reloj de inversión"),
+           P("Merrill Lynch publicó en 2004 un mapa que cruza crecimiento e inflación y sigue siendo útil para ordenar ideas. Ray Dalio construyó su "
+             "cartera All Weather con la misma lógica de cuatro «estaciones». Úsalo como brújula, no como calendario: las fases no duran lo mismo y a veces se saltan.", "body"),
+           KeepTogether(table([["Fase", "Crecimiento", "Inflación", "Tasas", "Históricamente lideró"],
+                  ["Reflación", "Bajando", "Bajando", "Bajan", "Bonos de buena calidad"],
+                  ["Recuperación", "Subiendo", "Bajando", "Bajas", "Acciones, pequeñas empresas"],
+                  ["Sobrecalentamiento", "Subiendo", "Subiendo", "Suben", "Materias primas, energía"],
+                  ["Estanflación", "Bajando", "Subiendo", "Altas", "Efectivo y deuda corta"]], [0.2, 0.16, 0.16, 0.14, 0.34])),
+           Spacer(1, 8),
+           Box([P("<b>Cómo usarlo sin adivinar.</b> No necesitas predecir la próxima decisión del banco central: el mercado ya la descuenta y la publica. "
+                  "Mira la probabilidad de cada decisión en CME FedWatch, la pendiente entre el bono a 10 años y la letra a 3 meses (si es negativa, el mercado "
+                  "espera desaceleración) y la inflación del último trimestre. Con eso ubicas la fase y decides dónde van tus aportes nuevos, sin vender todo.", "box")],
+               fill=HexColor("#FFF3D6"))]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 2", "Ciclos alcistas y bajistas: organiza el portafolio, no lo adivines",
+            "Howard Marks lo resume como un péndulo: el mercado oscila entre euforia y pánico y casi nunca se queda en el centro. "
+            "No puedes saber cuándo cambia, pero sí puedes decidir de antemano qué haces en cada extremo.")
+    dds = [["Activo", "Peor caída en 10 años", "Semana del mínimo"]]
+    for sym, name in [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("TLT", "Bonos del Tesoro 20+"), ("GLD", "Oro"), ("BTC", "Bitcoin")]:
+        dd, when = RL.max_drawdown(sym)
+        dds.append([name, pct(dd), datetime.strptime(when, "%Y-%m-%d").strftime("%d/%m/%Y")])
+    st += [table(dds, [0.4, 0.3, 0.3]), Spacer(1, 8),
+           P("Si la peor caída de tu cartera te obligaría a vender, tu cartera tiene demasiado riesgo para ti. Esa es la primera decisión del ciclo.", "body"),
+           KeepTogether(table([["Fase del mercado", "Aportes nuevos", "Rebalanceo", "Liquidez", "Error típico"],
+                  ["Alcista temprano (fase 2)", "Al plan completo", "Por bandas", "La mínima de tu política", "Esperar «una corrección» que no llega"],
+                  ["Alcista maduro (fase 3)", "Al plan, sin aumentar", "Toma ganancias hacia el objetivo", "Repón el colchón", "Subir el riesgo porque «todo sube»"],
+                  ["Bajista (fase 4)", "Al plan, en partes", "Compra lo que cayó, dentro de bandas", "No la gastes en la primera caída", "Vender todo en el pánico"],
+                  ["Base (fase 1)", "Al plan; prepara la lista", "Normal", "Lista para la fase 2", "Comprar porque «ya está barato»"]],
+                 [0.2, 0.18, 0.21, 0.19, 0.22])),
+           Spacer(1, 8),
+           Box([P("<b>Tres reglas de los grandes, aplicadas al ciclo.</b>", "box"), *bullets([
+               "<b>Stanley Druckenmiller:</b> lo que más mueve al mercado en conjunto es la liquidez de los bancos centrales, más que las utilidades del trimestre. "
+               "Cuando la liquidez se retira, reduce el riesgo aunque las empresas reporten bien.",
+               "<b>Howard Marks:</b> el riesgo es más alto cuando la gente siente que no existe. Las mejores compras aparecen cuando nadie quiere comprar.",
+               "<b>John Bogle:</b> si no tienes un método probado para el ciclo, el ciclo no es tu problema: aporta todos los meses y rebalancea una vez al año.",
+           ])], fill=PANEL, shadow=TEAL)]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 3", "Rotación sectorial y liquidez: hacia dónde va el dinero",
+            "El dinero no sale del mercado de golpe: rota. Primero de los sectores que lideraron hacia los defensivos, o de los defensivos hacia los "
+            "cíclicos cuando vuelve el apetito por riesgo. El gráfico de rotación lo muestra en una sola imagen.")
+    rows = []
+    for sym, name in RL.SECTORS:
+        p = RL.rotation_point(sym, RL.END)
+        rows.append([f"{sym} · {name}", RL.quadrant(p), pct(RL.price(sym, RL.END) / RL.price(sym, RL.END - 13) - 1),
+                     pct(RL.price(sym, RL.END) / RL.price(sym, RL.END - 52) - 1)])
+    st += [RotationMap(RL.END), Spacer(1, 4),
+           P(f"Los 11 sectores del S&amp;P 500 frente al índice, semana del {as_of_txt}, con sus últimas 5 semanas. Eje horizontal: fuerza relativa "
+             "(mejor o peor que el índice). Eje vertical: impulso (si esa ventaja acelera o se frena). El giro normal es en el sentido del reloj.", "small"),
+           Spacer(1, 6), table([["Sector", "Cuadrante", "3 meses", "1 año"]] + rows, [0.44, 0.2, 0.18, 0.18]),
+           *H2("Cómo leerlo"),
+           *bullets(["<b>Liderando:</b> mejor que el mercado y acelerando. Es donde está el dinero ahora; suele ser tarde para entrar con fuerza.",
+                     "<b>Debilitándose:</b> sigue mejor que el mercado pero frena. Es donde se toman ganancias.",
+                     "<b>Rezagado:</b> peor y empeorando. Ahí no se busca, salvo para la lista de vigilancia.",
+                     "<b>Mejorando:</b> todavía peor que el mercado, pero acelerando. Es la zona que se parece a «entrar antes» de la fase 2: "
+                     "confírmalo con el gráfico semanal y la media de 30 semanas de la Parte 7.",
+                     "Si los defensivos (consumo básico, salud, servicios públicos) lideran mientras tecnología y consumo discrecional se debilitan, "
+                     "el mercado está reduciendo riesgo aunque el índice no haya caído todavía."]),
+           *H2("Cinco indicadores de liquidez que miran los grandes"),
+           table([["Indicador", "Qué mide", "Lectura de riesgo", "Dónde verlo gratis"],
+                  ["Bono del Tesoro a 10 años", "Costo del dinero a largo plazo", "Subidas rápidas presionan las valoraciones altas", "FRED (DGS10), Investing"],
+                  ["Curva 10 años – 3 meses", "Expectativa de crecimiento", "Negativa: el mercado espera desaceleración", "FRED (T10Y3M)"],
+                  ["Índice del dólar (DXY)", "Fuerza del dólar", "Dólar fuerte drena liquidez global y emergentes", "Investing, TradingView"],
+                  ["Diferencial de bonos de alto rendimiento", "Miedo en el crédito", "Si se abre, el riesgo sube antes que en acciones", "FRED (BAMLH0A0HYM2)"],
+                  ["Balance de la Reserva Federal", "Dinero que inyecta o retira", "Si se reduce, hay menos liquidez", "FRED (WALCL)"]],
+                 [0.22, 0.2, 0.32, 0.26]),
+           P(f"Al {as_of_txt}: bono a 10 años {lv['us10y'][-1]:.2f} %, letra a 3 meses {lv['us3m'][-1]:.2f} %, índice del dólar {lv['dxy'][-1]:.1f}. "
+             "El tablero de flujos del Radar Arkez en la web muestra estos datos junto con el rendimiento de acciones, bonos, oro, bitcoin y sectores.", "small")]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 4", "Sigue al dinero inteligente: fondos, congresistas y directivos",
+            "Son fuentes públicas y gratuitas. Su valor no está en copiar, sino en saber qué preguntas hacerse. Cada una tiene un retraso que cambia por completo cómo se usa.")
+    st += [KeepTogether(table([["Fuente", "Quién reporta", "Retraso", "Dónde verlo", "La trampa"],
+                  ["Formulario 13F", "Gestores con USD 100 M o más en acciones de EE. UU.", "Hasta 45 días tras el trimestre", "SEC EDGAR, Dataroma, WhaleWisdom, 13f.info", "Solo posiciones largas; foto vieja"],
+                  ["13D / 13G", "Quien supera el 5 % de una empresa", "Pocos días", "SEC EDGAR", "13D implica intención activista; 13G es pasivo"],
+                  ["Formulario 4", "Directivos, consejeros y accionistas de más del 10 %", "2 días hábiles", "OpenInsider, SEC EDGAR, Finviz", "Muchas ventas son planes 10b5-1 o impuestos"],
+                  ["Formulario 144", "Quien vende acciones restringidas", "Antes de vender", "SEC EDGAR", "Aviso de intención, no venta confirmada"],
+                  ["Ley STOCK", "Congresistas de EE. UU.", "Hasta 45 días; montos en rangos", "Capitol Trades, Quiver, sitios de la Cámara y el Senado", "A veces opera un gestor, no el político"]],
+                 [0.14, 0.22, 0.15, 0.25, 0.24])),
+           *H2("Paso a paso: leer un 13F en 10 minutos"),
+           *bullets(["1. En Dataroma o 13f.info elige un gestor con método conocido y horizonte largo (no un fondo de alta frecuencia).",
+                     "2. Ordena por cambio en el trimestre: nuevas posiciones y aumentos de más del 50 %. Ignora movimientos de menos del 1 % de la cartera.",
+                     "3. Cruza con otros dos o tres gestores: una idea que aparece en varios fondos de calidad pesa más que una compra aislada.",
+                     "4. Mira el precio desde el fin del trimestre: si ya subió 30 %, el dato llegó tarde para ti.",
+                     "5. Abre la empresa en tu análisis normal (Parte 7): el 13F es la pista, no la tesis."]),
+           *H2("Paso a paso: directivos que compran"),
+           *bullets(["En el Formulario 4, el código <b>P</b> es compra en mercado abierto con dinero propio; <b>S</b> es venta; <b>A</b>, <b>M</b> y <b>F</b> son "
+                     "otorgamientos, ejercicios de opciones y retenciones de impuestos, que dicen poco.",
+                     "Las compras en grupo (tres o más directivos en pocas semanas) y las compras del CEO o del director financiero con montos relevantes frente a su salario "
+                     "son la señal más estudiada. Las ventas aisladas casi siempre son diversificación.",
+                     "Desde 2023, el formulario marca si la operación se hizo bajo un plan 10b5-1 programado. Una venta fuera de plan, grande y de varios directivos, "
+                     "merece una segunda lectura."]),
+           Box([P("<b>Lo que no hacemos.</b> No publicamos listas de «compra lo que compró tal fondo o tal congresista». Con 45 días de retraso, sin conocer la "
+                  "cobertura ni el precio de salida, copiar no replica su resultado. Estas fuentes sirven para generar ideas y verificar convicción.", "box")],
+               fill=HexColor("#FFF3D6"))]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 5", "Resultados trimestrales y fin del lock-up",
+            "Dos fechas que se conocen de antemano y mueven el precio con fuerza. La ventaja no es adivinar el resultado: es saber qué está descontado.")
+    st += [*H2("Antes, durante y después de los resultados"),
+           table([["Momento", "Qué mirar", "Para qué"],
+                  ["Una semana antes", "Fecha y hora (antes de abrir o después de cerrar); consenso de ingresos y utilidades", "Saber qué espera el mercado"],
+                  ["El día anterior", "Movimiento implícito: precio del straddle (opción de compra + opción de venta en el dinero) dividido por el precio de la acción",
+                   "Saber cuánto movimiento ya está pagado"],
+                  ["El reporte", "Ingresos, margen, flujo de caja y, sobre todo, la guía del próximo trimestre", "La guía mueve más que el dato pasado"],
+                  ["Días siguientes", "Si la acción sostiene el movimiento con volumen alto", "La deriva posresultados: las sorpresas fuertes tienden a continuar semanas"]],
+                 [0.18, 0.5, 0.32]),
+           P("La deriva posresultados fue documentada por Ball y Brown (1968) y Bernard y Thomas (1989): tras sorpresas grandes, el precio tiende a seguir en la misma "
+             "dirección durante semanas. En la Parte 7 viste un caso: una sorpresa de utilidades de +67,8 % que se tradujo en una caída de 5,4 % porque la guía decepcionó.", "body"),
+           *H2("Fin del lock-up: el calendario de la oferta"),
+           *bullets(["1. En el prospecto (formularios S-1 o 424B4 en EDGAR) busca las secciones <i>Lock-up agreements</i> y <i>Shares eligible for future sale</i>.",
+                     "2. Anota la fecha (normalmente 180 días; a veces 90 o escalonada) y las condiciones de liberación anticipada, que suelen depender del precio o de un reporte de resultados.",
+                     "3. Calcula la oferta que se libera: acciones bloqueadas divididas por las que hoy cotizan libremente. Si es 2 o 3 veces, el impacto potencial es grande.",
+                     "4. Identifica a los dueños: un fondo de capital de riesgo que necesita devolver dinero a sus inversionistas tiende a vender antes que un fundador.",
+                     "5. Mira el volumen promedio: si la oferta liberada equivale a muchos días de volumen, el mercado necesitará tiempo para absorberla."]),
+           P("Field y Hanka (2001) estudiaron más de 1.900 IPO en EE. UU.: alrededor del vencimiento del lock-up encontraron un rendimiento anormal promedio cercano a "
+             "−1,5 % en tres días y un aumento de volumen de alrededor de 40 %, mayor cuando los vendedores eran fondos de capital de riesgo.", "small")]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 6", "Vencimiento de opciones y futuros: cómo se cierran las posiciones",
+            "Esto no es una invitación a operar derivados. Es lo mínimo que debes entender si tienes, o vas a tener, una posición con fecha de vencimiento.")
+    st += [table([["Concepto", "Qué significa", "Qué cuidar"],
+                  ["Vencimiento mensual", "Tercer viernes de cada mes; también hay semanales y diarios", "Anótalo al abrir la posición"],
+                  ["Ejercicio automático", "Al vencer, la OCC ejerce las opciones que estén al menos USD 0,01 dentro del dinero", "Puedes amanecer con 100 acciones por contrato"],
+                  ["Asignación", "Si vendiste una opción, te pueden obligar a comprar o vender, incluso antes del vencimiento en opciones americanas", "Más probable cerca de dividendos"],
+                  ["Americana o europea", "SPY: americana, se entrega la acción. SPX: europea, se liquida en efectivo", "Verifica cuál es la tuya"],
+                  ["Valor temporal", "Se desgasta cada día y más rápido en los últimos 30", "Quien compra opciones pierde por el tiempo"],
+                  ["Riesgo de pin", "El precio cierra justo en tu precio de ejercicio y no sabes si te asignarán", "Cierra antes en vez de esperar"],
+                  ["Traslado (roll)", "Cerrar el contrato actual y abrir uno de fecha posterior", "Cuesta comisiones y diferencial"],
+                  ["Futuros: primer día de aviso", "En contratos con entrega física, desde ese día te pueden notificar la entrega", "Sal o traslada antes"],
+                  ["Futuros de índices", "Vencen trimestralmente (marzo, junio, septiembre, diciembre) y se liquidan en efectivo", "Coinciden con vencimientos de opciones"]],
+                 [0.2, 0.47, 0.33]),
+           *H2("Cronograma de cierre de una posición con vencimiento"),
+           KeepTogether(table([["Cuándo", "Qué haces"],
+                  ["Al abrir", "Escribes tres cosas: precio de salida con ganancia, precio de salida con pérdida y fecha límite para cerrar o trasladar"],
+                  ["30 días antes", "Revisas si la tesis sigue viva. Si dependes del tiempo, decide ya si trasladas"],
+                  ["7 días antes", "Cierra o traslada las posiciones que no quieras convertir en acciones o en una venta en corto"],
+                  ["Día de vencimiento", "Evita llegar: el diferencial se abre, la liquidez cambia y el riesgo de asignación es máximo"]],
+                 [0.2, 0.8]))]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 7", "Dólares a largo plazo: fondos y seguros sin costos ocultos",
+            "Ahorrar en dólares protege contra la devaluación, pero el vehículo importa tanto como el activo: los impuestos, el domicilio y los costos pueden "
+            "quitarte más de lo que ganas.")
+    st += [table([["Vehículo", "Costo típico", "Liquidez", "Lo que pocos te dicen"],
+                  ["ETF domiciliado en EE. UU.", "0,03 %–0,20 % anual", "Diaria", "Para no residentes: retención de 30 % sobre dividendos si no hay tratado, e impuesto de sucesiones de EE. UU. sobre lo que supere USD 60.000"],
+                  ["ETF UCITS (Irlanda, Luxemburgo)", "0,07 %–0,30 % anual", "Diaria", "Dividendos de EE. UU. con retención de 15 % dentro del fondo; no es activo situado en EE. UU. para sucesiones"],
+                  ["Letras del Tesoro de EE. UU.", "Bajo", "Al vencer o en mercado", "Rendimiento atado a la tasa de la Fed; se renuevan"],
+                  ["Fondos de inversión en dólares", "0,5 %–2 % anual", "Según el reglamento", "Revisa comisión de administración, éxito y permanencia mínima"],
+                  ["Seguro de vida con ahorro o inversión", "Cargos de 1 %–3 % anual más primas de riesgo", "Baja los primeros años", "Penalidades de rescate de hasta varios años; la rentabilidad «proyectada» no es garantizada"]],
+                 [0.22, 0.17, 0.14, 0.47]),
+           *H2("Siete preguntas antes de firmar un seguro con ahorro en dólares"),
+           *bullets(["¿Qué entidad lo emite y qué regulador la vigila? Pide el enlace al registro.",
+                     "¿Cuál es el costo total anual, en porcentaje, sumando administración, seguro y fondo?",
+                     "¿Cuánto recibo si retiro en el año 1, 3, 5 y 10? Pídelo por escrito en la tabla de valores de rescate.",
+                     "¿La rentabilidad es garantizada, mínima o solo proyectada? ¿Con qué supuestos?",
+                     "¿Qué pasa si dejo de pagar una prima?",
+                     "¿Cómo tributa en mi país el rescate y la indemnización?",
+                     "¿Qué obtendría con el mismo aporte en un seguro de vida temporal más un ETF de bajo costo? Compara antes de mezclar protección e inversión."]),
+           Box([P("<b>Impuestos en tu país.</b> Invertir en el exterior suele implicar obligaciones de reporte. En Colombia, por ejemplo, existe la declaración anual de "
+                  "activos en el exterior y la obligación de canalizar ciertas operaciones por el mercado cambiario. Confirma tu caso con un contador antes de abrir la cuenta.", "box")],
+               fill=HexColor("#FFF3D6"))]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 8", "Laboratorio: 10 años de estrategias con datos reales",
+            "Las mismas reglas del laboratorio del Radar Arkez en la web, aplicadas a cinco activos durante los últimos 10 años. Sin mirar el futuro: cada decisión usa "
+            "el cierre de la semana anterior, se cobra 0,1 % por operación y la liquidez gana la tasa de las letras del Tesoro.")
+    bt = [["Activo", "Estrategia", "Total", "Anual", "Peor caída", "Operaciones", "Invertido"]]
+    names = {"hold": "Comprar y mantener", "ma30": "Media de 30 semanas", "dca": "Compras mensuales"}
+    for sym, label in [("SPY", "S&P 500"), ("QQQ", "Nasdaq 100"), ("GLD", "Oro"), ("TLT", "Bonos 20+"), ("BTC", "Bitcoin")]:
+        for k in ["hold", "ma30", "dca"]:
+            r = RL.backtest(sym, k, 10)
+            bt.append([label if k == "hold" else "", names[k], pct(r["total"], 0), pct(r["cagr"]), pct(r["dd"], 0), str(r["trades"]), pct(r["exposure"], 0)])
+    rot = RL.backtest("SPY", "rotation", 10)
+    bt.append(["Sectores", "Rotación (3 líderes)", pct(rot["total"], 0), pct(rot["cagr"]), pct(rot["dd"], 0), str(rot["trades"]), "100 %"])
+    first = datetime.strptime(rot["start"], "%Y-%m-%d").strftime("%d/%m/%Y")
+    st += [table(bt, [0.13, 0.25, 0.12, 0.11, 0.13, 0.13, 0.13]),
+           P(f"Periodo: {first} a {as_of_txt}. Rendimientos antes de impuestos. Compras mensuales: el capital se divide en aportes iguales cada 4 semanas.", "small"),
+           *H2("Lo que enseñan estos 10 años"),
+           *bullets([f"<b>La media de 30 semanas no gana más: pierde menos.</b> En el S&amp;P 500 la peor caída pasó de {pct(RL.backtest('SPY', 'hold', 10)['dd'], 0)} a "
+                     f"{pct(RL.backtest('SPY', 'ma30', 10)['dd'], 0)}, a cambio de quedar por debajo en un mercado alcista largo. Es la regla de la Parte 7: "
+                     "evitar la fase 4 protege el capital, aunque cueste parte de la subida.",
+                     f"<b>En activos que caen mucho, el filtro brilla.</b> En bonos largos convirtió {pct(RL.backtest('TLT', 'hold', 10)['total'], 0)} en "
+                     f"{pct(RL.backtest('TLT', 'ma30', 10)['total'], 0)}: estar fuera durante 2022 hizo toda la diferencia.",
+                     "<b>Comprar todo al inicio gana cuando el activo sube mucho;</b> comprar en partes reduce la caída y el arrepentimiento. Ninguna de las dos es «la correcta»: "
+                     "depende de si tendrías el estómago para soportar la caída completa.",
+                     f"<b>La rotación sectorial simple no superó al índice</b> ({pct(rot['total'], 0)} frente a {pct(rot['bench'], 0)} del S&amp;P 500) y generó "
+                     f"{rot['trades']} operaciones. Rotar tiene costos y se equivoca en los giros; por eso usamos la rotación para elegir dónde investigar, no para operar sola.",
+                     "<b>Pasado no es futuro.</b> Una prueba histórica muestra cómo se comporta una regla, no cuánto va a ganar. Si una estrategia solo funciona en un periodo, no funciona."]),
+           Box([P("<b>Pruébalo tú.</b> En la web, Aprende, Radar Arkez, Laboratorio: elige activo, estrategia, periodo y capital, y compara contra comprar y mantener. "
+                  "Anota el resultado en tu diario de decisiones antes de aplicar cualquier regla con dinero real.", "box")], fill=PANEL, shadow=TEAL)]
+
+    chapter(st, "PARTE 8 · CAPÍTULO 9", "Lo que Arkez hace y no hace",
+            "Enseñar a leer el mercado no es lo mismo que decirte qué comprar. La diferencia también es legal.")
+    st += [table([["Arkez hace", "Arkez no hace"],
+                  ["Explica métodos, fuentes y riesgos con datos verificables", "Recomendar comprar o vender un valor específico para ti"],
+                  ["Publica pruebas históricas con sus supuestos", "Prometer rendimientos ni garantizar resultados"],
+                  ["Enseña a leer 13F, Formulario 4, resultados y prospectos", "Administrar tu dinero ni operar por ti"],
+                  ["Ofrece consultoría de proyectos y formación", "Asesoría personalizada en valores sin la habilitación que exige cada país"]],
+                 [0.5, 0.5], bold_first=False),
+           Spacer(1, 6),
+           P("En Colombia, la asesoría en el mercado de valores es una actividad regulada que deben prestar entidades vigiladas por la Superintendencia Financiera. "
+             "En EE. UU., la asesoría personalizada a cambio de una remuneración requiere registro como asesor de inversiones; las publicaciones impersonales, de interés "
+             "general y periodicidad regular están cubiertas por una exclusión reconocida por la Corte Suprema en <i>Lowe v. SEC</i> (1985). Esta guía es una publicación "
+             "educativa e impersonal. Si un día necesitas una recomendación para tu caso, búscala con un asesor habilitado y verifica su registro.", "body"),
+           P("Este resumen no es una opinión jurídica. Arkez revisa periódicamente estos criterios con asesoría legal.", "small")]
+
+    # PART 9
+    part_page(st, 9, "Verifica antes de invertir", "La due diligence que separa una inversión de una promesa, la prueba del 5 % mensual y la prueba piloto.",
               "app/prototipos/arkez-integrado/mapa/due.webp",
               ["Las cuentas que desarman cualquier promesa de 5 % mensual.", "Due diligence en seis pasos con los registros oficiales.",
                "La prueba piloto: dinero real, monto pequeño y 30 días de registro antes de aportar más."])
-    chapter(st, "PARTE 8 · CAPÍTULO 1", "La prueba del 5 % mensual")
+    chapter(st, "PARTE 9 · CAPÍTULO 1", "La prueba del 5 % mensual")
     yearly = 1.05 ** 12 - 1
     st += [P("Las promesas de 5 % o 10 % mensual son la señal de fraude más común. Hagamos las cuentas:", "body"),
            table([["Rendimiento mensual", "Equivale al año", "USD 1.000 en 5 años", "USD 1.000 en 10 años"]] +
@@ -925,7 +1204,7 @@ def build():
            Box([P("<b>Preguntas que desarman la promesa.</b>", "box"), *bullets(["¿Qué negocio genera ese rendimiento y por qué no se financia con un banco al 15 % anual?",
                                                                              "¿Qué pasa con mi capital si el negocio pierde un mes?", "¿Puedo retirar todo mañana? Pruébalo con una parte.",
                                                                              "¿Pagan bonos por traer a otras personas?"])], fill=HexColor("#F8E1E1"), shadow=MAROON)]
-    chapter(st, "PARTE 8 · CAPÍTULO 2", "Due diligence en seis pasos")
+    chapter(st, "PARTE 9 · CAPÍTULO 2", "Due diligence en seis pasos")
     dd = [("1. Verifica la regulación", "Busca la entidad en el listado oficial (Superintendencia Financiera en Colombia; FINRA BrokerCheck y SEC en EE. UU.; NFA para futuros). Coincidencia exacta de nombre legal y registro."),
           ("2. Revisa el modelo de negocio", "Explica en una frase de dónde sale el rendimiento. Desconfía de rentabilidades fijas altas sin riesgo, bonos por referidos y urgencia."),
           ("3. Audita finanzas y respaldo", "Estados financieros auditados por una firma independiente, custodia de tus activos separada del intermediario, trayectoria verificable."),
@@ -934,7 +1213,7 @@ def build():
           ("6. Investiga la plataforma o empresa", "Razón social, dirección, fundadores, antigüedad del dominio, opiniones fuera de su sitio y un retiro de prueba.")]
     st += [table([["Paso", "Qué hacer"]] + [list(r) for r in dd], [0.32, 0.68]), Spacer(1, 8),
            P("En el sitio, la página Due diligence tiene esta lista como checklist interactiva con semáforo y enlaces a cada registro oficial.", "small")]
-    chapter(st, "PARTE 8 · CAPÍTULO 3", "Prueba piloto: dinero real, monto pequeño")
+    chapter(st, "PARTE 9 · CAPÍTULO 3", "Prueba piloto: dinero real, monto pequeño")
     st += [table([["Momento", "Qué haces", "Qué anotas"], ["Día 0", "Apertura y depósito de prueba", "Verificación, mínimo, comisión"], ["Día 1", "Primer movimiento", "¿El saldo coincide?"],
                   ["Día 7", "Primer rendimiento", "¿Coincide con lo anunciado?"], ["Día 14", "Retiro parcial", "Días, costo y pasos extra"], ["Día 30", "Veredicto", "Rentabilidad neta real y soporte"]],
                  [0.18, 0.4, 0.42]),
@@ -947,12 +1226,12 @@ def build():
                   "donde falla es en el retiro. Por eso el día 14 importa más que el día 7: si el retiro parcial no llega completo y a tiempo, "
                   "la prueba terminó y el resultado es 'salir', aunque el saldo en pantalla diga que ganas.", "box")], fill=HexColor("#FFF3D6"))]
 
-    # PART 9
-    part_page(st, 9, "Plan de 90 días y plantillas", "Lo que haces cada semana durante tres meses, y las plantillas para escribir tu plan y revisarlo.",
+    # PART 10
+    part_page(st, 10, "Plan de 90 días y plantillas", "Lo que haces cada semana durante tres meses, y las plantillas para escribir tu plan y revisarlo.",
               "components/arkez-experience/travesia.webp",
               ["Qué haces cada dos semanas durante 90 días y qué debes tener al final.", "Plantillas: política de inversión, diario de decisiones y revisión trimestral.",
                "Glosario esencial y fuentes verificadas."])
-    chapter(st, "PARTE 9 · CAPÍTULO 1", "Plan de 90 días")
+    chapter(st, "PARTE 10 · CAPÍTULO 1", "Plan de 90 días")
     plan = [["Semanas", "Objetivo", "Tareas", "Entregable"],
             ["1-2", "Diagnóstico", "Cuestionario, gastos reales, deudas por tasa", "Tus cuatro cifras de partida"],
             ["3-4", "Base", "Abrir cuenta para el colchón; plan de pago de deudas", "Colchón en marcha"],
@@ -962,15 +1241,15 @@ def build():
             ["11-12", "Primeros aportes", "Programar aporte mensual; diario de decisiones", "Primer aporte y registro"],
             ["13", "Revisión", "Revisión trimestral con la plantilla", "Ajustes escritos, sin cambios impulsivos"]]
     st += [table(plan, [0.13, 0.18, 0.4, 0.29])]
-    chapter(st, "PARTE 9 · PLANTILLA 1", "Política de inversión")
+    chapter(st, "PARTE 10 · PLANTILLA 1", "Política de inversión")
     lines = ["Objetivo del dinero:", "Fecha en que lo necesitaré:", "Aporte mensual y día:", "Mezcla objetivo (%):", "Bandas de rebalanceo:",
              "Instrumentos que sí uso:", "Instrumentos que no uso:", "Tamaño máximo por posición:", "Qué haré si la cartera cae 20 %:", "Fecha de la próxima revisión:"]
     st += [table([[l, ""] for l in lines], [0.42, 0.58], head=False, zebra=False)]
-    chapter(st, "PARTE 9 · PLANTILLA 2", "Diario de decisiones")
+    chapter(st, "PARTE 10 · PLANTILLA 2", "Diario de decisiones")
     st += [P("Una fila por decisión. Revísalo en cada revisión trimestral: aprenderás más de tus razones que de los resultados.", "body"),
            table([["Fecha", "Decisión", "Por qué (tesis)", "Qué me haría cambiar", "Resultado a 1 año"]] + [["", "", "", "", ""] for _ in range(7)],
                  [0.12, 0.18, 0.28, 0.24, 0.18], zebra=False)]
-    chapter(st, "PARTE 9 · PLANTILLA 3", "Revisión trimestral en 30 minutos")
+    chapter(st, "PARTE 10 · PLANTILLA 3", "Revisión trimestral en 30 minutos")
     st += [*bullets(["¿Mi situación cambió (ingresos, gastos, metas, fechas)?", "¿La mezcla real está dentro de las bandas? Si no, rebalancear con aportes.",
                      "¿Algún costo subió o apareció uno nuevo?", "¿La tesis de cada posición del satélite sigue vigente?",
                      "¿Hice algo que mi política no permitía? ¿Por qué?", "Rendimiento real neto del trimestre y del año, contra la inflación.", "Próxima fecha de revisión."])]
@@ -999,6 +1278,13 @@ def build():
            ("FINRA · Riesgo de concentración", "https://www.finra.org/investors/insights/concentration-risk"),
            ("CFTC · Riesgos de las monedas virtuales", "https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/understand_risks_of_virtual_currency.html"),
            ("Superintendencia Financiera de Colombia", "https://www.superfinanciera.gov.co/"),
+           ("SEC · Formulario 13F, preguntas frecuentes", "https://www.sec.gov/rules-regulations/staff-guidance/division-investment-management-frequently-asked-questions/frequently-asked-questions-about-form-13f"),
+           ("SEC · Formularios 3, 4 y 5 de insiders", "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-69"),
+           ("SEC · Lock-up agreements", "https://www.investor.gov/introduction-investing/investing-basics/glossary/lock-agreements"),
+           ("OCC · Options Education", "https://www.optionseducation.org/"),
+           ("FRED · Federal Reserve Bank of St. Louis", "https://fred.stlouisfed.org/"),
+           ("Datos de precios: Yahoo Finance, cierres semanales ajustados (radar-data.json)", ""),
+           ("Estudios: Ball y Brown (1968); Bernard y Thomas (1989); Field y Hanka, The Expiration of IPO Share Lockups, Journal of Finance (2001); Greetham y Hartnett, The Investment Clock, Merrill Lynch (2004); H. Marks, Mastering the Market Cycle (2018); Lowe v. SEC, 472 U.S. 181 (1985).", ""),
            ("Libros: B. Graham, El inversor inteligente (1949); P. Lynch, Un paso adelante de Wall Street (1989); J. Bogle, El pequeño libro para invertir con sentido común (2007); R. Dalio, Principios (2017).", "")]
     st += [P(f'<b>{escape(n)}</b>' + (f' · <link href="{u}" color="#1F6F78">{escape(u)}</link>' if u else ""), "small") for n, u in src]
     st += [Spacer(1, 10), P("Las caídas históricas citadas son aproximadas, de pico a piso, con datos de precios de índices públicos. "

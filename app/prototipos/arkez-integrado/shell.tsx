@@ -25,6 +25,7 @@ const learn = [
   { label: "Mapa de inversiones", href: learnHref("mapa") },
   { label: "Due diligence", href: learnHref("dd") },
   { label: "Unboxing", href: learnHref("unboxing") },
+  { label: "Radar Arkez", href: learnHref("radar") },
   { label: "Aliados y cursos", href: learnHref("aliados") },
 ];
 const groups: readonly (SiteLink | (SiteLink & { children: readonly SiteLink[] }))[] = [

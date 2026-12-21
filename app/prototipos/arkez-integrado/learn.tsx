@@ -15,7 +15,7 @@ function Art({ image, alt = "", eager = false }: { image: StaticImageData; alt?:
   return <img src={image.src} width={image.width} height={image.height} alt={alt} loading={eager ? "eager" : "lazy"} />;
 }
 
-function Hero({ kicker, title, lead, image, children }: { kicker: string; title: React.ReactNode; lead: string; image: StaticImageData; children?: React.ReactNode }) {
+export function Hero({ kicker, title, lead, image, children }: { kicker: string; title: React.ReactNode; lead: string; image: StaticImageData; children?: React.ReactNode }) {
   return <header className="lx-hero">
     <div className="container-shell lx-hero-grid">
       <div><p className="lx-kicker">{kicker}</p><h1>{title}</h1><p className="lx-lead">{lead}</p>{children}</div>
@@ -24,7 +24,7 @@ function Hero({ kicker, title, lead, image, children }: { kicker: string; title:
   </header>;
 }
 
-const Notice = () => <p className="lx-fine container-shell">{researchNotice}</p>;
+export const Notice = () => <p className="lx-fine container-shell">{researchNotice}</p>;
 
 export function StartHere() {
   return <main className="lx">

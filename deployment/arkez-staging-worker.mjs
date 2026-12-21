@@ -59,6 +59,14 @@ export default {
         headers: { ...stagingHeaders, Location: integratedHome + url.search, "Cache-Control": "no-store" },
       });
     }
+    // Legacy routes (/actualidad/, /recursos/…) open their redesigned page so reviewers never land on the old site.
+    const integratedPath = integratedHome + url.pathname.replace(/^\/+/, "");
+    if (!url.pathname.startsWith("/prototipos/") && url.pathname.endsWith("/") && stagingPolicies[integratedPath]) {
+      return new Response(null, {
+        status: 302,
+        headers: { ...stagingHeaders, Location: integratedPath + url.search, "Cache-Control": "no-store" },
+      });
+    }
     const asset = await env.ASSETS.fetch(request);
     const headers = new Headers(asset.headers);
     for (const [name, value] of Object.entries(stagingHeaders)) headers.set(name, value);

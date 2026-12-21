@@ -21,7 +21,8 @@ import { ResearchCheckout } from "../research-checkout";
 import { ArkezMonitor } from "../monitor";
 import { ConsultRequest } from "../consult-form";
 import { AlliesPage, DueDiligencePage, InvestmentMap, StartHere, UnboxingPage } from "../learn";
-import { alliesRoute, ddRoute, learnRoutes, mapRoute, startRoute, unboxingRoute } from "../routes";
+import { alliesRoute, ddRoute, learnRoutes, mapRoute, radarRoute, startRoute, unboxingRoute } from "../routes";
+import { RadarPage } from "../radar";
 import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
 import { serviceEditorial } from "../service-editorial";
 import { Ecosystem } from "../ecosystem";
@@ -72,6 +73,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
   if (path === ddRoute) return <DueDiligencePage />;
   if (path === unboxingRoute) return <UnboxingPage />;
   if (path === alliesRoute) return <AlliesPage />;
+  if (path === radarRoute) return <RadarPage />;
   if (path === "/explore/") return <div className="ve"><Explore market={<MarketLookup />} onMarketPath={base + "/research/"} /></div>;
   if (path === "/explore/ecosistema-ia/") return <div className="ve"><AiChain directory={<AiCompanies />} /></div>;
   if (path === "/explore/nubank/") return <div className="ve"><ResearchIndex data={nubank} /></div>;

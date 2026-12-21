@@ -25,9 +25,10 @@ export const mapRoute = "/mapa-de-inversiones/";
 export const ddRoute = "/due-diligence/";
 export const unboxingRoute = "/unboxing/";
 export const alliesRoute = "/aliados/";
-export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute];
+export const radarRoute = "/radar/";
+export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute];
 const learnTargets: Record<string, string> = {
-  mapa: mapRoute, dd: ddRoute, unboxing: unboxingRoute, aliados: alliesRoute, inicio: startRoute,
+  mapa: mapRoute, radar: radarRoute, dd: ddRoute, unboxing: unboxingRoute, aliados: alliesRoute, inicio: startRoute,
   bases: foundationsRoute, monitor: monitorRoute, consultoria: consultRoute, guia: "/research/#planes-research",
 };
 /** Resolves short keys like "mapa#cdt" or "#atajos" used in the learning data. */
