@@ -34,7 +34,9 @@ export function RotationChart() {
   const span = useMemo(() => {
     // 95.º percentil de las distancias al centro: un sector extremo no aplasta a los demás.
     const distances = series.flatMap(({ points }) => points.flatMap((p) => p ? [Math.abs(p.x - 100), Math.abs(p.y - 100)] : [])).sort((a, b) => a - b);
-    return Math.max(3, distances[Math.floor(distances.length * 0.95)] ?? 3) * 1.1;
+    // Cubre el punto más lejano de la semana mostrada si no es extremo (máx. 1,6 veces el percentil 95).
+    const p95 = Math.max(3, distances[Math.floor(distances.length * 0.95)] ?? 3);
+    return Math.min(distances[distances.length - 1] ?? p95, p95 * 1.6) * 1.08;
   }, [series]);
   const clamp = (v: number) => Math.min(100 + span, Math.max(100 - span, v));
 
@@ -47,11 +49,15 @@ export function RotationChart() {
     return () => window.clearInterval(timer);
   }, [playing]);
 
-  const size = 560;
-  const pad = 34;
-  const sx = (x: number) => pad + ((clamp(x) - 100 + span) / (2 * span)) * (size - 2 * pad);
-  const sy = (y: number) => size - pad - ((clamp(y) - 100 + span) / (2 * span)) * (size - 2 * pad);
-  const mid = size / 2;
+  const W = 600, H = 540;
+  const pl = 52, pr = 14, pt = 14, pb = 46;
+  const sx = (x: number) => pl + ((clamp(x) - 100 + span) / (2 * span)) * (W - pl - pr);
+  const sy = (y: number) => H - pb - ((clamp(y) - 100 + span) / (2 * span)) * (H - pt - pb);
+  const cx = sx(100), cy = sy(100);
+  const step = span <= 2 ? 0.5 : span <= 5 ? 1 : span <= 10 ? 2 : 5;
+  const ticks: number[] = [];
+  for (let v = Math.ceil((100 - span) / step) * step; v <= 100 + span + 1e-9; v += step) ticks.push(Math.round(v * 10) / 10);
+  const tick = (v: number) => (locale === "en" ? v.toFixed(step < 1 ? 1 : 0) : v.toFixed(step < 1 ? 1 : 0).replace(".", ","));
   const current = series.map((s) => ({ ...s, point: s.points[week] })).filter((s) => s.point);
 
   return <><div className="rx-tabs rx-drill" role="group" aria-label="Sectores o industrias">
@@ -60,28 +66,39 @@ export function RotationChart() {
   </div>
   <div className="rx-rotation">
     <figure className="rx-rrg">
-      <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-labelledby="rx-rrg-title">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="rx-rrg-title">
         <title id="rx-rrg-title">{`${focusSector ? `Rotación de las industrias de ${focusSector[1]}` : "Rotación de los 11 sectores del S&P 500"} frente al índice, semana del ${dateLabel(radar.weeks[week])}`}</title>
-        <rect x={mid} y={pad} width={mid - pad} height={mid - pad} fill="#2f855a14" />
-        <rect x={mid} y={mid} width={mid - pad} height={mid - pad} fill="#b7791f14" />
-        <rect x={pad} y={mid} width={mid - pad} height={mid - pad} fill="#7a233314" />
-        <rect x={pad} y={pad} width={mid - pad} height={mid - pad} fill="#1f6f7814" />
-        <line x1={pad} x2={size - pad} y1={mid} y2={mid} stroke="currentColor" strokeOpacity=".35" />
-        <line y1={pad} y2={size - pad} x1={mid} x2={mid} stroke="currentColor" strokeOpacity=".35" />
-        <text x={size - pad - 6} y={pad + 18} textAnchor="end" className="rx-q" fill="#2f855a">{tr("Liderando")}</text>
-        <text x={size - pad - 6} y={size - pad - 8} textAnchor="end" className="rx-q" fill="#9a6418">{tr("Debilitándose")}</text>
-        <text x={pad + 6} y={size - pad - 8} className="rx-q" fill="#7a2333">{tr("Rezagado")}</text>
-        <text x={pad + 6} y={pad + 18} className="rx-q" fill="#1f6f78">{tr("Mejorando")}</text>
-        <text x={size - pad - 4} y={mid + 16} textAnchor="end" className="rx-axis">{locale === "en" ? "Relative strength →" : "Fuerza relativa →"}</text>
-        <text x={mid + 6} y={pad - 10} className="rx-axis">{locale === "en" ? "↑ Momentum" : "↑ Impulso"}</text>
+        <rect x={pl} y={pt} width={W - pl - pr} height={H - pt - pb} fill="#fffdf8" />
+        <rect x={cx} y={pt} width={W - pr - cx} height={cy - pt} fill="#2f855a" fillOpacity=".07" />
+        <rect x={cx} y={cy} width={W - pr - cx} height={H - pb - cy} fill="#b7791f" fillOpacity=".07" />
+        <rect x={pl} y={cy} width={cx - pl} height={H - pb - cy} fill="#7a2333" fillOpacity=".06" />
+        <rect x={pl} y={pt} width={cx - pl} height={cy - pt} fill="#1f6f78" fillOpacity=".07" />
+        {ticks.map((v) => <g key={v} className="rx-grid">
+          <line x1={sx(v)} x2={sx(v)} y1={pt} y2={H - pb} />
+          <line x1={pl} x2={W - pr} y1={sy(v)} y2={sy(v)} />
+          <text x={sx(v)} y={H - pb + 15} textAnchor="middle">{tick(v)}</text>
+          <text x={pl - 6} y={sy(v) + 3.5} textAnchor="end">{tick(v)}</text>
+        </g>)}
+        <line x1={pl} x2={W - pr} y1={cy} y2={cy} className="rx-cross" />
+        <line x1={cx} x2={cx} y1={pt} y2={H - pb} className="rx-cross" />
+        <rect x={pl} y={pt} width={W - pl - pr} height={H - pt - pb} fill="none" className="rx-frame" />
+        <text x={W - pr - 8} y={pt + 16} textAnchor="end" className="rx-q" fill="#2f6b45">{tr("Liderando")}</text>
+        <text x={W - pr - 8} y={H - pb - 8} textAnchor="end" className="rx-q" fill="#8a5a12">{tr("Debilitándose")}</text>
+        <text x={pl + 8} y={H - pb - 8} className="rx-q" fill="#7a2333">{tr("Rezagado")}</text>
+        <text x={pl + 8} y={pt + 16} className="rx-q" fill="#1f5f66">{tr("Mejorando")}</text>
+        <text x={pl + (W - pl - pr) / 2} y={H - 8} textAnchor="middle" className="rx-axis">{locale === "en" ? "Relative strength vs. S&P 500 (RS-Ratio)" : "Fuerza relativa frente al S&P 500 (RS-Ratio)"}</text>
+        <text transform={`translate(13 ${pt + (H - pt - pb) / 2}) rotate(-90)`} textAnchor="middle" className="rx-axis">{locale === "en" ? "Momentum (RS-Momentum)" : "Impulso (RS-Momentum)"}</text>
         {current.map(({ id, color, points }) => {
           const tail = points.slice(Math.max(0, week - TAIL), week + 1).filter((p): p is { x: number; y: number } => Boolean(p));
-          return <polyline key={id + "-tail"} points={tail.map((p) => `${sx(p.x)},${sy(p.y)}`).join(" ")} fill="none" stroke={color} strokeWidth="2" strokeOpacity=".45" strokeLinecap="round" strokeLinejoin="round" />;
+          return <g key={id + "-tail"} className="rx-tail">
+            {tail.slice(1).map((p, i) => <line key={i} x1={sx(tail[i].x)} y1={sy(tail[i].y)} x2={sx(p.x)} y2={sy(p.y)} stroke={color} strokeWidth="1.6" strokeOpacity={0.2 + 0.7 * ((i + 1) / tail.length)} strokeLinecap="round" />)}
+            {tail.slice(0, -1).map((p, i) => <circle key={i} cx={sx(p.x)} cy={sy(p.y)} r="2" fill={color} fillOpacity={0.25 + 0.6 * (i / tail.length)} />)}
+          </g>;
         })}
         {current.map(({ id, color, point }) => <g key={id} className="rx-dot" data-open={!focus && industries[id] ? true : undefined}
           onClick={() => { if (!focus && industries[id]) setFocus(id); }} style={{ transform: `translate(${sx(point!.x)}px, ${sy(point!.y)}px)` }}>
-          <circle r="9" fill={color} stroke="#fffaf0" strokeWidth="2" />
-          <text x="12" y="4">{id}</text>
+          <circle r="5.5" fill={color} stroke="#fffdf8" strokeWidth="1.5" />
+          <text x="8" y="3.5">{id}</text>
         </g>)}
       </svg>
       <figcaption>

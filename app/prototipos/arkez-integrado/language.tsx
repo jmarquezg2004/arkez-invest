@@ -107,6 +107,11 @@ export function PreviewLanguage({ children }: { children: ReactNode }) {
         return result;
       }
 
+      // Spanish number format (1.234,5 %) to English (1,234.5%).
+      const localizeNumbers = (text: string) => text
+        .replace(/\d{1,3}(?:\.\d{3})+(?:,\d+)?(?!\d)|\d+,\d{1,2}(?!\d)/g, (n) => n.replace(/[.,]/g, (c) => c === "." ? "," : "."))
+        .replace(/(\d)[\s\u00a0\u202f]%/g, "$1%");
+
       const withWhitespace = (source: string, translated: string) =>
         (source.match(/^\s*/)?.[0] ?? "") + translated + (source.match(/\s*$/)?.[0] ?? "");
 
@@ -114,9 +119,11 @@ export function PreviewLanguage({ children }: { children: ReactNode }) {
         if (node.parentElement?.closest(skip)) return;
         const source = node.data;
         if (!source.trim() || textHistory.get(node)?.output === source) return;
-        void find(source).then((translated) => {
+        void find(source).then((found) => {
+          const translated = localizeNumbers(found ?? source.trim());
           if (stopped || !translated || source !== node.data || !page?.contains(node)) return;
-          const output = withWhitespace(source, translated);
+          // A lone " %" after a number goes without the space in English.
+          const output = /^[\s\u00a0\u202f]+%$/.test(source) ? "%" : withWhitespace(source, translated);
           if (output === source) return;
           textHistory.set(node, { source, output });
           node.data = output;

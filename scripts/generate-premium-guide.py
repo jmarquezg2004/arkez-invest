@@ -298,33 +298,52 @@ class RotationMap(Flowable):
         self.series = {s: [RL.rotation_point(s, i) for i in range(at - tail, at + 1)] for s, _ in RL.SECTORS}
         d = sorted(abs(v - 100) for pts in self.series.values() for p in pts if p for v in p)
         self.span = max(3, d[int(len(d) * 0.97)]) * 1.15
+    PL, PB, PT, PR = 30, 30, 4, 4
     def wrap(self, *_):
-        return self.size, self.size
+        return self.size + self.PL + self.PR, self.size + self.PB + self.PT
     def draw(self):
         c, n, span = self.canv, self.size, self.span
+        c.saveState(); c.translate(self.PL, self.PB)
         cl = lambda v: min(100 + span, max(100 - span, v))
         sx = lambda x: (cl(x) - 100 + span) / (2 * span) * n
         sy = lambda y: (cl(y) - 100 + span) / (2 * span) * n
         h = n / 2
-        for (x, y, col) in [(h, h, "#E3EFE6"), (h, 0, "#F6EBD6"), (0, 0, "#F3E0E1"), (0, h, "#DCEBEC")]:
-            c.setFillColor(HexColor(col)); c.rect(x, y, h, h, stroke=0, fill=1)
-        c.setStrokeColor(INK); c.setLineWidth(1.6); c.rect(0, 0, n, n, stroke=1, fill=0)
-        c.setLineWidth(0.7); c.line(h, 0, h, n); c.line(0, h, n, h)
-        c.setFont(F["bold"], 9)
-        for txt, x, y, col, right in [("Liderando", n - 6, n - 14, "#2f855a", True), ("Debilitándose", n - 6, 6, "#9a6418", True),
-                                      ("Rezagado", 6, 6, "#7a2333", False), ("Mejorando", 6, n - 14, "#1f6f78", False)]:
+        c.setFillColor(HexColor("#FFFDF8")); c.rect(0, 0, n, n, stroke=0, fill=1)
+        for (x, y, col) in [(h, h, "#2f855a"), (h, 0, "#b7791f"), (0, 0, "#7a2333"), (0, h, "#1f6f78")]:
+            c.setFillColor(HexColor(col)); c.setFillAlpha(0.07); c.rect(x, y, h, h, stroke=0, fill=1)
+        c.setFillAlpha(1)
+        step = 0.5 if span <= 2 else 1 if span <= 5 else 2 if span <= 10 else 5
+        v = math.ceil((100 - span) / step) * step
+        c.setFont(F["mono"], 6.5)
+        while v <= 100 + span + 1e-9:
+            c.setStrokeColor(INK); c.setStrokeAlpha(0.08); c.setLineWidth(0.5)
+            c.line(sx(v), 0, sx(v), n); c.line(0, sy(v), n, sy(v)); c.setStrokeAlpha(1)
+            lab = (f"{v:.1f}" if step < 1 else f"{v:.0f}").replace(".", ",")
+            c.setFillColor(MUTED); c.drawCentredString(sx(v), -10, lab); c.drawRightString(-4, sy(v) - 2.2, lab)
+            v += step
+        c.setStrokeColor(INK); c.setStrokeAlpha(0.6); c.setLineWidth(0.7); c.line(sx(100), 0, sx(100), n); c.line(0, sy(100), n, sy(100))
+        c.setStrokeAlpha(0.4); c.rect(0, 0, n, n, stroke=1, fill=0); c.setStrokeAlpha(1)
+        c.setFont(F["bold"], 6.8)
+        for txt, x, y, col, right in [("LIDERANDO", n - 6, n - 12, "#2f6b45", True), ("DEBILITÁNDOSE", n - 6, 6, "#8a5a12", True),
+                                      ("REZAGADO", 6, 6, "#7a2333", False), ("MEJORANDO", 6, n - 12, "#1f5f66", False)]:
             c.setFillColor(HexColor(col)); (c.drawRightString if right else c.drawString)(x, y, txt)
-        c.setFillColor(MUTED); c.setFont(F["mono"], 7); c.drawRightString(n - 4, h + 4, "fuerza relativa"); c.drawString(h + 4, n - 26, "impulso")
+        c.setFillColor(MUTED); c.setFont(F["text"], 7.2)
+        c.drawCentredString(n / 2, -22, "Fuerza relativa frente al S&P 500 (RS-Ratio)")
+        c.saveState(); c.translate(-22, n / 2); c.rotate(90); c.drawCentredString(0, 0, "Impulso (RS-Momentum)"); c.restoreState()
         for sym, pts in self.series.items():
             pts = [p for p in pts if p]
             if not pts: continue
-            col = HexColor(self.COLORS[sym]); c.setStrokeColor(col); c.setLineWidth(1.2)
-            path = c.beginPath(); path.moveTo(sx(pts[0][0]), sy(pts[0][1]))
-            for p in pts[1:]: path.lineTo(sx(p[0]), sy(p[1]))
-            c.drawPath(path, stroke=1, fill=0)
+            col = HexColor(self.COLORS[sym]); c.setStrokeColor(col); c.setFillColor(col); c.setLineWidth(1)
+            for i in range(1, len(pts)):
+                c.setStrokeAlpha(0.2 + 0.7 * i / len(pts))
+                c.line(sx(pts[i - 1][0]), sy(pts[i - 1][1]), sx(pts[i][0]), sy(pts[i][1]))
+            for i, p in enumerate(pts[:-1]):
+                c.setFillAlpha(0.25 + 0.6 * i / len(pts)); c.circle(sx(p[0]), sy(p[1]), 1.3, stroke=0, fill=1)
+            c.setStrokeAlpha(1); c.setFillAlpha(1)
             x, y = sx(pts[-1][0]), sy(pts[-1][1])
-            c.setFillColor(col); c.setStrokeColor(white); c.setLineWidth(1); c.circle(x, y, 4.2, stroke=1, fill=1)
-            c.setFillColor(INK); c.setFont(F["mono"], 7.5); c.drawString(x + 6, y - 2.5, sym)
+            c.setStrokeColor(HexColor("#FFFDF8")); c.setLineWidth(0.9); c.circle(x, y, 3.4, stroke=1, fill=1)
+            c.setFillColor(INK); c.setFont(F["mono"], 6.8); c.drawString(x + 5, y - 2.3, sym)
+        c.restoreState()
 
 
 def run_prob(n, k, p_loss):
@@ -412,7 +431,7 @@ class Cover(Flowable):
     def wrap(self, *_): return PAGE_W, PAGE_H
     def draw(self):
         c = self.canv
-        im = Image.open(ROOT / "public/brand/prisma-980.webp").convert("RGB")
+        im = Image.open(ROOT / "scripts/guide-art/vs-portada.webp").convert("RGB")
         buf = io.BytesIO(); im.save(buf, "JPEG", quality=78); buf.seek(0)
         ih = PAGE_W * im.size[1] / im.size[0]
         c.drawImage(ImageReader(buf), 0, PAGE_H - ih, PAGE_W, ih)
@@ -578,7 +597,7 @@ def build():
 
     # PART 2
     part_page(st, 2, "Cinco conceptos que lo explican todo", "Con estos cinco conceptos puedes leer la ficha de cualquier producto y detectar lo que no te dicen.",
-              "scripts/guide-art/conceptos.webp",
+              "scripts/guide-art/vs-conceptos.webp",
               ["Interés compuesto con tablas: por qué los últimos diez años valen la mitad.", "Las caídas reales del mercado y cuánto tardaron en recuperarse.",
                "Cuánto te quita una comisión de 1 % o 2 % en 30 años.", "Cómo calcular tu rendimiento real después de inflación."])
     chapter(st, "PARTE 2 · CONCEPTO 1", "Interés compuesto: el tiempo hace el trabajo pesado",
@@ -618,7 +637,7 @@ def build():
 
     # PART 3
     part_page(st, 3, "El mapa de instrumentos", "Veinticuatro formas de invertir en una sola tabla, para comparar antes de profundizar en el mapa del sitio.",
-              "components/arkez-experience/prisma.webp",
+              "scripts/guide-art/vs-prisma.webp",
               ["24 instrumentos comparados por riesgo, liquidez, horizonte y forma de ganar.",
                "Cómo leer la tabla: ninguna fila es mejor que otra. Una buena cartera combina filas de riesgo bajo (para lo que vas a necesitar) con filas de mayor riesgo (para lo que puede esperar).",
                "Opciones, futuros y DeFi exigen formación específica antes de usar dinero real. Cada fila tiene su ficha completa en el mapa de inversiones de Arkez."])
@@ -640,11 +659,11 @@ def build():
 
     # PART 4
     part_page(st, 4, "Cinco grandes inversionistas", "Cinco métodos probados durante décadas. No para copiar sus posiciones, sino para entender qué regla te sirve a ti.",
-              "scripts/guide-art/inversionistas.webp",
+              "scripts/guide-art/vs-inversionistas.webp",
               ["Las reglas y las cifras que miran Buffett, Bogle, Graham, Lynch y Dalio.", "Cómo aplicar cada método en cuatro pasos y cuándo no es para ti.",
                "Los cinco lado a lado y una tabla para elegir o armar tu estrategia."])
     investors = [
-        ("Warren Buffett", "Calidad a precio razonable, por décadas", "app/prototipos/arkez-integrado/illustrations/fabrica.webp",
+        ("Warren Buffett", "Calidad a precio razonable, por décadas", "scripts/guide-art/vs-buffett.webp",
          "Presidente de Berkshire Hathaway desde 1965. Empezó como discípulo de Benjamin Graham comprando empresas muy baratas y, con Charlie Munger, "
          "pasó a comprar negocios excelentes a precios razonables y mantenerlos por décadas.",
          ["Círculo de competencia: invierte solo en negocios que puedes explicar.", "Ventaja duradera (foso): marca, costos bajos, redes o regulación que protegen las utilidades.",
@@ -655,7 +674,7 @@ def build():
          "y 10 % en bonos de gobierno de corto plazo. Para quien no analiza empresas, su propio consejo es indexar.",
          "Aplicarlo sin el análisis: comprar 'empresas Buffett' por su nombre, sin estudiar el precio pagado.",
          "Te gusta estudiar negocios y puedes mantener una acción 10 años sin mirar el precio cada día."),
-        ("John Bogle", "Fondos índice de bajo costo", "app/prototipos/arkez-integrado/illustrations/canastas.webp",
+        ("John Bogle", "Fondos índice de bajo costo", "scripts/guide-art/vs-bogle.webp",
          "Fundó Vanguard en 1975 y lanzó el primer fondo índice para inversionistas individuales en 1976. Su idea: como grupo, los inversionistas obtienen "
          "el rendimiento del mercado menos los costos, así que el que paga menos se queda con más.",
          ["Compra el mercado completo con un fondo índice amplio.", "Minimiza costos: comisión, rotación e impuestos.", "Asigna entre acciones y bonos según tu edad y tolerancia.",
@@ -665,7 +684,7 @@ def build():
          "Una regla de partida que él mencionaba: un porcentaje en bonos cercano a tu edad, ajustado a tu tolerancia.",
          "Abandonar el índice tras dos años malos, o llenar la cartera de diez ETF que repiten las mismas empresas.",
          "Tienes poco tiempo, quieres algo simple y aceptas el promedio del mercado como meta."),
-        ("Benjamin Graham", "Margen de seguridad", "app/prototipos/arkez-integrado/illustrations/balance.webp",
+        ("Benjamin Graham", "Margen de seguridad", "scripts/guide-art/vs-graham.webp",
          "Profesor y gestor, autor de Security Analysis (1934, con David Dodd) y El inversor inteligente (1949). Fundó el análisis de valor: "
          "estimar lo que vale un negocio y comprarlo claramente por debajo.",
          ["Margen de seguridad: paga bastante menos que el valor estimado para cubrir tus errores.", "El señor Mercado: el precio diario es una oferta, no una orden; úsalo, no lo sigas.",
@@ -675,7 +694,7 @@ def build():
          "Para el inversionista defensivo: mitad acciones de empresas grandes y sólidas, mitad bonos de alta calidad, rebalanceando cuando la mezcla se desvía.",
          "Comprar cualquier acción barata: a veces lo barato refleja un negocio en declive (trampa de valor).",
          "Eres prudente, te gustan los números y aceptas ir contra la opinión general."),
-        ("Peter Lynch", "Crecimiento a precio razonable", "app/prototipos/arkez-integrado/illustrations/titulares.webp",
+        ("Peter Lynch", "Crecimiento a precio razonable", "scripts/guide-art/vs-lynch.webp",
          "Dirigió el fondo Magellan de Fidelity entre 1977 y 1990, con un rendimiento promedio cercano a 29 % anual según Fidelity. "
          "Autor de Un paso adelante de Wall Street (1989).",
          ["Invierte en lo que conoces: observa los productos que usas y las tiendas que se llenan.", "Clasifica cada empresa: crecimiento lento, sólida, crecimiento rápido, cíclica, en recuperación o con activos ocultos.",
@@ -685,7 +704,7 @@ def build():
          "Muchas posiciones pequeñas y una revisión constante. Lynch tenía cientos de acciones; un individuo puede aplicar la idea con 10 a 20 empresas bien seguidas.",
          "Comprar lo que conoces sin revisar los números, o confundir un buen producto con una buena acción a cualquier precio.",
          "Te da curiosidad cómo ganan dinero las empresas que ves a diario y vas a seguir sus resultados."),
-        ("Ray Dalio", "Equilibrio entre escenarios", "app/prototipos/arkez-integrado/illustrations/tormenta.webp",
+        ("Ray Dalio", "Equilibrio entre escenarios", "scripts/guide-art/vs-dalio.webp",
          "Fundó Bridgewater Associates en 1975. En 1996 creó la estrategia All Weather para un fideicomiso familiar: una cartera que debía comportarse "
          "razonablemente en cualquier entorno económico.",
          ["Hay cuatro entornos: crecimiento mayor o menor al esperado, inflación mayor o menor a la esperada.", "Cada activo gana en un entorno distinto: acciones con crecimiento, bonos con deflación, oro y materias primas con inflación.",
@@ -800,7 +819,7 @@ def build():
 
     # PART 6
     part_page(st, 6, "Estrategias en práctica", "Las técnicas que convierten una estrategia en hábitos: cómo aportar, cómo rebalancear y cómo generar ingresos sin comerse el capital.",
-              "scripts/guide-art/practica.webp",
+              "scripts/guide-art/vs-practica.webp",
               ["Aportes periódicos con un ejemplo calculado.", "Rebalanceo por calendario, por bandas y con aportes.",
                "Escaleras de CDs y bonos, ingresos sin comerse el capital y la regla del 4 %.", "401(k), IRA y ETF irlandeses: la cuenta también rinde.", "Cripto en ocho pasos: de la primera compra a la custodia propia."])
     chapter(st, "PARTE 6 · TÉCNICA 1", "Aportes periódicos (promedio de costo)")
@@ -855,7 +874,7 @@ def build():
              f"unos {money(100000 * (1.07 ** 20 - (1.07 - 0.0013 * 0.15) ** 20))}. Al revés no funciona: un residente de EE. UU. que compra ETF extranjeros cae en las reglas PFIC, muy costosas.", "body")]
     chapter(st, "PARTE 6 · TÉCNICA 6", "Cripto paso a paso, sin regalar tu dinero",
             "Lo que los exchanges no te explican: cuánto poner, cómo comprar sin pagar de más, cómo custodiar y cuándo vender.")
-    st += [art("scripts/guide-art/cripto.webp", W, max_h=230), Spacer(1, 10),
+    st += [art("scripts/guide-art/vs-cripto.webp", W, max_h=230), Spacer(1, 10),
            Paragraph("Paso 1 · Decide el peso antes que la moneda", S["h2"]),
            P("Cripto puede caer 75 % a 80 % (Bitcoin lo hizo en 2018 y en 2022). Elige el porcentaje cuya caída de 80 % puedas ver sin vender. "
              "Con una cartera de USD 20.000:", "body"),
@@ -908,7 +927,7 @@ def build():
     # PART 7 · METHOD
     part_page(st, 7, "El método Arkez: tendencia, momento y riesgo",
               "Para quien ya tiene su núcleo y quiere operar un satélite de acciones. Es la parte que más dinero ahorra: dice cuándo no entrar.",
-              "scripts/guide-art/fases.webp",
+              "scripts/guide-art/vs-fases.webp",
               ["Las cuatro fases de Weinstein: dónde se gana, dónde se pierde y dónde solo se espera.", "Cómo entrar en fase 2 antes de que la acción salga en las noticias.",
                "Los cuatro radares de entrada temprana y el patrón del líder en compresión, con su prueba real.",
                "Tamaño de posición, expectativa y las 12 reglas para no perder dinero."])
@@ -998,7 +1017,7 @@ def build():
            P(f"Con 50 % de aciertos, la probabilidad de vivir al menos una racha de 6 pérdidas seguidas en 100 operaciones es {pct(run_prob(100, 6, 0.5), 0)}; "
              f"con 40 % de aciertos, {pct(run_prob(100, 6, 0.6), 0)}. Arriesgando 1 % la racha cuesta cerca de 6 %; arriesgando 10 %, casi la mitad del capital.", "body")]
     chapter(st, "PARTE 7 · CAPÍTULO 6", "Las 12 reglas Arkez para no perder dinero")
-    st += [art("scripts/guide-art/riesgo.webp", W, max_h=200), Spacer(1, 8),
+    st += [art("scripts/guide-art/vs-riesgo.webp", W, max_h=200), Spacer(1, 8),
            table([["#", "Regla", "Error que evita"],
                   ["1", "Arriesga 0,5 % a 1 % del capital por operación; nunca más de 2 %.", "Que una mala racha te saque del mercado"],
                   ["2", "Define el stop antes de entrar y ponlo en la plataforma junto con la orden.", "Decidir con miedo y en caliente"],
@@ -1028,7 +1047,7 @@ def build():
     # PART 8 · RADAR
     part_page(st, 8, "Radar del inversionista: sigue el dinero",
               "Qué mueve los mercados por encima de cada empresa: las tasas, la liquidez, la rotación entre sectores y lo que hacen quienes manejan "
-              "más dinero. Con fuentes públicas, plazos reales y 10 años de datos semanales.", "scripts/guide-art/radar.webp",
+              "más dinero. Con fuentes públicas, plazos reales y 10 años de datos semanales.", "scripts/guide-art/vs-radar.webp",
               ["Tasas, ciclos, rotación y liquidez con datos reales de 2016 a 2026.",
                "13F, congresistas, insiders, resultados, lock-ups y vencimientos: dónde verlo y sus trampas.",
                "Dólares a largo plazo, 10 años de estrategias probadas y el marco legal."])
@@ -1068,7 +1087,7 @@ def build():
                   ["Reflación", "Bajando", "Bajando", "Bajan", "Bonos de buena calidad"],
                   ["Recuperación", "Subiendo", "Bajando", "Bajas", "Acciones, pequeñas empresas"],
                   ["Sobrecalentamiento", "Subiendo", "Subiendo", "Suben", "Materias primas, energía"],
-                  ["Estanflación", "Bajando", "Subiendo", "Altas", "Efectivo y deuda corta"]], [0.2, 0.16, 0.16, 0.14, 0.34])),
+                  ["Estanflación", "Bajando", "Subiendo", "Altas", "Efectivo y deuda corta"]], [0.25, 0.15, 0.15, 0.11, 0.34])),
            Spacer(1, 8),
            Box([P("<b>Cómo usarlo sin adivinar.</b> No necesitas predecir la próxima decisión del banco central: el mercado ya la descuenta y la publica. "
                   "Mira la probabilidad de cada decisión en CME FedWatch, la pendiente entre el bono a 10 años y la letra a 3 meses (si es negativa, el mercado "
@@ -1231,7 +1250,7 @@ def build():
     rot = RL.backtest("SPY", "rotation", 10)
     bt.append(["Sectores", "Rotación (3 líderes)", pct(rot["total"], 0), pct(rot["cagr"]), pct(rot["dd"], 0), str(rot["trades"]), "100 %"])
     first = datetime.strptime(rot["start"], "%Y-%m-%d").strftime("%d/%m/%Y")
-    st += [table(bt, [0.13, 0.25, 0.12, 0.11, 0.13, 0.13, 0.13]),
+    st += [table(bt, [0.12, 0.23, 0.11, 0.10, 0.13, 0.17, 0.14]),
            P(f"Periodo: {first} a {as_of_txt}. Rendimientos antes de impuestos. Compras mensuales: el capital se divide en aportes iguales cada 4 semanas.", "small"),
            *H2("Lo que enseñan estos 10 años"),
            *bullets([f"<b>La media de 30 semanas no gana más: pierde menos.</b> En el S&amp;P 500 la peor caída pasó de {pct(RL.backtest('SPY', 'hold', 10)['dd'], 0)} a "
@@ -1264,7 +1283,7 @@ def build():
 
     # PART 9
     part_page(st, 9, "Verifica antes de invertir", "La due diligence que separa una inversión de una promesa, la prueba del 5 % mensual y la prueba piloto.",
-              "app/prototipos/arkez-integrado/mapa/due.webp",
+              "scripts/guide-art/vs-due.webp",
               ["Las cuentas que desarman cualquier promesa de 5 % mensual.", "Due diligence en seis pasos con los registros oficiales.",
                "La prueba piloto: dinero real, monto pequeño y 30 días de registro antes de aportar más."])
     chapter(st, "PARTE 9 · CAPÍTULO 1", "La prueba del 5 % mensual")
@@ -1302,7 +1321,7 @@ def build():
 
     # PART 10
     part_page(st, 10, "Plan de 90 días y plantillas", "Lo que haces cada semana durante tres meses, y las plantillas para escribir tu plan y revisarlo.",
-              "components/arkez-experience/travesia.webp",
+              "scripts/guide-art/vs-travesia.webp",
               ["Qué haces cada dos semanas durante 90 días y qué debes tener al final.", "Plantillas: política de inversión, diario de decisiones y revisión trimestral.",
                "Glosario esencial y fuentes verificadas."])
     chapter(st, "PARTE 10 · CAPÍTULO 1", "Plan de 90 días")

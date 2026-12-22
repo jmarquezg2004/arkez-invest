@@ -355,3 +355,18 @@
 .cx-form label { align-content:end; }
 .cx .rx-stats { align-content:start; align-items:start; }
 .cx .rx-verdict strong { font-size:clamp(1.9rem,4vw,2.7rem); }
+/* Gráfico de rotación con estilo de terminal financiera */
+.rx-rrg { border:1px solid var(--lx-ink); box-shadow:none; padding:.75rem .75rem .5rem; background:#fffdf8; }
+.rx-grid line { stroke:#16120f; stroke-opacity:.07; stroke-width:1; }
+.rx-grid text { font:10.5px var(--ed-mono),ui-monospace,monospace; fill:#6b6259; font-variant-numeric:tabular-nums; }
+.rx-cross { stroke:#16120f; stroke-opacity:.55; stroke-width:1; }
+.rx-frame { stroke:#16120f; stroke-opacity:.35; stroke-width:1; }
+.rx-q { font:600 10.5px var(--ed-text),system-ui,sans-serif; letter-spacing:.09em; text-transform:uppercase; }
+.rx-axis { font:500 11px var(--ed-text),system-ui,sans-serif; fill:#5f564d; }
+.rx-dot text { font:600 10.5px var(--ed-mono),ui-monospace,monospace; stroke-width:3.5px; stroke:#fffdf8; }
+.rx-legend ul { gap:0; border-top:1px solid var(--lx-ink); background:#fffdf8; }
+.rx-legend li { border:0; border-bottom:1px solid rgba(22,18,15,.14); background:transparent; padding:.5rem .4rem; font-size:.92rem; }
+.rx-legend li strong { font-family:var(--ed-mono),ui-monospace,monospace; font-size:.85rem; margin-right:.25rem; }
+.rx-legend .rx-open small { font-size:.75rem; opacity:.7; }
+.rx-swatch { width:.6rem; height:.6rem; }
+.rx-chip { font-weight:700; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; }
