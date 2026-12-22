@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useLanguage } from "./language";
 
 const money = (v: number) => "USD " + Math.round(v).toLocaleString("es-CO");
 const pct = (v: number, d = 1) => `${v.toFixed(d).replace(".", ",")} %`;
@@ -24,11 +25,12 @@ function Chart({ lines, years, label, marker }: { lines: Line[]; years: number; 
   const y = (v: number) => h - pad.b - (Math.max(v, 0) / hi) * (h - pad.t - pad.b);
   const ticks = [0, .25, .5, .75, 1].map((f) => hi * f);
   const step = years > 30 ? 10 : 5;
+  const { locale } = useLanguage();
   return <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="cx-chart">
     {ticks.map((t) => <g key={t}><line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke="currentColor" strokeOpacity=".12" />
       <text x={pad.l - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="currentColor" opacity=".7">{t >= 1e6 ? (t / 1e6).toFixed(1).replace(".", ",") + " M" : Math.round(t / 1000) + " k"}</text></g>)}
     {Array.from({ length: Math.floor(years / step) + 1 }, (_, k) => k * step).map((yr) =>
-      <text key={yr} x={x(yr, years + 1)} y={h - 8} textAnchor="middle" fontSize="11" fill="currentColor" opacity=".7">{yr === 0 ? "Hoy" : `${yr} a`}</text>)}
+      <text key={yr} x={x(yr, years + 1)} y={h - 8} textAnchor="middle" fontSize="11" fill="currentColor" opacity=".7">{yr === 0 ? (locale === "en" ? "Today" : "Hoy") : `${yr} ${locale === "en" ? "y" : "a"}`}</text>)}
     {lines.map((l, i) => <polyline key={i} fill="none" stroke={l.color} strokeWidth={l.width ?? 2.5} strokeDasharray={l.dash}
       points={l.values.map((v, k) => `${x(k, l.values.length)},${y(v)}`).join(" ")} />)}
     {marker && <g><circle cx={x(marker.x, years + 1)} cy={y(marker.y)} r="7" fill="#e3a83b" stroke="#16120f" strokeWidth="2" /></g>}

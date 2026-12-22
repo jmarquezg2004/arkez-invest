@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
+import { useLanguage } from "./language";
 import { assets, backtest, flows, industries, industryColors, levelChange, quadrant, radar, rotationPoint, sectors, strategies, type Strategy } from "./radar-lab";
 
 const end = radar.weeks.length - 1;
@@ -16,6 +17,9 @@ const TAIL = 5;
 const quadrantColors: Record<string, string> = { Liderando: "#2f855a", Debilitándose: "#b7791f", Rezagado: "#7a2333", Mejorando: "#1f6f78" };
 
 export function RotationChart() {
+  const { locale } = useLanguage();
+  const quadrantEn: Record<string, string> = { Liderando: "Leading", "Debilitándose": "Weakening", Rezagado: "Lagging", Mejorando: "Improving" };
+  const tr = (text: string) => locale === "en" ? quadrantEn[text] ?? text : text;
   const first = end - HISTORY;
   const [week, setWeek] = useState(end);
   const [playing, setPlaying] = useState(false);
@@ -64,12 +68,12 @@ export function RotationChart() {
         <rect x={pad} y={pad} width={mid - pad} height={mid - pad} fill="#1f6f7814" />
         <line x1={pad} x2={size - pad} y1={mid} y2={mid} stroke="currentColor" strokeOpacity=".35" />
         <line y1={pad} y2={size - pad} x1={mid} x2={mid} stroke="currentColor" strokeOpacity=".35" />
-        <text x={size - pad - 6} y={pad + 18} textAnchor="end" className="rx-q" fill="#2f855a">Liderando</text>
-        <text x={size - pad - 6} y={size - pad - 8} textAnchor="end" className="rx-q" fill="#9a6418">Debilitándose</text>
-        <text x={pad + 6} y={size - pad - 8} className="rx-q" fill="#7a2333">Rezagado</text>
-        <text x={pad + 6} y={pad + 18} className="rx-q" fill="#1f6f78">Mejorando</text>
-        <text x={size - pad - 4} y={mid + 16} textAnchor="end" className="rx-axis">Fuerza relativa →</text>
-        <text x={mid + 6} y={pad - 10} className="rx-axis">↑ Impulso</text>
+        <text x={size - pad - 6} y={pad + 18} textAnchor="end" className="rx-q" fill="#2f855a">{tr("Liderando")}</text>
+        <text x={size - pad - 6} y={size - pad - 8} textAnchor="end" className="rx-q" fill="#9a6418">{tr("Debilitándose")}</text>
+        <text x={pad + 6} y={size - pad - 8} className="rx-q" fill="#7a2333">{tr("Rezagado")}</text>
+        <text x={pad + 6} y={pad + 18} className="rx-q" fill="#1f6f78">{tr("Mejorando")}</text>
+        <text x={size - pad - 4} y={mid + 16} textAnchor="end" className="rx-axis">{locale === "en" ? "Relative strength →" : "Fuerza relativa →"}</text>
+        <text x={mid + 6} y={pad - 10} className="rx-axis">{locale === "en" ? "↑ Momentum" : "↑ Impulso"}</text>
         {current.map(({ id, color, points }) => {
           const tail = points.slice(Math.max(0, week - TAIL), week + 1).filter((p): p is { x: number; y: number } => Boolean(p));
           return <polyline key={id + "-tail"} points={tail.map((p) => `${sx(p.x)},${sy(p.y)}`).join(" ")} fill="none" stroke={color} strokeWidth="2" strokeOpacity=".45" strokeLinecap="round" strokeLinejoin="round" />;

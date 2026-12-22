@@ -554,6 +554,7 @@ const patterns: [RegExp, (...m: string[]) => string][] = [
   [/^Distribución de (.+)$/, (_, rest) => `Allocation: ${english(rest) ?? rest}`],
   [/^Incluye USD ([\d.,]+) del impuesto de 1 % a remesas en efectivo\.$/, (_, n) => `Includes USD ${usd(n)} of the 1% tax on cash remittances.`],
   [/^([A-Z]{3}) por USD$/, (_, c) => `${c} per USD`],
+  [/^(\d{1,2}) de (ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\.? de (\d{4})$/, (_, d, m, y) => `${({ ene: "Jan", feb: "Feb", mar: "Mar", abr: "Apr", may: "May", jun: "Jun", jul: "Jul", ago: "Aug", sep: "Sep", sept: "Sep", oct: "Oct", nov: "Nov", dic: "Dec" } as Record<string, string>)[m]} ${d}, ${y}`],
   [/^Industrias de (.+)$/, (_, rest) => `${english(rest) ?? rest} industries`],
   [/^(.+) \(sector\)$/, (_, rest) => `${english(rest) ?? rest} (sector)`],
   [/^Ni evitando las (\d+) operaciones perdedoras alcanza a comprar y mantener\.$/, (_, n) => `Even avoiding all ${n} losing trades, it does not catch buy and hold.`],
