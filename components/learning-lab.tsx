@@ -13,6 +13,7 @@ const scenarios = {
     control: "Variación del periodo", initial: 12, min: -25, max: 25, step: 1,
     result: "Cierre del índice", unit: "puntos", href: "/servicios/analisis-de-mercados/", link: "Explorar el análisis de mercados",
     first: "Nivel inicial", last: "Nivel final", chart: "Trayectoria ilustrativa del índice",
+    lesson: ["Qué supuesto cambia: cuánto subió o bajó el índice en el periodo.", "Por qué se mueve el resultado: el cierre es el inicio más la variación; 100 puntos con +12 % cierran en 112.", "Qué aprendes al comparar: una misma cifra (+12 %) significa cosas distintas en un mes o en cinco años. Mira siempre el periodo antes de opinar."],
   },
   diversificacion: {
     tab: "Diversificación", title: "Diversificación de inversiones", icon: AllocationMark,
@@ -20,6 +21,7 @@ const scenarios = {
     control: "Peso en renta variable", initial: 60, min: 0, max: 100, step: 5,
     result: "Variación de la cartera", unit: "%", href: "/recursos/guias/primeros-pasos/", link: "Leer la guía para empezar a invertir",
     first: "Renta variable", last: "Activo sin cambios", chart: "Pesos de la cartera ilustrativa",
+    lesson: ["Qué supuesto cambia: qué parte de la cartera está en acciones; el resto no se mueve.", "Por qué se mueve el resultado: si las acciones caen 20 % y pesan 60 %, la cartera cae 12 %. El peso multiplica la caída.", "Qué aprendes al comparar: diversificar no evita la caída, la reduce. Prueba con 30 % y 90 % y decide cuánta caída podrías aguantar."],
   },
   riesgo: {
     tab: "Riesgo", title: "Gestión del riesgo", icon: RiskMark,
@@ -27,6 +29,7 @@ const scenarios = {
     control: "Magnitud de la caída", initial: 15, min: -60, max: 60, step: 1,
     result: "Cambio de la posición", unit: "COP", href: "/legal/riesgos/", link: "Entender el riesgo financiero",
     first: "Capital inicial", last: "Capital restante", chart: "Valor de la posición según el escenario",
+    lesson: ["Qué supuesto cambia: cuánto cae (o sube, si el valor es negativo) una posición de $1.000.000.", "Por qué se mueve el resultado: una caída de 15 % se lleva $150.000. Para recuperarla necesitas subir 17,6 %, no 15 %.", "Qué aprendes al comparar: perder 50 % exige ganar 100 % para volver al inicio. Por eso limitar la caída importa más que buscar la máxima subida."],
   },
   herramientas: {
     tab: "Herramientas", title: "Tecnología aplicada", icon: TechnologyMark,
@@ -34,6 +37,7 @@ const scenarios = {
     control: "Pagos del periodo", initial: 700_000, min: 0, max: 1_500_000, step: 50_000,
     result: "Saldo al cierre", unit: "COP", href: "/recursos/guias/#comparar-escenarios", link: "Explorar el laboratorio en Excel",
     first: "Saldo inicial", last: "Saldo final", chart: "Saldo de caja inicial y final",
+    lesson: ["Qué supuesto cambia: cuánto pagas en el periodo; el saldo inicial y los ingresos quedan fijos.", "Por qué se mueve el resultado: saldo final = $400.000 + $800.000 − pagos. Con pagos de $1.200.000 quedas en cero.", "Qué aprendes al comparar: el punto donde el saldo se vuelve negativo es tu límite de gasto. Ese número es la base del colchón."],
   },
 } as const;
 
@@ -133,6 +137,7 @@ export function LearningLab() {
             <div className="lab-explanation">
               <h3>{scenario.title}</h3>
               <p>{scenario.description}</p>
+              <ul className="lab-lesson">{scenario.lesson.map((line) => { const [head, ...rest] = line.split(": "); return <li key={head}><strong>{head}:</strong> {rest.join(": ")}</li>; })}</ul>
               <label htmlFor={`value-${key}`}>{scenario.control}</label>
               <div className="lab-range">
                 <FinancialRange id={`value-${key}`} min={scenario.min} max={scenario.max} step={scenario.step} value={value} valueText={controlValue} onChange={(event) => {

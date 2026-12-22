@@ -43,12 +43,22 @@ export default function InnovationPage() {
             </ul>
           </nav>
           <div className="hub-guide-content">
+            <section className="hub-howto" aria-labelledby="hub-howto-title">
+              <h2 id="hub-howto-title">Cómo leer este hub</h2>
+              <p>Cada tema se explica igual, en cuatro partes: qué es en una frase, de dónde sale el dinero y qué lo borra, tres preguntas antes de entrar y un caso de Isa con cifras ficticias. Si una tecnología no pasa las tres preguntas, no importa cuánto prometa.</p>
+            </section>
             {innovationTopics.map((topic) => (
               <section id={topic.id} className="hub-guide-topic" key={topic.id}>
                 <p className="eyebrow" data-reveal>{topic.short}</p>
                 <h2>{topic.title}</h2>
                 <p>{topic.explanation}</p>
                 <TopicDiagram topic={topic} />
+                <div className="hub-teach">
+                  <p className="hub-teach-one"><strong>En una frase</strong>{topic.teach.oneLine}</p>
+                  <div><h3>Cómo se gana y cómo se pierde</h3><p>{topic.teach.money}</p></div>
+                  <div><h3>Tres preguntas antes de entrar</h3><ol>{topic.teach.questions.map((q) => <li key={q}>{q}</li>)}</ol><p className="hub-teach-note">Son parte de las verificaciones de la Due diligence de Arkez.</p></div>
+                  <div className="hub-teach-isa"><h3>Caso de Isa · cifras ficticias</h3><p>{topic.teach.isa}</p></div>
+                </div>
                 <div className="hub-guide-example">
                   <div><h3>Ejemplo práctico</h3><p>{topic.example}</p></div>
                   <div><h3>Riesgos y límites</h3><p>{topic.risk}</p></div>

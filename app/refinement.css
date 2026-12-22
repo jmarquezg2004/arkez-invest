@@ -256,3 +256,6 @@
   from { transform: translateY(-5px) scale(.99); }
   to { transform: translateY(0) scale(1); }
 }
+.lab-lesson { list-style: none; margin: .2rem 0 1rem; padding: 0; display: grid; gap: .45rem; }
+.lab-lesson li { padding: .55rem .75rem; background: #fdf0d5; border-left: 4px solid #c48a1c; font-size: .93rem; line-height: 1.45; color: #2a2420; }
+.lab-lesson strong { color: #7a2232; }
