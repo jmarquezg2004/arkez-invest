@@ -6,6 +6,7 @@ import { asksIsaForTradeAdvice, isaTradeBoundary, isaVerifiedIssuerAnswer, scree
 import { useLanguage } from "./language";
 import { base } from "./routes";
 import { answerFromLibrary, type IsaAnswer } from "./isa-knowledge";
+import { answerFromSite } from "./isa-site-guide";
 import { answerOnDevice, isaLocalAvailability } from "./isa-local-model";
 
 const text = {
@@ -140,7 +141,7 @@ export function IsaAssistant() {
     const verified = isaVerifiedIssuerAnswer(question, locale);
     if (asksIsaForTradeAdvice(question)) {
       const boundary = isaTradeBoundary(locale);
-      setAnswer(verified ? { ...verified, message: boundary + " " + verified.message } : { message: boundary });
+      setAnswer(verified ? { ...verified, message: boundary + " " + verified.message } : { message: boundary, href: base + "/explore/#consultar-ticker" });
       setCanDownload(false);
       return;
     }
@@ -150,8 +151,16 @@ export function IsaAssistant() {
       return;
     }
     const local = answerFromLibrary(question, locale);
+    const site = answerFromSite(question, locale);
     if (local) {
-      setAnswer({ ...local, href: local.href ? base + local.href : undefined });
+      const href = local.href ?? site?.href;
+      setAnswer({ ...local, href: href ? base + href : undefined });
+      setCanDownload(false);
+      return;
+    }
+    // Isa works from the site's own content: a known topic always gets a short answer and the section to read.
+    if (site) {
+      setAnswer({ ...site, href: site.href ? base + site.href : undefined });
       setCanDownload(false);
       return;
     }
@@ -162,7 +171,7 @@ export function IsaAssistant() {
     try {
       const onDevice = await answerOnDevice(question.trim(), locale, context, current.signal, allowDownload).catch(() => undefined);
       if (current.signal.aborted) return;
-      if (onDevice) { setAnswer({ message: onDevice, localModel: true }); return; }
+      if (onDevice) { setAnswer({ message: onDevice, localModel: true, href: base + "/empieza-aqui/" }); return; }
       if (allowDownload) { setAnswer({ message: copy.error }); return; }
       const response = await fetch("/api/isa", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -173,7 +182,7 @@ export function IsaAssistant() {
       if (current.signal.aborted) return;
       const message = screenIsaAnswer(result?.answer, locale);
       if (message) {
-        setAnswer({ message });
+        setAnswer({ message, href: base + "/empieza-aqui/" });
       } else {
         setAnswer({ message: response.status === 429 ? copy.quota : copy.unavailable, href: base + "/research/" });
         const availability = await isaLocalAvailability(locale);

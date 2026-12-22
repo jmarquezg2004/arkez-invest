@@ -35,7 +35,9 @@
   "Costo frente a la TRM": "Cost vs. the TRM",
   "Tiempo": "Time",
   "Riesgo": "Risk",
-  "Bajo": "Low", "Medio": "Medium", "Alto": "High",
+  "Bajo": "Low",
+  "Medio": "Medium",
+  "Alto": "High",
   "Banco tradicional": "Traditional bank",
   "Compra de divisas y giro al exterior": "Currency purchase and outbound wire",
   "1 a 3 días hábiles": "1 to 3 business days",
@@ -115,5 +117,7 @@
   "Una LLC de un solo dueño extranjero presenta cada año los formularios 5472 y 1120 ante el IRS. Las multas por omitirlo son altas.": "A single-member LLC with a foreign owner files Forms 5472 and 1120 with the IRS every year. Penalties for skipping it are high.",
   "En Colombia": "In Colombia",
   "Si la controlas desde aquí, aplica el régimen de Entidades Controladas del Exterior y la debes declarar. No es una forma de esconder ingresos.": "If you control it from here, the Controlled Foreign Entities regime applies and you must declare it. It isn't a way to hide income.",
-  "Contenido educativo, no asesoría legal, tributaria ni recomendación de inversión.": "Educational content, not legal or tax advice or an investment recommendation."
+  "Contenido educativo, no asesoría legal, tributaria ni recomendación de inversión.": "Educational content, not legal or tax advice or an investment recommendation.",
+  "Cuenta multimoneda (tipo Wise o Revolut)": "Multi-currency account (like Wise or Revolut)",
+  "Una cuenta digital que guarda dólares y otras monedas. Conviertes a la tasa de mercado, pagas una comisión que ves antes de enviar y el dinero llega a la cuenta bancaria del destinatario": "A digital account that holds dollars and other currencies. You convert at the market rate, pay a fee you see before sending, and the money lands in the recipient's bank account"
 }

@@ -57,11 +57,17 @@ function CompoundChart({ scenarios, currency }: {
   scenarios: ReturnType<typeof calculateCompound>[];
   currency: Currency;
 }) {
-  const maximum = Math.max(1, ...scenarios.flatMap(({ rows }) => rows.flatMap(({ balance, contributed }) => [balance, contributed])));
+  const peak = Math.max(1, ...scenarios.flatMap(({ rows }) => rows.flatMap(({ balance, contributed }) => [balance, contributed])));
   const lastYear = Math.max(...scenarios.map(({ final }) => final.year));
+  // A readable scale: steps of 1, 2, 2.5 or 5 × 10^n, about five lines (e.g. 0, 10 M, 20 M … 50 M).
+  const magnitude = 10 ** Math.floor(Math.log10(peak / 5));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((candidate) => peak / candidate <= 6) ?? magnitude * 10;
+  const maximum = Math.ceil(peak / step) * step;
   const y = (balance: number) => 188 - 163 * balance / maximum;
   const x = (year: number) => 67 + 387 * year / lastYear;
-  const levels = [0, .5, 1];
+  const levels = Array.from({ length: Math.round(maximum / step) + 1 }, (_, i) => i * step / maximum);
+  const yearStep = lastYear > 30 ? 10 : lastYear > 12 ? 5 : lastYear > 6 ? 2 : 1;
+  const yearTicks = Array.from({ length: Math.floor(lastYear / yearStep) + 1 }, (_, i) => i * yearStep).filter((year) => year > 0 && year < lastYear);
   const formatter = new Intl.NumberFormat("es-CO", { notation: "compact", maximumFractionDigits: 1 });
 
   return (
@@ -74,6 +80,7 @@ function CompoundChart({ scenarios, currency }: {
             <text x="60" y={y(maximum * level) + 4} textAnchor="end">{formatter.format(maximum * level)}</text>
           </g>
         ))}
+        {yearTicks.map((year) => <text key={year} className="compound-year" x={x(year)} y="211" textAnchor="middle">{year}</text>)}
         <text x={x(0)} y="211">Año 0</text>
         <text x={x(lastYear)} y="211" textAnchor="end">Año {lastYear}</text>
         {scenarios.map(({ rows }, index) => (

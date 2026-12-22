@@ -1,0 +1,58 @@
+[
+  {
+    "money": "Venden electricidad con contratos de largo plazo (PPA) a nubes y centros de datos, y equipos eléctricos: turbinas, transformadores, celdas de media tensión y enfriamiento. Los constructores cobran por proyecto.",
+    "metrics": "Capacidad contratada en megavatios (MW), precio por MWh de los contratos, cartera de pedidos (backlog) de equipos y su plazo de entrega, y gasto de capital (capex) frente al flujo de caja.",
+    "risks": "Retrasos para conectar a la red, cambios regulatorios en tarifas, precio del gas, y que la demanda de los centros de datos crezca más lento de lo que suponen los contratos.",
+    "next": "Sin energía firme no se enciende un chip. Esta etapa pone el límite físico a cuántos servidores pueden funcionar en las siguientes.",
+    "exercise": "Busca en un informe trimestral de una eléctrica cuántos MW tiene contratados con centros de datos. Compara esa cifra con la del año anterior y anota la página de donde la sacaste.",
+    "follow": "En el Radar Arkez mira Servicios públicos (XLU) y Energía limpia (ICLN) en la gráfica de liquidez por industria. En el mapa de relaciones de IA, filtra la relación «Energía» para ver qué empresas eléctricas tienen contratos documentados con nubes."
+  },
+  {
+    "money": "Venden máquinas de fabricación (litografía, depósito, grabado e inspección) con contratos de servicio, y licencias de software EDA por suscripción que los diseñadores pagan cada año.",
+    "metrics": "Pedidos nuevos (bookings) frente a ventas, peso de los ingresos recurrentes de servicio y software, margen bruto, y ventas por región (China, Taiwán, EE. UU.).",
+    "risks": "Ciclos de inversión de los fabricantes de chips, restricciones de exportación y alta concentración en pocos clientes.",
+    "next": "Las herramientas de diseño validan el chip antes de fabricarlo y las máquinas lo convierten en silicio: alimentan el diseño y la fabricación.",
+    "exercise": "En el informe anual de una empresa de equipos, separa ingresos por sistemas e ingresos por servicio. Calcula qué porcentaje es servicio y explica por qué esa parte suele ser más estable.",
+    "follow": "En el Radar Arkez sigue Semiconductores (SMH), que incluye a varios fabricantes de equipos. En el mapa de relaciones de IA, filtra la etapa «Equipos y EDA» y toca ASML o Synopsys para ver a quién suministran."
+  },
+  {
+    "money": "Diseñan procesadores y aceleradores y los venden por unidad o en sistemas completos. Algunas cobran regalías por licenciar su arquitectura en lugar de vender el chip.",
+    "metrics": "Ingresos del segmento de centros de datos, margen bruto, gasto en investigación y desarrollo (I+D) sobre ventas y peso de los mayores clientes.",
+    "risks": "Clientes que diseñan sus propios chips, dependencia de un solo fabricante, controles de exportación y ciclos de inventario.",
+    "next": "El diseño se envía a una fundición. Lo que se diseña aquí define cuánta memoria, energía y red necesitarán las etapas siguientes.",
+    "exercise": "Compara el margen bruto de una empresa que vende chips con el de una que cobra regalías por licencias. Escribe por qué uno es más alto y qué riesgo trae cada modelo.",
+    "follow": "En el Radar Arkez compara Semiconductores (SMH) con Tecnología (XLK) para ver si los chips lideran al sector. En el mapa de relaciones de IA, toca NVIDIA y activa «Señales de flujo» para ver hacia dónde van sus chips."
+  },
+  {
+    "money": "Las fundiciones cobran por oblea fabricada según el nodo (por ejemplo, 3 nm). Los fabricantes de memoria venden DRAM, HBM y NAND a precios que suben y bajan con el ciclo. El empaquetado avanzado cobra por unidad.",
+    "metrics": "Ingresos por nodo tecnológico, uso de la capacidad de las plantas, precio promedio de la memoria, capex y peso de la HBM (memoria de alto ancho de banda).",
+    "risks": "Plantas que cuestan decenas de miles de millones, ciclos de sobreoferta en memoria, concentración geográfica (Taiwán y Corea) y la curva de aprendizaje de cada nodo nuevo.",
+    "next": "Los chips fabricados y empaquetados se montan en servidores. Si falta HBM o empaquetado, la etapa siguiente se queda sin piezas.",
+    "exercise": "En el informe trimestral de una fundición, busca qué porcentaje de ventas viene de los nodos más avanzados. Anota el dato de dos trimestres y explica qué te dice el cambio.",
+    "follow": "En el Radar Arkez sigue Semiconductores (SMH). En el mapa de relaciones de IA, toca TSMC: verás cuántos diseñadores dependen de una sola fundición."
+  },
+  {
+    "money": "Ensamblan servidores con GPU y los venden a nubes y empresas. Las empresas de redes venden switches, ópticas y cables que mueven datos entre miles de chips.",
+    "metrics": "Ingresos por servidores de IA, margen operativo (suele ser bajo en ensamble), pedidos pendientes y ventas de ópticas de 800G y 1.6T.",
+    "risks": "Márgenes estrechos, dependencia de la oferta de GPU, inventarios grandes y clientes con mucho poder de negociación.",
+    "next": "Los racks terminados se instalan en centros de datos. La red decide cuántos chips pueden trabajar juntos como un solo sistema.",
+    "exercise": "Compara el margen operativo de un ensamblador de servidores con el de un fabricante de chips. Escribe por qué uno gana más por cada dólar vendido.",
+    "follow": "En el Radar Arkez compara Tecnología (XLK) con Industria (XLI). En el mapa de relaciones de IA, filtra la relación «Suministra» y toca un ensamblador para ver de qué chips depende."
+  },
+  {
+    "money": "Alquilan espacio, energía y conectividad (colocation), o venden cómputo por hora en la nube. Las nubes cobran por uso: cada consulta a un modelo consume capacidad.",
+    "metrics": "MW en operación y en construcción, ocupación, crecimiento de ingresos de la nube, capex anual y contratos firmados pendientes de reconocer (RPO o backlog).",
+    "risks": "Capex muy alto antes de cobrar, deuda para financiar construcciones, falta de energía en algunas regiones y competencia en precio.",
+    "next": "La nube entrega cómputo a quienes entrenan y sirven modelos: es el puente entre la infraestructura física y las aplicaciones.",
+    "exercise": "Toma el capex anual de una nube grande y compáralo con el crecimiento de sus ingresos de nube en el mismo año. Escribe cuántos dólares invirtió por cada dólar de ingreso nuevo.",
+    "follow": "En el Radar Arkez sigue Inmobiliario (XLRE), donde cotizan los fondos de centros de datos, y Comunicaciones (XLC). En el mapa de relaciones de IA, filtra «Cómputo» para ver qué nubes alquilan capacidad a quién."
+  },
+  {
+    "money": "Cobran suscripciones mensuales, licencias por usuario o consumo por API (por millón de tokens). Otras integran la IA en productos que ya venden y la cobran como función premium.",
+    "metrics": "Usuarios de pago, ingreso por usuario, costo de servir cada consulta (inferencia), retención de clientes y margen bruto del software.",
+    "risks": "Costo de cómputo alto, competencia que baja precios, cambios regulatorios sobre datos y derechos de autor, y modelos que se vuelven iguales entre sí.",
+    "next": "Es el final de la cadena: aquí se ve si el usuario paga lo suficiente para sostener toda la inversión de las etapas anteriores.",
+    "exercise": "Elige una empresa de software con funciones de IA. Busca si informa ingresos atribuidos a la IA o solo menciones cualitativas, y anota la diferencia entre ambos tipos de dato.",
+    "follow": "En el Radar Arkez sigue Software (IGV). En el mapa de relaciones de IA, filtra «Monetización» y toca un modelo para ver de qué nube depende y quién lo financia."
+  }
+]

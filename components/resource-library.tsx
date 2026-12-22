@@ -1,8 +1,8 @@
 "use client";
 
 import { DocumentMark, LibraryMark } from "@/components/arkez-icons";
-import { useEffect, useState } from "react";
-import { resourceCategories, resources } from "@/lib/library";
+import { useEffect, useMemo, useState } from "react";
+import { resourceCategories, resources, type Resource } from "@/lib/library";
 
 function normalized(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es").trim();
@@ -10,12 +10,14 @@ function normalized(value: string) {
 
 const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "long", timeZone: "UTC" });
 
-const searchIndex = resources.map((resource) => ({
+const indexOf = (list: readonly Resource[]) => list.map((resource) => ({
   resource,
   text: normalized([resource.title, resource.description, resource.level, resource.file?.format, ...resource.terms].join(" ")),
 }));
 
-export function ResourceLibrary() {
+/** `extra` adds entries that only exist in the integrated preview (their links already carry its base path). */
+export function ResourceLibrary({ extra = [] }: { extra?: readonly Resource[] }) {
+  const searchIndex = useMemo(() => indexOf([...extra, ...resources]), [extra]);
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");

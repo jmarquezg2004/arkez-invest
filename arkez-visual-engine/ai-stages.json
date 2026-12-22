@@ -10,7 +10,7 @@
   },
   {
     "title": "Equipos y EDA",
-    "art": "security",
+    "art": "stage-2",
     "detail": "Las herramientas de diseño electrónico y los equipos de producción preparan el paso del plano al silicio.",
     "output": "Diseños verificables y procesos de producción",
     "example": "Un equipo verifica el diseño antes de pedir una versión física del chip.",
@@ -19,7 +19,7 @@
   },
   {
     "title": "Diseño de chips",
-    "art": "chip",
+    "art": "stage-3",
     "detail": "Las arquitecturas de cómputo deciden cómo se procesan los datos, con qué velocidad y cuánto consumo.",
     "output": "Planos de CPU, GPU y aceleradores",
     "example": "Un acelerador debe procesar más datos con la misma energía.",
@@ -28,7 +28,7 @@
   },
   {
     "title": "Fabricación y memoria",
-    "art": "chip",
+    "art": "stage-4",
     "detail": "La fabricación, el empaquetado y la memoria integran los componentes en un producto físico.",
     "output": "Chips y módulos listos para integrar",
     "example": "Una planta integra procesadores y memoria en el mismo empaquetado.",
@@ -37,7 +37,7 @@
   },
   {
     "title": "Servidores y redes",
-    "art": "chain",
+    "art": "stage-5",
     "detail": "Los equipos combinan chips, memoria y redes para transferir datos entre muchas máquinas.",
     "output": "Capacidad de cómputo conectada",
     "example": "Dos servidores procesan partes del mismo trabajo y deben intercambiar resultados.",
@@ -46,7 +46,7 @@
   },
   {
     "title": "Centros de datos y nube",
-    "art": "security",
+    "art": "stage-6",
     "detail": "La infraestructura aloja, mantiene y ofrece cómputo que otros equipos pueden solicitar.",
     "output": "Cómputo disponible para entrenar o servir modelos",
     "example": "Un equipo alquila capacidad para entrenar un modelo y luego usa menos recursos para una prueba.",
@@ -55,7 +55,7 @@
   },
   {
     "title": "Modelos y aplicaciones",
-    "art": "study",
+    "art": "stage-7",
     "detail": "El software aplica los modelos a tareas y flujos concretos como resumir o clasificar información.",
     "output": "Herramientas para personas y empresas",
     "example": "Un equipo usa un modelo para clasificar consultas y revisa manualmente una muestra.",

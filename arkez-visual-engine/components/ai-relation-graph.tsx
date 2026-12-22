@@ -46,7 +46,7 @@ export function AiRelationGraph() {
       <label>Relación<select value={type} onChange={(event) => setType(event.target.value)}><option value="">Todas</option>{Object.entries(relations).map(([id, relation]) => <option key={id} value={id}>{relation.label}</option>)}</select></label>
       <button type="button" aria-pressed={signals} onClick={() => setSignals(!signals)}>Señales de flujo</button>
       <button type="button" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Reducir mapa" : "Ampliar mapa"}</button>
-      <button type="button" onClick={() => { setStage(""); setType(""); setQuery(""); setSelected(""); setZoom(false); setSignals(false); }}>Reiniciar</button>
+      <button type="button" className="ve-map-reset" onClick={() => { setStage(""); setType(""); setQuery(""); setSelected(""); setZoom(false); setSignals(false); }}>Reiniciar</button>
     </div>
     <ul className="ve-map-legend" aria-label="Tipos de línea">{Object.entries(relations).map(([id, relation]) => <li key={id}><button type="button" aria-pressed={type === id} onClick={() => setType(type === id ? "" : id)}><svg width="23" height="12" aria-hidden="true"><path d="M1 6H22" stroke={relation.color} strokeDasharray={relation.dash} strokeWidth="2" /></svg>{relation.label}</button></li>)}</ul>
     <div className="ve-map-layout">

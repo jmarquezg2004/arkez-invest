@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useLanguage } from "./language";
-import { assets, backtest, flows, industries, industryColors, levelChange, quadrant, radar, rotationPoint, sectors, strategies, type Strategy } from "./radar-lab";
+import { assets, backtest, flows, industries, industryAssets, industryColors, levelChange, quadrant, radar, rotationPoint, sectors, strategies, type Strategy } from "./radar-lab";
 
 const end = radar.weeks.length - 1;
 const pct = (value: number, digits = 1) => `${value > 0 ? "+" : ""}${value.toLocaleString("es-CO", { maximumFractionDigits: digits, minimumFractionDigits: digits })} %`;
@@ -106,7 +106,7 @@ export function RotationChart() {
           <button type="button" onClick={() => { if (week >= end) setWeek(first); setPlaying(!playing); }} aria-pressed={playing}>
             {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{playing ? "Pausar" : "Reproducir 52 semanas"}
           </button>
-          <button type="button" onClick={() => { setPlaying(false); setWeek(end); }}><RotateCcw size={16} aria-hidden="true" />Última semana</button>
+          <button type="button" onClick={() => { setWeek(Math.max(first, end - 4)); setPlaying(true); }}><RotateCcw size={16} aria-hidden="true" />Repasar el último mes</button>
         </div>
         <label className="rx-slider">Semana del <strong>{dateLabel(radar.weeks[week])}</strong>
           <input type="range" min={first} max={end} value={week} onChange={(e) => { setPlaying(false); setWeek(Number(e.target.value)); }} />
@@ -126,9 +126,9 @@ export function RotationChart() {
   </div></>;
 }
 
-export function FlowBoard() {
+export function FlowBoard({ scope = "assets" }: { scope?: "assets" | "industries" }) {
   const [weeks, setWeeks] = useState(13);
-  const rows = flows(end, weeks);
+  const rows = flows(end, weeks, scope === "industries" ? industryAssets : undefined);
   const max = Math.max(...rows.map(({ change }) => Math.abs(change)));
   const ten = levelChange("us10y", end, weeks);
   const bill = levelChange("us3m", end, weeks);
@@ -137,14 +137,14 @@ export function FlowBoard() {
     <div className="rx-tabs" role="group" aria-label="Periodo">
       {[4, 13, 52].map((w) => <button key={w} type="button" aria-pressed={weeks === w} onClick={() => setWeeks(w)}>{w === 4 ? "1 mes" : w === 13 ? "3 meses" : "1 año"}</button>)}
     </div>
-    <div className="rx-levels">
+    {scope === "assets" && <div className="rx-levels">
       {ten && <div><span>Bono del Tesoro a 10 años</span><strong>{ten.now.toFixed(2)} %</strong><em>{ten.change >= 0 ? "+" : ""}{Math.round(ten.change * 100)} pb</em></div>}
       {bill && <div><span>Letras del Tesoro a 3 meses</span><strong>{bill.now.toFixed(2)} %</strong><em>{bill.change >= 0 ? "+" : ""}{Math.round(bill.change * 100)} pb</em></div>}
       {dxy && <div><span>Índice del dólar (DXY)</span><strong>{dxy.now.toFixed(1)}</strong><em>{pct(dxy.change / (dxy.now - dxy.change) * 100)}</em></div>}
-    </div>
+    </div>}
     <ol className="rx-bars" role="list">{rows.map(({ id, name, change }) => <li key={id}>
       <span className="rx-bar-name">{name}</span>
-      <span className="rx-bar-track"><span className="rx-bar" data-negative={change < 0 || undefined} style={{ width: `${Math.abs(change) / max * 50}%`, [change < 0 ? "right" : "left"]: "50%" }} /></span>
+      <span className="rx-bar-track"><span className="rx-bar" data-negative={change < 0 || undefined} style={{ width: `${Math.abs(change) / max * 50}%`, left: change < 0 ? "auto" : "50%", right: change < 0 ? "50%" : "auto" }} /></span>
       <span className="rx-bar-value" data-negative={change < 0 || undefined}>{pct(change)}</span>
     </li>)}</ol>
   </div>;
@@ -155,6 +155,7 @@ export function BacktestLab() {
   const [strategy, setStrategy] = useState<Strategy>("ma30");
   const [years, setYears] = useState(5);
   const [capital, setCapital] = useState(10_000);
+  const [capitalText, setCapitalText] = useState("10000");
   const result = useMemo(() => backtest(asset, strategy, years, capital), [asset, strategy, years, capital]);
   const hold = useMemo(() => backtest(strategy === "rotation" ? "SPY" : asset, "hold", years, capital), [asset, strategy, years, capital]);
   const description = strategies.find(([id]) => id === strategy)![2];
@@ -180,7 +181,7 @@ export function BacktestLab() {
           {[1, 3, 5, 10].map((y) => <option key={y} value={y}>{y === 1 ? "Último año" : `Últimos ${y} años`}</option>)}
         </select></label>
       <label htmlFor="rx-capital">Capital inicial (USD)
-        <input id="rx-capital" type="number" min={100} step={100} value={capital} onChange={(e) => setCapital(Math.max(100, Number(e.target.value) || 100))} /></label>
+        <input id="rx-capital" type="text" inputMode="numeric" value={capitalText} onChange={(e) => { const digits = e.target.value.replace(/[^0-9]/g, ""); setCapitalText(digits); if (Number(digits) >= 100) setCapital(Number(digits)); }} onBlur={() => { const value = Math.max(100, Number(capitalText) || 100); setCapital(value); setCapitalText(String(value)); }} /></label>
     </form>
     <p className="rx-desc">{description}</p>
     <div className="rx-result" data-won={won || undefined}>

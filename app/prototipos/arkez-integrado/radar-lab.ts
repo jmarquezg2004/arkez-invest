@@ -58,8 +58,11 @@ export function quadrant(point: { x: number; y: number }) {
 }
 
 /** Variación porcentual de cada activo en las últimas `weeks` semanas, ordenada de mayor a menor. */
-export function flows(at: number, weeks = 13) {
-  return assets.flatMap(([id, name]) => {
+export const industryAssets = Object.entries(industries).flatMap(([sector, list]) =>
+  list.map(([id, name]) => [id, `${name} (${id})`, sector] as const));
+
+export function flows(at: number, weeks = 13, list: readonly (readonly [string, string, ...string[]])[] = assets) {
+  return list.flatMap(([id, name]) => {
     const now = radar.prices[id][at];
     const then = radar.prices[id][at - weeks];
     return now && then ? [{ id, name, change: (now / then - 1) * 100 }] : [];

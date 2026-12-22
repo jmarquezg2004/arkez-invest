@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { createPreviewServer } from "../scripts/preview.mjs";
 
@@ -31,7 +31,11 @@ test("los enlaces Leer, Ver PDF y Descargar tienen destinos reales", async (t) =
     return new Promise((done) => server.close(done));
   });
   const base = `http://127.0.0.1:${server.address().port}`;
-  for (const href of [...reads, ...downloads]) {
+  const preview = process.env.ARKEZ_LOCAL_PREVIEW === "1" && existsSync(new URL("prototipos/arkez-integrado/recursos/index.html", output))
+    ? read("prototipos/arkez-integrado/recursos/index.html") : "";
+  const previewReads = [...preview.matchAll(/<a\b[^>]*href="(\/prototipos\/arkez-integrado\/[^"]+)"[^>]*aria-label="Leer:/g)].map(([, href]) => href);
+  if (preview) assert.ok(new Set(previewReads).size >= 8, "la vista integrada suma las guías de Aprende, Radar y Explora");
+  for (const href of [...reads, ...downloads, ...previewReads]) {
     const response = await fetch(base + href);
     assert.equal(response.status, 200, href);
     const data = Buffer.from(await response.arrayBuffer());
@@ -39,7 +43,7 @@ test("los enlaces Leer, Ver PDF y Descargar tienen destinos reales", async (t) =
       assert.match(response.headers.get("Content-Type"), /^application\/pdf/);
       assert.ok(data.toString("ascii", 0, 8).startsWith("%PDF-"));
       assert.match(data.toString("ascii").trimEnd(), /%%EOF$/);
-      assert.equal((data.toString("ascii").match(/\/Type \/Page\b/g) ?? []).length, 8);
+      if (downloads.includes(href)) assert.equal((data.toString("ascii").match(/\/Type \/Page\b/g) ?? []).length, 8);
     } else if (href.endsWith(".xlsx")) {
       assert.equal(response.headers.get("Content-Type"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
       assert.equal(data.readUInt32LE(0), 0x04034b50);

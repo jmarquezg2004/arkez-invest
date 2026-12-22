@@ -92,7 +92,7 @@ export function ServiceDeck() {
         {services.map(({ tag, title, href, description, Icon, art }, index) => <article key={title} className="nx-product" data-expanded={selected === index}>
           <header>
             <p><Icon size={17} />{tag}</p>
-            <h3><button type="button" aria-expanded={selected === index} aria-controls={`nx-service-${index}`} onClick={() => setSelected(selected === index ? -1 : index)}>{title}<span aria-hidden="true">{selected === index ? "−" : "+"}</span></button></h3>
+            <h3><button type="button" aria-pressed={selected === index} onClick={() => setSelected(index)}>{title}</button></h3>
           </header>
           <div className="nx-product-surface nx-service-brief">
             <img src={art.src} width={art.width} height={art.height} alt="" loading="lazy" decoding="async" />
@@ -101,7 +101,7 @@ export function ServiceDeck() {
               <div><dt>Qué practicas</dt><dd>{["Plazo, liquidez y costos", "Contrastar supuestos con fuentes", "Acordar criterios y próximos pasos"][index]}</dd></div>
             </dl>
           </div>
-          <div id={`nx-service-${index}`} className="nx-product-details" hidden={selected !== index}>
+          <div id={`nx-service-${index}`} className="nx-product-details">
             <p>{description}</p><a href={href}>Explorar servicio <ArrowUpRight size={17} /></a>
           </div>
         </article>)}

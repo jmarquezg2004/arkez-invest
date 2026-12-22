@@ -27,6 +27,12 @@ export function RadarPage() {
       <p className="lx-sub">Rendimiento de cada activo en el periodo elegido, junto con las tasas del Tesoro y el dólar. Cuando suben las tasas y el dólar, la liquidez se encarece y los activos de más riesgo suelen sufrir primero.</p>
       <FlowBoard />
     </div></section>
+    <section className="lx-band" id="subsectores"><div className="container-shell">
+      <p className="lx-kicker">02 · Liquidez por industria</p>
+      <h2>Dentro de cada sector: qué industrias reciben más dinero</h2>
+      <p className="lx-sub">El mismo cálculo, pero con 20 ETF de industria. Sirve para ver si la subida de un sector la empujan todas sus industrias o solo una: por ejemplo, Tecnología puede subir solo por semiconductores mientras el software se queda atrás.</p>
+      <FlowBoard scope="industries" />
+    </div></section>
     <section className="lx-band" id="laboratorio"><div className="container-shell">
       <p className="lx-kicker">03 · Laboratorio</p>
       <h2>¿Qué hubiera pasado si…?</h2>

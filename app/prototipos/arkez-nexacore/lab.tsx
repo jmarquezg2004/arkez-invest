@@ -9,10 +9,11 @@ import { useHashSelection } from "./interactions";
 import { evaluateProperty, type PropertyInputs } from "./property";
 import { FinancialChart, money, number } from "./financial-chart";
 
-const AiNetwork = dynamic(() => import("./ai-network").then(({ AiNetwork }) => AiNetwork), {
+const AiRelationGraph = dynamic(() => import("@/arkez-visual-engine/components/ai-relation-graph").then(({ AiRelationGraph }) => AiRelationGraph), {
   ssr: false,
-  loading: () => <p role="status">Cargando mapa de infraestructura…</p>,
+  loading: () => <p role="status">Cargando mapa de relaciones de IA…</p>,
 });
+const AiNetwork = (_: { visible: boolean }) => <div className="nx-ai-graph"><AiRelationGraph /></div>;
 
 const yearsLabels = (length: number) => Array.from({ length }, (_, index) => index === 0 ? "Inicio" : `Año ${index}`);
 
@@ -129,7 +130,7 @@ function CompoundLab() {
 
 const tools = [
   { name: "Inmuebles", title: "Evaluador inmobiliario", text: "Compara el valor en dólares de hoy con un escenario sin valorización.", Component: PropertyLab },
-  { name: "Infraestructura IA", title: "Mapa de infraestructura IA", text: "Selecciona un nodo para ver sus conexiones y fuentes técnicas.", Component: AiNetwork },
+  { name: "Infraestructura IA", title: "Mapa de relaciones de IA", text: "Busca una empresa o toca un círculo: verás quién le suministra, quién la financia y con quién compite.", Component: AiNetwork },
   { name: "Inversiones", title: "Panel de inversiones", text: "Cambia de plataforma o mes para ver saldos y distribución.", Component: PortfolioLab },
   { name: "Interés compuesto", title: "Simulador de interés compuesto", text: "Compara una tasa ilustrativa con un escenario de solo aportes.", Component: CompoundLab },
 ] as const;

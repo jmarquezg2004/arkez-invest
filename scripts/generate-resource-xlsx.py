@@ -274,13 +274,18 @@ def create_cover():
 def create_dashboard_preview(pdf):
     with fitz.open(pdf) as document:
         page = next(page for page in document if "Laboratorio Arkez · 6 Mi tablero" in page.get_text())
-        pixmap = page.get_pixmap(matrix=fitz.Matrix(1.6, 1.6), alpha=False)
+        pixmap = page.get_pixmap(matrix=fitz.Matrix(4, 4), alpha=False)
         image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
+        footer = min((block[1] for block in page.get_text("blocks") if block[4].startswith("Arkez Invest · Material")), default=page.rect.height)
+        cut = int(footer * 4) - 6
+    # Leave out the page footer (disclaimer line and page number) so the preview shows only the dashboard.
+    ImageDraw.Draw(image).rectangle((0, cut, image.width, image.height), fill="white")
     bounds = ImageChops.difference(image, Image.new("RGB", image.size, "white")).getbbox()
     image = image.crop(bounds)
-    image.thumbnail((950, 650))
-    frame = Image.new("RGB", (970, 670), "white")
-    frame.paste(image, ((970 - image.width) // 2, (670 - image.height) // 2))
+    # Twice the display size (970 × 670) so the preview stays sharp on high-density screens.
+    image.thumbnail((1900, 1300), Image.LANCZOS)
+    frame = Image.new("RGB", (1940, 1340), "white")
+    frame.paste(image, ((1940 - image.width) // 2, (1340 - image.height) // 2))
     frame.save(COVERS / "vista-dashboard.webp", quality=91)
 
 

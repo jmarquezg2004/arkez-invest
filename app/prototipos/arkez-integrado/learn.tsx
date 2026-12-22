@@ -3,7 +3,7 @@ import { ArrowUpRight, TriangleAlert } from "lucide-react";
 import { families, investments, riskWords } from "./learn-map-data";
 import { allyKinds, courses, greatInvestors, shortcuts, startSteps, unboxingLog, unboxingSteps } from "./learn-data";
 import { DueDiligenceChecklist, StartQuiz } from "./learn-client";
-import { learnHref } from "./routes";
+import { base, learnHref } from "./routes";
 import { researchNotice } from "./research-plan-data";
 import dueArt from "./mapa/due.webp";
 import unboxingArt from "./mapa/unboxing.webp";
@@ -155,10 +155,22 @@ export function DueDiligencePage() {
 
 export function UnboxingPage() {
   return <main className="lx">
-    <Hero kicker="Unboxing" title={<>Abre la caja <em>antes de comprometerte</em></>} image={unboxingArt}
-      lead="Probamos o documentamos una inversión con dinero real y un monto pequeño: cómo se abre, cuánto cuesta, cómo rinde y, sobre todo, si se puede retirar.">
+    <Hero kicker="Unboxing de plataformas · Gratis" title={<>Abre la caja <em>antes de comprometerte</em></>} image={unboxingArt}
+      lead="Probamos o documentamos una plataforma de inversión con dinero real y un monto pequeño: cómo se abre la cuenta, cuánto cuesta, cómo rinde y, sobre todo, si se puede retirar.">
       <div className="lx-hero-actions"><a className="lx-btn" href={learnHref("dd")}>Primero, la due diligence</a></div>
     </Hero>
+    <section className="lx-band lx-band-paper2"><div className="container-shell">
+      <h2>Dos unboxing distintos: qué es gratis y qué cuesta</h2>
+      <div className="lx-table-wrap"><table className="lx-table lx-unbox-compare">
+        <thead><tr><th scope="col"></th><th scope="col">Unboxing de plataformas (esta página)</th><th scope="col">Unboxing de empresas</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Qué es</th><td>Probar un bróker, exchange o app con poco dinero antes de confiarle más.</td><td>Una empresa que cotiza explicada como historia ilustrada (Visual Story): qué vende, cómo gana dinero y qué mirar.</td></tr>
+          <tr><th scope="row">Dónde está</th><td>Aprende · después de la due diligence</td><td>Explora · buscador de tickers</td></tr>
+          <tr><th scope="row">Precio</th><td><strong>Gratis.</strong> El formato, la bitácora y los unboxing publicados por Arkez.</td><td><strong>La primera es gratis.</strong> Después, 5 créditos (USD 0,50) por empresa, con cualquier plan.</td></tr>
+        </tbody>
+      </table></div>
+      <div className="lx-hero-actions"><a className="lx-btn lx-btn-ghost" href={base + "/explore/#consultar-ticker"}>Ir al unboxing de empresas</a><a className="lx-btn lx-btn-ghost" href={learnHref("planes")}>Ver planes y créditos</a></div>
+    </div></section>
     <section className="lx-band"><div className="container-shell">
       <h2>El formato, en cinco partes</h2>
       <ol className="lx-steps lx-steps-5">{unboxingSteps.map((s, i) => <li key={s.title}><div><span className="lx-num">{String(i + 1).padStart(2, "0")}</span><strong>{s.title}</strong><span>{s.text}</span></div></li>)}</ol>

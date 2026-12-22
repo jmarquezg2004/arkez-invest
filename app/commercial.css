@@ -65,7 +65,8 @@
 .compound-chart { border: 1px solid #c9d6e2; border-radius: .45rem; padding: .55rem; }
 .compound-chart figcaption { font-weight: 750; }
 .compound-chart svg { display: block; width: 100%; }
-.compound-chart text { fill: #415671; font-weight: 700; font-size: 18px; }
+.compound-chart text { fill: #415671; font-weight: 700; font-size: 14px; }
+.compound-chart .compound-year { font-weight: 500; }
 .compound-gridline { fill: none; stroke: #a5b6c7; stroke-width: 1; }
 .compound-line-a, .compound-line-b, .compound-line-cash { fill: none; stroke: #1a5283; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .compound-line-b { stroke: #8a601e; stroke-dasharray: 6 4; }

@@ -11,7 +11,8 @@ export const categories = [
 ] as const;
 
 export type Category = (typeof categories)[number][0];
-export type Art = "chip" | "bank" | "security" | "energy" | "report" | "globe" | "study" | "chain";
+export type Art = "chip" | "bank" | "security" | "energy" | "report" | "globe" | "study" | "chain"
+  | "stage-2" | "stage-3" | "stage-4" | "stage-5" | "stage-6" | "stage-7";
 export type CatalogItem = { id: string; name: string; ticker?: string; category: Category; topic: string; summary: string; art: Art; palette: string; largeCompany?: boolean; href?: string };
 
 export const catalog: CatalogItem[] = [

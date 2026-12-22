@@ -1,0 +1,100 @@
+// Mapa del sitio para Isa: cada tema lleva a una sección de Arkez. Solo información general y rutas,
+// nunca recomendaciones de inversión. Las rutas son relativas a la vista integrada (se les antepone `base`).
+import type { IsaAnswer, IsaLanguage } from "./isa-knowledge";
+
+type Topic = { keys: RegExp; href: string; es: string; en: string };
+
+export const siteTopics: readonly Topic[] = [
+  { keys: /\b(empezar|empiezo|por donde|principiante|desde cero|no se nada|nuevo en|start|beginner|where do i begin|from scratch|ruta|cuestionario|quiz)\b/,
+    href: "/empieza-aqui/",
+    es: "Para empezar, Arkez tiene una ruta en 7 pasos y un cuestionario de 5 preguntas que te dice por dónde arrancar según tu meta, tu plazo y cuánto aguantas una caída.",
+    en: "To get started, Arkez has a 7-step path and a 5-question quiz that tells you where to begin based on your goal, your time frame and how much of a drop you can tolerate." },
+  { keys: /\b(presupuesto|gasto hormiga|fondo de emergencia|colchon|ahorrar|ahorro|budget|emergency fund|saving)\b/,
+    href: "/empieza-aqui/#base",
+    es: "Antes de invertir conviene ordenar gastos, armar un colchón de 3 a 6 meses y salir de deudas caras. Lo explicamos en «Paso 2 · La base» de Empieza aquí, con ejemplos en dólares.",
+    en: "Before investing, it helps to sort out spending, build a 3-to-6-month cushion and clear expensive debt. It's explained in “Step 2 · The base” of Start here, with dollar examples." },
+  { keys: /\b(deuda\w*|tarjeta de credito|bola de nieve|avalancha|prestamo del carro|debt\w*|credit card|snowball|avalanche)\b/,
+    href: "/herramientas/calculadoras/#deudas",
+    es: "La calculadora de deudas compara dos métodos para pagarlas: bola de nieve (la más pequeña primero) y avalancha (la de mayor interés primero). Pones tus saldos y ves cuántos meses e intereses te cuesta cada uno.",
+    en: "The debt calculator compares two payoff methods: snowball (smallest first) and avalanche (highest interest first). Enter your balances to see the months and interest each one costs." },
+  { keys: /\b(retiro|jubila\w*|pension\w*|401 ?k|ira|roth|vivir de (mis |las )?inversiones|retire\w*|retirement)\b/,
+    href: "/herramientas/calculadoras/",
+    es: "En Calculadoras está la de retiro: estima cuánto capital necesitas para vivir de tus inversiones y cuánto aportar al mes. También explicamos las cuentas de retiro de EE. UU. (401(k), IRA y Roth IRA).",
+    en: "Calculators includes a retirement calculator: it estimates how much capital you need to live off your investments and how much to contribute monthly. We also explain US retirement accounts (401(k), IRA and Roth IRA)." },
+  { keys: /\b(comision\w*|costos? de (un )?fondo|expense ratio|fees?)\b/,
+    href: "/herramientas/calculadoras/",
+    es: "La calculadora de comisiones muestra cuánto se come un costo anual en 20 o 30 años. Una diferencia de 1 % al año puede quitar una parte grande del resultado final.",
+    en: "The fee calculator shows how much an annual cost eats up over 20 or 30 years. A 1% yearly difference can take a large share of the final result." },
+  { keys: /\b(interes compuesto|compound)\b/,
+    href: "/herramientas/",
+    es: "En Herramientas está el simulador de interés compuesto: cambias capital, aporte, plazo y tasa y ves la diferencia entre lo que aportas y lo que crece.",
+    en: "Tools includes the compound interest simulator: change capital, contribution, time and rate to see the gap between what you put in and what grows." },
+  { keys: /\b(opciones de inversion|en que (puedo )?invertir|tipos de inversion|etf|fondo\w*|bonos?|cdt|acciones|finca raiz|inmobiliari\w*|reits?|startups?|crowdfunding|venture|ways to invest|investment options|bonds?|stocks?|real estate)\b/,
+    href: "/mapa-de-inversiones/",
+    es: "El Mapa de inversiones explica 24 opciones en 9 familias (ahorro, fondos, bolsa, finca raíz, privados, cripto, negocios en línea y derivados), cada una con riesgo, liquidez, plazo y qué revisar.",
+    en: "The Investment map explains 24 options in 9 families (savings, funds, stocks, real estate, private deals, crypto, online businesses and derivatives), each with risk, liquidity, time frame and what to check." },
+  { keys: /\b(estafa|fraude|es seguro|es confiable|regulad\w*|plataforma seria|due diligence|scam|fraud|is it safe|legit|regulated)\b/,
+    href: "/due-diligence/",
+    es: "Antes de poner dinero en una plataforma, la Due diligence de Arkez tiene 18 verificaciones que marcas en pantalla: quién la regula, dónde está tu dinero, qué cuesta y cómo sales. Al final te da un resultado.",
+    en: "Before putting money into a platform, Arkez's Due diligence has 18 checks you tick on screen: who regulates it, where your money is held, what it costs and how you get out. You get a result at the end." },
+  { keys: /\b(unboxing|probar (una )?plataforma|monto pequeno|test a platform)\b/,
+    href: "/unboxing/",
+    es: "Hay dos unboxing. El de plataformas es gratis: pruebas un bróker o app con poco dinero y una bitácora de 30 días. El de empresas es una Visual Story de una compañía: la primera es gratis y luego cuesta 5 créditos.",
+    en: "There are two unboxings. Platform unboxing is free: you test a broker or app with a little money and a 30-day log. Company unboxing is a Visual Story about a company: the first is free, then it costs 5 credits." },
+  { keys: /\b(cripto\w*|bitcoin|btc|ethereum|stablecoin\w*|usdt|usdc|defi|wallet|billetera|crypto\w*)\b/,
+    href: "/mapa-de-inversiones/#familia-cripto",
+    es: "Sobre cripto, el Mapa de inversiones tiene fichas de bitcoin, stablecoins y DeFi con sus riesgos, y las Visual Stories explican cómo funciona una transferencia y la custodia.",
+    en: "For crypto, the Investment map has cards for bitcoin, stablecoins and DeFi with their risks, and the Visual Stories explain how a transfer and custody work." },
+  { keys: /\b(remesa\w*|enviar dinero|mandar plata|giro\w*|trm|usdt cop|cambiar dolares|remittance\w*|send money|exchange rate)\b/,
+    href: "/monitor/",
+    es: "Arkez Monitor compara cuánto llega de verdad a tu familia por cada ruta (cuenta multimoneda, agente en efectivo, banco, cripto) y, para Colombia, la brecha entre USDT y la TRM.",
+    en: "Arkez Monitor compares how much actually reaches your family through each route (multi-currency account, cash agent, bank, crypto) and, for Colombia, the gap between USDT and the official rate." },
+  { keys: /\b(sector\w*|rotacion|hacia donde va el dinero|liquidez|tasas del tesoro|dolar|dxy|13f|insiders?|congresistas|grandes inversionistas|backtest\w*|rotation|money flow|treasury)\b/,
+    href: "/radar/",
+    es: "El Radar Arkez muestra la rotación de 11 sectores, hacia dónde fluye el dinero por sector e industria, un laboratorio para probar estrategias con datos reales y ocho fuentes públicas para seguir a los grandes fondos.",
+    en: "Radar Arkez shows rotation across 11 sectors, where money is flowing by sector and industry, a lab to test strategies on real data and eight public sources to follow large funds." },
+  { keys: /\b(inteligencia artificial|ia|ai|nvidia|chips?|semiconductor\w*|centros? de datos|nube|data centers?|cloud)\b/,
+    href: "/explore/ecosistema-ia/",
+    es: "La Cadena de valor de la IA explica las 7 etapas, de la energía a las aplicaciones, con una ficha PDF por etapa y un mapa de relaciones entre empresas con fuentes documentadas.",
+    en: "The AI value chain explains its 7 stages, from energy to applications, with a PDF sheet per stage and a relationship map between companies with documented sources." },
+  { keys: /\b(empresa\w*|ticker|que hace|modelo de negocio|visual stor\w*|company|business model)\b/,
+    href: "/explore/#consultar-ticker",
+    es: "En Explora puedes buscar un ticker de EE. UU. para ver su gráfico y una Visual Story que explica qué vende la empresa, cómo gana dinero y qué mirar. La primera es gratis.",
+    en: "In Explore you can search a US ticker to see its chart and a Visual Story explaining what the company sells, how it makes money and what to watch. The first one is free." },
+  { keys: /\b(libro\w*|leer|lectura\w*|books?|reading)\b/,
+    href: "/biblioteca/",
+    es: "La Biblioteca reúne los libros más recomendados por nivel (para empezar, para entender empresas y para la cabeza frente al mercado) y qué aprender de cada uno.",
+    en: "The Library gathers the most recommended books by level (getting started, understanding companies and mindset) and what to learn from each." },
+  { keys: /\b(plataforma\w*|broker\w*|exchange\w*|herramienta\w*|finviz|tradingview|morningstar|platforms?|tools?)\b/,
+    href: "/herramientas/plataformas/",
+    es: "En Plataformas organizamos herramientas por pregunta: cuál sirve para filtrar acciones, leer reportes, ver gráficos o datos económicos. Son referencias educativas, no recomendaciones.",
+    en: "Platforms organizes tools by question: which helps you screen stocks, read filings, view charts or economic data. They are educational references, not recommendations." },
+  { keys: /\b(plan\w*|precio\w*|credito\w*|suscripcion\w*|cuanto cuesta|pagar|premium|taller|sesion en vivo|pricing|subscription|credits?|cost)\b/,
+    href: "/planes/",
+    es: "Arkez tiene tres planes: Gratis (20 créditos al mes), Básico (USD 20, 200 créditos) y Plus (USD 49, 600 créditos, Taller, Guía Premium y una sesión en vivo al mes). Un crédito equivale a USD 0,10.",
+    en: "Arkez has three plans: Free (20 credits a month), Basic (USD 20, 200 credits) and Plus (USD 49, 600 credits, the Workshop, the Premium Guide and one live session a month). One credit equals USD 0.10." },
+  { keys: /\b(guia\w*|pdf|articulo\w*|recursos|material\w*|guide\w*|articles?|resources)\b/,
+    href: "/recursos/",
+    es: "En Guías y artículos están la guía gratis de Bases financieras, casos prácticos en PDF, el Laboratorio Arkez en Excel, las 7 fichas de la IA y lecturas cortas.",
+    en: "Guides and articles has the free Financial foundations guide, PDF case studies, the Arkez Lab in Excel, the 7 AI sheets and short reads." },
+  { keys: /\b(noticia\w*|actualidad|news|headlines?)\b/,
+    href: "/actualidad/",
+    es: "En Actualidad rotan titulares de medios como The Wall Street Journal, CNBC, Yahoo Finanzas, Investing y Cointelegraph, siempre con enlace a la fuente original.",
+    en: "News rotates headlines from outlets like The Wall Street Journal, CNBC, Yahoo Finance, Investing and Cointelegraph, always linking to the original source." },
+  { keys: /\b(consultoria|asesoria para empresas|equipo|proyecto a medida|consulting|team)\b/,
+    href: "/research/consultoria/",
+    es: "Para equipos y proyectos a medida está Consultoría: describes el caso y Arkez responde con una propuesta. Es formación y análisis, no asesoría de inversión personalizada.",
+    en: "For teams and custom projects there's Consulting: describe the case and Arkez replies with a proposal. It's training and analysis, not personalized investment advice." },
+];
+
+const normalize = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** First topic that matches the question, as a short answer with a link to its section. */
+export function answerFromSite(question: string, locale: IsaLanguage): IsaAnswer | undefined {
+  const text = normalize(question);
+  const topic = siteTopics.find(({ keys }) => keys.test(text));
+  return topic && { message: topic[locale], href: topic.href };
+}
+
+/** Plain list of sections for the AI prompt, so remote answers also point to a page of the site. */
+export const siteMapForPrompt = siteTopics.map(({ href, es }) => `${href}: ${es.split(".")[0]}`).join("\n");

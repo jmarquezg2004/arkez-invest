@@ -8,6 +8,7 @@ import { pages } from "@/lib/content";
 import { ContentPage } from "@/components/content-page";
 import { CommercialPages } from "@/components/commercial-pages";
 import { ResourceLibrary } from "@/components/resource-library";
+import { integratedResources } from "@/lib/library";
 import { Explore } from "@/arkez-visual-engine/components/explore";
 import { AiCompanies } from "@/arkez-visual-engine/components/ai-companies";
 import { AiChain } from "@/arkez-visual-engine/components/ai-chain";
@@ -28,6 +29,7 @@ import { PlatformsPage } from "../platforms";
 import { CalculatorsPage } from "../calculators-page";
 import { LibraryPage } from "../biblioteca";
 import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
+const libraryExtras = integratedResources.map((resource) => ({ ...resource, read: base + resource.read }));
 import { serviceEditorial } from "../service-editorial";
 import { Ecosystem } from "../ecosystem";
 import { MarketLookup } from "../market-lookup";
@@ -124,7 +126,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
     {path === "/recursos/guias/primeros-pasos/" && <p className="container-shell"><a className="avs-reading-link" href={base + foundationsRoute}>Abrir Bases financieras para invertir</a></p>}
     {path === "/actualidad/" && <PreviewNews directory={base + path} directoryPage />}
     {path === "/ecosistema/" ? <Ecosystem /> : service?.body ?? <CommercialPages path={path} />}
-    {path === "/recursos/" && <><ResourceLibrary /><a className="avs-reading-link" href={visualStoriesPath}>Explorar historias en Research</a></>}
+    {path === "/recursos/" && <><ResourceLibrary extra={libraryExtras} /><a className="avs-reading-link" href={visualStoriesPath}>Explorar historias en Research</a></>}
     {relatedStory && <a className="avs-reading-link" href={relatedStory}>Ver la historia relacionada en Research</a>}
     {path === "/contacto/" && <p className="ai-contact-note">Vista previa para revisar el sitio. El envío de mensajes se habilita en la versión pública cuando esté disponible.</p>}
   </ContentPage></main>;

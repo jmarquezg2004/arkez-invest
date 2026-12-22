@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowUpRight, Newspaper } from "lucide-react";
 import { archivedHeadlines as allArchived, directoryArchive as allDirectory, reviewedHeadlines as allReviewed } from "@/scripts/news-archive.mjs";
 import { offTopic } from "@/scripts/preview-news.mjs";
@@ -53,6 +53,23 @@ const dateFormat = {
   en: new Intl.DateTimeFormat("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
 };
 
+
+// Each publisher keeps one colour so readers can tell them apart at a glance.
+const sourceColors: Record<string, string> = {
+  "The Wall Street Journal": "#0b3d91", "Investing España": "#c2410c", "Investing.com": "#c2410c", "Yahoo Finanzas": "#6001d2",
+  "Yahoo Finance": "#6001d2", "CNBC": "#0a7d5a", "Cointelegraph": "#1f7a3a", "CoinDesk": "#b8860b", "CoinGecko": "#2f855a",
+  "CoinMarketCap": "#1e4fd8", "The Motley Fool": "#7a2333", "BBC Business": "#b80000", "BBC Mundo": "#b80000",
+};
+export const sourceStyle = (source: string) => ({ "--src": sourceColors[source] ?? "#0d2236" }) as CSSProperties;
+// Round-robin by publisher so a batch of three never shows the same outlet three times.
+function mixBySource<T extends { source: string }>(list: T[]) {
+  const buckets = new Map<string, T[]>();
+  for (const item of list) buckets.set(item.source, [...(buckets.get(item.source) ?? []), item]);
+  const lists = [...buckets.values()]; const out: T[] = [];
+  for (let i = 0; i < Math.max(0, ...lists.map((l) => l.length)); i += 1) for (const l of lists) if (l[i]) out.push(l[i]);
+  return out;
+}
+
 export function PreviewNews({ directory, directoryPage = false }: { directory: string; directoryPage?: boolean }) {
   const { locale } = useLanguage();
   const articleList = useRef<HTMLUListElement>(null);
@@ -104,10 +121,10 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
   const current = [...recent, ...reviewed.filter(story => !story.archived)];
   const reviewedOnly = live !== null && !recent.length && current.length > 0;
   const withPhoto = published.filter(photoAvailable);
-  const backupPhotos = (locale === "en" ? [...archive, ...directoryArchive.filter(inEdition)] : archive)
+  const backupPhotos = [...archive, ...directoryArchive.filter(inEdition)]
     .filter((story) => photoAvailable(story) && !published.some(({ href }) => href === story.href));
   const stories = [...withPhoto, ...backupPhotos, ...published.filter((story) => !photoAvailable(story)), ...archive.filter((story) => !photoAvailable(story))];
-  const pool = reviewedOnly ? current : withPhoto.length + backupPhotos.length >= count ? [...withPhoto, ...backupPhotos] : stories;
+  const pool = mixBySource(reviewedOnly ? current : withPhoto.length + backupPhotos.length >= count * 2 ? [...withPhoto, ...backupPhotos] : stories);
   const groups = directoryGroups<Story>(recent, [...reviewed, ...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), locale);
   const canRotate = directoryPage ? true : pool.length > count;
 
@@ -150,7 +167,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
         {shown.map((story) => { const { title, href, date } = story; return <li key={href}>
           <article>
             <a href={href} target="_blank" rel="noopener noreferrer">
-              <span className="ai-news-source" translate="no">{story.source}</span>
+              <span className="ai-news-source" translate="no" style={sourceStyle(story.source)}>{story.source}</span>
               <div className="ai-news-copy">
                 <p><time dateTime={date} data-arkez-localized>{dateFormat[locale].format(new Date(date))}</time>{story.archived ? <span> · Archivo</span> : story.reviewed ? <span> · Selección editorial</span> : null}</p>
                 <h3 translate="no" lang={newsLanguage(href)}>{title}</h3>
@@ -193,7 +210,7 @@ function DirectoryBoard({ stories, step, locale, hold }: { stories: Story[]; ste
         <figcaption>{locale === "en" ? "Arkez illustration (AI)" : "Ilustración Arkez (IA)"}</figcaption>
       </figure>
       <div key={featured.href}>
-        <p><span translate="no">{featured.source}</span> · <time dateTime={featured.date} data-arkez-localized>{dateFormat[locale].format(new Date(featured.date))}</time></p>
+        <p><span className="ai-news-src" translate="no" style={sourceStyle(featured.source)}>{featured.source}</span> · <time dateTime={featured.date} data-arkez-localized>{dateFormat[locale].format(new Date(featured.date))}</time></p>
         <h3 translate="no" lang={newsLanguage(featured.href)}>{featured.title}</h3>
         <span className="ai-news-read">{locale === "en" ? "Read on " : "Leer en "}{featured.source} <ArrowUpRight size={17} aria-hidden="true" /></span>
       </div>
@@ -201,7 +218,7 @@ function DirectoryBoard({ stories, step, locale, hold }: { stories: Story[]; ste
     <ol className="ai-news-list" role="list" style={{ ["--rows" as string]: stories.length }}>
       {stories.map((story, index) => { const pos = (index - at + stories.length) % stories.length; return <li key={story.href} style={{ ["--pos" as string]: pos }} data-active={pos === 0 || undefined}>
         <a href={story.href} target="_blank" rel="noopener noreferrer">
-          <p><span translate="no">{story.source}</span> · <time dateTime={story.date} data-arkez-localized>{dateFormat[locale].format(new Date(story.date))}</time>{story.archived ? " · Archivo" : ""}</p>
+          <p><span className="ai-news-src" translate="no" style={sourceStyle(story.source)}>{story.source}</span> · <time dateTime={story.date} data-arkez-localized>{dateFormat[locale].format(new Date(story.date))}</time>{story.archived ? " · Archivo" : ""}</p>
           <h3 translate="no" lang={newsLanguage(story.href)}>{story.title}</h3>
         </a>
       </li>; })}

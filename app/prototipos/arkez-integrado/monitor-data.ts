@@ -69,7 +69,7 @@ export type SendRoute = {
 export const sendRoutes: SendRoute[] = [
   { id: "app", name: "App de remesas digital", how: "Pagas desde tu cuenta o tarjeta de débito; llega a cuenta, billetera o retiro en efectivo", fee: 3, spread: 1, cashTax: false, time: "Minutos a 1 día", risk: "Bajo",
     watch: "Compara la tasa que te muestran contra la tasa de mercado: el costo grande suele estar ahí, no en la tarifa." },
-  { id: "multi", name: "Cuenta multimoneda", how: "Conviertes a la tasa de mercado con una comisión explícita y envías a la cuenta del destinatario", fee: 1, spread: .6, cashTax: false, time: "Minutos a 2 días", risk: "Bajo",
+  { id: "multi", name: "Cuenta multimoneda (tipo Wise o Revolut)", how: "Una cuenta digital que guarda dólares y otras monedas. Conviertes a la tasa de mercado, pagas una comisión que ves antes de enviar y el dinero llega a la cuenta bancaria del destinatario", fee: 1, spread: .6, cashTax: false, time: "Minutos a 2 días", risk: "Bajo",
     watch: "Suele ser la opción más barata para montos medianos y grandes; el destinatario necesita cuenta bancaria." },
   { id: "agente", name: "Agente en efectivo", how: "Pagas en efectivo en una tienda o agencia y el familiar retira en efectivo", fee: 8, spread: 3, cashTax: true, time: "Minutos", risk: "Bajo",
     watch: "Desde 2026, EE. UU. cobra un impuesto de 1 % a las remesas pagadas en efectivo, giro postal o cheque de caja." },

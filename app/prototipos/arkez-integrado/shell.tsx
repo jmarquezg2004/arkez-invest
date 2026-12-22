@@ -20,7 +20,7 @@ const menu: (MenuGroup | MenuLink)[] = [
   ] }] },
   { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
     { label: "Catálogo de empresas", href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
-    { label: "Unboxing de empresas", href: learnHref("unboxing"), note: "Una empresa explicada en minutos" },
+    { label: "Unboxing de empresas", href: base + "/explore/#consultar-ticker", note: "Una empresa en Visual Story: la primera gratis, luego 5 créditos" },
     { label: "Cadena de valor de la IA", href: aiChainPath },
     { label: "Actualidad", href: base + newsLink.href, note: "Noticias con su fuente original" },
   ] }] },
