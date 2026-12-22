@@ -101,3 +101,15 @@
   .mx-route-head { grid-template-columns: 36px 1fr; }
   .mx-route-head strong { grid-column: 2; }
 }
+.mx-modes { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0 .4rem; }
+.mx-modes button { min-height:44px; padding:.45rem .9rem; border:2px solid currentColor; background:transparent; color:inherit; font:inherit; font-weight:700; cursor:pointer; }
+.mx-modes button[aria-pressed=true] { background:#16120f; color:#fffaf0; border-color:#16120f; }
+.mx-send-controls { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem; align-items:end; }
+.mx-send-controls select { width:100%; min-height:40px; border:0; background:transparent; font:inherit; }
+.mx-check { display:flex; gap:.5rem; align-items:center; min-height:44px; font-weight:600; }
+.mx-mode-note { margin-block:1rem 0; font-weight:600; }
+@media (max-width:860px) { .mx-send-controls { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:480px) { .mx-send-controls { grid-template-columns:minmax(0,1fr); } }
+.mx-send-controls .mx-field { color: var(--mx-ink, #16120f); }
+.mx-send-controls select { flex: 1; min-width: 0; padding: 10px 12px; font: 600 16px inherit; color: #16120f; appearance: auto; }
+.mx-send-controls .mx-check { color: var(--mx-ink, #16120f); margin-bottom: 14px; }

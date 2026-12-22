@@ -25,6 +25,7 @@ const menu: (MenuGroup | MenuLink)[] = [
     { label: "Actualidad", href: base + newsLink.href, note: "Noticias con su fuente original" },
   ] }] },
   { label: "Herramientas", href: base + toolsLink.href, sections: [{ title: "Para usar", links: [
+    { label: "Calculadora de retiro", href: learnHref("calculadoras"), note: "Tu número para vivir de inversiones" },
     { label: "Calculadoras y simuladores", href: base + toolsLink.href },
     { label: "Radar Arkez", href: learnHref("radar"), note: "Tasas, rotación y laboratorio de backtesting" },
     { label: "Monitor y FX", href: monitorPath },
@@ -64,7 +65,9 @@ export function IntegratedShell({ children }: { children: React.ReactNode }) {
     <footer className="ai-preview-footer"><a href={base + "/"}>Arkez Invest</a><div>
       <a href={previewHref(contactLink.href)}>Contacto</a>
       {legalLinks.map(({ label, href }) => <a key={href} href={previewHref(href)}>{label}</a>)}
-    </div></footer>
+    </div>
+      <p className="ai-disclosure">Arkez Invest LLC ofrece educación financiera, herramientas y análisis de carácter general. No es un asesor de inversiones registrado ante la SEC ni ante ningún regulador estatal, no es bróker-dealer y no custodia ni gestiona dinero de terceros. Nada en este sitio es una recomendación personalizada de comprar, vender o mantener un valor. Los resultados históricos, simulaciones y backtests no garantizan resultados futuros; toda inversión puede perder valor, incluido el capital. Las cifras de terceros se citan con su fuente y pueden contener errores. Antes de decidir, consulta a un asesor registrado y a un contador de tu país. En Latinoamérica, la asesoría de inversión también es una actividad regulada.</p>
+    </footer>
     <IsaAssistant />
   </div></PreviewLanguage>;
 }

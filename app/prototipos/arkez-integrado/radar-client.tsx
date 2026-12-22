@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
-import { assets, backtest, flows, levelChange, quadrant, radar, rotationPoint, sectors, strategies, type Strategy } from "./radar-lab";
+import { assets, backtest, flows, industries, industryColors, levelChange, quadrant, radar, rotationPoint, sectors, strategies, type Strategy } from "./radar-lab";
 
 const end = radar.weeks.length - 1;
 const pct = (value: number, digits = 1) => `${value > 0 ? "+" : ""}${value.toLocaleString("es-CO", { maximumFractionDigits: digits, minimumFractionDigits: digits })} %`;
@@ -19,9 +19,14 @@ export function RotationChart() {
   const first = end - HISTORY;
   const [week, setWeek] = useState(end);
   const [playing, setPlaying] = useState(false);
-  const series = useMemo(() => sectors.map(([id, name, color]) => ({
-    id, name, color, points: radar.weeks.map((_, i) => (i >= first - TAIL ? rotationPoint(id, i) : null)),
-  })), [first]);
+  const [focus, setFocus] = useState<string | null>(null);
+  const focusSector = sectors.find(([id]) => id === focus);
+  const series = useMemo(() => {
+    const list: readonly (readonly [string, string, string])[] = focusSector
+      ? [[focusSector[0], `${focusSector[1]} (sector)`, "#16120f"], ...(industries[focusSector[0]] ?? []).map(([id, name], i) => [id, name, industryColors[i % industryColors.length]] as const)]
+      : sectors;
+    return list.map(([id, name, color]) => ({ id, name, color, points: radar.weeks.map((_, i) => (i >= first - TAIL ? rotationPoint(id, i) : null)) }));
+  }, [first, focusSector]);
   const span = useMemo(() => {
     // 95.º percentil de las distancias al centro: un sector extremo no aplasta a los demás.
     const distances = series.flatMap(({ points }) => points.flatMap((p) => p ? [Math.abs(p.x - 100), Math.abs(p.y - 100)] : [])).sort((a, b) => a - b);
@@ -45,10 +50,14 @@ export function RotationChart() {
   const mid = size / 2;
   const current = series.map((s) => ({ ...s, point: s.points[week] })).filter((s) => s.point);
 
-  return <div className="rx-rotation">
+  return <><div className="rx-tabs rx-drill" role="group" aria-label="Sectores o industrias">
+    <button type="button" aria-pressed={!focus} onClick={() => setFocus(null)}>Los 11 sectores</button>
+    {sectors.filter(([id]) => industries[id]).map(([id, name]) => <button key={id} type="button" aria-pressed={focus === id} onClick={() => setFocus(id)}>{name}</button>)}
+  </div>
+  <div className="rx-rotation">
     <figure className="rx-rrg">
       <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-labelledby="rx-rrg-title">
-        <title id="rx-rrg-title">{`Rotación de los 11 sectores del S&P 500 frente al índice, semana del ${dateLabel(radar.weeks[week])}`}</title>
+        <title id="rx-rrg-title">{`${focusSector ? `Rotación de las industrias de ${focusSector[1]}` : "Rotación de los 11 sectores del S&P 500"} frente al índice, semana del ${dateLabel(radar.weeks[week])}`}</title>
         <rect x={mid} y={pad} width={mid - pad} height={mid - pad} fill="#2f855a14" />
         <rect x={mid} y={mid} width={mid - pad} height={mid - pad} fill="#b7791f14" />
         <rect x={pad} y={mid} width={mid - pad} height={mid - pad} fill="#7a233314" />
@@ -65,7 +74,8 @@ export function RotationChart() {
           const tail = points.slice(Math.max(0, week - TAIL), week + 1).filter((p): p is { x: number; y: number } => Boolean(p));
           return <polyline key={id + "-tail"} points={tail.map((p) => `${sx(p.x)},${sy(p.y)}`).join(" ")} fill="none" stroke={color} strokeWidth="2" strokeOpacity=".45" strokeLinecap="round" strokeLinejoin="round" />;
         })}
-        {current.map(({ id, color, point }) => <g key={id} className="rx-dot" style={{ transform: `translate(${sx(point!.x)}px, ${sy(point!.y)}px)` }}>
+        {current.map(({ id, color, point }) => <g key={id} className="rx-dot" data-open={!focus && industries[id] ? true : undefined}
+          onClick={() => { if (!focus && industries[id]) setFocus(id); }} style={{ transform: `translate(${sx(point!.x)}px, ${sy(point!.y)}px)` }}>
           <circle r="9" fill={color} stroke="#fffaf0" strokeWidth="2" />
           <text x="12" y="4">{id}</text>
         </g>)}
@@ -83,14 +93,16 @@ export function RotationChart() {
       </figcaption>
     </figure>
     <div className="rx-legend">
-      <h3>Dónde está cada sector</h3>
+      <h3>{focusSector ? `Industrias de ${focusSector[1]}` : "Dónde está cada sector"}</h3>
       <ul role="list">{current.map(({ id, name, color, point }) => { const q = quadrant(point!); return <li key={id}>
-        <span className="rx-swatch" style={{ background: color }} aria-hidden="true" /><span><strong>{id}</strong> {name}</span>
+        <span className="rx-swatch" style={{ background: color }} aria-hidden="true" />
+        {!focus && industries[id] ? <button type="button" className="rx-open" onClick={() => setFocus(id)}><strong>{id}</strong> {name} <small>ver industrias</small></button> : <span><strong>{id}</strong> {name}</span>}
         <span className="rx-chip" style={{ color: quadrantColors[q] }}>{q}</span>
       </li>; })}</ul>
-      <p className="rx-note">Las colas muestran las últimas {TAIL} semanas. El giro normal es en el sentido de las agujas del reloj: Mejorando → Liderando → Debilitándose → Rezagado.</p>
+      {focus && <button type="button" className="rx-back" onClick={() => setFocus(null)}>← Volver a los 11 sectores</button>}
+      <p className="rx-note">{focus ? "Todas las industrias se comparan con el S&P 500, igual que su sector (punto negro). " : "Toca un sector para ver sus industrias. "}Las colas muestran las últimas {TAIL} semanas. El giro normal es en el sentido de las agujas del reloj: Mejorando → Liderando → Debilitándose → Rezagado.</p>
     </div>
-  </div>;
+  </div></>;
 }
 
 export function FlowBoard() {

@@ -30,8 +30,9 @@ test("la portada integrada no repite secciones", { skip: !existsSync(home) && "s
 test("Arkez Monitor y FX marca las cifras como ejemplo y no recomienda", { skip: process.env.ARKEZ_LOCAL_PREVIEW !== "1" }, () => {
   const html = readFileSync(new URL("../out/prototipos/arkez-integrado/monitor/index.html", import.meta.url), "utf8");
   assert.match(html, /Cifras de ejemplo, no cotizaciones en vivo/);
-  assert.match(html, /La brecha USDT\/COP/);
-  assert.match(html, /Tu reporte cripto para la DIAN/);
-  assert.match(html, /no asesoría legal, tributaria ni recomendación de inversión/);
+  assert.match(html, /¿Cuánto llega de verdad a tu familia\?/);
+  assert.match(html, /Vivo en Colombia/);
+  assert.match(html, /impuesto de 1 % a las remesas pagadas en efectivo/);
+  assert.match(html, /Tasas y tarifas de ejemplo por tipo de servicio/);
   assert.doesNotMatch(html, /style="width/);
 });

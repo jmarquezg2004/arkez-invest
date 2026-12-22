@@ -1,13 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { StaticImageData } from "next/image";
 import cripto from "./visual-stories/escenas/cripto.webp";
 import banca from "./visual-stories/escenas/banca.webp";
 import liquidez from "./visual-stories/escenas/liquidez.webp";
 import registro from "./visual-stories/escenas/registro.webp";
 import privado from "./visual-stories/escenas/privado.webp";
-import { demoMarket, dianSteps, gateways, llcTips, routes } from "./monitor-data";
+import { countries, demoMarket, dianSteps, gateways, llcTips, routes, sendRoutes } from "./monitor-data";
 
 const cop = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
 const usd = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
@@ -28,7 +28,102 @@ function Field({ id, label, value, onChange, step = 1, suffix }: { id: string; l
   </label>;
 }
 
+function Remittances() {
+  const [country, setCountry] = useState<string>("MX");
+  const c = countries.find((x) => x.id === country)!;
+  const [rate, setRate] = useState<number>(c.rate);
+  const [amount, setAmount] = useState(500);
+  const [cashOnly, setCashOnly] = useState(false);
+  const local = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
+  const fxFmt = new Intl.NumberFormat("es-CO", { maximumFractionDigits: c.rate >= 100 ? 0 : 2, minimumFractionDigits: c.rate >= 100 ? 0 : 2 });
+  const usd2 = (n: number) => `USD ${n.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const ranked = useMemo(() => sendRoutes.map((r) => {
+    const tax = r.cashTax || cashOnly ? amount * 0.01 : 0;
+    const net = Math.max(0, amount - r.fee - tax);
+    const fx = rate * (1 - r.spread / 100);
+    const received = net * fx;
+    const ideal = amount * rate;
+    return { ...r, tax, fx, received, cost: (1 - received / ideal) * 100, costUsd: amount - received / rate };
+  }).sort((a, b) => b.received - a.received), [amount, rate, cashOnly]);
+  const best = ranked[0]?.received || 1;
+  const worst = ranked[ranked.length - 1];
+  return <>
+    <section className="mx-band" aria-labelledby="mx-envio">
+      <div className="container-shell">
+        <p className="mx-num">1 · Envíos</p>
+        <h2 id="mx-envio">¿Cuánto llega de verdad a tu familia?</h2>
+        <div className="mx-amount mx-send-controls">
+          <label className="mx-field" htmlFor="mx-country"><span>País que recibe</span>
+            <span className="mx-input"><select id="mx-country" value={country} onChange={(e) => { const next = countries.find((x) => x.id === e.target.value)!; setCountry(next.id); setRate(next.rate); }}>
+              {countries.map((x) => <option key={x.id} value={x.id}>{x.name} ({x.currency})</option>)}
+            </select></span></label>
+          <Field id="mx-send" label="Envías" value={amount} onChange={setAmount} step={50} suffix="USD" />
+          <Field id="mx-mid" label="Tasa de mercado de hoy" value={rate} onChange={setRate} step={c.rate >= 100 ? 10 : 0.05} suffix={`${c.currency} por USD`} />
+          <label className="mx-check"><input type="checkbox" checked={cashOnly} onChange={(e) => setCashOnly(e.target.checked)} /> Pago el envío en efectivo</label>
+        </div>
+        <p>A la tasa de mercado llegarían <strong>{`${local.format(amount * rate)} ${c.currency}`}</strong>. Esto es lo que llega por cada ruta:</p>
+        <ol className="mx-routes">
+          {ranked.map((r, i) => <li key={r.id} className="mx-route">
+            <div className="mx-route-head">
+              <span className="mx-rank">{i + 1}</span>
+              <div><h3>{r.name}</h3><p>{r.how}</p></div>
+              <strong>{`${local.format(r.received)} ${c.currency}`}</strong>
+            </div>
+            <progress className="mx-bar" max={best} value={r.received} aria-label={`${r.name}: ${Math.round((r.received / best) * 100)} %`} />
+            <dl>
+              <div><dt>Costo total</dt><dd>{usd2(r.costUsd)} ({r.cost.toLocaleString("es-CO", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} %)</dd></div>
+              <div><dt>Tasa aplicada</dt><dd>{`${fxFmt.format(r.fx)} ${c.currency}`}</dd></div>
+              <div><dt>Tiempo</dt><dd>{r.time}</dd></div>
+              <div><dt>Riesgo</dt><dd data-risk={r.risk}>{r.risk}</dd></div>
+            </dl>
+            <p className="mx-watch">{r.tax > 0 ? `Incluye ${usd2(r.tax)} del impuesto de 1 % a remesas en efectivo. ` : ""}{r.watch}</p>
+          </li>)}
+        </ol>
+        {worst && <p className="mx-verdict">Entre la ruta más barata y la más cara hay {`${local.format(best - worst.received)} ${c.currency}`} en este envío. Si envías cada mes, son unos {`USD ${Math.round((best - worst.received) / rate * 12)}`} al año.</p>}
+        <p className="mx-demo">Tasas y tarifas de ejemplo por tipo de servicio, no de una empresa en particular. Antes de enviar, compara la cantidad final que recibe tu familia: es el único número que importa.</p>
+      </div>
+    </section>
+    <section className="mx-band mx-paper" aria-labelledby="mx-envio-reglas">
+      <div className="container-shell">
+        <p className="mx-num">2 · Reglas que conviene saber</p>
+        <h2 id="mx-envio-reglas">Antes de enviar</h2>
+        <ol className="mx-steps">{[
+          ["Compara la cantidad que llega", "La tarifa de «USD 0» suele esconder una tasa peor. Mira cuánto recibe la otra persona."],
+          ["Paga desde cuenta o tarjeta de débito", "Desde 2026 EE. UU. cobra 1 % a las remesas pagadas en efectivo, giro postal o cheque de caja; desde cuenta bancaria o tarjeta no aplica."],
+          ["Usa empresas con licencia", "En EE. UU. un servicio de remesas debe estar registrado en FinCEN y tener licencia en tu estado. Desconfía de intermediarios informales."],
+          ["Guarda los comprobantes", "Te sirven ante un reclamo y para demostrar el origen del dinero si el banco que recibe lo pregunta."],
+          ["Si envías cripto, entiende el riesgo", "Una dirección equivocada no tiene reversa, y vender en el país que recibe puede tener reglas e impuestos propios."],
+        ].map(([title, text], i) => <li key={title}><span>{i + 1}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
+        <p className="mx-demo">Información educativa. Verifica las reglas vigentes con la CFPB (consumerfinance.gov, en español) y con el servicio que uses.</p>
+      </div>
+    </section>
+  </>;
+}
+
 export function ArkezMonitor() {
+  const [mode, setMode] = useState<"envios" | "colombia">("envios");
+  useEffect(() => { if (window.location.hash === "#colombia") setMode("colombia"); }, []);
+  return <main className="mx">
+    <header className="mx-hero">
+      <div className="container-shell mx-hero-grid">
+        <div className="mx-hero-copy">
+          <p className="mx-kicker">Arkez Monitor y FX · Maqueta</p>
+          <h1>Dólares, remesas y cripto sin letra pequeña</h1>
+          <p>Compara cuánto cuesta de verdad cada ruta para mover dinero, cuánto llega al otro lado y qué reglas aplican.</p>
+          <div className="mx-modes" role="group" aria-label="Elige tu caso">
+            <button type="button" aria-pressed={mode === "envios"} onClick={() => { setMode("envios"); history.replaceState(null, "", "#envios"); }}>Envío de EE. UU. a Latinoamérica</button>
+            <button type="button" aria-pressed={mode === "colombia"} onClick={() => { setMode("colombia"); history.replaceState(null, "", "#colombia"); }}>Vivo en Colombia</button>
+          </div>
+          <p className="mx-demo">Cifras de ejemplo, no cotizaciones en vivo. Edítalas con los precios que veas hoy.</p>
+        </div>
+        <Panel image={cripto} say="Antes de cambiar, mira el costo total, no solo la tasa." alt="Isa con una moneda cripto" />
+      </div>
+    </header>
+    {mode === "envios" ? <Remittances /> : <ColombiaMonitor />}
+  </main>;
+}
+
+function ColombiaMonitor() {
   const [m, setM] = useState(demoMarket);
   const [amount, setAmount] = useState(4000000);
   const set = (k: keyof typeof demoMarket) => (n: number) => setM((s) => ({ ...s, [k]: n }));
@@ -57,18 +152,8 @@ export function ArkezMonitor() {
     : months >= 24 ? "Probable ganancia ocasional (activo poseído dos años o más)."
     : "Probable renta ordinaria (activo poseído menos de dos años).";
 
-  return <main className="mx">
-    <header className="mx-hero">
-      <div className="container-shell mx-hero-grid">
-        <div className="mx-hero-copy">
-          <p className="mx-kicker">Arkez Monitor y FX · Maqueta</p>
-          <h1>Pesos, dólares y cripto sin letra pequeña</h1>
-          <p>Compara cuánto cuesta de verdad cada ruta para cambiar dinero, entiende la brecha del USDT frente a la TRM y prepara tu información para la DIAN.</p>
-          <p className="mx-demo">Cifras de ejemplo, no cotizaciones en vivo. Edítalas con los precios que veas hoy.</p>
-        </div>
-        <Panel image={cripto} say="Antes de cambiar, mira el costo total, no solo la tasa." alt="Isa con una moneda cripto" />
-      </div>
-    </header>
+  return <>
+    <p className="container-shell mx-mode-note">Versión para quien vive en Colombia: pesos, TRM, USDT y DIAN.</p>
 
     <section className="mx-band" aria-labelledby="mx-brecha">
       <div className="container-shell">
@@ -185,5 +270,5 @@ export function ArkezMonitor() {
         <p className="mx-demo">Contenido educativo, no asesoría legal, tributaria ni recomendación de inversión.</p>
       </div>
     </section>
-  </main>;
+  </>;
 }

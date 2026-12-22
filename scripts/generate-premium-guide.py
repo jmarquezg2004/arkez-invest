@@ -802,7 +802,7 @@ def build():
     part_page(st, 6, "Estrategias en práctica", "Las técnicas que convierten una estrategia en hábitos: cómo aportar, cómo rebalancear y cómo generar ingresos sin comerse el capital.",
               "scripts/guide-art/practica.webp",
               ["Aportes periódicos con un ejemplo calculado.", "Rebalanceo por calendario, por bandas y con aportes.",
-               "Escaleras de CDs y bonos, ingresos sin comerse el capital y la regla del 4 %.", "Cripto en ocho pasos: de la primera compra a la custodia propia."])
+               "Escaleras de CDs y bonos, ingresos sin comerse el capital y la regla del 4 %.", "401(k), IRA y ETF irlandeses: la cuenta también rinde.", "Cripto en ocho pasos: de la primera compra a la custodia propia."])
     chapter(st, "PARTE 6 · TÉCNICA 1", "Aportes periódicos (promedio de costo)")
     prices = [100, 80, 60, 70, 90, 110]
     units = [200 / p for p in prices]
@@ -836,7 +836,24 @@ def build():
              "balanceadas de EE. UU. por 30 años en la historia que analizó. Es una referencia, no una garantía, y depende del país y del periodo.", "body"),
            Box([P(f"<b>Para tu meta.</b> Con la regla del 4 %, un ingreso pasivo de USD 4.000 al mes (48.000 al año) requiere cerca de {money(48000 / 0.04)} invertidos. "
                   "Esa es la cifra realista detrás de 'vivir de las inversiones'.", "box")], fill=HexColor("#FFF3D6"))]
-    chapter(st, "PARTE 6 · TÉCNICA 5", "Cripto paso a paso, sin regalar tu dinero",
+    chapter(st, "PARTE 6 · TÉCNICA 5", "La cuenta y el domicilio también rinden",
+            "Dónde inviertes cambia lo que te queda: ventajas de impuestos si vives en EE. UU., y el domicilio del ETF si vives en Latinoamérica.")
+    st += [Paragraph("Si vives en EE. UU.: primero las cuentas de retiro", S["h2"]),
+           table([["Cuenta", "Cómo funciona", "Límite 2026"],
+                  ["401(k)", "Aporte desde la nómina antes de impuestos; muchas empresas igualan una parte (match)", "USD 24.500"],
+                  ["IRA tradicional", "La abres en un bróker; puede deducir impuestos hoy y pagas al retirar", "USD 7.500"],
+                  ["Roth IRA", "Aportas dinero ya gravado; con requisitos cumplidos, retiras sin impuesto sobre lo ganado", "USD 7.500 (con tope de ingresos)"]],
+                 [0.2, 0.55, 0.25], compact=True),
+           P("Orden habitual: 401(k) hasta el match, luego IRA, luego más 401(k) y al final la cuenta normal. Retirar antes de los 59½ años suele costar 10 % de multa más impuestos. "
+             "Confirma los límites de cada año en IRS.gov.", "body"),
+           Paragraph("Si vives en Latinoamérica: el mismo índice, en Irlanda", S["h2"]),
+           table([["Tema", "ETF de EE. UU.", "ETF UCITS (Irlanda)"],
+                  ["Retención sobre dividendos", "30 % salvo tratado", "15 % dentro del fondo"],
+                  ["Sucesiones en EE. UU.", "Puede aplicar sobre USD 60.000", "No aplica"],
+                  ["Versión que reinvierte (Acc)", "Casi no existe", "Sí existe"]], [0.34, 0.33, 0.33], compact=True),
+           P(f"Con un dividendo de 1,3 % anual, la diferencia de retención (30 % frente a 15 %) es cerca de 0,2 puntos al año; sobre USD 100.000 durante 20 años al 7 % son "
+             f"unos {money(100000 * (1.07 ** 20 - (1.07 - 0.0013 * 0.15) ** 20))}. Al revés no funciona: un residente de EE. UU. que compra ETF extranjeros cae en las reglas PFIC, muy costosas.", "body")]
+    chapter(st, "PARTE 6 · TÉCNICA 6", "Cripto paso a paso, sin regalar tu dinero",
             "Lo que los exchanges no te explican: cuánto poner, cómo comprar sin pagar de más, cómo custodiar y cuándo vender.")
     st += [art("scripts/guide-art/cripto.webp", W, max_h=230), Spacer(1, 10),
            Paragraph("Paso 1 · Decide el peso antes que la moneda", S["h2"]),

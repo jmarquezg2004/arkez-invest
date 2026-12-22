@@ -12,6 +12,19 @@ export const sectors = [
   ["XLRE", "Inmobiliario", "#d53f8c"], ["XLC", "Comunicaciones", "#0f766e"],
 ] as const;
 
+/** Industrias dentro de cada sector: ETF de industria con al menos 10 años de historia. */
+export const industries: Record<string, readonly (readonly [string, string])[]> = {
+  XLK: [["SMH", "Semiconductores"], ["IGV", "Software"], ["CIBR", "Ciberseguridad"]],
+  XLF: [["KRE", "Bancos regionales"], ["KBE", "Bancos"], ["IAI", "Corredores y bolsas"], ["KIE", "Seguros"]],
+  XLE: [["XOP", "Exploración y producción"], ["OIH", "Servicios petroleros"]],
+  XLV: [["XBI", "Biotecnología"], ["IHI", "Equipos médicos"], ["PPH", "Farmacéuticas"]],
+  XLI: [["ITA", "Aeroespacial y defensa"], ["IYT", "Transporte"], ["PAVE", "Infraestructura"]],
+  XLY: [["XHB", "Construcción de vivienda"], ["XRT", "Comercio minorista"]],
+  XLB: [["GDX", "Mineras de oro"], ["XME", "Metales y minería"]],
+  XLU: [["ICLN", "Energía limpia"]],
+};
+export const industryColors = ["#1f6f78", "#7a2333", "#c2410c", "#2f855a", "#6b46c1"] as const;
+
 export const assets = [
   ["SPY", "S&P 500 (SPY)"], ["QQQ", "Nasdaq 100 (QQQ)"], ["IWM", "Russell 2000 (IWM)"], ["GLD", "Oro (GLD)"],
   ["TLT", "Bonos del Tesoro 20+ años (TLT)"], ["BTC", "Bitcoin (BTC)"], ...sectors.map(([id, name]) => [id, `${name} (${id})`] as const),

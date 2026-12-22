@@ -1,6 +1,7 @@
 import { ArrowUpRight, TriangleAlert } from "lucide-react";
 import { Hero, Notice } from "./learn";
 import { BacktestLab, FlowBoard, RotationChart, radarAsOf } from "./radar-client";
+import { StrategySimulator } from "./simulator-client";
 import { cycleMap, trackers } from "./radar-content";
 import { learnHref } from "./routes";
 import radarArt from "./mapa/radar.webp";
@@ -12,12 +13,12 @@ export function RadarPage() {
       <div className="lx-hero-actions"><a className="lx-btn" href="#laboratorio">Probar una estrategia</a><a className="lx-btn lx-btn-ghost" href="#rastreadores">Rastrear a los grandes</a></div>
     </Hero>
     <nav className="rx-jump container-shell" aria-label="En esta página">
-      <a href="#rotacion">Rotación sectorial</a><a href="#liquidez">Flujos y tasas</a><a href="#laboratorio">Laboratorio</a><a href="#rastreadores">Rastreadores</a><a href="#ciclo">Ciclo de tasas</a>
+      <a href="#rotacion">Rotación sectorial</a><a href="#liquidez">Flujos y tasas</a><a href="#laboratorio">Laboratorio</a><a href="#simulador">Simulador Plus</a><a href="#rastreadores">Rastreadores</a><a href="#ciclo">Ciclo de tasas</a>
     </nav>
     <section className="lx-band" id="rotacion"><div className="container-shell">
       <p className="lx-kicker">01 · Rotación sectorial</p>
       <h2>¿Hacia qué sectores está rotando el dinero?</h2>
-      <p className="lx-sub">Cada punto es un sector del S&amp;P 500 comparado con el índice. A la derecha, el sector lo hace mejor que el mercado; arriba, esa ventaja está acelerando. Reproduce las últimas 52 semanas y mira cómo giran. Datos semanales al {radarAsOf}.</p>
+      <p className="lx-sub">Cada punto es un sector del S&amp;P 500 comparado con el índice; toca uno para abrir sus industrias (20 ETF de industria en total). A la derecha, el sector lo hace mejor que el mercado; arriba, esa ventaja está acelerando. Reproduce las últimas 52 semanas y mira cómo giran. Datos semanales al {radarAsOf}.</p>
       <RotationChart />
     </div></section>
     <section className="lx-band lx-band-paper2" id="liquidez"><div className="container-shell">
@@ -32,6 +33,13 @@ export function RadarPage() {
       <p className="lx-sub">Elige un activo, una estrategia y un periodo. La simulación usa cierres semanales reales, cobra 0,1 % por operación y paga a la liquidez la tasa de las letras del Tesoro. Sin trampas: cada decisión usa solo datos que ya existían esa semana.</p>
       <BacktestLab />
       <p className="lx-warning"><TriangleAlert size={18} aria-hidden="true" />Rentabilidades pasadas no garantizan resultados futuros. El laboratorio sirve para entender riesgo y comportamiento, no para elegir qué comprar.</p>
+    </div></section>
+    <section className="lx-band lx-band-teal sx-band" id="simulador"><div className="container-shell">
+      <p className="lx-kicker">Plan Plus · Simulador de estrategias</p>
+      <h2>La misma regla, antes y después de costos</h2>
+      <p className="lx-sub">Operar más seguido multiplica las comisiones y el deslizamiento. El simulador separa lo que la regla gana en el papel, lo que se va en costos y lo que queda, y te dice cuánta adivinación haría falta para superar a comprar y mantener.</p>
+      <p className="sx-badge">Incluido en el plan Plus · abierto mientras la página está en vista previa</p>
+      <StrategySimulator />
     </div></section>
     <section className="lx-band lx-band-paper2" id="rastreadores"><div className="container-shell">
       <p className="lx-kicker">04 · Rastreadores</p>

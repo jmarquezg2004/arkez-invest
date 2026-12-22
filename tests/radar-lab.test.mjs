@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { backtest, flows, quadrant, radar, rotationPoint, sectors, strategies } from "../app/prototipos/arkez-integrado/radar-lab.ts";
+import { backtest, flows, industries, quadrant, radar, rotationPoint, sectors, strategies } from "../app/prototipos/arkez-integrado/radar-lab.ts";
 
 const end = radar.weeks.length - 1;
 
@@ -44,4 +44,26 @@ test("rotación y flujos cubren los once sectores", () => {
   const rows = flows(end, 13);
   assert.equal(rows.length, 17);
   assert.ok(rows.every((row, i) => i === 0 || rows[i - 1].change >= row.change));
+});
+
+test("cada industria del drill-down tiene datos y punto de rotación en la última semana", () => {
+  for (const list of Object.values(industries)) for (const [id] of list) {
+    assert.ok(radar.prices[id], `${id} sin precios`);
+    assert.ok(rotationPoint(id, end), `${id} sin punto de rotación`);
+  }
+  assert.ok(Object.values(industries).flat().length >= 20);
+});
+
+test("Simulador Plus: los costos restan y comprar y mantener es la referencia", async () => {
+  const { simulate, simStrategies } = await import("../app/prototipos/arkez-integrado/simulator-lab.ts");
+  for (const [s] of simStrategies) {
+    const free = simulate("SPY", s, 5, 0, 0);
+    const paid = simulate("SPY", s, 5, 0.2, 0.1);
+    assert.ok(free && paid);
+    assert.ok(paid.netReturn <= free.netReturn + 1e-9, `${s}: los costos no pueden mejorar el resultado`);
+    assert.ok(Math.abs(free.grossReturn - free.netReturn) < 1e-9);
+    if (s !== "hold") assert.ok(paid.costPaid > 0 && paid.trades > 1);
+  }
+  const hold = simulate("SPY", "hold", 5, 0, 0);
+  assert.ok(Math.abs(hold.netReturn - hold.holdReturn) < 1e-9);
 });

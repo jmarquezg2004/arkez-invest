@@ -303,3 +303,55 @@
 .ai-research-offer li span { font-size:.92rem; color:#7b2335; font-weight:700; }
 @media (max-width:900px) { .lx-credit-grid { grid-template-columns:minmax(0,1fr); } .lx-explain, .lx-glossary, .ai-research-offer ul { grid-template-columns:repeat(2,minmax(0,1fr)); } .lx-credit-table { grid-column:auto; grid-row:auto; } }
 @media (max-width:620px) { .lx-credit-grid, .lx-explain, .lx-glossary, .lx-rules, .ai-research-offer ul { grid-template-columns:minmax(0,1fr); } }
+
+/* Calculadoras de retiro y comisiones */
+.cx-form { grid-template-columns:repeat(4,minmax(0,1fr)); margin-bottom:1rem; }
+.cx-form small { font-weight:500; color:var(--lx-muted); }
+.cx-chart { display:block; width:100%; height:auto; color:var(--lx-ink); }
+.rx-equity .cx-chart { height:auto; }
+.cx-key-goal { border-top:3px dashed var(--lx-mustard); }
+.cx-key-high { border-top-color:var(--lx-maroon); }
+.cx-dot { display:inline-block; width:.8rem; height:.8rem; border-radius:50%; background:var(--lx-mustard); border:2px solid var(--lx-ink); }
+.cx .rx-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.cx-accounts li { display:grid; gap:.35rem; align-content:start; }
+.cx-limit { font-weight:700; color:var(--lx-teal); margin:0; }
+.cx-table { width:100%; border-collapse:collapse; background:var(--lx-panel); border:3px solid var(--lx-ink); }
+.cx-table :is(th,td) { padding:.7rem .8rem; border-bottom:1px solid color-mix(in srgb,var(--lx-ink) 18%,transparent); text-align:left; vertical-align:top; }
+.cx-table thead th { background:var(--lx-ink); color:var(--lx-paper); text-align:center; }
+.cx-warning { display:flex; gap:.6rem; align-items:flex-start; margin:1.2rem 0 .6rem; padding:.9rem 1rem; background:var(--lx-panel); border:3px solid var(--lx-maroon); }
+.cx-warning svg { flex:none; color:var(--lx-maroon); margin-top:.15rem; }
+@media (max-width:900px) { .cx-form { grid-template-columns:repeat(2,minmax(0,1fr)); } .cx .rx-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:520px) { .cx-form { grid-template-columns:minmax(0,1fr); } }
+.lx-syllabus { list-style:none; margin:1rem 0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem 1.2rem; }
+.lx-syllabus li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:.8rem; align-items:center; padding:.7rem .9rem; background:var(--lx-panel); border:2px solid var(--lx-ink); }
+.lx-syllabus p { margin:.15rem 0 0; font-size:.92rem; color:var(--lx-muted); }
+.lx-time { font-family:var(--ed-mono),monospace; font-size:.85rem; font-weight:700; white-space:nowrap; color:var(--lx-teal); }
+@media (max-width:760px) { .lx-syllabus { grid-template-columns:minmax(0,1fr); } }
+.rx-drill { margin-bottom:1rem; }
+.rx-dot[data-open] { cursor:pointer; }
+.rx-open { all:unset; cursor:pointer; text-decoration:underline; text-underline-offset:.2em; }
+.rx-open small { color:var(--lx-muted); margin-left:.3rem; }
+.rx-open:focus-visible { outline:2px solid var(--lx-maroon); outline-offset:2px; }
+.rx-back { margin:.6rem 0; min-height:44px; padding:.4rem .8rem; border:2px solid var(--lx-ink); background:var(--lx-paper); font-weight:700; cursor:pointer; }
+
+/* Simulador Plus */
+.sx-band .sx-badge { display:inline-block; margin:0 0 1rem; padding:.35rem .7rem; background:var(--lx-mustard); color:var(--lx-ink); font-weight:800; font-size:.85rem; border:2px solid var(--lx-ink); }
+.sx-band .sx { color:var(--lx-ink); background:var(--lx-paper); padding:clamp(.8rem,2vw,1.4rem); border:3px solid var(--lx-ink); }
+.sx-form { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.sx-split { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.8rem; margin:1rem 0; }
+.sx-tile { display:grid; gap:.2rem; padding:1rem; background:var(--lx-panel); border:3px solid var(--lx-ink); }
+.sx-tile span { font-family:var(--ed-mono),monospace; text-transform:uppercase; font-size:.78rem; letter-spacing:.05em; }
+.sx-tile strong { font:900 clamp(1.7rem,4vw,2.5rem)/1 var(--ed-display),Georgia,serif; }
+.sx-tile em { font-style:normal; font-size:.88rem; color:var(--lx-muted); }
+.sx-cost { background:#fff1d6; }
+.sx-tile[data-beat] { background:var(--lx-teal); color:#fffaf0; } .sx-tile[data-beat] em { color:#fffaf0; }
+.sx-tile:not([data-beat]):last-child { background:var(--lx-maroon); color:#fffaf0; } .sx-tile:not([data-beat]):last-child em { color:#fffaf0; }
+.sx-stats { margin-bottom:1rem; }
+.sx-discretion { padding:.8rem 1rem; background:var(--lx-panel); border-left:6px solid var(--lx-mustard); margin:0 0 1rem; }
+.sx-key-gross { border-top-color:var(--lx-mustard); }
+.sx-table caption { text-align:left; font-weight:800; padding:.4rem 0; }
+@media (max-width:820px) { .sx-form, .sx-split { grid-template-columns:minmax(0,1fr); } }
+.sx-band .lx-sub { color:#fffaf0; }
+.cx-form label { align-content:end; }
+.cx .rx-stats { align-content:start; align-items:start; }
+.cx .rx-verdict strong { font-size:clamp(1.9rem,4vw,2.7rem); }

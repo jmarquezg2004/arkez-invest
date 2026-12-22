@@ -293,3 +293,4 @@ body:has(.ai-preview) > :is(.site-header,.site-footer) { display:none; }
 .ai-consult-aside a { display:inline-flex; align-items:center; gap:.3rem; font-weight:760; }
 .ai-account-links { display:flex; flex-wrap:wrap; gap:.4rem 1.4rem; }
 .ai-plan-link { margin:1.4rem 0; padding:1rem 1.2rem; border:1px solid #d1c5b3; background:#fffaf1; font-weight:650; } .ai-plan-link a { display:inline-flex; align-items:center; gap:.3rem; font-weight:800; text-decoration:underline; text-underline-offset:.2em; }
+.ai-disclosure { flex-basis:100%; max-width:110ch; margin:.2rem 0 .8rem; font-size:.8rem; line-height:1.5; opacity:.85; }

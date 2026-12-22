@@ -11,6 +11,8 @@ import pathlib
 import sys
 
 ASSETS = ["SPY", "QQQ", "IWM", "GLD", "TLT", "BTC-USD", "XLK", "XLF", "XLE", "XLV", "XLI", "XLY", "XLP", "XLU", "XLB", "XLRE", "XLC"]
+# Industrias por sector (drill-down del gráfico de rotación).
+INDUSTRIES = ["SMH", "IGV", "CIBR", "KRE", "KBE", "IAI", "KIE", "XOP", "OIH", "XBI", "IHI", "PPH", "ITA", "IYT", "PAVE", "XHB", "XRT", "GDX", "XME", "ICLN"]
 LEVELS = {"TNX": "us10y", "IRX": "us3m", "DX-Y.NYB": "dxy"}
 
 source = pathlib.Path(sys.argv[1])
@@ -33,7 +35,7 @@ def series(name, adjusted):
 spy = series("SPY", True)
 weeks = sorted(spy)[:-1]  # drop the open week
 data = {"source": "Yahoo Finance, cierres semanales ajustados", "asOf": weeks[-1], "weeks": weeks, "prices": {}, "levels": {}}
-for name in ASSETS:
+for name in ASSETS + INDUSTRIES:
     s = series(name, True)
     data["prices"][name.replace("-USD", "")] = [round(s[w], 2) if w in s else None for w in weeks]
 for name, key in LEVELS.items():

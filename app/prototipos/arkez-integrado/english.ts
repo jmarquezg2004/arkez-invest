@@ -4,6 +4,7 @@ import research from "./english-research.json";
 import monitor from "./english-monitor.json";
 import offer from "./english-offer.json";
 import plans from "./english-plans.json";
+import tools from "./english-tools.json";
 
 const copy: Record<string, string> = {
   "Inicio": "Home",
@@ -551,6 +552,13 @@ const patterns: [RegExp, (...m: string[]) => string][] = [
   [/^(Seleccionar periodo|Periodo|Tabla de valores) · (.+)$/, (_, kind, rest) => `${{ "Seleccionar periodo": "Select period", "Periodo": "Period", "Tabla de valores": "Table of values" }[kind]} · ${english(rest) ?? rest}`],
   [/^Ver (.+)$/, (_, rest) => { const name = rest[0].toUpperCase() + rest.slice(1); const value = english(name); return value ? `See ${value === "Explore and Research" ? value : value.toLowerCase()}` : `See ${rest}`; }],
   [/^Distribución de (.+)$/, (_, rest) => `Allocation: ${english(rest) ?? rest}`],
+  [/^Incluye USD ([\d.,]+) del impuesto de 1 % a remesas en efectivo\.$/, (_, n) => `Includes USD ${usd(n)} of the 1% tax on cash remittances.`],
+  [/^([A-Z]{3}) por USD$/, (_, c) => `${c} per USD`],
+  [/^Industrias de (.+)$/, (_, rest) => `${english(rest) ?? rest} industries`],
+  [/^(.+) \(sector\)$/, (_, rest) => `${english(rest) ?? rest} (sector)`],
+  [/^Ni evitando las (\d+) operaciones perdedoras alcanza a comprar y mantener\.$/, (_, n) => `Even avoiding all ${n} losing trades, it does not catch buy and hold.`],
+  [/^Para igualar a comprar y mantener habría que adivinar y evitar el (\d+) % de las (\d+) operaciones perdedoras\.$/, (_, p, n) => `To match buy and hold you would have to guess and avoid ${p}% of the ${n} losing trades.`],
+  [/^Incluye USD ([\d.,]+) del impuesto de 1 % a remesas en efectivo\. (.+)$/, (_, n, rest) => `Includes USD ${usd(n)} of the 1% tax on cash remittances. ${english(rest) ?? rest}`],
 ];
 
 export function english(raw: string): string | undefined {
@@ -561,6 +569,7 @@ export function english(raw: string): string | undefined {
   if (Object.hasOwn(monitor, text)) return (monitor as Record<string, string>)[text];
   if (Object.hasOwn(offer, text)) return (offer as Record<string, string>)[text];
   if (Object.hasOwn(plans, text)) return (plans as Record<string, string>)[text];
+  if (Object.hasOwn(tools, text)) return (tools as Record<string, string>)[text];
   for (const [pattern, build] of patterns) {
     const match = text.match(pattern);
     if (match) return build(...match);

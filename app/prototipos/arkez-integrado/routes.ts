@@ -29,8 +29,9 @@ export const radarRoute = "/radar/";
 export const libraryRoute = "/biblioteca/";
 export const plansRoute = "/planes/";
 export const platformsRoute = "/herramientas/plataformas/";
+export const calculatorsRoute = "/herramientas/calculadoras/";
 export const plansHash = "#planes";
-export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute, plansRoute, platformsRoute];
+export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute, plansRoute, platformsRoute, calculatorsRoute];
 /** Páginas antiguas que duplicaban destinos: cada una lleva a un único destino nuevo. */
 export const retiredRoutes: Record<string, string> = {
   "/servicios/educacion-financiera/": startRoute,
@@ -47,7 +48,7 @@ export const retiredRoutes: Record<string, string> = {
 const learnTargets: Record<string, string> = {
   mapa: mapRoute, radar: radarRoute, dd: ddRoute, unboxing: unboxingRoute, aliados: alliesRoute, inicio: startRoute,
   bases: foundationsRoute, monitor: monitorRoute, consultoria: consultRoute, guia: plansRoute + plansHash, biblioteca: libraryRoute,
-  planes: plansRoute, plataformas: platformsRoute, research: "/research/", explore: "/explore/", informes: "/research/", stories: visualStoriesRoute, nubank: "/explore/nubank/",
+  planes: plansRoute, plataformas: platformsRoute, calculadoras: calculatorsRoute, research: "/research/", explore: "/explore/", informes: "/research/", stories: visualStoriesRoute, nubank: "/explore/nubank/",
 };
 /** Resolves short keys like "mapa#cdt" or "#atajos" used in the learning data. */
 export function learnHref(key: string) {

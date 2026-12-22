@@ -48,3 +48,33 @@ export const llcTips = [
   { title: "Obligaciones que no se ven", text: "Una LLC de un solo dueño extranjero presenta cada año los formularios 5472 y 1120 ante el IRS. Las multas por omitirlo son altas." },
   { title: "En Colombia", text: "Si la controlas desde aquí, aplica el régimen de Entidades Controladas del Exterior y la debes declarar. No es una forma de esconder ingresos." },
 ];
+
+// Envíos de EE. UU. a Latinoamérica: tasas de mercado y tarifas de EJEMPLO por categoría.
+export const countries = [
+  { id: "MX", name: "México", currency: "MXN", rate: 18.5 },
+  { id: "GT", name: "Guatemala", currency: "GTQ", rate: 7.7 },
+  { id: "HN", name: "Honduras", currency: "HNL", rate: 26 },
+  { id: "DO", name: "República Dominicana", currency: "DOP", rate: 63 },
+  { id: "CO", name: "Colombia", currency: "COP", rate: 3900 },
+  { id: "SV", name: "El Salvador", currency: "USD", rate: 1 },
+  { id: "PE", name: "Perú", currency: "PEN", rate: 3.6 },
+  { id: "EC", name: "Ecuador", currency: "USD", rate: 1 },
+] as const;
+
+export type SendRoute = {
+  id: string; name: string; how: string; fee: number; spread: number; cashTax: boolean; time: string; risk: "Bajo" | "Medio" | "Alto"; watch: string;
+};
+
+/** fee: tarifa fija en USD; spread: % por debajo de la tasa de mercado; cashTax: aplica el impuesto de 1 % a remesas pagadas en efectivo. */
+export const sendRoutes: SendRoute[] = [
+  { id: "app", name: "App de remesas digital", how: "Pagas desde tu cuenta o tarjeta de débito; llega a cuenta, billetera o retiro en efectivo", fee: 3, spread: 1, cashTax: false, time: "Minutos a 1 día", risk: "Bajo",
+    watch: "Compara la tasa que te muestran contra la tasa de mercado: el costo grande suele estar ahí, no en la tarifa." },
+  { id: "multi", name: "Cuenta multimoneda", how: "Conviertes a la tasa de mercado con una comisión explícita y envías a la cuenta del destinatario", fee: 1, spread: .6, cashTax: false, time: "Minutos a 2 días", risk: "Bajo",
+    watch: "Suele ser la opción más barata para montos medianos y grandes; el destinatario necesita cuenta bancaria." },
+  { id: "agente", name: "Agente en efectivo", how: "Pagas en efectivo en una tienda o agencia y el familiar retira en efectivo", fee: 8, spread: 3, cashTax: true, time: "Minutos", risk: "Bajo",
+    watch: "Desde 2026, EE. UU. cobra un impuesto de 1 % a las remesas pagadas en efectivo, giro postal o cheque de caja." },
+  { id: "wire", name: "Transferencia del banco (SWIFT)", how: "Giro internacional desde tu banco en EE. UU.", fee: 40, spread: 3, cashTax: false, time: "1 a 5 días hábiles", risk: "Bajo",
+    watch: "Tarifa alta de envío, más posibles cobros del banco intermediario y del banco que recibe." },
+  { id: "stable", name: "Stablecoin (USDC o USDT)", how: "Compras la stablecoin, la envías y el familiar la vende en un exchange local", fee: 2, spread: 1.5, cashTax: false, time: "Minutos", risk: "Alto",
+    watch: "Varios pasos y riesgo de custodia, de error en la dirección y de bloqueo bancario al vender. Revisa las reglas del país que recibe." },
+];
