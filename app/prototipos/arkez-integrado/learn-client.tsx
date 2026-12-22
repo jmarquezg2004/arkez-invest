@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, RotateCcw } from "lucide-react";
 import { ddSteps, quiz, routeFor, type Answers } from "./learn-data";
 import { learnHref } from "./routes";
+import { useLanguage } from "./language";
 
 export function StartQuiz() {
   const [answers, setAnswers] = useState<Answers>({});
   const [step, setStep] = useState(0);
+  const { locale } = useLanguage();
   const heading = useRef<HTMLHeadingElement>(null);
   const focus = useRef(false);
   const done = step >= quiz.length;
@@ -41,7 +43,7 @@ export function StartQuiz() {
 
   return <div className="lx-quiz">
     <div className="lx-progress" aria-hidden="true">{quiz.map((item, i) => <span key={item.id} data-on={i <= step} />)}</div>
-    <p className="lx-kicker">Pregunta {step + 1} de {quiz.length}</p>
+    <p className="lx-kicker">{locale === "en" ? `Question ${step + 1} of ${quiz.length}` : `Pregunta ${step + 1} de ${quiz.length}`}</p>
     <h3 ref={heading} tabIndex={-1}>{q.question}</h3>
     <div className="lx-options" role="group" aria-label={q.question}>
       {q.options.map(([value, label]) => <button type="button" key={value} aria-pressed={answers[q.id] === value} onClick={() => choose(value)}>
