@@ -60,7 +60,7 @@ def opt(r, fee, entry):
     return AMOUNT * (1 - entry) * (1 + r - fee) ** CYEARS, AMOUNT * (1 - entry) * (1 + r) ** CYEARS
 
 
-STRESS = [("Efectivo y CDT", 3000, 0), ("Bonos", 1000, -.10), ("ETF de acciones", 4000, -.35),
+STRESS = [("Efectivo y CDs", 3000, 0), ("Bonos", 1000, -.10), ("ETF de acciones", 4000, -.35),
           ("Acciones individuales", 1000, -.50), ("Criptoactivos", 500, -.75)]
 TOTAL = sum(v for _, v, _ in STRESS)
 LOSS = sum(v * d for _, v, d in STRESS)
@@ -270,7 +270,7 @@ def build():
            Spacer(1, 12),
            table([["Plan", "Precio", "Lo principal"],
                   ["Gratis", "USD 0", "Todo el contenido público, esta guía, el Laboratorio Arkez y 20 créditos al mes"],
-                  ["Básico", "USD 20 al mes", "200 créditos, informes y modelos Research del catálogo, hasta 1 sesión en vivo al mes"],
+                  ["Básico", "USD 20 al mes", "200 créditos e informes y modelos Research del catálogo"],
                   ["Plus", "USD 49 al mes", "600 créditos, 1 sesión en vivo incluida, Taller y Guía Premium, rutina de estudio"]], [.16, .2, .64]),
            Spacer(1, 12),
            Paragraph(f'<link href="{PLANS_URL}" color="#E3A83B"><b>Ver planes y créditos: {escape(PLANS_URL)}</b></link>',
@@ -286,7 +286,7 @@ def build():
                   ["Domingo", "Llena la hoja de decisión con un producto que estés mirando", "30 min"]], [.18, .64, .18]),
            Spacer(1, 14),
            Paragraph("Fuentes: Investor.gov (interés compuesto, fraudes y esquemas Ponzi), FINRA (riesgo de concentración), "
-                     "Superintendencia Financiera de Colombia (registro de entidades vigiladas). " + NOTICE,
+                     "SEC y FINRA BrokerCheck (registro de intermediarios en EE. UU.), FDIC (seguro de depósitos). " + NOTICE,
                      ParagraphStyle("fn", parent=S["small"], textColor=HexColor("#D6E4E4")))]
     return st
 

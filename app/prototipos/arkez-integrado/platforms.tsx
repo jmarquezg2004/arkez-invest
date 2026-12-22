@@ -12,7 +12,7 @@ const explains = [
   { Icon: Landmark, title: "Antes de abrir la cuenta", text: "Lo que conviene estudiar antes: requisitos, impuestos que reporta y cómo se ve su información." },
 ] as const;
 
-const kinds = ["Brokers de acciones y ETF", "Exchanges y billeteras cripto", "Apps de inversión y bancos digitales", "Plataformas de fondos y CDT", "Crowdfunding e inmobiliarias digitales", "Herramientas de análisis y screeners"] as const;
+const kinds = ["Brokers de acciones y ETF", "Exchanges y billeteras cripto", "Apps de inversión y bancos digitales", "Plataformas de fondos y CDs", "Crowdfunding e inmobiliarias digitales", "Herramientas de análisis y screeners"] as const;
 
 const checklist = [
   "Está regulada, y sé por quién y en qué país",

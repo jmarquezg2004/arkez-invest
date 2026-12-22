@@ -17,7 +17,7 @@ export const plans: readonly {
   {
     id: "basico", name: "Básico", price: "USD 20", period: "al mes", credits: 200,
     rollover: "Se acumulan sin tope mientras la cuenta exista",
-    points: ["200 créditos al mes", "Informes Research y modelos en Excel del catálogo incluidos", "Hasta 1 sesión en vivo al mes (120 créditos)", "Bonos del 15 % cada 3 recargas"],
+    points: ["200 créditos al mes", "Informes Research y modelos en Excel del catálogo incluidos", "Sesión en vivo opcional: no incluida, se paga con 120 créditos (máx. 1 al mes)", "Bonos del 15 % cada 3 recargas"],
     cta: "Elegir Básico",
   },
   {

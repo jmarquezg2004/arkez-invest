@@ -18,7 +18,7 @@ const levels: Level[] = [
       { kind: "libro", title: "El hombre más rico de Babilonia", author: "George S. Clason · 1926", why: "Ahorrar una parte fija de cada ingreso, contado como parábolas." },
       { kind: "libro", title: "El pequeño libro para invertir con sentido común", author: "John C. Bogle · 2007", why: "Cómo los costos se comen el rendimiento y qué es un fondo indexado." },
       { kind: "fuente", title: "Investor.gov", author: "SEC de Estados Unidos", why: "Glosario, alertas de fraude y calculadoras oficiales, con sección en español.", href: "https://www.investor.gov/" },
-      { kind: "fuente", title: "Superintendencia Financiera de Colombia", author: "Entidades vigiladas", why: "Comprueba si una entidad está autorizada antes de entregarle dinero.", href: "https://www.superfinanciera.gov.co/" },
+      { kind: "fuente", title: "FINRA BrokerCheck", author: "FINRA · EE. UU.", why: "Comprueba si un bróker o asesor está registrado antes de entregarle dinero.", href: "https://brokercheck.finra.org/" },
     ],
   },
   {
@@ -65,7 +65,7 @@ const levels: Level[] = [
       { kind: "libro", title: "Inteligencia financiera", author: "Karen Berman y Joe Knight · 2006", why: "Leer estados financieros sin ser contador." },
       { kind: "libro", title: "Principios de finanzas corporativas", author: "Brealey, Myers y Allen", why: "El manual de referencia: valor presente, costo de capital y estructura de deuda." },
       { kind: "libro", title: "La meta", author: "Eliyahu M. Goldratt · 1984", why: "Una novela sobre cuellos de botella y flujo de una operación." },
-      { kind: "fuente", title: "Banco de la República", author: "Colombia", why: "Tasas, inflación y tasa de cambio para tus supuestos.", href: "https://www.banrep.gov.co/" },
+      { kind: "fuente", title: "FRED", author: "Reserva Federal de St. Louis", why: "Tasas, inflación y tipos de cambio de EE. UU. y Latinoamérica para tus supuestos.", href: "https://fred.stlouisfed.org/" },
     ],
   },
 ];

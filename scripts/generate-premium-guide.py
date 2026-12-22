@@ -67,7 +67,7 @@ S = {
     "small": ParagraphStyle("small", fontName=F["text"], fontSize=8.5, leading=11, textColor=MUTED),
     "cell": ParagraphStyle("cell", fontName=F["text"], fontSize=9.3, leading=12, textColor=INK),
     "cellb": ParagraphStyle("cellb", fontName=F["bold"], fontSize=9.3, leading=12, textColor=INK),
-    "head": ParagraphStyle("head", fontName=F["mono"], fontSize=8.6, leading=10.6, textColor=PAPER),
+    "head": ParagraphStyle("head", fontName=F["mono"], fontSize=8.6, leading=10.6, alignment=1, textColor=PAPER),
     "box": ParagraphStyle("box", fontName=F["text"], fontSize=10.5, leading=14.8, textColor=INK),
     "quote": ParagraphStyle("quote", fontName=F["italic"], fontSize=14, leading=19, textColor=INK, spaceAfter=6),
 }
@@ -214,8 +214,15 @@ class Donut(Flowable):
                 c.drawCentredString(cx + rr * math.cos(mid), cy + rr * math.sin(mid) - 3, f"{share * 100:g}%".replace(".", ","))
             ang += ext
         c.setFillColor(PANEL); c.circle(cx, cy, r * 0.56, stroke=0, fill=1)
-        c.setFillColor(INK); c.setFont(F["display"], 15); c.drawCentredString(cx, cy - 1, f"{self.parts[0][1] * 100:g}%".replace(".", ","))
-        c.setFont(F["text"], 6.5); c.drawCentredString(cx, cy - 11, self.parts[0][0][:18].lower())
+        # El centro muestra el componente de MAYOR peso, con su nombre completo.
+        big_lab, big = max(self.parts, key=lambda p: p[1])
+        c.setFillColor(INK); c.setFont(F["display"], 15); c.drawCentredString(cx, cy + 2, f"{big * 100:g}%".replace(".", ","))
+        words, lines = big_lab.split(), [""]
+        for w_ in words:
+            if len(lines[-1]) + len(w_) + 1 > 13 and lines[-1]: lines.append(w_)
+            else: lines[-1] = (lines[-1] + " " + w_).strip()
+        c.setFont(F["text"], 6.5)
+        for i, line in enumerate(lines[:2]): c.drawCentredString(cx, cy - 8 - i * 7.5, line)
         ly = cy + r - 10; lx = cx + r + 12
         for i, (lab, share) in enumerate(self.parts):
             c.setFillColor(self.COLORS[i % 6]); c.rect(lx, ly - 1, 8, 8, stroke=0, fill=1)
@@ -565,8 +572,8 @@ def build():
            Paragraph("Dónde guardar el fondo de emergencia", S["h2"]),
            table([["Opción", "Ventaja", "Cuidado"],
                   ["Cuenta de alto rendimiento", "Disponible el mismo día", "La tasa promocional baja con el tiempo"],
-                  ["FIC del mercado monetario", "Rinde cerca de la tasa de corto plazo", "Puede tardar 1 a 2 días hábiles en devolver"],
-                  ["CDT corto escalonado", "Tasa fija conocida", "Solo una parte: el resto debe estar disponible"]], [0.3, 0.35, 0.35]),
+                  ["Fondo del mercado monetario", "Rinde cerca de la tasa de corto plazo", "Puede tardar 1 a 2 días hábiles en devolver"],
+                  ["CD corto escalonado", "Tasa fija conocida", "Solo una parte: el resto debe estar disponible"]], [0.3, 0.35, 0.35]),
            P("No pongas el fondo de emergencia en acciones ni cripto: el día que lo necesites puede valer 30 % menos.", "body")]
 
     # PART 2
@@ -604,8 +611,8 @@ def build():
            P(f"Un costo de 1 % anual se lleva {pct(1 - fee[2][1] / fee[0][1], 0)} del resultado final; uno de 2 %, {pct(1 - fee[3][1] / fee[0][1], 0)}. "
              "Revisa siempre el costo total: comisión de administración, de compra y venta, custodia, diferencial cambiario e impuestos.", "body")]
     chapter(st, "PARTE 2 · CONCEPTO 5", "Inflación: el rendimiento que importa es el real")
-    st += [P("Rentabilidad real = (1 + rentabilidad nominal) / (1 + inflación) - 1. Si tu CDT paga 10 % y la inflación es 7 %, tu poder de compra crece "
-             f"{pct(1.10 / 1.07 - 1, 1)}, no 3 %. Y si inviertes en otra moneda, súmale el efecto de la tasa de cambio.", "body"),
+    st += [P("Rentabilidad real = (1 + rentabilidad nominal) / (1 + inflación) - 1. Si tu CD paga 5 % y la inflación es 3 %, tu poder de compra crece "
+             f"{pct(1.05 / 1.03 - 1, 1)}, no 2 %. Y si inviertes en otra moneda, súmale el efecto de la tasa de cambio.", "body"),
            table([["Rendimiento nominal", "Inflación", "Rendimiento real"]] + [[pct(n, 0), pct(i, 0), pct((1 + n) / (1 + i) - 1, 1)] for n, i in ((0.10, 0.07), (0.08, 0.05), (0.05, 0.06), (0.12, 0.04))],
                  [0.34, 0.33, 0.33]), Spacer(1, 10), art("app/prototipos/arkez-integrado/visual-stories/escenas/precio.webp", W * 0.62)]
 
@@ -617,7 +624,7 @@ def build():
                "Opciones, futuros y DeFi exigen formación específica antes de usar dinero real. Cada fila tiene su ficha completa en el mapa de inversiones de Arkez."])
     chapter(st, "PARTE 3", "Todos los instrumentos, comparados")
     inst = [["Instrumento", "Riesgo 1-5", "Liquidez", "Horizonte", "Cómo ganas"],
-            ["Cuenta de alto rendimiento", "1", "Alta", "Días", "Intereses"], ["CDT", "1", "Baja", "1-24 meses", "Tasa pactada"],
+            ["Cuenta de alto rendimiento", "1", "Alta", "Días", "Intereses"], ["CD", "1", "Baja", "1-24 meses", "Tasa pactada"],
             ["Bonos y TES", "2", "Media", "1-30 años", "Cupones y precio"], ["FIC", "2", "Alta", "Desde 1 mes", "Valor de la unidad"],
             ["Fondos mutuos y ETF", "3", "Alta", "5+ años", "Canasta de activos"], ["Pensiones voluntarias", "2", "Media", "Largo", "Portafolio y beneficio tributario"],
             ["Acciones", "4", "Alta", "5+ años", "Dividendos y valorización"], ["Finca raíz directa", "3", "Baja", "10+ años", "Arriendo neto y valorización"],
@@ -746,7 +753,7 @@ def build():
     part_page(st, 5, "Construye tu estrategia", "Carteras modelo educativas para ver cómo se combinan los instrumentos, y la política escrita que convierte una idea en un plan.",
               "app/prototipos/arkez-integrado/visual-stories/escenas/fondos.webp",
               ["Siete carteras modelo en gráficos circulares.", "Núcleo y satélite: dos partes con reglas distintas.",
-               "Tu política de inversión en una página.", "Tres casos completos con números."])
+               "Tu política de inversión en una página.", "Un caso completo con números: Isa."])
     chapter(st, "PARTE 5 · CAPÍTULO 1", "Siete carteras modelo, para estudiar",
             "Ilustrativas, no recomendaciones. Sirven para entender cómo cambia el riesgo según la mezcla. Adapta instrumentos a tu país y moneda.")
     models = [
@@ -757,13 +764,13 @@ def build():
         ("90/10 (Buffett 2013)", [("Índice S&P 500", 0.90), ("Bonos corto plazo", 0.10)], "Máxima simplicidad. Concentrada en EE. UU. y con caídas como las del índice."),
         ("Todo tiempo (Dalio, simplificada)", [("Acciones", 0.30), ("Bonos largos", 0.40), ("Bonos intermedios", 0.15), ("Oro", 0.075), ("Materias primas", 0.075)],
          "Busca caídas menores. Sensible a subidas de tasas por el peso en bonos largos."),
-        ("Ingresos", [("Escalera CDT y bonos", 0.40), ("Acciones de dividendos", 0.25), ("REIT", 0.20), ("Liquidez", 0.15)],
+        ("Ingresos", [("Escalera de CDs y bonos", 0.40), ("Acciones de dividendos", 0.25), ("REIT", 0.20), ("Liquidez", 0.15)],
          "Flujo periódico. Revisa que dividendos y distribuciones estén cubiertos por utilidades y FFO."),
     ]
     st.append(grid2([Donut(name, parts, note) for name, parts, note in models]))
     chapter(st, "PARTE 5 · CAPÍTULO 2", "Núcleo y satélite")
     st += [P("Divide la cartera en dos partes con reglas distintas:", "body"),
-           table([["", "Núcleo", "Satélite"], ["Peso", "70 % a 90 %", "10 % a 30 %"], ["Instrumentos", "ETF amplios, bonos, CDT", "Acciones elegidas, REIT, cripto, temáticos"],
+           table([["", "Núcleo", "Satélite"], ["Peso", "70 % a 90 %", "10 % a 30 %"], ["Instrumentos", "ETF amplios, bonos, CDs", "Acciones elegidas, REIT, cripto, temáticos"],
                   ["Decisiones", "Una vez al año: rebalancear", "Con tesis escrita y revisión trimestral"], ["Objetivo", "El promedio del mercado al menor costo", "Aprender y buscar un extra acotado"],
                   ["Si sale mal", "Esperas: es el mercado completo", "La pérdida máxima está limitada por su peso"]], [0.22, 0.39, 0.39]), Spacer(1, 10),
            Paragraph("Tu política de inversión en una página", S["h2"]),
@@ -772,39 +779,18 @@ def build():
                      "<b>Instrumentos permitidos y prohibidos:</b> qué sí y qué no vas a usar.", "<b>Aporte:</b> monto y día del mes.",
                      "<b>Rebalanceo:</b> cuándo y cómo.", "<b>Qué harás en una caída de 20 %:</b> escrito hoy, con la cabeza fría."])]
 
-    chapter(st, "PARTE 5 · CAPÍTULO 3", "Tres casos de estudio",
-            "Personas ficticias con números realistas para ver el método completo. Cambia las cifras por las tuyas.")
-    cases = [
-        ("Ana, 28 años · Ruta Crecimiento", "Ingreso neto USD 1.800, gasto esencial USD 1.100, sin deudas caras, fondo de emergencia de 2 meses.",
-         ["Le sobran USD 700 al mes. Completa el colchón a 4 meses (USD 4.400): le faltan USD 2.200, que cubre con USD 400 al mes en unos 6 meses.", "Política: 80 % acciones globales en ETF, 20 % bonos; aporte de USD 300 el día 5 de cada mes desde el primer mes (400 + 300 = 700).",
-          "Satélite de 10 % para 3 acciones que estudia con el método Lynch; ninguna supera 4 %.", "Rebalanceo anual en enero, con aportes."],
-         lambda: f"Si mantiene USD 300 al mes por 30 años a un 7 % anual supuesto, llegaría a {money(fv_monthly(300, 0.07, 30))} habiendo aportado {money(300 * 360)}."),
-        ("Carlos, 45 años · Ruta Ingresos", "Capital de USD 150.000, quiere un ingreso mensual sin vender activos, tolerancia media.",
-         ["Escalera de CDT y bonos con 40 % (USD 60.000) a 6, 12, 18, 24 y 30 meses.", "25 % en ETF de dividendos y 20 % en REIT, revisando razón de pago y FFO cada trimestre.",
-          "15 % en liquidez para dos años de gastos extraordinarios.", "Due diligence completa de cada intermediario antes de mover el dinero."],
-         lambda: f"Con un rendimiento en efectivo supuesto de 5 % anual, la cartera generaría cerca de {money(150000 * 0.05 / 12)} al mes antes de impuestos, sin vender capital."),
-        ("Lucía, 35 años · Ruta Activos propios", "Ahorro de USD 20.000 y experiencia en ventas; quiere un negocio en línea además de invertir.",
-         ["Separa USD 5.000 para validar una tienda: 20 ventas reales antes de comprar inventario grande.", "Hace la cuenta por unidad en Mercado Libre con todas las tarifas vigentes antes del primer lote.",
-          "Invierte USD 12.000 en núcleo indexado 60/40 y mantiene USD 3.000 de colchón adicional.", "Si el negocio valida, reinvierte utilidades en inventario; si no, lo cierra con pérdida acotada."],
-         lambda: f"Su pérdida máxima en el negocio queda limitada a USD 5.000 ({pct(5000 / 20000, 0)} del ahorro), decidida de antemano."),
-    ]
-    for title, situation, plan_items, result in cases:
-        st += [KeepTogether([Paragraph(title, S["h2"]), P("<b>Situación.</b> " + situation, "body"), *bullets(plan_items[:2])]), KeepTogether([*bullets(plan_items[2:]),
-               Box([P("<b>Los números.</b> " + result(), "box")], fill=HexColor("#E3F0F0"))]), Spacer(1, 6)]
-    st += [Paragraph("Los tres casos, lado a lado", S["h2"]),
-           table([["", "Ana", "Carlos", "Lucía"],
-                  ["Prioridad", "Crecer a 30 años", "Ingreso mensual hoy", "Construir un activo propio"],
-                  ["Primer paso", "Completar el colchón", "Due diligence de intermediarios", "Validar con USD 5.000"],
-                  ["Núcleo", "ETF 80/20", "Escalera CDT y bonos", "Indexado 60/40"],
-                  ["Satélite", "3 acciones (10 %)", "REIT y dividendos", "La tienda en línea"],
-                  ["Riesgo que acepta", "Caídas de 30 % en papel", "Recortes de dividendos", "Perder USD 5.000"],
-                  ["Revisión", "Anual + trimestral del satélite", "Trimestral (FFO, razón de pago)", "Mensual del negocio"]],
-                 [0.19, 0.27, 0.27, 0.27]),
-           P("Lo que comparten: base primero, reglas escritas, pérdida máxima decidida de antemano y una fecha fija de revisión.", "body"),
+    chapter(st, "PARTE 5 · CAPÍTULO 3", "Un caso completo: Isa")
+    st += [P("<b>Situación.</b> 31 años, ingreso neto USD 2.000, gasto esencial USD 1.270, colchón de USD 3.000 (2,4 meses), sin deudas caras.", "body"),
+           *bullets(["Le quedan USD 480 al mes. Primero completa el colchón a 6 meses (USD 7.620): unos 10 meses.",
+                     "Después aporta USD 300 el día 5 de cada mes: 60 % ETF global, 30 % bonos o CDs, 10 % satélite.",
+                     "Satélite: 2 o 3 acciones que estudia; ninguna supera 4 % de la cartera.",
+                     "Rebalancea una vez al año, en enero, usando los aportes."]),
+           Box([P(f"<b>Los números.</b> USD 300 al mes por 30 años a un 7 % anual supuesto: {money(fv_monthly(300, 0.07, 30))}, "
+                  f"habiendo aportado {money(300 * 360)}.", "box")], fill=HexColor("#E3F0F0")), Spacer(1, 8),
            Paragraph("Siete errores al armar la cartera", S["h2"]),
            table([["Error", "Cómo se ve", "Corrección"],
                   ["Diversificación falsa", "Cinco ETF que tienen las mismas 10 empresas", "Revisa el solapamiento de posiciones antes de sumar un fondo"],
-                  ["Todo en una moneda", "Ahorros, deudas e inversiones en pesos", "Parte del núcleo en dólares si tus metas lo están"],
+                  ["Todo en una moneda", "Ahorros, deudas e inversiones en tu moneda local", "Parte del núcleo en dólares si tus metas lo están"],
                   ["Satélite que crece solo", "La acción favorita pasa de 5 % a 30 %", "Rebalancear con las reglas de la política"],
                   ["Colchón invertido", "El fondo de emergencia en acciones", "Liquidez aparte, siempre"],
                   ["Costos invisibles", "Fondo con 2 % anual y entrada de 3 %", "Comparar el costo total antes de entrar"],
@@ -816,7 +802,7 @@ def build():
     part_page(st, 6, "Estrategias en práctica", "Las técnicas que convierten una estrategia en hábitos: cómo aportar, cómo rebalancear y cómo generar ingresos sin comerse el capital.",
               "scripts/guide-art/practica.webp",
               ["Aportes periódicos con un ejemplo calculado.", "Rebalanceo por calendario, por bandas y con aportes.",
-               "Escaleras de CDT y bonos, ingresos sin comerse el capital y la regla del 4 %.", "Cripto en ocho pasos: de la primera compra a la custodia propia."])
+               "Escaleras de CDs y bonos, ingresos sin comerse el capital y la regla del 4 %.", "Cripto en ocho pasos: de la primera compra a la custodia propia."])
     chapter(st, "PARTE 6 · TÉCNICA 1", "Aportes periódicos (promedio de costo)")
     prices = [100, 80, 60, 70, 90, 110]
     units = [200 / p for p in prices]
@@ -833,16 +819,18 @@ def build():
                   ["Bonos", "40 %", "30 %", "Comprar 10 puntos"]], [0.2, 0.2, 0.3, 0.3]),
            *bullets(["<b>Por calendario:</b> una vez al año, el mismo mes.", "<b>Por bandas:</b> cuando una clase se desvía más de 5 puntos.",
                      "<b>Con aportes:</b> dirige el dinero nuevo a lo que quedó por debajo; evita vender y pagar impuestos."])]
-    chapter(st, "PARTE 6 · TÉCNICA 3", "Escalera de CDT o bonos")
-    st += [P("Divide el monto en partes con vencimientos escalonados. Cada vez que una vence, la reinviertes al plazo más largo de la escalera.", "body"),
+    chapter(st, "PARTE 6 · TÉCNICA 3", "Escalera de CDs o bonos")
+    st += [P("Un CD (certificado de depósito) es dinero que prestas a un banco a plazo fijo y tasa fija; en Colombia se llama CDT y en otros países "
+             "plazo fijo. Una <b>escalera</b> reparte el monto en varios CDs o bonos que vencen en fechas distintas: siempre tienes una parte que se libera "
+             "pronto y no apuestas todo a la tasa de un solo día. Cuando un tramo vence, lo usas o lo reinviertes al plazo más largo.", "body"),
            table([["Tramo", "Monto", "Vence", "Al vencer"]] + [[str(i), money(2000), f"Mes {i * 6}", "Reinvertir a 30 meses o usar"] for i in range(1, 6)], [0.15, 0.25, 0.25, 0.35]),
-           P("Ventajas: liquidez cada seis meses y menos riesgo de reinvertir todo cuando las tasas están bajas.", "body")]
+           P("Ventajas: liquidez cada seis meses y menos riesgo de reinvertir todo cuando las tasas están bajas. En EE. UU., los CDs bancarios están asegurados por la FDIC hasta USD 250.000 por depositante y banco.", "body")]
     chapter(st, "PARTE 6 · TÉCNICA 4", "Ingresos sin comerse el capital")
     st += [P("Para vivir de los rendimientos, el ingreso debe salir de utilidades reales, no de devolverte tu propio dinero.", "body"),
            table([["Fuente", "Qué revisar", "Señal sana", "Señal de alerta"],
                   ["Dividendos", "Razón de pago (dividendo / utilidad)", "Menos de 60 % a 70 %", "Más de 100 % o pagado con deuda"],
                   ["REIT", "Distribución / FFO", "Menos de 90 %", "Distribuye más que el FFO"],
-                  ["Bonos y CDT", "Calificación del emisor", "Grado de inversión", "Tasa muy por encima del mercado"],
+                  ["Bonos y CDs", "Calificación del emisor", "Grado de inversión", "Tasa muy por encima del mercado"],
                   ["Retiros de cartera", "Tasa de retiro anual", "3 % a 4 % del valor", "Retiros fijos altos en años malos"]], [0.18, 0.3, 0.24, 0.28]),
            P("La regla del 4 %, del estudio de William Bengen (1994), muestra que retirar 4 % del valor inicial ajustado por inflación sostuvo carteras "
              "balanceadas de EE. UU. por 30 años en la historia que analizó. Es una referencia, no una garantía, y depende del país y del periodo.", "body"),
@@ -947,9 +935,6 @@ def build():
                   ["3 · Rebote desde mínimos", "Sale de mínimos de 52 semanas con cruce alcista de medias cortas en semanal (5 sobre 10)", "El rebote ya lleva varias semanas"],
                   ["4 · Resultados con base", "Dos trimestres seguidos superando estimados, próximo reporte en 1 a 2 semanas, precio en base", "Está en máximos de 52 semanas antes del reporte"]],
                  [0.24, 0.46, 0.3]),
-           P("Universo de trabajo: empresas de USD 400 millones a USD 50.000 millones de capitalización, con volumen suficiente para entrar y salir "
-             "sin mover el precio. Si una acción tiene volumen inusual pero ninguna noticia lo explica, anótalo así: puede ser acumulación silenciosa o ruido. "
-             "No le inventes una historia para que encaje.", "body"),
            Box([P("<b>Resultados no garantizan reacción.</b> En septiembre de 2026, BlackBerry (BB) reportó una sorpresa positiva de 67,8 % en utilidades, "
                   "la mayor de su serie, y la acción cayó 5,4 % al día siguiente por dudas sobre la guía y la mezcla de negocio. Operar antes de un reporte "
                   "es un riesgo binario: si lo tomas, que sea con una posición que aceptes perder.", "box")], fill=HexColor("#FFF3D6"))]
@@ -1213,8 +1198,8 @@ def build():
                      "¿Qué pasa si dejo de pagar una prima?",
                      "¿Cómo tributa en mi país el rescate y la indemnización?",
                      "¿Qué obtendría con el mismo aporte en un seguro de vida temporal más un ETF de bajo costo? Compara antes de mezclar protección e inversión."]),
-           Box([P("<b>Impuestos en tu país.</b> Invertir en el exterior suele implicar obligaciones de reporte. En Colombia, por ejemplo, existe la declaración anual de "
-                  "activos en el exterior y la obligación de canalizar ciertas operaciones por el mercado cambiario. Confirma tu caso con un contador antes de abrir la cuenta.", "box")],
+           Box([P("<b>Impuestos.</b> Si vives en EE. UU., el IRS grava ganancias y dividendos y pide reportar cuentas en el exterior (FBAR y formulario 8938) "
+                  "por encima de ciertos montos. En Latinoamérica, la mayoría de países exige declarar activos en el exterior. Confirma tu caso con un contador.", "box")],
                fill=HexColor("#FFF3D6"))]
 
     chapter(st, "PARTE 8 · CAPÍTULO 8", "Laboratorio: 10 años de estrategias con datos reales",
@@ -1254,10 +1239,10 @@ def build():
                   ["Ofrece consultoría de proyectos y formación", "Asesoría personalizada en valores sin la habilitación que exige cada país"]],
                  [0.5, 0.5], bold_first=False),
            Spacer(1, 6),
-           P("En Colombia, la asesoría en el mercado de valores es una actividad regulada que deben prestar entidades vigiladas por la Superintendencia Financiera. "
-             "En EE. UU., la asesoría personalizada a cambio de una remuneración requiere registro como asesor de inversiones; las publicaciones impersonales, de interés "
+           P("En EE. UU., la asesoría personalizada a cambio de una remuneración requiere registro como asesor de inversiones; las publicaciones impersonales, de interés "
              "general y periodicidad regular están cubiertas por una exclusión reconocida por la Corte Suprema en <i>Lowe v. SEC</i> (1985). Esta guía es una publicación "
              "educativa e impersonal. Si un día necesitas una recomendación para tu caso, búscala con un asesor habilitado y verifica su registro.", "body"),
+           P("En Latinoamérica la asesoría de inversión también es una actividad regulada (CNBV en México, CMF en Chile, SMV en Perú, Superintendencia Financiera en Colombia, entre otros).", "body"),
            P("Este resumen no es una opinión jurídica. Arkez revisa periódicamente estos criterios con asesoría legal.", "small")]
 
     # PART 9
@@ -1277,7 +1262,7 @@ def build():
                                                                              "¿Qué pasa con mi capital si el negocio pierde un mes?", "¿Puedo retirar todo mañana? Pruébalo con una parte.",
                                                                              "¿Pagan bonos por traer a otras personas?"])], fill=HexColor("#F8E1E1"), shadow=MAROON)]
     chapter(st, "PARTE 9 · CAPÍTULO 2", "Due diligence en seis pasos")
-    dd = [("1. Verifica la regulación", "Busca la entidad en el listado oficial (Superintendencia Financiera en Colombia; FINRA BrokerCheck y SEC en EE. UU.; NFA para futuros). Coincidencia exacta de nombre legal y registro."),
+    dd = [("1. Verifica la regulación", "Busca la entidad en el registro oficial: SEC y FINRA BrokerCheck en EE. UU. (NFA para futuros); en Latinoamérica, el regulador de tu país. Coincidencia exacta de nombre legal y registro."),
           ("2. Revisa el modelo de negocio", "Explica en una frase de dónde sale el rendimiento. Desconfía de rentabilidades fijas altas sin riesgo, bonos por referidos y urgencia."),
           ("3. Audita finanzas y respaldo", "Estados financieros auditados por una firma independiente, custodia de tus activos separada del intermediario, trayectoria verificable."),
           ("4. Consulta listas de advertencia", "Alertas de reguladores (IOSCO I-SCAN), demandas y sanciones contra la empresa y cada directivo."),
@@ -1327,11 +1312,11 @@ def build():
                      "¿Hice algo que mi política no permitía? ¿Por qué?", "Rendimiento real neto del trimestre y del año, contra la inflación.", "Próxima fecha de revisión."])]
     chapter(st, "REFERENCIA", "Glosario esencial")
     gl = [("Acción", "Parte de la propiedad de una empresa."), ("Bono", "Préstamo a un gobierno o empresa, con cupones y vencimiento."),
-          ("CDT", "Certificado de depósito a término de un banco."), ("Cupón", "Pago periódico de intereses de un bono."),
+          ("CD", "Certificado de depósito: plazo y tasa fijos en un banco (CDT en Colombia, plazo fijo en otros países)."), ("Cupón", "Pago periódico de intereses de un bono."),
           ("Diversificación", "Repartir entre activos que no caen al mismo tiempo."), ("Dividendo", "Parte de las utilidades que la empresa reparte."),
           ("Drawdown", "Caída desde el máximo anterior hasta el mínimo."), ("Duración", "Sensibilidad del precio de un bono a las tasas."),
           ("ETF", "Fondo que cotiza en bolsa y replica un índice o canasta."), ("FFO", "Flujo de operaciones de un REIT; mide su capacidad de distribuir."),
-          ("FIC", "Fondo de inversión colectiva administrado en Colombia."), ("Foso", "Ventaja duradera que protege las utilidades de un negocio."),
+          ("Fondo mutuo", "Fondo que reúne dinero de muchos inversionistas y lo administra un gestor."), ("Foso", "Ventaja duradera que protege las utilidades de un negocio."),
           ("Índice", "Canasta de referencia, como el S&P 500."), ("Inflación", "Aumento general de precios; reduce el poder de compra."),
           ("Liquidez", "Facilidad para convertir en efectivo sin perder valor."), ("Margen de seguridad", "Diferencia entre el valor estimado y el precio pagado."),
           ("P/E", "Precio dividido por utilidad por acción."), ("PEG", "P/E dividido por el crecimiento anual de utilidades."),
@@ -1350,7 +1335,7 @@ def build():
            ("Investor.gov · Esquemas Ponzi", "https://www.investor.gov/protect-your-investments/fraud/types-fraud/ponzi-scheme"),
            ("FINRA · Riesgo de concentración", "https://www.finra.org/investors/insights/concentration-risk"),
            ("CFTC · Riesgos de las monedas virtuales", "https://www.cftc.gov/LearnAndProtect/AdvisoriesAndArticles/understand_risks_of_virtual_currency.html"),
-           ("Superintendencia Financiera de Colombia", "https://www.superfinanciera.gov.co/"),
+           ("FINRA BrokerCheck", "https://brokercheck.finra.org/"), ("FDIC · Seguro de depósitos", "https://www.fdic.gov/resources/deposit-insurance"),
            ("SEC · Formulario 13F, preguntas frecuentes", "https://www.sec.gov/rules-regulations/staff-guidance/division-investment-management-frequently-asked-questions/frequently-asked-questions-about-form-13f"),
            ("SEC · Formularios 3, 4 y 5 de insiders", "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-69"),
            ("SEC · Lock-up agreements", "https://www.investor.gov/introduction-investing/investing-basics/glossary/lock-agreements"),

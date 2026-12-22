@@ -39,7 +39,7 @@ OPTIONS = [  # nombre, rentabilidad anual supuesta, comisión anual, costo de en
     ("ETF global de acciones", .07, .002, .005, 2, -.35),
 ]
 COMPARE_AMOUNT, COMPARE_YEARS = 5000, 10
-STRESS = [("Efectivo y CDT", 3000, 0), ("Bonos", 1000, -.10), ("ETF de acciones", 4000, -.35),
+STRESS = [("Efectivo y CDs", 3000, 0), ("Bonos", 1000, -.10), ("ETF de acciones", 4000, -.35),
           ("Acciones individuales", 1000, -.50), ("Criptoactivos", 500, -.75)]
 ACCEPTED_LOSS = -.15
 
@@ -306,7 +306,52 @@ def build():
     ws.merge_range("I22:I28", "La línea de tu dinero se curva hacia arriba con los años: eso es el interés compuesto, "
                    "ganar rendimiento sobre el rendimiento anterior. La rentabilidad es un supuesto: prueba con uno "
                    "pesimista (por ejemplo 2 %) para ver si aún llegas.", F["helpbox"])
-    nav(ws, 37, "3 Mi meta", 8)
+    # ---- Tres escenarios: dónde cruza cada línea la meta ----
+    import math
+    def nper_years(rate, pay, pv, goal):
+        r = rate / 12
+        if r == 0: return (goal - pv) / pay / 12 if pay > 0 else None
+        num, den = goal * r + pay, pv * r + pay
+        if den <= 0 or num / den <= 0: return None
+        return math.log(num / den) / math.log(1 + r) / 12
+    SPREAD = 0.03
+    scen = [("Pesimista", "$C$12-0.03", RATE - SPREAD, TEAL), ("Base", "$C$12", RATE, MAROON), ("Optimista", "$C$12+0.03", RATE + SPREAD, "#3E7B4F")]
+    ws.write("B39", "Tres escenarios: cuándo llegas", F["section"])
+    ws.write("B40", "Escenario", F["head"]); ws.write("C40", "Llegas en (años)", F["head"])
+    for i, (name, ref, rate_v, _) in enumerate(scen):
+        r = 40 + i
+        ws.write(r, 1, f"{name} ({'−3 pts' if i == 0 else ('+3 pts' if i == 2 else 'tu supuesto')})", F["label"])
+        y = nper_years(rate_v, MONTHLY, START, GOAL)
+        ws.write_formula(r, 2, f'=IFERROR(IF(({ref})=0,($C$6-$C$10)/$C$11/12,NPER(({ref})/12,-$C$11,-$C$10,$C$6)/12),"No llega")',
+                         F["out_year"], round(y, 1) if y else "No llega")
+    ws.merge_range("B44:C47", "Cada punto donde una línea cruza la meta es el momento en que llegarías con esa rentabilidad. "
+                   "Si los tres cruces quedan lejos, cambia el aporte, no el supuesto.", F["helpbox"])
+    ws.set_column("Q:Q", 8); ws.set_column("R:U", 13)
+    ws.write("Q4", "Año", F["head"])
+    for j, (name, _, _, _) in enumerate(scen): ws.write(3, 17 + j, name, F["head"])
+    ws.write("U4", "Meta", F["head"])
+    for k in range(0, 31):
+        r = 4 + k
+        months_k = round(k * 2 * YEARS * 12 / 30)
+        ws.write_formula(r, 16, f"=ROUND({k}*2*$C$7/30,2)", F["out_year"], round(k * 2 * YEARS / 30, 2))
+        for j, (_, ref, rate_v, _) in enumerate(scen):
+            mk = f"ROUND({k}*2*$C$7*12/30,0)"
+            ws.write_formula(r, 17 + j, f"=IF(({ref})=0,$C$10+$C$11*{mk},FV(({ref})/12,{mk},-$C$11,-$C$10))", F["out_money"], fv(rate_v, months_k, MONTHLY, START))
+        ws.write_formula(r, 20, "=$C$6", F["out_money"], GOAL)
+    chart = book.add_chart({"type": "scatter", "subtype": "straight_with_markers"})
+    for j, (name, _, _, color) in enumerate(scen):
+        col = chr(ord("R") + j)
+        chart.add_series({"name": name, "categories": "='3 Mi meta'!$Q$5:$Q$35", "values": f"='3 Mi meta'!${col}$5:${col}$35",
+                          "line": {"color": color, "width": 2.25},
+                          "marker": {"type": ["diamond", "circle", "triangle"][j], "size": 5, "fill": {"color": color}, "border": {"color": color}}})
+    chart.add_series({"name": "Meta", "categories": "='3 Mi meta'!$Q$5:$Q$35", "values": "='3 Mi meta'!$U$5:$U$35",
+                      "line": {"color": GOLD, "width": 2.5, "dash_type": "dash"}, "marker": {"type": "none"}})
+    chart.set_title({"name": "Tres escenarios frente a tu meta", "name_font": {"size": 12, "color": INK}})
+    chart.set_x_axis({"name": "Años", "num_format": "0", "min": 0, "major_gridlines": {"visible": True, "line": {"color": "#EFE8DA"}}})
+    chart.set_y_axis({"num_format": MONEY, "min": 0, "major_gridlines": {"visible": True, "line": {"color": "#E8E0D0"}}})
+    chart.set_legend({"position": "bottom"}); chart.set_plotarea({"fill": {"color": "#FFFDF8"}}); chart.set_size({"width": 620, "height": 340})
+    ws.insert_chart("E39", chart)
+    nav(ws, 58, "3 Mi meta", 8)
     ws.protect("", {"select_locked_cells": True, "select_unlocked_cells": True})
 
     # ---------------- 4 Comparar ----------------

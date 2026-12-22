@@ -48,7 +48,7 @@ export const trackers: readonly Tracker[] = [
     lag: "Las decisiones tienen fecha fija (8 reuniones al año en la Reserva Federal); el mercado las anticipa semanas antes.",
     trap: "Recortes de emergencia por una crisis (2008, 2020) llegaron con caídas fuertes de las acciones. Lo que importa es por qué bajan las tasas.",
     use: "Mira la probabilidad implícita de cada decisión y la tasa del bono a 10 años: si sube rápido, presiona las valoraciones de crecimiento.",
-    links: [["CME FedWatch", "https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html"], ["Calendario de la Reserva Federal", "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"], ["Banco de la República", "https://www.banrep.gov.co/es/estadisticas/tasas-de-interes"]],
+    links: [["CME FedWatch", "https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html"], ["Calendario de la Reserva Federal", "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"], ["BIS: tasas de política de los bancos centrales", "https://data.bis.org/topics/CBPOL"]],
   },
   {
     id: "opciones", tag: "Vencimientos", title: "Vencimiento de opciones y futuros: cómo se cierran las posiciones",

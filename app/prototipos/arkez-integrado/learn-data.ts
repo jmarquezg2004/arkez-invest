@@ -39,13 +39,13 @@ export type Route = { id: string; name: string; summary: string; steps: [string,
 
 export const routes: Record<string, Route> = {
   base: { id: "base", name: "Ruta 0 · Ordena la base", summary: "Tu mejor rentabilidad ahora es no pagar intereses caros y tener un colchón. Invertir sin base te obliga a vender en el peor momento.",
-    steps: [["Calcula tus gastos mensuales reales y la meta de 3 a 6 meses", "#atajos"], ["Abre una cuenta de alto rendimiento o un FIC monetario para el colchón", "mapa#cuentas-alto-rendimiento"],
+    steps: [["Calcula tus gastos mensuales reales y la meta de 3 a 6 meses", "#atajos"], ["Abre una cuenta de alto rendimiento o un fondo del mercado monetario para el colchón", "mapa#cuentas-alto-rendimiento"],
       ["Paga primero la deuda con la tasa más alta", "bases"], ["Mientras tanto, aprende los cinco conceptos básicos", "bases"], ["Vuelve al cuestionario cuando completes el colchón", "#cuestionario"]] },
   proteger: { id: "proteger", name: "Ruta Protección", summary: "Prioridad: que el dinero no pierda poder de compra, con poca volatilidad y liquidez razonable.",
-    steps: [["CDT escalonados y cuentas de alto rendimiento", "mapa#cdt"], ["Bonos de gobierno o fondos de renta fija de corto plazo", "mapa#bonos"],
-      ["FIC del mercado monetario para el dinero de uso próximo", "mapa#fic"], ["Compara tasa efectiva contra inflación cada trimestre", "monitor"], ["Due diligence de la entidad antes de abrir", "dd"]] },
+    steps: [["CDs escalonados y cuentas de alto rendimiento", "mapa#cdt"], ["Bonos de gobierno o fondos de renta fija de corto plazo", "mapa#bonos"],
+      ["Fondo del mercado monetario para el dinero de uso próximo", "mapa#fic"], ["Compara tasa efectiva contra inflación cada trimestre", "monitor"], ["Due diligence de la entidad antes de abrir", "dd"]] },
   ingresos: { id: "ingresos", name: "Ruta Ingresos", summary: "Prioridad: flujos periódicos. Aprende a distinguir un ingreso sostenible de uno que se come el capital.",
-    steps: [["Bonos y CDT con pago de intereses periódico", "mapa#bonos"], ["REIT y fondos inmobiliarios: revisa FFO y ocupación", "mapa#fondos-inmobiliarios"],
+    steps: [["Bonos y CDs con pago de intereses periódico", "mapa#bonos"], ["REIT y fondos inmobiliarios: revisa FFO y ocupación", "mapa#fondos-inmobiliarios"],
       ["ETF de dividendos: mira el costo y la concentración", "mapa#fondos-mutuos-etf"], ["Prueba del 5 % mensual: por qué casi siempre es una alerta", "guia"], ["Unboxing con monto pequeño antes de escalar", "unboxing"]] },
   crecer: { id: "crecer", name: "Ruta Crecimiento", summary: "Prioridad: patrimonio a largo plazo. Tu mejor aliado es el tiempo y tu peor enemigo, el costo y el pánico.",
     steps: [["ETF amplios de bajo costo con aporte mensual fijo", "mapa#fondos-mutuos-etf"], ["Acciones individuales solo con tamaño de posición limitado", "mapa#acciones"],
@@ -75,7 +75,7 @@ export function routeFor(a: Answers): { route: Route; notes: string[] } {
 export const ddSteps = [
   { id: "regulacion", title: "Verifica la regulación", text: "¿La entidad está vigilada por un organismo oficial del país donde opera y del tuyo?",
     checks: ["Aparece en el listado oficial de entidades vigiladas", "El nombre legal y el número de registro coinciden con los del sitio web", "El producto que te ofrecen está dentro de lo que tiene autorizado"],
-    tools: [["Superintendencia Financiera de Colombia", "https://www.superfinanciera.gov.co/"], ["FINRA BrokerCheck (EE. UU.)", "https://brokercheck.finra.org/"], ["NFA BASIC (futuros, EE. UU.)", "https://www.nfa.futures.org/basicnet/"]],
+    tools: [["FINRA BrokerCheck (EE. UU.)", "https://brokercheck.finra.org/"], ["SEC: Investment Adviser Public Disclosure", "https://adviserinfo.sec.gov/"], ["NFA BASIC (futuros, EE. UU.)", "https://www.nfa.futures.org/basicnet/"]],
     red: "Te dicen que no necesitan regulación porque son internacionales, digitales o un club privado." },
   { id: "modelo", title: "Revisa el modelo de negocio", text: "¿De dónde sale exactamente el dinero que te van a pagar?",
     checks: ["Puedes explicar en una frase cómo gana dinero la empresa", "La rentabilidad prometida es variable y viene con riesgos explicados", "No dependen de que entren nuevos inversionistas para pagar a los antiguos"],
@@ -83,7 +83,7 @@ export const ddSteps = [
     red: "Rentabilidad fija y alta (2 %, 5 % o 10 % mensual) sin riesgo, bonos por referir a otras personas, presión para decidir hoy." },
   { id: "finanzas", title: "Audita las finanzas y el respaldo", text: "¿Hay estados financieros auditados y tu dinero está separado del de la empresa?",
     checks: ["Estados financieros con dictamen de un auditor independiente", "Custodia de tus activos separada del patrimonio del intermediario", "Trayectoria de varios años y equipo con historial verificable"],
-    tools: [["SEC EDGAR: informes de empresas", "https://www.sec.gov/edgar/search/"], ["RUES: registro mercantil en Colombia", "https://www.rues.org.co/"]],
+    tools: [["SEC EDGAR: informes de empresas", "https://www.sec.gov/edgar/search/"], ["OpenCorporates: registros mercantiles de muchos países", "https://opencorporates.com/"]],
     red: "No hay auditor, o es una firma desconocida sin dirección; los directivos no aparecen con nombre y apellido." },
   { id: "advertencias", title: "Consulta listas de advertencia", text: "¿Hay alertas de reguladores, demandas o sanciones contra la empresa o sus directivos?",
     checks: ["No aparece en listas de advertencia de reguladores", "No hay demandas o sanciones relevantes contra la empresa", "Buscaste el nombre de cada directivo junto con «fraude», «demanda» y «sanción»"],
@@ -117,7 +117,7 @@ export const unboxingLog = [
 export const allyKinds = [
   { title: "Brókers", text: "Para comprar acciones, ETF y bonos." },
   { title: "Exchanges", text: "Para comprar y custodiar criptoactivos." },
-  { title: "Bancos y fiduciarias", text: "Cuentas, CDT, FIC y fiducias." },
+  { title: "Bancos y fiduciarias", text: "Cuentas, CDs, fondos del mercado monetario y fideicomisos." },
   { title: "Plataformas de formación", text: "Cursos y certificaciones." },
 ] as const;
 
@@ -127,7 +127,7 @@ export const courses = [
   { name: "Financial Markets", by: "Universidad de Yale en Coursera", level: "Intermedio", cost: "Gratis para auditar", href: "https://www.coursera.org/learn/financial-markets-global" },
   { name: "Investment Foundations", by: "CFA Institute", level: "Intermedio", cost: "Consulta el precio vigente", href: "https://www.cfainstitute.org/programs/investment-foundations" },
   { name: "Recursos para inversionistas", by: "FINRA", level: "Inicial", cost: "Gratis", href: "https://www.finra.org/investors" },
-  { name: "Certificación de profesionales del mercado", by: "AMV Colombia", level: "Profesional", cost: "Consulta el precio vigente", href: "https://www.amvcolombia.org.co/" },
+  { name: "Securities Industry Essentials (SIE)", by: "FINRA", level: "Profesional", cost: "Consulta el precio vigente", href: "https://www.finra.org/registration-exams-ce/qualification-exams/securities-industry-essentials-exam" },
 ] as const;
 
 export const greatInvestors = [

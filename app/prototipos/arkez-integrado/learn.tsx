@@ -63,7 +63,7 @@ export function StartHere() {
 export function InvestmentMap() {
   return <main className="lx">
     <Hero kicker="Mapa de inversiones" title={<>Todas las formas de invertir, <em>en una página</em></>} image={mapArt}
-      lead="Del CDT a los futuros. Cada ficha dice cómo ganas, qué puede salir mal, qué verificar y el primer paso. El riesgo va de 1 (muy bajo) a 5 (muy alto).">
+      lead="Del CD a los futuros. Cada ficha dice cómo ganas, qué puede salir mal, qué verificar y el primer paso. El riesgo va de 1 (muy bajo) a 5 (muy alto).">
       <nav className="lx-chips" aria-label="Familias de inversión">{families.map((f) => <a key={f.id} href={`#familia-${f.id}`}>{f.name}</a>)}</nav>
     </Hero>
     {families.map((f) => <section key={f.id} id={`familia-${f.id}`} className="lx-band lx-family" data-family={f.id} aria-labelledby={`t-${f.id}`}>

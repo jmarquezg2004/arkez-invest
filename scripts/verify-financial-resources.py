@@ -64,7 +64,7 @@ def workbook_quality(temporary):
     with ZipFile(WORKBOOK) as package:
         assert package.testzip() is None
         assert not any("externalLink" in name or "vbaProject" in name for name in package.namelist())
-        assert len([name for name in package.namelist() if name.startswith("xl/charts/chart")]) == 4
+        assert len([name for name in package.namelist() if name.startswith("xl/charts/chart")]) == 5
 
     base = computed
     assert equal(480, base["1 Mi caja"]["C25"].value) and equal(-.25, base["5 Prueba de estrés"]["C13"].value)
