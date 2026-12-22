@@ -11,6 +11,7 @@ import alliesArt from "./mapa/aliados.webp";
 import startArt from "@/components/arkez-experience/travesia.webp";
 import mapArt from "@/components/arkez-experience/prisma.webp";
 import nubankArt from "./visual-stories/nu-story.webp";
+import methodArt from "./illustrations/metodologia.webp";
 
 function Art({ image, alt = "", eager = false }: { image: StaticImageData; alt?: string; eager?: boolean }) {
   return <img src={image.src} width={image.width} height={image.height} alt={alt} loading={eager ? "eager" : "lazy"} />;
@@ -220,5 +221,57 @@ export function AlliesPage() {
         <span className="lx-kicker">{c.level} · {c.cost}</span><strong>{c.name}</strong><span>{c.by}</span><ArrowUpRight size={18} aria-hidden="true" /></a>)}</div>
     </div></section>
     <p className="lx-fine container-shell">Transparencia: cuando un enlace sea patrocinado o de referido, lo indicaremos junto al enlace. {researchNotice}</p>
+  </main>;
+}
+
+const methodSteps = [
+  { n: "01", title: "Diagnostica", text: "Antes de mirar inversiones, anota tu meta, tu plazo y cuánto aguantarías ver caer tu dinero sin vender.", tool: "Cuestionario de 5 preguntas", href: "inicio#cuestionario",
+    isa: "Isa quiere USD 30.000 para la cuota inicial de una casa en 5 años. Si viera su ahorro caer 20 %, se pondría nerviosa." },
+  { n: "02", title: "Ordena la base", text: "Gastos claros, un colchón de 3 a 6 meses y fuera las deudas caras. Invertir con deudas al 25 % es correr con el freno puesto.", tool: "Calculadoras de deudas y retiro", href: "calculadoras",
+    isa: "Tiene una tarjeta al 24 %. Con el método avalancha la paga en 11 meses y libera USD 380 al mes para su meta." },
+  { n: "03", title: "Compara opciones", text: "Cada opción se mira con los mismos cinco lentes: riesgo, liquidez, plazo, costo y quién te protege si algo sale mal.", tool: "Mapa de inversiones", href: "mapa",
+    isa: "Para 5 años descarta cripto y startups: no puede esperar a que se recuperen. Compara cuentas remuneradas, bonos cortos y un fondo indexado." },
+  { n: "04", title: "Verifica antes de entrar", text: "Revisa quién regula la plataforma, dónde queda tu dinero y cómo sales. Si una respuesta no aparece por escrito, es una señal.", tool: "Due diligence de 18 pasos", href: "dd",
+    isa: "Una app le promete 3 % mensual. En el paso 2 no encuentra regulador ni dirección: la descarta en diez minutos." },
+  { n: "05", title: "Prueba en pequeño", text: "Abre la caja con un monto que puedas perder, haz un retiro de prueba y anota todo durante 30 días.", tool: "Unboxing y bitácora", href: "unboxing",
+    isa: "Pone USD 100 en el bróker elegido, retira USD 50 y anota cuánto tardó y cuánto le cobraron." },
+  { n: "06", title: "Revisa cada trimestre", text: "Compara lo que pasó con lo que esperabas. Ajusta el plan, no por titulares, sino porque cambió tu meta o tu plazo.", tool: "Radar y Monitor", href: "radar",
+    isa: "En marzo revisa: aportó lo planeado, los costos fueron los anotados y su meta sigue igual. No toca nada." },
+] as const;
+
+const methodRules = [
+  ["Primero la salida, después la entrada", "Antes de poner dinero, sabe cómo y cuándo lo puedes sacar."],
+  ["Un dato sin fecha ni fuente no es un dato", "Toda cifra en Arkez dice de dónde viene y cuándo se publicó."],
+  ["El costo es la única rentabilidad segura", "Lo que no pagas en comisiones se queda contigo todos los años."],
+  ["Si no lo puedes explicar, no lo entiendes", "Si no puedes contarle a alguien en dos frases cómo gana dinero, todavía no estás listo."],
+  ["Promesa alta, pregunta más alta", "Cuanto más alto el rendimiento prometido, más verificaciones necesita."],
+] as const;
+
+export function MethodologyPage() {
+  return <main className="lx lx-method">
+    <Hero kicker="Metodología Arkez" title={<>Seis pasos para decidir <em>con criterio propio</em></>} image={methodArt}
+      lead="Arkez no te dice qué comprar. Te enseña un orden: diagnosticar, ordenar, comparar, verificar, probar y revisar. Cada paso tiene una herramienta del sitio y un ejemplo con el caso de Isa.">
+      <div className="lx-hero-actions"><a className="lx-btn" href="#pasos">Ver los seis pasos</a><a className="lx-btn lx-btn-ghost" href={learnHref("inicio#cuestionario")}>Empezar por el diagnóstico</a></div>
+    </Hero>
+    <section className="lx-band" id="pasos" aria-labelledby="lx-method-steps"><div className="container-shell">
+      <h2 id="lx-method-steps">El método, paso a paso</h2>
+      <p className="lx-sub">Funciona igual para USD 100 que para USD 100.000. Lo que cambia es cuánto tiempo dedicas a cada paso.</p>
+      <ol className="lx-method-steps">{methodSteps.map((s) => <li key={s.n}>
+        <span className="lx-num">{s.n}</span>
+        <div><h3>{s.title}</h3><p>{s.text}</p>
+          <p className="lx-method-isa"><strong>Caso de Isa</strong>{s.isa}</p>
+          <a className="lx-method-tool" href={learnHref(s.href)}>{s.tool}<ArrowUpRight size={16} aria-hidden="true" /></a></div>
+      </li>)}</ol>
+    </div></section>
+    <section className="lx-band lx-band-teal" aria-labelledby="lx-method-rules"><div className="container-shell">
+      <h2 id="lx-method-rules">Cinco reglas que usamos en todo el sitio</h2>
+      <ul className="lx-method-rules">{methodRules.map(([t, b]) => <li key={t}><strong>{t}</strong><span>{b}</span></li>)}</ul>
+    </div></section>
+    <section className="lx-band lx-band-paper2"><div className="container-shell lx-split">
+      <div><h2>Lo que Arkez no hace</h2>
+        <p>No recomienda comprar, vender ni mantener ninguna inversión, no da precios objetivo y no administra dinero. Enseñamos a hacer las preguntas; la decisión, y la responsabilidad, son tuyas. Para una decisión personal, consulta a un asesor registrado en tu país.</p></div>
+      <div className="lx-hero-actions"><a className="lx-btn" href={learnHref("consultoria")}>Formación para tu equipo</a><a className="lx-btn lx-btn-ghost" href={learnHref("planes")}>Ver planes</a></div>
+    </div></section>
+    <Notice />
   </main>;
 }

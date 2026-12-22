@@ -21,7 +21,7 @@ import { InvestmentFoundations } from "../foundations";
 import { ResearchCheckout } from "../research-checkout";
 import { ArkezMonitor } from "../monitor";
 import { ConsultRequest } from "../consult-form";
-import { AlliesPage, DueDiligencePage, InvestmentMap, StartHere, UnboxingPage } from "../learn";
+import { AlliesPage, DueDiligencePage, InvestmentMap, StartHere, UnboxingPage, MethodologyPage } from "../learn";
 import { alliesRoute, ddRoute, learnRoutes, libraryRoute, mapRoute, radarRoute, retiredRoutes, plansRoute, platformsRoute, calculatorsRoute, startRoute, unboxingRoute } from "../routes";
 import { RadarPage } from "../radar";
 import { PlansPage } from "../plans-page";
@@ -89,6 +89,7 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
   if (path === mapRoute) return <InvestmentMap />;
   if (path === ddRoute) return <DueDiligencePage />;
   if (path === unboxingRoute) return <UnboxingPage />;
+  if (path === "/servicios/metodologia/") return <MethodologyPage />;
   if (path === alliesRoute) return <AlliesPage />;
   if (path === radarRoute) return <RadarPage />;
   if (path === "/explore/") return <div className="ve"><Explore market={<MarketLookup />} onMarketPath={base + "/research/"} /></div>;

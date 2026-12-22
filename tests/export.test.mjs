@@ -246,7 +246,7 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
       for (const id of ["nx-servicios", "nx-metodo", "nx-caminos", "nx-herramientas", "nx-lab-3"]) {
         assert.ok(html.includes(`id="${id}"`), id);
       }
-      for (const label of ["Evaluador inmobiliario", "Mapa de relaciones de IA", "Panel de inversiones", "Simulador de interés compuesto"]) {
+      for (const label of ["Diagnóstico en 5 preguntas", "Calculadora de deudas", "Liquidez por tipo de activo", "Mapa de relaciones de IA", "Arkez Monitor"]) {
         assert.ok(html.includes(label), label);
       }
       assert.doesNotMatch(html, /<script[^>]+src="https?:/);
