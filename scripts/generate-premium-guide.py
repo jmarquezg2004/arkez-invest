@@ -619,6 +619,10 @@ def build():
            P("Una caída exige una subida mayor para recuperarse, porque la subida parte de una base más pequeña:", "body"),
            table([["Si cae", "Necesita subir", "Años a 7 % anual"]] + [[pct(-d, 0), pct(1 / (1 - d) - 1, 0), f"{math.log(1 / (1 - d)) / math.log(1.07):.1f}".replace('.', ',')] for d in (0.1, 0.2, 0.3, 0.5, 0.8)],
                  [0.33, 0.33, 0.34]),
+           P("<b>La brecha de comportamiento.</b> Estudios como «Mind the Gap» de Morningstar muestran que el inversionista promedio gana menos que el fondo que compra: "
+             f"aporta después de las subidas y retira después de las caídas. USD 10.000 durante 30 años al 8 % anual llegan a {money(10000 * 1.08 ** 30)}; "
+             f"si el comportamiento le quita dos puntos al año, al 6 % llegan a {money(10000 * 1.06 ** 30)}. Mismo fondo, {pct(1 - 1.06 ** 30 / 1.08 ** 30, 0)} menos. "
+             "Los aportes automáticos y las reglas escritas antes de invertir son la defensa más barata.", "body"),
            Box([P("<b>Tamaño de posición.</b> Si una sola inversión puede ir a cero, que no pese más de lo que aceptas perder por completo. "
                   "Mientras aprendes, 5 % a 10 % por acción individual y 5 % total en cripto son límites usados por muchos inversionistas prudentes.", "box")])]
     chapter(st, "PARTE 2 · CONCEPTO 3 Y 4", "Liquidez y costos")

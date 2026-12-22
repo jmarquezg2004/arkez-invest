@@ -24,7 +24,7 @@ function Chart({ lines, years, label, marker }: { lines: Line[]; years: number; 
   const x = (i: number, n: number) => pad.l + (i / Math.max(n - 1, 1)) * (w - pad.l - pad.r);
   const y = (v: number) => h - pad.b - (Math.max(v, 0) / hi) * (h - pad.t - pad.b);
   const ticks = [0, .25, .5, .75, 1].map((f) => hi * f);
-  const step = years > 30 ? 10 : 5;
+  const step = years > 30 ? 10 : years > 8 ? 5 : 1;
   const { locale } = useLanguage();
   return <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className="cx-chart">
     {ticks.map((t) => <g key={t}><line x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} stroke="currentColor" strokeOpacity=".12" />
@@ -148,5 +148,73 @@ export function FeeCalculator() {
       <figcaption><span className="rx-key" />Costo {pct(low, 2)} <span className="rx-key cx-key-high" />Costo {pct(high, 2)}</figcaption>
     </figure>
     <p className="rx-desc">Un ETF indexado amplio suele cobrar entre 0,03 % y 0,20 % al año; muchos fondos activos y asesores, entre 1 % y 2 %. La comisión se cobra cada año sobre todo el saldo, por eso la brecha crece con el tiempo. Busca el dato como «expense ratio» o «TER» en la ficha del fondo.</p>
+  </div>;
+}
+
+type Debt = { name: string; balance: number; rate: number; min: number };
+
+/** Bola de nieve (saldo más pequeño primero) frente a avalancha (tasa más alta primero), con el mismo dinero al mes. */
+function payoff(debts: Debt[], budget: number, order: "snowball" | "avalanche") {
+  const ds = debts.filter((d) => d.balance > 0).map((d) => ({ ...d }));
+  const path = [ds.reduce((a, d) => a + d.balance, 0)];
+  const done: string[] = [];
+  let interest = 0, month = 0;
+  while (ds.some((d) => d.balance > 0.005) && month < 600) {
+    month++;
+    for (const d of ds) if (d.balance > 0) { const i = d.balance * d.rate / 100 / 12; d.balance += i; interest += i; }
+    let left = budget;
+    for (const d of ds) if (d.balance > 0) { const p = Math.min(d.min, d.balance, left); d.balance -= p; left -= p; }
+    const open = ds.filter((d) => d.balance > 0.005).sort((a, b) => order === "snowball" ? a.balance - b.balance : b.rate - a.rate);
+    for (const d of open) { if (left <= 0) break; const p = Math.min(d.balance, left); d.balance -= p; left -= p; }
+    for (const d of ds) if (d.balance <= 0.005 && !done.includes(d.name)) { d.balance = 0; done.push(d.name); }
+    path.push(ds.reduce((a, d) => a + d.balance, 0));
+  }
+  return { months: month, interest, path, done, stuck: month >= 600 };
+}
+
+export function DebtCalculator() {
+  const [debts, setDebts] = useState<Debt[]>([
+    { name: "Tarjeta A", balance: 4500, rate: 27, min: 135 },
+    { name: "Tarjeta B", balance: 800, rate: 18, min: 30 },
+    { name: "Préstamo del carro", balance: 9000, rate: 7, min: 220 },
+  ]);
+  const minSum = debts.reduce((a, d) => a + (d.balance > 0 ? d.min : 0), 0);
+  const [budget, setBudget] = useState(600);
+  const pay = Math.max(budget, minSum);
+  const r = useMemo(() => ({ s: payoff(debts, pay, "snowball"), a: payoff(debts, pay, "avalanche") }), [debts, pay]);
+  const set = (i: number, k: keyof Debt, v: number) => setDebts((d) => d.map((x, j) => j === i ? { ...x, [k]: v } : x));
+  const months = Math.max(r.s.months, r.a.months, 1);
+  const years = months / 12;
+  const monthly = (p: number[]) => Array.from({ length: months + 1 }, (_, m) => p[Math.min(m, p.length - 1)] ?? 0);
+  const saved = r.s.interest - r.a.interest;
+  const { locale } = useLanguage();
+  const fmtMonths = (m: number) => m >= 600 ? (locale === "en" ? "over 50 years" : "más de 50 años") : `${Math.floor(m / 12)} ${locale === "en" ? "y" : "a"} ${m % 12} m`;
+  return <div className="rx-lab cx">
+    <form className="rx-form cx-form cx-debts" onSubmit={(e) => e.preventDefault()}>
+      {debts.map((d, i) => <fieldset key={d.name}><legend>{d.name}</legend>
+        <Field id={`dx-b${i}`} label="Saldo" suffix="USD" value={d.balance} onChange={(v) => set(i, "balance", v)} step={100} />
+        <Field id={`dx-r${i}`} label="Tasa anual" suffix="%" value={d.rate} onChange={(v) => set(i, "rate", v)} step={.5} max={60} />
+        <Field id={`dx-m${i}`} label="Pago mínimo" suffix="USD" value={d.min} onChange={(v) => set(i, "min", v)} step={5} />
+      </fieldset>)}
+      <Field id="dx-budget" label="Puedes pagar en total cada mes" suffix="USD" value={budget} onChange={setBudget} step={25} />
+      {budget < minSum && <p className="cx-limit">El total no cubre los mínimos ({money(minSum)}); se calcula con los mínimos.</p>}
+    </form>
+    <div className="rx-result">
+      <div className="rx-verdict"><span>{saved > 1 ? "La avalancha te ahorra" : "Diferencia en intereses"}</span><strong>{money(Math.abs(saved))}</strong>
+        <em>en intereses · bola de nieve {fmtMonths(r.s.months)}, avalancha {fmtMonths(r.a.months)}</em></div>
+      <dl className="rx-stats">
+        <div><dt>Bola de nieve · intereses</dt><dd>{money(r.s.interest)}</dd></div>
+        <div><dt>Avalancha · intereses</dt><dd>{money(r.a.interest)}</dd></div>
+        <div><dt>Primera deuda saldada (bola de nieve)</dt><dd>{r.s.done[0] ?? "—"}</dd></div>
+        <div><dt>Primera deuda saldada (avalancha)</dt><dd>{r.a.done[0] ?? "—"}</dd></div>
+      </dl>
+    </div>
+    <figure className="rx-equity">
+      <Chart years={years} label="Saldo total de deudas con cada método" lines={[
+        { values: monthly(r.s.path), color: "#e3a83b", width: 3, dash: "7 5" }, { values: monthly(r.a.path), color: "#1f6f78" },
+      ]} />
+      <figcaption><span className="rx-key cx-key-goal" />Bola de nieve: saldo más pequeño primero <span className="rx-key" />Avalancha: tasa más alta primero</figcaption>
+    </figure>
+    <p className="rx-desc">Los dos métodos pagan el mínimo de todas las deudas y ponen el dinero que sobra en una sola. La avalancha casi siempre paga menos intereses; la bola de nieve da la primera victoria antes, y eso ayuda a no abandonar. El mejor método es el que vas a sostener. Cálculo con interés mensual simple sobre el saldo; tu banco puede calcularlo distinto.</p>
   </div>;
 }

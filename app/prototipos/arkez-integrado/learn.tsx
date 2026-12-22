@@ -43,11 +43,26 @@ export function StartHere() {
         <p>Tus respuestas no se guardan ni se envían. El resultado te lleva a las fichas y herramientas que tocan primero.</p></div>
       <StartQuiz />
     </div></section>
-    <section className="lx-band" id="atajos" aria-labelledby="lx-shortcuts"><div className="container-shell">
-      <p className="lx-kicker">Paso 2 · Atajos</p><h2 id="lx-shortcuts">Ocho reglas que ahorran años</h2>
+    <section className="lx-band" id="base" aria-labelledby="lx-base"><div className="container-shell">
+      <p className="lx-kicker">Paso 2 · La base</p><h2 id="lx-base">Antes de invertir: gastos, colchón y deudas</h2>
+      <p className="lx-sub">Invertir sin esta base obliga a vender en el peor momento. Son tres tareas y se pueden hacer este mes.</p>
+      <ul className="lx-base">
+        <li><strong>1. Encuentra tu gasto hormiga</strong><span className="lx-big">USD 5 al día</span>
+          <p>Café, domicilios, suscripciones que no usas. Son unos USD 150 al mes. Invertidos 20 años a un 7 % anual supuesto, sumarían cerca de USD 78.000.</p>
+          <p className="lx-fine-inline">Revisa tus últimos tres extractos y marca todo lo que no recuerdas haber decidido.</p></li>
+        <li><strong>2. Arma tu fondo de emergencia</strong><span className="lx-big">3 a 6 meses</span>
+          <p>De gastos esenciales, en una cuenta de ahorro de alto rendimiento o un fondo del mercado monetario: disponible en días y sin caídas fuertes.</p>
+          <p className="lx-fine-inline">Si tus ingresos son variables o eres independiente, apunta a 6 meses o más.</p></li>
+        <li><strong>3. Ordena tus deudas caras</strong><span className="lx-big">Más de 8 %</span>
+          <p>Una deuda que cobra más de lo que esperas ganar invirtiendo va primero. Compara la bola de nieve y la avalancha con tus propios saldos.</p>
+          <p><a href={learnHref("calculadoras#deudas")}>Abrir la calculadora de deudas <ArrowUpRight size={15} aria-hidden="true" /></a></p></li>
+      </ul>
+    </div></section>
+    <section className="lx-band lx-band-paper2" id="atajos" aria-labelledby="lx-shortcuts"><div className="container-shell">
+      <p className="lx-kicker">Atajos</p><h2 id="lx-shortcuts">Ocho reglas que ahorran años</h2>
       <ol className="lx-shortcuts">{shortcuts.map((s, i) => <li key={s}><span className="lx-num">{i + 1}</span>{s}</li>)}</ol>
     </div></section>
-    <section className="lx-band lx-band-paper2" id="estrategias" aria-labelledby="lx-investors"><div className="container-shell">
+    <section className="lx-band" id="estrategias" aria-labelledby="lx-investors"><div className="container-shell">
       <p className="lx-kicker">Paso 5 · Estrategias</p><h2 id="lx-investors">Cinco formas probadas de invertir</h2>
       <p className="lx-sub">Ninguna es mejor para todos. Elige la que puedes sostener en una caída, o combina dos y escribe tus reglas.</p>
       <div className="lx-table-wrap"><table className="lx-table">

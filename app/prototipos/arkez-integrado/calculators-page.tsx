@@ -1,6 +1,6 @@
 import { ArrowUpRight, Landmark, PiggyBank, ShieldAlert } from "lucide-react";
 import { Hero, Notice } from "./learn";
-import { FeeCalculator, RetirementCalculator } from "./calculators-client";
+import { DebtCalculator, FeeCalculator, RetirementCalculator } from "./calculators-client";
 import { learnHref } from "./routes";
 import heroArt from "./mapa/seguros.webp";
 
@@ -26,8 +26,8 @@ const ucits = [
 export function CalculatorsPage() {
   return <main className="lx rx">
     <Hero kicker="Herramientas · Calculadoras" title={<>¿Cuánto necesitas para <em>vivir de tus inversiones</em>?</>} image={heroArt}
-      lead="Dos calculadoras con tus propios números: cuánto capital sostiene el gasto que quieres en el retiro, y cuánto te quitan las comisiones en el largo plazo.">
-      <div className="lx-hero-actions"><a className="lx-btn" href="#retiro">Calcular mi retiro</a><a className="lx-btn lx-btn-ghost" href="#comisiones">Ver el costo de las comisiones</a></div>
+      lead="Tres calculadoras con tus propios números: cuánto capital sostiene el gasto que quieres en el retiro, cuánto te quitan las comisiones y en qué orden salir de las deudas.">
+      <div className="lx-hero-actions"><a className="lx-btn" href="#retiro">Calcular mi retiro</a><a className="lx-btn lx-btn-ghost" href="#comisiones">Ver el costo de las comisiones</a><a className="lx-btn lx-btn-ghost" href="#deudas">Salir de deudas</a></div>
     </Hero>
 
     <section className="lx-band" id="retiro"><div className="container-shell">
@@ -44,8 +44,24 @@ export function CalculatorsPage() {
       <FeeCalculator />
     </div></section>
 
-    <section className="lx-band" id="cuentas-retiro"><div className="container-shell">
-      <p className="lx-kicker">03 · Si vives en EE. UU.</p>
+    <section className="lx-band" id="deudas"><div className="container-shell">
+      <p className="lx-kicker">03 · Deudas</p>
+      <h2>Bola de nieve o avalancha: en qué orden pagar tus deudas</h2>
+      <p className="lx-sub">Antes de invertir, una tarjeta al 24 % es la «inversión» con mejor rendimiento garantizado: pagarla. Cambia los saldos y compara los dos métodos.</p>
+      <DebtCalculator />
+      <div className="lx-table-wrap"><table className="cx-table">
+        <thead><tr><th scope="col"></th><th scope="col">Bola de nieve</th><th scope="col">Avalancha</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Qué pagas primero</th><td>La deuda con el saldo más pequeño</td><td>La deuda con la tasa más alta</td></tr>
+          <tr><th scope="row">Ventaja</th><td>Victorias rápidas que mantienen la motivación</td><td>Menos intereses y, a menudo, menos meses</td></tr>
+          <tr><th scope="row">Desventaja</th><td>Puedes pagar más intereses</td><td>La primera deuda puede tardar en desaparecer</td></tr>
+          <tr><th scope="row">Encaja si</th><td>Te cuesta sostener hábitos y necesitas ver avances</td><td>Eres disciplinado y te motivan los números</td></tr>
+        </tbody>
+      </table></div>
+    </div></section>
+
+    <section className="lx-band lx-band-paper2" id="cuentas-retiro"><div className="container-shell">
+      <p className="lx-kicker">04 · Si vives en EE. UU.</p>
       <h2>Las cuentas para el retiro van antes que la cuenta normal</h2>
       <p className="lx-sub">Dan ventajas de impuestos que una cuenta de corretaje normal no tiene. El orden habitual: el 401(k) hasta el «match», luego una IRA, luego más 401(k) y al final la cuenta normal.</p>
       <ul className="lx-explain cx-accounts">{accounts.map(({ Icon, name, when, text, limit }) => <li key={name}>
@@ -54,8 +70,8 @@ export function CalculatorsPage() {
       <p className="lx-fine-inline">Retirar antes de los 59½ años suele tener multa del 10 % más impuestos. Los límites cambian cada año: confírmalos en IRS.gov. Arkez no da asesoría tributaria.</p>
     </div></section>
 
-    <section className="lx-band lx-band-paper2" id="ucits"><div className="container-shell">
-      <p className="lx-kicker">04 · Si vives en Latinoamérica</p>
+    <section className="lx-band" id="ucits"><div className="container-shell">
+      <p className="lx-kicker">05 · Si vives en Latinoamérica</p>
       <h2>Mismo índice, distinto domicilio: ETF de EE. UU. o ETF irlandés (UCITS)</h2>
       <p className="lx-sub">Un ETF del S&amp;P 500 domiciliado en Irlanda replica el mismo índice que uno de EE. UU., pero para un no residente los impuestos cambian.</p>
       <div className="lx-table-wrap"><table className="cx-table">

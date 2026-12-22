@@ -33,6 +33,16 @@ const glossary = [
   ["Custodio", "La entidad que guarda legalmente tus activos."],
 ] as const;
 
+const research = [
+  { q: "¿Qué empresas cumplen mis filtros?", tool: "Finviz Screener", href: "https://finviz.com/screener.ashx", use: "Filtra por tamaño, valoración, crecimiento, márgenes y deuda. Su mapa de calor muestra qué sectores suben o bajan hoy." },
+  { q: "¿Qué dicen los números de la empresa?", tool: "TIKR o SEC EDGAR", href: "https://www.sec.gov/edgar/search/", use: "Ingresos, márgenes, deuda y caja de varios años. EDGAR tiene los informes oficiales 10-K y 10-Q gratis." },
+  { q: "¿Qué tiene por dentro un fondo o ETF?", tool: "Morningstar", href: "https://www.morningstar.com/", use: "Posiciones principales, costo anual, estilo y volatilidad. Sirve para ver si dos fondos repiten las mismas empresas." },
+  { q: "¿Qué está haciendo el precio?", tool: "TradingView", href: "https://www.tradingview.com/", use: "Gráficos, tendencias y temporalidades. Las «ideas» de otros usuarios no están verificadas: léelas como opiniones." },
+  { q: "¿Cómo está la economía?", tool: "FRED (Reserva Federal de St. Louis)", href: "https://fred.stlouisfed.org/", use: "Tasas, inflación, empleo y tipos de cambio de EE. UU. y otros países, con su historia completa." },
+  { q: "¿Qué tan grande es frente a otras?", tool: "CompaniesMarketCap", href: "https://companiesmarketcap.com/", use: "Compara el valor de mercado de empresas y activos, y cómo ha cambiado en el tiempo." },
+  { q: "¿Qué datos salen esta semana?", tool: "Trading Economics", href: "https://tradingeconomics.com/calendar", use: "Calendario de inflación, empleo y decisiones de bancos centrales por país." },
+] as const;
+
 export function PlatformsPage() {
   return <main className="lx">
     <Hero kicker="Herramientas · Plataformas" title={<>¿No entiendes una plataforma? <em>Te la explicamos</em></>} image={heroArt}
@@ -56,6 +66,16 @@ export function PlatformsPage() {
     <section className="lx-band"><div className="container-shell">
       <h2>Términos que más confunden</h2>
       <dl className="lx-glossary">{glossary.map(([term, text]) => <div key={term}><dt>{term}</dt><dd>{text}</dd></div>)}</dl>
+    </div></section>
+
+    <section className="lx-band lx-band-paper2" id="investigar"><div className="container-shell">
+      <h2>Una herramienta por pregunta</h2>
+      <p className="lx-sub">No necesitas más pestañas abiertas, sino saber qué pregunta responde cada una. Todas tienen versión gratuita.</p>
+      <div className="lx-table-wrap"><table className="lx-table">
+        <thead><tr><th scope="col">Tu pregunta</th><th scope="col">Dónde buscar</th><th scope="col">Qué mirar</th></tr></thead>
+        <tbody>{research.map(({ q, tool, href, use }) => <tr key={tool}><th scope="row">{q}</th><td><a href={href}>{tool}</a></td><td>{use}</td></tr>)}</tbody>
+      </table></div>
+      <p className="lx-fine-inline">Copiar la cartera de un gestor famoso no es tener una tesis: sus compras se publican con meses de retraso y no conoces su motivo ni su salida. El criterio vale más que la herramienta.</p>
     </div></section>
 
     <section className="lx-band lx-band-maroon"><div className="container-shell lx-split">

@@ -22,6 +22,27 @@ const researchOffer = [
   ["Ejemplo completo: Nubank", "Gratis"],
 ] as const;
 
+const thesis = [
+  ["Tesis", "¿Por qué crees que esta inversión vale más de lo que hoy cuesta, en una frase?", "La empresa X crece 20 % al año en pagos digitales y su valoración no lo refleja."],
+  ["Datos que la sostienen", "¿Qué tres cifras de fuentes oficiales lo respaldan?", "Ingresos del 10-K, margen operativo de los últimos 3 años y clientes activos."],
+  ["Riesgo principal", "¿Qué tendría que pasar para que pierdas dinero?", "Un competidor baja precios y el margen cae por debajo del 15 %."],
+  ["Tamaño de la posición", "¿Cuánto pones y cuánto aceptas perder si te equivocas?", "4 % de la cartera; acepto perderlo completo sin cambiar mis planes."],
+  ["Condición de salida", "¿Qué dato o precio te haría vender, escrito hoy?", "Dos trimestres seguidos con ingresos estancados, o si la tesis deja de cumplirse."],
+  ["Qué me haría cambiar de opinión", "¿Qué información nueva te diría que estabas equivocado?", "Que el crecimiento venga de un solo cliente o de un subsidio temporal."],
+] as const;
+
+function ThesisTemplate() {
+  return <section className="ai-research-offer ai-thesis" id="tesis" aria-labelledby="thesis-title">
+    <h2 id="thesis-title">Plantilla de tesis: escríbela antes de invertir</h2>
+    <p>Si no puedes llenar las seis casillas, todavía no entiendes la inversión. La columna de ejemplo es ficticia y sirve solo para ver el nivel de detalle.</p>
+    <div className="lx-table-wrap"><table className="ai-thesis-table">
+      <thead><tr><th scope="col">Casilla</th><th scope="col">Pregunta</th><th scope="col">Ejemplo ficticio</th></tr></thead>
+      <tbody>{thesis.map(([name, question, example]) => <tr key={name}><th scope="row">{name}</th><td>{question}</td><td>{example}</td></tr>)}</tbody>
+    </table></div>
+    <p className="ai-plan-link">Las «ideas» que publican otros usuarios en redes o en TradingView son opiniones sin verificar: pásalas por esta plantilla antes de tomarlas en serio. Esta plantilla es educativa y no es una recomendación.</p>
+  </section>;
+}
+
 export function ReportLibrary({ companyOnly = false }: { companyOnly?: boolean }) {
   return <div className="ve ai-library">
     <section className="ve-explore-hero ai-library-hero">
@@ -39,7 +60,7 @@ export function ReportLibrary({ companyOnly = false }: { companyOnly?: boolean }
         <section className="ai-research-offer" aria-labelledby="research-offer-title"><h2 id="research-offer-title">Qué incluye Research</h2>
           <ul>{researchOffer.map(([name, detail]) => <li key={name}><strong>{name}</strong><span>{detail}</span></li>)}</ul>
           <p className="ai-plan-link">1 crédito = USD 0,10. <a href={base + "/planes/#creditos"}>Ver todos los precios en créditos <ArrowUpRight size={15} aria-hidden="true" /></a></p>
-        </section></>}
+        </section><ThesisTemplate /></>}
       {!companyOnly && <section className="ve-shelf"><header><h2>Nubank</h2></header><ul className="ve-track" role="list"><li className="ve-cover" data-palette="purple">
         <ArtImage art="bank" /><a className="ve-cover-open" href={base + "/explore/nubank/"}><span>NU</span><strong>Informe de ejemplo: Nubank</strong><small>Así se ve una due diligence Research</small><ArrowUpRight size={19} /></a>
       </li></ul></section>}

@@ -2,7 +2,7 @@
 
 export const startSteps = [
   { n: "01", title: "Haz el diagnóstico", text: "Cinco preguntas para saber desde dónde partes y qué ruta te sirve.", href: "#cuestionario" },
-  { n: "02", title: "Ordena la base", text: "Fondo de emergencia de 3 a 6 meses y cero deudas de consumo caras antes de invertir.", href: "#atajos" },
+  { n: "02", title: "Ordena la base", text: "Encuentra tu gasto hormiga, arma un fondo de emergencia de 3 a 6 meses y ordena las deudas caras antes de invertir.", href: "#base" },
   { n: "03", title: "Aprende cinco conceptos", text: "Interés compuesto, riesgo, liquidez, costos e inflación. Con eso entiendes cualquier producto.", href: "bases" },
   { n: "04", title: "Recorre el mapa", text: "Cada tipo de inversión en una ficha: cómo ganas, qué puede salir mal y qué verificar.", href: "mapa" },
   { n: "05", title: "Elige una estrategia", text: "Compara cómo invierten cinco grandes inversionistas y arma la tuya por escrito.", href: "guia" },

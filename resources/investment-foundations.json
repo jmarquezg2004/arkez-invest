@@ -188,6 +188,134 @@
       }
     },
     {
+      "id": "movimiento",
+      "title": "¿Por qué sube o baja una acción?",
+      "intro": "El precio de una acción cambia cuando cambia lo que el mercado espera del negocio. Antes de leer una noticia, pregúntate qué cambia frente a lo que ya se esperaba.",
+      "points": [
+        [
+          "Ganancias frente a lo esperado",
+          "Una empresa puede ganar más que el año pasado y aun así caer si ganó menos de lo que los analistas esperaban. El precio reacciona a la sorpresa, no al número."
+        ],
+        [
+          "Tasas de interés",
+          "Cuando las tasas suben, un bono o un CD paga más sin riesgo de bolsa, y las ganancias futuras de una empresa valen menos hoy. Las empresas de crecimiento suelen sentirlo más."
+        ],
+        [
+          "Flujos y sentimiento",
+          "En el corto plazo el precio también se mueve por quién compra y quién vende: fondos que rebalancean, miedo o euforia. Esos movimientos pueden no tener relación con el negocio."
+        ],
+        [
+          "Precio por acción no es tamaño",
+          "Una acción de USD 500 no es más grande ni más cara que una de USD 50. Para comparar empresas, multiplica el precio por el número de acciones: es la capitalización de mercado."
+        ]
+      ],
+      "sources": [
+        [
+          "Investor.gov · Acciones",
+          "https://www.investor.gov/introduction-investing/investing-basics/investment-products/stocks"
+        ],
+        [
+          "CompaniesMarketCap",
+          "https://companiesmarketcap.com/"
+        ]
+      ],
+      "example": {
+        "title": "Ejercicio: ¿cuál empresa es más grande?",
+        "columns": [
+          "Dato",
+          "Empresa A",
+          "Empresa B"
+        ],
+        "rows": [
+          [
+            "Precio por acción",
+            "USD 500",
+            "USD 50"
+          ],
+          [
+            "Acciones en circulación",
+            "10 millones",
+            "2.000 millones"
+          ],
+          [
+            "Capitalización de mercado",
+            "USD 5.000 millones",
+            "USD 100.000 millones"
+          ]
+        ],
+        "answer": "La acción de B cuesta diez veces menos, pero la empresa B vale veinte veces más. Si mañana B sube 10 %, su valor aumenta USD 10.000 millones."
+      }
+    },
+    {
+      "id": "perdidas",
+      "title": "Las pérdidas pesan más que las ganancias",
+      "intro": "Una caída de 50 % no se recupera con una subida de 50 %: hace falta 100 %. Y el mayor costo para muchos inversionistas no es el mercado, sino entrar y salir en el momento equivocado.",
+      "points": [
+        [
+          "Asimetría",
+          "La subida parte de una base más pequeña. Por eso limitar las caídas grandes importa más que buscar la mejor subida."
+        ],
+        [
+          "Brecha de comportamiento",
+          "Estudios como «Mind the Gap» de Morningstar encuentran que el inversionista promedio gana menos que el propio fondo que compra, porque aporta después de las subidas y retira después de las caídas."
+        ],
+        [
+          "Cuánto cuesta esa brecha",
+          "USD 10.000 durante 30 años al 8 % anual llegan a unos USD 100.627. Si el comportamiento te quita dos puntos al año y obtienes 6 %, llegan a USD 57.435: 43 % menos con el mismo fondo."
+        ],
+        [
+          "Cómo reducirla",
+          "Aportes automáticos cada mes, reglas de entrada y salida escritas antes de invertir, y una revisión cada trimestre en lugar de mirar el precio a diario."
+        ]
+      ],
+      "sources": [
+        [
+          "Morningstar · Mind the Gap",
+          "https://www.morningstar.com/lp/mind-the-gap"
+        ],
+        [
+          "Investor.gov · Calculadora de interés compuesto",
+          "https://www.investor.gov/financial-tools-calculators/calculators/compound-interest-calculator"
+        ]
+      ],
+      "example": {
+        "title": "Lo que hace falta para volver al punto de partida",
+        "columns": [
+          "Si cae",
+          "Necesita subir",
+          "Años a 7 % anual"
+        ],
+        "rows": [
+          [
+            "10 %",
+            "11 %",
+            "1,6"
+          ],
+          [
+            "20 %",
+            "25 %",
+            "3,3"
+          ],
+          [
+            "30 %",
+            "43 %",
+            "5,3"
+          ],
+          [
+            "50 %",
+            "100 %",
+            "10,2"
+          ],
+          [
+            "80 %",
+            "400 %",
+            "23,8"
+          ]
+        ],
+        "answer": "Después de una caída de 80 %, incluso a un buen 7 % anual se necesitan más de 20 años para recuperar. El tamaño de cada posición es tu primera defensa."
+      }
+    },
+    {
       "id": "pais-intermediario",
       "title": "¿En qué país o con qué intermediario?",
       "intro": "La residencia fiscal, la jurisdicción de la cuenta, el domicilio del fondo y la bolsa donde cotiza son datos distintos. El nombre comercial de una aplicación puede ocultar qué entidad firma el contrato.",

@@ -370,3 +370,30 @@
 .rx-legend .rx-open small { font-size:.75rem; opacity:.7; }
 .rx-swatch { width:.6rem; height:.6rem; }
 .rx-chip { font-weight:700; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; }
+/* Calculadora de deudas */
+.cx-debts { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.cx-debts fieldset { display:grid; gap:.6rem; border:2px solid var(--lx-ink); padding:.8rem; margin:0; min-width:0; background:var(--lx-panel); }
+.cx-debts legend { font-weight:800; padding:0 .3rem; }
+.cx-debts > label, .cx-debts > .cx-limit { grid-column:1 / -1; max-width:22rem; }
+@media (max-width:900px) { .cx-debts { grid-template-columns:minmax(0,1fr); } }
+/* Base antes de invertir y plantilla de tesis */
+.lx-base { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; list-style:none; padding:0; margin:1.2rem 0 0; }
+.lx-base li { border:2px solid var(--lx-ink); background:var(--lx-panel); padding:1rem 1.1rem; box-shadow:5px 5px 0 var(--lx-ink); min-width:0; }
+.lx-base strong { display:block; font-size:1.15rem; margin-bottom:.35rem; }
+.lx-base .lx-big { font-size:1.9rem; font-weight:800; color:var(--lx-maroon); display:block; line-height:1.1; margin:.3rem 0; }
+.lx-base p { margin:.3rem 0 0; }
+@media (max-width:900px) { .lx-base { grid-template-columns:minmax(0,1fr); } }
+.ai-thesis-table { width:100%; border-collapse:collapse; background:#fffaf0; border:2px solid #17120d; }
+.ai-thesis-table th, .ai-thesis-table td { text-align:left; vertical-align:top; padding:.7rem .8rem; border-bottom:1px solid rgba(23,18,13,.18); }
+.ai-thesis-table thead th { background:#17120d; color:#fffaf0; font-size:.85rem; }
+.ai-thesis-table tbody th { white-space:nowrap; color:#7b2335; }
+.ai-thesis-table td { color:#17120d; }
+.ai-thesis-table td:last-child { font-style:italic; color:#4a3f36; }
+.ai-thesis .ai-plan-link { color:#17120d; }
+@media (max-width:640px) {
+  .ai-thesis-table thead { display:none; }
+  .ai-thesis-table tr { display:grid; gap:.25rem; padding:.7rem .8rem; border-bottom:1px solid rgba(23,18,13,.18); }
+  .ai-thesis-table th, .ai-thesis-table td { display:block; padding:0; border:0; white-space:normal; }
+}
+#investigar .lx-table td a { font-weight:700; text-decoration:underline; text-underline-offset:.2em; }
+#investigar .lx-fine-inline { margin-top:1rem; }
