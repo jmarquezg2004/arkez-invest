@@ -203,6 +203,8 @@ test("la exportación incluye 404, sitemap y robots acordes al perfil", () => {
   assert.equal((sitemap.match(/<loc>/g) ?? []).length, routes.length);
 });
 
+const retiredIntegrated = ["/servicios/", "/servicios/educacion-financiera/", "/servicios/analisis-de-mercados/", "/servicios/finanzas-empresariales/",
+  "/servicios/consultoria-financiera/", "/servicios/formacion-practica/", "/para-quien/", "/para-quien/personas/", "/para-quien/empresas/"];
 test("el catálogo de rutas cubre todas las páginas exportadas", () => {
   const files = readdirSync(output, { recursive: true }).map((file) => file.split(sep).join("/"));
   const found = files.filter((file) => file === "index.html" || file.endsWith("/index.html"))
@@ -215,8 +217,9 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     "/prototipos/arkez-explore/", "/prototipos/arkez-explore/nubank/", "/prototipos/arkez-explore/ecosistema-ia/",
     ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `/prototipos/arkez-explore/nubank/${slug}/`),
     ...(process.env.ARKEZ_LOCAL_PREVIEW === "1" ? [
-    ...routes.map((path) => `/prototipos/arkez-integrado${path}`),
-    ...["ruta-de-aprendizaje", "biblioteca", "planes", "herramientas/plataformas", "herramientas/calculadoras", "familia", "admin", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "visual-stories", "explore", "explore/oddity", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
+    // Las rutas antiguas (servicios, para-quien, ruta-de-aprendizaje…) ya no se exportan: el servidor las redirige.
+    ...routes.filter((path) => !retiredIntegrated.includes(path)).map((path) => `/prototipos/arkez-integrado${path}`),
+    ...["biblioteca", "planes", "herramientas/plataformas", "herramientas/calculadoras", "familia", "admin", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "explore", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
       ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `explore/nubank/${slug}`),
     ].map((slug) => `/prototipos/arkez-integrado/${slug}/`),
     ] : []),
@@ -284,13 +287,11 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     assert.ok(services.includes(`href="${base}research/cuenta/?plan=gratis&amp;guia=1"`));
     assert.ok(services.includes(`href="${base}research/consultoria/?tipo=empresas"`));
     for (const id of ["personas", "empresas", "creditos", "acompanamiento"]) assert.match(services, new RegExp(`id="${id}"`));
-    assert.match(read(base + "servicios/"), /url=\/prototipos\/arkez-integrado\/planes\//);
     const platforms = read(base + "herramientas/plataformas/");
     for (const text of ["Te la explicamos", "Checklist", "Arkez no dictamina", "Arkez no recibe comisiones", "30 créditos"]) assert.ok(platforms.includes(text), text);
     assert.match(research, /Qué incluye Research/);
     const library = read(base + "biblioteca/");
     for (const text of ["La psicología del dinero", "El inversor inteligente", "SEC EDGAR", "FRED"]) assert.ok(library.includes(text), text);
-    assert.match(read(base + "para-quien/empresas/"), /planes\/#empresas/);
     assert.match(read(base + "due-diligence/"), /id="ejemplo-nubank"/);
     assert.match(services, /no constituye asesoría de inversión personalizada/);
     const consult = read(base + "research/consultoria/");
@@ -346,8 +347,6 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     assert.ok(collection.includes(`href="${oddityPath}"`));
     assert.ok(read(base + "research/").includes(`href="${collectionPath}"`));
     assert.ok(read(base + "research/oddity/").includes(`href="${oddityPath}"`));
-    assert.ok(read(base + "visual-stories/").includes(`href="${collectionPath}"`));
-    assert.ok(read(base + "explore/oddity/").includes(`href="${oddityPath}"`));
     for (const path of [...routes, ...previews]) {
       if ([collectionPath, oddityPath].includes(path)) continue;
       assert.doesNotMatch(read(path), /data-visual-story=|class="avs-cards"|>Ver reel</, path);

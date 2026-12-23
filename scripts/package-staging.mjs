@@ -8,7 +8,7 @@ const source = join(root, "out");
 const releaseDir = join(root, "releases");
 const home = "/prototipos/arkez-integrado/";
 const read = (file) => readFileSync(file, "utf8");
-const quiz = read(join(source, home, "ruta-de-aprendizaje", "index.html"));
+const quiz = read(join(source, home, "empieza-aqui", "index.html"));
 if (!quiz.includes('content="noindex, nofollow"')) throw new Error("Compila primero la vista integrada con el perfil local sin indexación.");
 
 const policies = Object.fromEntries(readdirSync(source, { recursive: true })

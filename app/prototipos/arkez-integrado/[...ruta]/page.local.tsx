@@ -22,7 +22,7 @@ import { ResearchCheckout } from "../research-checkout";
 import { ArkezMonitor } from "../monitor";
 import { ConsultRequest } from "../consult-form";
 import { AlliesPage, DueDiligencePage, InvestmentMap, StartHere, UnboxingPage, MethodologyPage } from "../learn";
-import { adminRoute, alliesRoute, ddRoute, familyRoute, learnRoutes, libraryRoute, mapRoute, radarRoute, retiredRoutes, plansRoute, platformsRoute, calculatorsRoute, startRoute, unboxingRoute } from "../routes";
+import { adminRoute, alliesRoute, ddRoute, familyRoute, learnRoutes, libraryRoute, mapRoute, radarRoute, plansRoute, platformsRoute, calculatorsRoute, startRoute, unboxingRoute } from "../routes";
 import { RadarPage } from "../radar";
 import { PlansPage } from "../plans-page";
 import { PlatformsPage } from "../platforms";
@@ -30,13 +30,12 @@ import { CalculatorsPage } from "../calculators-page";
 import { FamilyPage } from "../family-page";
 import { AdminPage } from "../admin-page";
 import { LibraryPage } from "../biblioteca";
-import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute, learningPathRoute, oddityStoryPath, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
+import { base, foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute, oddityStoryRoute, publicRoutes, researchRoutes, visualStoriesPath, visualStoriesRoute } from "../routes";
 const libraryExtras = integratedResources.map((resource) => ({ ...resource, read: base + resource.read }));
 import { serviceEditorial } from "../service-editorial";
 import { Ecosystem } from "../ecosystem";
 import { MarketLookup } from "../market-lookup";
 import { PreviewNews } from "../news";
-import { LearningQuiz } from "../learning-quiz";
 import { OddityReport, ReportLibrary } from "../reports";
 import { LessonIllustration } from "../lesson-illustration";
 import { lessonArtwork } from "../lesson-scenes";
@@ -49,19 +48,12 @@ const sectionArtwork: Record<string, Art> = {
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return [...publicRoutes, ...researchRoutes, ...learnRoutes, learningPathRoute].map((path) => ({ ruta: path.split("/").filter(Boolean) }));
+  return [...publicRoutes, ...researchRoutes, ...learnRoutes].map((path) => ({ ruta: path.split("/").filter(Boolean) }));
 }
 
 export default async function Page({ params }: { params: Promise<{ ruta: string[] }> }) {
   const { ruta } = await params;
   const path = `/${ruta.join("/")}/`;
-  const retired = retiredRoutes[path];
-  if (retired) return <main className="ai-inner ai-moved">
-    <meta httpEquiv="refresh" content={`0; url=${base}${retired}`} />
-    <div className="container-shell"><h1>Esta página cambió de lugar</h1>
-      <p>Ordenamos Arkez para que cada tema tenga un solo destino.</p>
-      <a className="avs-reading-link" href={base + retired}>Ir a la página nueva</a></div>
-  </main>;
   if (path === plansRoute) return <PlansPage />;
   if (path === platformsRoute) return <PlatformsPage />;
   if (path === calculatorsRoute) return <CalculatorsPage />;
@@ -70,25 +62,6 @@ export default async function Page({ params }: { params: Promise<{ ruta: string[
   if (path === libraryRoute) return <LibraryPage />;
   if (path === visualStoriesRoute) return <StoryLibrary />;
   if (path === oddityStoryRoute) return <OddityVisualStory />;
-  if (path === "/visual-stories/" || path === "/explore/oddity/") {
-    const oddity = path === "/explore/oddity/";
-    return <main className="avs-library"><div className="container-shell">
-      <h1>{oddity ? "ODDITY en cuatro viñetas" : "Arkez Visual Stories"}</h1>
-      <p>Esta lectura ahora está en Arkez Research.</p>
-      <a className="avs-reading-link" href={oddity ? oddityStoryPath : visualStoriesPath}>{oddity ? "Leer la historia de ODDITY" : "Abrir la colección de historias"}</a>
-    </div></main>;
-  }
-  if (path === learningPathRoute) return <main className="ai-quiz">
-    <div className="container-shell ai-quiz-layout">
-      <header className="ai-quiz-intro">
-        <p className="eyebrow">Formación financiera</p>
-        <h1>Encuentra tu ruta de aprendizaje</h1>
-        <p>Responde cinco o seis preguntas y descubre por dónde empezar con las guías, los casos y los simuladores de Arkez.</p>
-        <a href={base + "/recursos/"}>Explorar recursos por mi cuenta</a>
-      </header>
-      <LearningQuiz base={base} />
-    </div>
-  </main>;
   if (path === startRoute) return <StartHere />;
   if (path === mapRoute) return <InvestmentMap />;
   if (path === ddRoute) return <DueDiligencePage />;

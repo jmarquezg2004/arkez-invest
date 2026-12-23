@@ -8,8 +8,6 @@ export const visualStoriesRoute = "/research/visual-stories/";
 export const visualStoriesPath = base + visualStoriesRoute;
 export const oddityStoryRoute = "/research/oddity/historia/";
 export const oddityStoryPath = base + oddityStoryRoute;
-export const learningPathRoute = "/ruta-de-aprendizaje/";
-export const publicRoutes = [...new Set([...Object.keys(pages), "/innovacion/"])].filter((path) => path !== "/").sort();
 export const foundationsRoute = "/research/bases-financieras/";
 export const foundationsPath = base + foundationsRoute;
 export const researchAccountRoute = "/research/cuenta/";
@@ -34,7 +32,7 @@ export const familyRoute = "/familia/";
 export const adminRoute = "/admin/";
 export const plansHash = "#planes";
 export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute, plansRoute, platformsRoute, calculatorsRoute, familyRoute, adminRoute];
-/** Páginas antiguas que duplicaban destinos: cada una lleva a un único destino nuevo. */
+/** Páginas antiguas, ya borradas: el servidor redirige (301) cada una a su único destino nuevo. */
 export const retiredRoutes: Record<string, string> = {
   "/servicios/educacion-financiera/": startRoute,
   "/servicios/analisis-de-mercados/": "/research/",
@@ -46,7 +44,10 @@ export const retiredRoutes: Record<string, string> = {
   "/para-quien/personas/": plansRoute + "#personas",
   "/para-quien/empresas/": plansRoute + "#empresas",
   "/ruta-de-aprendizaje/": startRoute,
+  "/visual-stories/": visualStoriesRoute,
+  "/explore/oddity/": oddityStoryRoute,
 };
+export const publicRoutes = [...new Set([...Object.keys(pages), "/innovacion/"])].filter((path) => path !== "/" && !(path in retiredRoutes)).sort();
 const learnTargets: Record<string, string> = {
   mapa: mapRoute, radar: radarRoute, dd: ddRoute, unboxing: unboxingRoute, aliados: alliesRoute, inicio: startRoute,
   bases: foundationsRoute, monitor: monitorRoute, consultoria: consultRoute, guia: plansRoute + plansHash, biblioteca: libraryRoute,
@@ -61,7 +62,7 @@ export function learnHref(key: string) {
 }
 export const researchRoutes = [
   foundationsRoute, researchAccountRoute, researchCheckoutRoute, monitorRoute, consultRoute,
-  "/explore/", "/explore/oddity/", "/visual-stories/", "/research/", visualStoriesRoute, oddityStoryRoute, "/explore/ecosistema-ia/",
+  "/explore/", "/research/", visualStoriesRoute, oddityStoryRoute, "/explore/ecosistema-ia/",
   "/explore/nubank/", ...resourceTypes.map(({ id }) => `/explore/nubank/${id}/`),
   "/research/oddity/", "/research/oddity/informe/", "/research/oddity/modelo/",
 ];

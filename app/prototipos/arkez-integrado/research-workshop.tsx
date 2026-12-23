@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, Compass, Network } from "lucide-react";
-import { aiMapPath, base, learningPathRoute } from "./routes";
+import { aiMapPath, base, startRoute } from "./routes";
 import { LessonIllustration } from "./lesson-illustration";
 import { workshopArt } from "./lesson-scenes";
 
@@ -17,7 +17,7 @@ export function ResearchWelcome() {
     <div className="ai-learning-picks">
       <article><Compass aria-hidden="true" /><h3>Si estás empezando</h3>
         <p>Encuentra una guía y un ejercicio para aprender a tu ritmo.</p>
-        <a className="nx-button nx-button-learning" href={base + learningPathRoute}>Encontrar mi ruta gratuita <ArrowUpRight size={17} aria-hidden="true" /></a>
+        <a className="nx-button nx-button-learning" href={base + startRoute}>Encontrar mi ruta gratuita <ArrowUpRight size={17} aria-hidden="true" /></a>
       </article>
       <article><ChartNoAxesCombined aria-hidden="true" /><h3>Si ya manejas lo básico</h3>
         <p>Consulta una empresa y aprende qué vende, quién paga y qué cifras vale la pena contrastar.</p>

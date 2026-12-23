@@ -1,6 +1,6 @@
 import { ArrowUpRight, BookOpen, Building2, Database, Landmark, Layers3 } from "lucide-react";
 import { ecosystemSections } from "@/lib/external-directory";
-import { base, learningPathRoute, visualStoriesPath } from "./routes";
+import { base, startRoute, visualStoriesPath } from "./routes";
 import { EcosystemInterest } from "./ecosystem-interest";
 import { platforms } from "./ecosystem-data";
 
@@ -42,7 +42,7 @@ export function Ecosystem() {
     <section className="ai-eco-next" aria-labelledby="ai-eco-next-title">
       <div><h2 id="ai-eco-next-title">¿Cuál es el mejor para mi perfil?</h2>
         <p>Empieza por definir qué quieres aprender. La ruta te lleva a guías, casos y simuladores para comparar costos, custodia y fuentes.</p>
-        <a className="ve-cta" href={base + learningPathRoute}>Encuentra tu ruta gratuita <ArrowUpRight size={17} aria-hidden="true" /></a>
+        <a className="ve-cta" href={base + startRoute}>Encuentra tu ruta gratuita <ArrowUpRight size={17} aria-hidden="true" /></a>
       </div>
       <div><h3>Propuestas de planes educativos</h3>
         <details><summary>Guía de comparación · Gratis</summary><p>Seis preguntas antes de invertir con el caso de Isa, señales de alerta y una hoja de decisión. Llega a tu correo al verificar tu cuenta.</p></details>
