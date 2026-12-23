@@ -43,8 +43,9 @@ async function researchSendMail(env, idempotencyKey, message) {
 }
 
 function researchStripeConfigured(env) {
+  // El cobro no depende del correo: Básico no envía archivos. Lo que se entrega por correo exige además Resend.
   return /^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(env.ARKEZ_STRIPE_TEST_KEY ?? "")
-    && Boolean(env.ARKEZ_STRIPE_TEST_WEBHOOK_SECRET) && researchMailConfigured(env);
+    && Boolean(env.ARKEZ_STRIPE_TEST_WEBHOOK_SECRET);
 }
 
 async function researchStripe(env, path, fields, idempotencyKey) {
@@ -66,7 +67,9 @@ async function researchStripe(env, path, fields, idempotencyKey) {
 async function researchCreateCheckout(request, env, user, requested) {
   const plan = requested ?? "taller";
   const product = researchProducts[plan];
-  if (!Object.hasOwn(researchProducts, plan) || !/^price_[A-Za-z0-9]+$/.test(env[product.priceVariable] ?? "") || !researchStripeConfigured(env)) {
+  if (!Object.hasOwn(researchProducts, plan) || !/^price_[A-Za-z0-9]+$/.test(env[product.priceVariable] ?? "") || !researchStripeConfigured(env)
+    // Un pago único con archivos solo tiene sentido si se pueden entregar. En Plus los créditos llegan igual y los archivos se reintentan.
+    || (!product.subscription && product.files.length && !researchMailConfigured(env))) {
     return researchReply(503, { error: "checkout-unavailable" });
   }
   const origin = new URL(request.url).origin;
@@ -134,7 +137,7 @@ async function researchBillingPortal(request, env, user) {
 }
 
 async function researchDeliverOrder(request, env, session, ref, product) {
-  if (!researchStripeConfigured(env) || !env.ASSETS?.fetch) return researchReply(503, { error: "delivery-unavailable" });
+  if (!researchStripeConfigured(env) || !researchMailConfigured(env) || !env.ASSETS?.fetch) return researchReply(503, { error: "delivery-unavailable" });
   const db = env.RESEARCH_DB;
   let delivery = await db.prepare("SELECT invoice_url, first_attempt, sent_at FROM research_deliveries WHERE checkout_session = ?").bind(session.id).first();
   if (delivery?.sent_at) return researchReply(200, { received: true });

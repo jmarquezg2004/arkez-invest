@@ -77,7 +77,7 @@ export function ResearchCheckout() {
           <div aria-live="polite">
             <h3>{selection.name}</h3>
             <ul>{selection.points.map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
-            <dl><div><dt>Total</dt><dd>{selection.price}</dd></div><div><dt>Modalidad</dt><dd>Pago único</dd></div></dl>
+            <dl><div><dt>Total</dt><dd>{selection.price}</dd></div><div><dt>Modalidad</dt><dd>{selection.id === "basico" || selection.id === "plus" ? "Mensual, cancela cuando quieras" : "Pago único"}</dd></div></dl>
           </div>
           {checkoutStatus === "signed-out" ? <a className="nx-button nx-button-learning" href={researchAccountPath + "?plan=" + selection.id}>Entrar a mi cuenta <ArrowUpRight size={17} aria-hidden="true" /></a>
             : checkoutStatus === "ready" || checkoutStatus === "error" ? <button className="nx-button nx-button-learning" type="button" disabled={opening} onClick={() => void startCheckout()}>

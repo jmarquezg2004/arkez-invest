@@ -380,3 +380,24 @@ test("el panel de administración solo abre con el correo autorizado y exporta C
   assert.match(await (await get("?csv=leads")).text(), /user@example\.com,no,/);
   assert.equal((await get("?csv=otra")).status, 400);
 });
+
+test("sin Resend se puede pagar Básico y Plus; el Taller suelto no se vende y los archivos de Plus quedan para reintento", async () => {
+  const h = setup();
+  const { env, researchAccount, researchPayment, sql } = h;
+  delete env.ARKEZ_RESEND_KEY;
+  await login(h);
+  const checkout = (plan) => researchAccount(accountPost({ action: "checkout", plan }, true), env);
+  assert.equal((await (await checkout("basico")).json()).checkout, "https://checkout.stripe.com/c/pay/cs_test_sub");
+  assert.equal((await checkout("taller")).status, 503);
+  await checkout("plus");
+  const { createHmac } = await import("node:crypto");
+  const plus = sql.prepare("SELECT reference FROM research_checkout_refs WHERE plan = 'plus'").get();
+  const data = JSON.stringify({ type: "invoice.paid", livemode: false, data: { object: { id: "in_plus1", livemode: false, status: "paid",
+    currency: "usd", amount_paid: 4900, billing_reason: "subscription_create", parent: { subscription_details: { metadata: { arkez_reference: plus.reference } } } } } });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const response = await researchPayment(new Request(origin + "/api/research/pago", { method: "POST",
+    headers: { "Stripe-Signature": `t=${timestamp},v1=${createHmac("sha256", stripeSecret).update(timestamp + "." + data).digest("hex")}` }, body: data }), env);
+  assert.equal(response.status, 503, "Stripe reintenta la entrega hasta que haya correo");
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments WHERE plan = 'plus'").get().n, 1, "los créditos ya cuentan");
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_deliveries").get().n, 0);
+});
