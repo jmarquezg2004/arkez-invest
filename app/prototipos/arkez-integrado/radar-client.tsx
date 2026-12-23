@@ -1,17 +1,34 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useLanguage } from "./language";
 import { base } from "./routes";
-import { assets, backtest, flows, industries, industryAssets, industryColors, levelChange, quadrant, radar, rotationPoint, sectors, strategies, type Strategy } from "./radar-lab";
+import { assets, backtest, flows, loadFullRadar, radarStore, industries, industryAssets, industryColors, levelChange, quadrant, radar, rotationPoint, sectors, strategies, type Strategy } from "./radar-lab";
 
-const end = radar.weeks.length - 1;
+/** Vuelve a dibujar cuando llegan los datos completos (Básico o Plus). */
+export function useRadar() {
+  useSyncExternalStore(radarStore.subscribe, radarStore.version, () => 0);
+  return { end: radar.weeks.length - 1, asOf: radar.asOf, full: radar.tier !== "free" };
+}
 const pct = (value: number, digits = 1) => `${value > 0 ? "+" : ""}${value.toLocaleString("es-CO", { maximumFractionDigits: digits, minimumFractionDigits: digits })} %`;
 const money = (value: number) => value.toLocaleString("es-CO", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const dateLabel = (iso: string) => new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
 
-export const radarAsOf = dateLabel(radar.asOf);
+export function RadarAsOf() { return <>{dateLabel(useRadar().asOf)}</>; }
+
+/** Avisa qué versión del Radar se está viendo y pide los datos completos si la cuenta tiene plan. */
+export function RadarAccess() {
+  const { asOf, full } = useRadar();
+  const [state, setState] = useState<"loading" | "full" | "signed-out" | "plan-required" | "error">("loading");
+  useEffect(() => { void loadFullRadar().then(setState); }, []);
+  if (full) return <p className="rx-access" data-full="">Datos completos y actualizados de tu plan · semana del {dateLabel(asOf)}</p>;
+  return <div className="rx-access" role="status">
+    <p><strong>Vista gratuita:</strong> la foto del Radar al cierre del {dateLabel(asOf)}, con 1 año de historia. Se actualiza una vez al mes.</p>
+    {state === "signed-out" && <p>Con Básico o Plus ves la semana más reciente, la historia completa y el laboratorio. <a href={"/api/research/cuenta/google?consent=0&volver=" + encodeURIComponent(base + "/radar/")}>Entrar con Google</a> · <a href={base + "/planes/#planes"}>Ver planes</a></p>}
+    {state === "plan-required" && <p>Con Básico o Plus ves la semana más reciente, la historia completa y el laboratorio. <a href={base + "/planes/#planes"}>Ver planes</a></p>}
+  </div>;
+}
 
 const HISTORY = 52;
 const TAIL = 5;
@@ -21,8 +38,10 @@ export function RotationChart() {
   const { locale } = useLanguage();
   const quadrantEn: Record<string, string> = { Liderando: "Leading", "Debilitándose": "Weakening", Rezagado: "Lagging", Mejorando: "Improving" };
   const tr = (text: string) => locale === "en" ? quadrantEn[text] ?? text : text;
+  const { end } = useRadar();
   const first = end - HISTORY;
   const [week, setWeek] = useState(end);
+  useEffect(() => { setWeek(end); setPlaying(false); }, [end]);
   const [playing, setPlaying] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const focusSector = sectors.find(([id]) => id === focus);
@@ -31,7 +50,7 @@ export function RotationChart() {
       ? [[focusSector[0], `${focusSector[1]} (sector)`, "#16120f"], ...(industries[focusSector[0]] ?? []).map(([id, name], i) => [id, name, industryColors[i % industryColors.length]] as const)]
       : sectors;
     return list.map(([id, name, color]) => ({ id, name, color, points: radar.weeks.map((_, i) => (i >= first - TAIL ? rotationPoint(id, i) : null)) }));
-  }, [first, focusSector]);
+  }, [first, focusSector, end]);
   const span = useMemo(() => {
     // 95.º percentil de las distancias al centro: un sector extremo no aplasta a los demás.
     const distances = series.flatMap(({ points }) => points.flatMap((p) => p ? [Math.abs(p.x - 100), Math.abs(p.y - 100)] : [])).sort((a, b) => a - b);
@@ -48,7 +67,7 @@ export function RotationChart() {
       return w + 1;
     }), 650);
     return () => window.clearInterval(timer);
-  }, [playing]);
+  }, [playing, end]);
 
   const W = 600, H = 540;
   const pl = 52, pr = 14, pt = 14, pb = 46;
@@ -129,6 +148,7 @@ export function RotationChart() {
 
 export function FlowBoard({ scope = "assets" }: { scope?: "assets" | "industries" }) {
   const [weeks, setWeeks] = useState(13);
+  const { end } = useRadar();
   const rows = flows(end, weeks, scope === "industries" ? industryAssets : undefined);
   const max = Math.max(...rows.map(({ change }) => Math.abs(change)));
   const ten = levelChange("us10y", end, weeks);
@@ -160,21 +180,28 @@ export function BacktestLab() {
   // Cada prueba cuesta 2 créditos: el servidor los descuenta y solo entonces se muestra el resultado de esa combinación.
   const key = [asset, strategy, years, capital].join("|");
   const [ran, setRan] = useState<string | null>(null);
-  const [gate, setGate] = useState<"idle" | "busy" | "signed-out" | "credits" | "error">("idle");
+  const [gate, setGate] = useState<"idle" | "busy" | "signed-out" | "plan" | "credits" | "error">("idle");
+  const { end } = useRadar();
   const [left, setLeft] = useState<number | null>(null);
-  const result = useMemo(() => ran ? backtest(...(ran.split("|").map((v, i) => i === 0 || i === 1 ? v : Number(v)) as [string, Strategy, number, number])) : null, [ran]);
+  const result = useMemo(() => ran ? backtest(...(ran.split("|").map((v, i) => i === 0 || i === 1 ? v : Number(v)) as [string, Strategy, number, number])) : null, [ran, end]);
   const hold = useMemo(() => {
     if (!ran) return null;
     const [a, st, y, c] = ran.split("|");
     return backtest(st === "rotation" ? "SPY" : a, "hold", Number(y), Number(c));
-  }, [ran]);
+  }, [ran, end]);
   const description = strategies.find(([id]) => id === strategy)![2];
   async function runTest() {
     setGate("busy");
+    // Primero los datos completos: solo Básico o Plus pueden usar el laboratorio.
+    const access = await loadFullRadar();
+    if (access === "signed-out") return setGate("signed-out");
+    if (access === "plan-required") return setGate("plan");
+    if (access === "error") return setGate("error");
     try {
       const response = await fetch("/api/research/cuenta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "spend", item: "backtest" }) });
       if (response.status === 401) return setGate("signed-out");
       if (response.status === 402) return setGate("credits");
+      if (response.status === 403) return setGate("plan");
       if (!response.ok) return setGate("error");
       const body = await response.json().catch(() => ({}));
       setLeft(typeof body.available === "number" ? body.available : null);
@@ -186,7 +213,8 @@ export function BacktestLab() {
     <button type="button" className="rx-run-button" disabled={gate === "busy" || current} onClick={() => void runTest()}>
       {current ? "Resultado de esta prueba" : gate === "busy" ? "Calculando…" : "Probar estrategia · 2 créditos"}</button>
     {left !== null && current && <span>Te quedan {left} créditos</span>}
-    {gate === "signed-out" && <p role="status">Entra con tu cuenta para usar el laboratorio. <a href={"/api/research/cuenta/google?consent=0&volver=" + encodeURIComponent(base + "/radar/#laboratorio")}>Entrar con Google</a></p>}
+    {gate === "signed-out" && <p role="status">El laboratorio es para los planes Básico y Plus. Entra con tu cuenta. <a href={"/api/research/cuenta/google?consent=0&volver=" + encodeURIComponent(base + "/radar/#laboratorio")}>Entrar con Google</a></p>}
+    {gate === "plan" && <p role="status">El laboratorio es para los planes Básico y Plus. <a href={base + "/planes/#planes"}>Ver planes</a></p>}
     {gate === "credits" && <p role="status">No te alcanzan los créditos para esta prueba. <a href={base + "/planes/#planes"}>Ver planes</a></p>}
     {gate === "error" && <p role="status">No pudimos iniciar la prueba. Intenta de nuevo.</p>}
   </div>;

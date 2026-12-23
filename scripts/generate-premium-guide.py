@@ -1381,7 +1381,7 @@ def build():
            ("SEC · Lock-up agreements", "https://www.investor.gov/introduction-investing/investing-basics/glossary/lock-agreements"),
            ("OCC · Options Education", "https://www.optionseducation.org/"),
            ("FRED · Federal Reserve Bank of St. Louis", "https://fred.stlouisfed.org/"),
-           ("Datos de precios: Yahoo Finance, cierres semanales ajustados (radar-data.json)", ""),
+           ("Datos de precios: Yahoo Finance, cierres semanales ajustados (radar-full.json)", ""),
            ("Estudios: Ball y Brown (1968); Bernard y Thomas (1989); Field y Hanka, The Expiration of IPO Share Lockups, Journal of Finance (2001); Greetham y Hartnett, The Investment Clock, Merrill Lynch (2004); H. Marks, Mastering the Market Cycle (2018); Lowe v. SEC, 472 U.S. 181 (1985).", ""),
            ("Libros: B. Graham, El inversor inteligente (1949); P. Lynch, Un paso adelante de Wall Street (1989); J. Bogle, El pequeño libro para invertir con sentido común (2007); R. Dalio, Principios (2017).", "")]
     st += [P(f'<b>{escape(n)}</b>' + (f' · <link href="{u}" color="#1F6F78">{escape(u)}</link>' if u else ""), "small") for n, u in src]

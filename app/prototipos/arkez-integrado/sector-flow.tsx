@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { flows, radar, sectors } from "./radar-lab";
-import { radarAsOf } from "./radar-client";
+import { flows, sectors } from "./radar-lab";
+import { RadarAsOf, useRadar } from "./radar-client";
 
 // Rotación de sectores como flujo: compara el rendimiento de cada sector contra el S&P 500.
 // No mide dinero real que entra o sale (eso exige datos de flujos de fondos): muestra hacia dónde rotó el rendimiento.
@@ -11,7 +11,7 @@ const color = Object.fromEntries(sectors.map(([id, , c]) => [id, c]));
 
 export function SectorFlow() {
   const [weeks, setWeeks] = useState<number>(13);
-  const end = radar.weeks.length - 1;
+  const { end } = useRadar();
   const spy = flows(end, weeks, [["SPY", "S&P 500"]])[0]?.change ?? 0;
   const ranked = flows(end, weeks, sectors).map((s) => ({ ...s, rel: s.change - spy }));
   const losers = ranked.slice(-3).reverse(), winners = ranked.slice(0, 3);
@@ -42,6 +42,6 @@ export function SectorFlow() {
         {ranked.map((s) => <li key={s.id}><span>{s.name}</span><i style={{ width: `${Math.min(100, Math.abs(s.rel) * 4)}%`, background: s.rel >= 0 ? "#1f6f73" : "#9b2c2c" }} /><b data-neg={s.rel < 0 || undefined}>{fmt(s.rel)}</b></li>)}
       </ol>
     </div>
-    <p className="sf-note">Puntos porcentuales frente al S&P 500 (SPY) en las últimas {weeks} semanas, al cierre del {radarAsOf}. Las líneas no son dinero medido: muestran hacia dónde se movió el rendimiento relativo. Es contexto histórico, no una señal de compra o venta.</p>
+    <p className="sf-note">Puntos porcentuales frente al S&P 500 (SPY) en las últimas {weeks} semanas, al cierre del <RadarAsOf />. Las líneas no son dinero medido: muestran hacia dónde se movió el rendimiento relativo. Es contexto histórico, no una señal de compra o venta.</p>
   </div>;
 }

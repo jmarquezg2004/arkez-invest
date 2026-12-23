@@ -3,7 +3,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DATA = json.loads((ROOT / "app/prototipos/arkez-integrado/radar-data.json").read_text())
+DATA = json.loads((ROOT / "deployment/radar/radar-full.json").read_text())
 WEEKS = DATA["weeks"]
 END = len(WEEKS) - 1
 COST = 0.001

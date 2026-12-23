@@ -83,10 +83,11 @@ function setup() {
   };
   const handlers = vm.runInNewContext(readFileSync(new URL("../scripts/research-account.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-credits.mjs", import.meta.url), "utf8") +
+    "\nconst radarFullData = { asOf: '2026-12-18', weeks: ['2026-12-18'] };\n" + readFileSync(new URL("../scripts/research-radar.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-delivery.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-admin.mjs", import.meta.url), "utf8") +
-    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits })", sandbox);
+    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits, researchRadarData })", sandbox);
   return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
@@ -536,7 +537,7 @@ test("los precios en créditos de la página coinciden con los que cobra el serv
   assert.deepEqual(Object.fromEntries(listed), Object.fromEntries(Object.entries(catalog).map(([id, { credits }]) => [id, credits])));
 });
 
-test("el backtesting del Radar descuenta 2 créditos en el servidor y exige cuenta y saldo", async () => {
+test("el backtesting del Radar descuenta 2 créditos en el servidor y exige cuenta y plan pagado", async () => {
   const h = setup();
   const { env, researchAccount, sql } = h;
   const run = async (authenticated = true, item = "backtest") => {
@@ -546,7 +547,33 @@ test("el backtesting del Radar descuenta 2 créditos en el servidor y exige cuen
   await login(h);
   assert.equal((await run(false)).status, 401);
   assert.equal((await run(true, "dd")).status, 422, "lo que requiere trabajo humano no se cobra por esta vía");
-  for (let i = 0; i < 10; i += 1) assert.deepEqual(await run(), { status: 200, body: { charged: 2, available: 18 - i * 2 } });
-  assert.equal((await run()).status, 402);
-  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_credit_ledger WHERE item = 'backtest'").get().n, 10);
+  assert.equal((await run()).status, 403, "el plan gratis no usa el laboratorio");
+  const id = sql.prepare("SELECT account FROM research_leads").get().account;
+  sql.prepare("INSERT INTO research_payments VALUES ('in_lab', ?, 'basico', ?)").run(id, Date.now());
+  for (let i = 0; i < 3; i += 1) assert.deepEqual(await run(), { status: 200, body: { charged: 2, available: 218 - i * 2 } });
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_credit_ledger WHERE item = 'backtest'").get().n, 3);
+});
+
+test("el Radar completo solo se entrega a Básico o Plus vigentes; la página pública es la foto del mes anterior", async () => {
+  const h = setup();
+  const { env, researchRadarData, sql } = h;
+  const get = (authenticated = true) => researchRadarData(new Request(origin + "/api/radar/datos", { headers: authenticated ? { Cookie: cookie } : {} }), env);
+  await login(h);
+  assert.equal((await get(false)).status, 401);
+  assert.equal((await get()).status, 403, "cuenta gratis");
+  const id = sql.prepare("SELECT account FROM research_leads").get().account;
+  sql.prepare("INSERT INTO research_payments VALUES ('in_old', ?, 'basico', ?)").run(id, Date.now() - 40 * 86_400_000);
+  assert.equal((await get()).status, 403, "un cobro de hace más de 31 días no abre");
+  sql.prepare("INSERT INTO research_payments VALUES ('in_new', ?, 'basico', ?)").run(id, Date.now());
+  const full = await get();
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get("Cache-Control"), "private, no-store");
+  assert.deepEqual(await full.json(), { asOf: "2026-12-18", weeks: ["2026-12-18"], tier: "basico" });
+
+  const pub = JSON.parse(readFileSync(new URL("../app/prototipos/arkez-integrado/radar-data.json", import.meta.url), "utf8"));
+  const whole = JSON.parse(readFileSync(new URL("../deployment/radar/radar-full.json", import.meta.url), "utf8"));
+  assert.equal(pub.tier, "free");
+  assert.ok(pub.asOf < whole.asOf.slice(0, 8) + "01", "la gratuita termina antes del mes de los datos completos");
+  assert.ok(pub.weeks.length <= 97, "la gratuita no trae la historia completa");
+  for (const series of Object.values(pub.prices)) assert.equal(series.length, pub.weeks.length);
 });

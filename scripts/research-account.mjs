@@ -151,6 +151,8 @@ async function researchAccount(request, env) {
     const user = await researchIdentity(request, env);
     if (!user) return researchReply(401, { error: "account-required" });
     if (!["backtest"].includes(data.item)) return researchReply(422, { error: "item" });
+    // El laboratorio es solo para Básico o Plus vigentes; el plan gratis ve la foto mensual del Radar.
+    if (!await researchActivePlan(env.RESEARCH_DB, user.id, Date.now())) return researchReply(403, { error: "plan-required" });
     const id = await researchSpendCredits(env, user.id, data.item);
     if (!id) return researchReply(402, { error: "credits" });
     const wallet = await researchCreditSummary(env, user.id);

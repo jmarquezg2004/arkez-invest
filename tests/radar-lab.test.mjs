@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { backtest, flows, industries, quadrant, radar, rotationPoint, sectors, strategies } from "../app/prototipos/arkez-integrado/radar-lab.ts";
+import { readFileSync } from "node:fs";
+import * as lab from "../app/prototipos/arkez-integrado/radar-lab.ts";
 
+// Los cálculos se prueban sobre los datos completos que el servidor entrega a Básico y Plus.
+lab.setRadarData(JSON.parse(readFileSync(new URL("../deployment/radar/radar-full.json", import.meta.url), "utf8")));
+const { backtest, flows, industries, quadrant, radar, rotationPoint, sectors, strategies } = lab;
 const end = radar.weeks.length - 1;
 
 test("Radar usa diez años de semanas completas y fechadas", () => {

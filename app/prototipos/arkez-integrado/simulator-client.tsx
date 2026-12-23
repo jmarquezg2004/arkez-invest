@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { base } from "./routes";
-import { assets } from "./radar-lab";
+import { assets, loadFullRadar } from "./radar-lab";
 import { costPresets, simStrategies, simulate, type SimStrategy } from "./simulator-lab";
 
 const pct = (v: number, d = 0) => `${v > 0 ? "+" : ""}${v.toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d })} %`;
@@ -18,7 +18,9 @@ export function PlusSimulator() {
       if (response.status === 401) return setAccess("signed-out");
       const body = response.ok ? await response.json() : null;
       const month = Date.now() - 31 * 86_400_000;
-      setAccess(body?.payments?.some((p: { plan: string; created_at: number }) => p.plan === "plus" && p.created_at > month) ? "plus" : "other");
+      const plus = body?.payments?.some((p: { plan: string; created_at: number }) => p.plan === "plus" && p.created_at > month);
+      // El simulador trabaja sobre la historia completa, que el servidor entrega solo a planes pagados.
+      setAccess(plus && await loadFullRadar() === "full" ? "plus" : "other");
     }).catch(() => { if (!controller.signal.aborted) setAccess("other"); });
     return () => controller.abort();
   }, []);

@@ -1,9 +1,6 @@
 // Simulador Arkez (plan Plus): reglas de entrada y salida sobre cierres semanales reales,
 // con comisión y deslizamiento por operación. Educativo: muestra resultados históricos, no anticipa nada.
-import data from "./radar-data.json" with { type: "json" };
-import type { RadarData } from "./radar-lab";
-
-const radar = data as RadarData;
+import { radar } from "./radar-lab.ts";
 
 export type SimStrategy = "hold" | "ma30" | "cross" | "wmaRsi" | "breakout";
 export const simStrategies: readonly [SimStrategy, string, string][] = [

@@ -454,3 +454,6 @@
 .rx-lab :is(.rx-result,.rx-equity):not([data-current]) { opacity:.45; }
 .sx-lock { display:grid; gap:.4rem; padding:clamp(1rem,3vw,1.6rem); background:var(--lx-panel); color:var(--lx-ink); border:3px solid var(--lx-ink); box-shadow:6px 6px 0 var(--lx-ink); }
 .sx-lock strong { font-size:1.15rem; } .sx-lock p { margin:0; } .sx-lock a { font-weight:800; }
+.rx-access { margin:0 0 1rem; padding:.7rem 1rem; border:2px solid var(--lx-ink); background:#f6e7c8; color:var(--lx-ink); }
+.rx-access p { margin:0; } .rx-access p + p { margin-top:.3rem; } .rx-access a { font-weight:800; }
+.rx-access[data-full] { background:#d8ece9; font-weight:700; }

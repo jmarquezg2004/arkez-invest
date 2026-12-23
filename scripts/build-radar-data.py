@@ -1,4 +1,4 @@
-"""Builds app/prototipos/arkez-integrado/radar-data.json from Yahoo Finance weekly chart downloads.
+"""Builds deployment/radar/radar-full.json (full, server-only) and the free public snapshot from Yahoo Finance weekly chart downloads.
 
 Usage: python3 scripts/build-radar-data.py <directory with SYMBOL.json files>
 Each file is the response of query1.finance.yahoo.com/v8/finance/chart/SYMBOL?range=10y&interval=1wk.
@@ -47,6 +47,10 @@ for name, key in LEVELS.items():
         row.append(round(last, 3) if last is not None else None)
     data["levels"][key] = row
 
-target = root / "app/prototipos/arkez-integrado/radar-data.json"
+target = root / "deployment/radar/radar-full.json"
 target.write_text(json.dumps(data, separators=(",", ":")) + "\n")
 print(target, len(weeks), weeks[0], weeks[-1], target.stat().st_size, "bytes")
+
+# Versión gratuita (foto del mes anterior, 1 año) para la página pública.
+import runpy
+runpy.run_path(str(root / "scripts/radar-public.py"), run_name="__main__")

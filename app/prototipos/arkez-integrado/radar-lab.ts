@@ -2,8 +2,34 @@
 // Sin recomendaciones: todo es simulación histórica y no anticipa resultados futuros.
 import data from "./radar-data.json" with { type: "json" };
 
-export type RadarData = { asOf: string; source: string; weeks: string[]; prices: Record<string, (number | null)[]>; levels: Record<string, (number | null)[]> };
-export const radar = data as RadarData;
+export type RadarData = { asOf: string; source: string; tier?: string; weeks: string[]; prices: Record<string, (number | null)[]>; levels: Record<string, (number | null)[]> };
+/** Datos vigentes: la foto gratuita del mes anterior hasta que el servidor entrega los completos a un plan pagado. */
+export let radar = data as RadarData;
+let radarVersion = 0;
+const radarListeners = new Set<() => void>();
+export const radarStore = {
+  subscribe(listener: () => void) { radarListeners.add(listener); return () => { radarListeners.delete(listener); }; },
+  version: () => radarVersion,
+};
+/** Reemplaza los datos vigentes (los completos del servidor) y avisa a los gráficos. */
+export function setRadarData(full: RadarData) {
+  radar = full; radarVersion += 1;
+  radarListeners.forEach((listener) => listener());
+}
+let fullRequest: Promise<"full" | "signed-out" | "plan-required" | "error"> | null = null;
+/** Pide al servidor el Radar completo (solo Básico o Plus). Se pide una vez por visita. */
+export function loadFullRadar() {
+  fullRequest ??= fetch("/api/radar/datos", { credentials: "same-origin" }).then(async (response) => {
+    if (response.status === 401) return "signed-out" as const;
+    if (response.status === 403) return "plan-required" as const;
+    if (!response.ok) return "error" as const;
+    const full = await response.json() as RadarData;
+    if (!Array.isArray(full.weeks) || !full.prices?.SPY) return "error" as const;
+    setRadarData(full);
+    return "full" as const;
+  }).catch(() => "error" as const);
+  return fullRequest;
+}
 
 export const sectors = [
   ["XLK", "Tecnología", "#1f6f78"], ["XLF", "Financiero", "#7a2333"], ["XLE", "Energía", "#c2410c"],
