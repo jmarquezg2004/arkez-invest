@@ -153,6 +153,35 @@ async function researchBillingPortal(request, env, user) {
   return researchReply(200, { portal: url.href });
 }
 
+// Resumen de la suscripción para el tablero de Mi cuenta. Se lee de Stripe en cada visita (fuente de verdad:
+// cancelaciones y pausas hechas en el portal no pasan por Arkez). Si Stripe falla, la cuenta carga sin el resumen.
+async function researchSubscriptionSummary(env, user) {
+  if (!researchStripeConfigured(env)) return null;
+  const ref = await env.RESEARCH_DB.prepare(`SELECT r.customer FROM research_checkout_refs r
+    WHERE r.account = ? AND r.plan IN ('basico', 'plus') AND r.customer IS NOT NULL
+    AND EXISTS (SELECT 1 FROM research_payments p WHERE p.account = r.account AND p.plan = r.plan)
+    ORDER BY r.expires DESC LIMIT 1`).bind(user.id).first();
+  if (!/^cus_[A-Za-z0-9]+$/.test(ref?.customer ?? "")) return null;
+  const list = await researchStripe(env, "subscriptions?" + new URLSearchParams({ customer: ref.customer, status: "all", limit: "5" }));
+  const prices = { [env.ARKEZ_STRIPE_BASICO_TEST_PRICE]: "basico", [env.ARKEZ_STRIPE_PLUS_TEST_PRICE]: "plus" };
+  const known = (list.data ?? []).filter((sub) => prices[sub.items?.data?.[0]?.price?.id]);
+  // La vigente primero; si no hay, la más reciente (cancelada) para mostrar cuándo cerró.
+  const sub = known.find((item) => !["canceled", "incomplete_expired"].includes(item.status)) ?? known[0];
+  if (!sub) return null;
+  const item = sub.items.data[0];
+  const seconds = (value) => Number.isFinite(value) ? value * 1000 : null;
+  const status = sub.pause_collection ? "paused" : sub.status === "trialing" ? "active" : sub.status;
+  return {
+    plan: prices[item.price.id], status: ["active", "paused", "past_due", "unpaid", "canceled", "incomplete"].includes(status) ? status : "other",
+    // Desde la API 2025-03 el periodo vive en cada ítem; antes, en la suscripción.
+    periodStart: seconds(item.current_period_start ?? sub.current_period_start),
+    periodEnd: seconds(item.current_period_end ?? sub.current_period_end),
+    cancelAtPeriodEnd: sub.cancel_at_period_end === true || Number.isFinite(sub.cancel_at),
+    cancelAt: seconds(sub.cancel_at), endedAt: seconds(sub.ended_at), resumesAt: seconds(sub.pause_collection?.resumes_at),
+    startedAt: seconds(sub.start_date),
+  };
+}
+
 async function researchDeliverOrder(request, env, session, ref, product) {
   if (!researchStripeConfigured(env) || !researchMailConfigured(env) || !env.ASSETS?.fetch) return researchReply(503, { error: "delivery-unavailable" });
   const db = env.RESEARCH_DB;

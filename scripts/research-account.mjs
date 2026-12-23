@@ -132,7 +132,10 @@ async function researchAccount(request, env) {
       db.prepare("SELECT marketing_consent, guide_sent_at FROM research_leads WHERE account = ?").bind(user.id),
     ]);
     const lead = leads[0];
-    return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments,
+    const subscription = payments.some(({ plan }) => plan === "basico" || plan === "plus")
+      ? await researchSubscriptionSummary(env, user).catch(() => null) : null;
+    return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments, subscription,
+      allowance: researchAllowance(payments), credits: payments.reduce((sum, { plan }) => sum + (researchSubscriptionCredits[plan] ?? 0), 0),
       remaining: Math.max(0, researchAllowance(payments) - stories.length),
       guideSent: Boolean(lead?.guide_sent_at), marketingConsent: lead?.marketing_consent === 1 });
   }

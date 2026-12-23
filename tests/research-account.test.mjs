@@ -140,7 +140,7 @@ test("verifica el correo y conserva la consulta gratuita ante fallos o relectura
   assert.equal((await lookup("V", 200)).status, 402);
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_claims WHERE expires IS NULL").get().n, 1);
   const account = await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env);
-  assert.deepEqual(await account.json(), { email: "user@example.com", stories: ["MU"], payments: [], remaining: 0, guideSent: true, marketingConsent: false });
+  assert.deepEqual(await account.json(), { email: "user@example.com", stories: ["MU"], payments: [], subscription: null, allowance: 1, credits: 0, remaining: 0, guideSent: true, marketingConsent: false });
 });
 
 test("un pago de prueba genera factura y envía el material una sola vez al correo verificado", async () => {
@@ -441,4 +441,31 @@ test("el enlace de pago acepta /g/pay/ de Stripe y rechaza cualquier otro domini
   assert.deepEqual(await checkout(), { status: 200, body: { checkout: "https://checkout.stripe.com/g/pay/cs_test_sub#fid" } });
   withUrl("https://checkout.evil.example/c/pay/cs_test_sub");
   assert.deepEqual(await checkout(), { status: 502, body: { error: "checkout-failed", detail: "check-url-checkout.evil.example-c" } });
+});
+
+test("Mi cuenta muestra el estado de la suscripción leído de Stripe y no se rompe si Stripe falla", async () => {
+  const h = setup();
+  const { env, researchAccount, sql } = h;
+  await login(h);
+  const id = sql.prepare("SELECT account FROM research_leads").get().account;
+  sql.prepare("INSERT INTO research_checkout_refs (reference, account, plan, expires, customer) VALUES ('r1', ?, 'basico', 1, 'cus_dash')").run(id);
+  sql.prepare("INSERT INTO research_payments VALUES ('in_1', ?, 'basico', 1)").run(id);
+  const original = h.sandboxFetch;
+  let asked = "";
+  h.setFetch(async (url, options) => {
+    if (!String(url).includes("/v1/subscriptions?")) return original(url, options);
+    asked = String(url);
+    return Response.json({ livemode: false, data: [{ status: "active", cancel_at_period_end: true, cancel_at: 1798000000, start_date: 1795000000,
+      pause_collection: null, items: { data: [{ price: { id: env.ARKEZ_STRIPE_BASICO_TEST_PRICE }, current_period_start: 1795000000, current_period_end: 1798000000 }] } }] });
+  });
+  const read = async () => (await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
+  const body = await read();
+  assert.match(asked, /customer=cus_dash/);
+  assert.deepEqual(body.subscription, { plan: "basico", status: "active", periodStart: 1795000000000, periodEnd: 1798000000000,
+    cancelAtPeriodEnd: true, cancelAt: 1798000000000, endedAt: null, resumesAt: null, startedAt: 1795000000000 });
+  assert.equal(body.credits, 200);
+  h.setFetch(async () => Response.json({ error: { type: "api_error" } }, { status: 500 }));
+  const failed = await read();
+  assert.equal(failed.subscription, null);
+  assert.equal(failed.remaining, 1 + Math.floor(200 / 3));
 });

@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
+import "./account.css";
 import { base, researchCheckoutPath } from "./routes";
 import { useLanguage } from "./language";
-import { researchPlans } from "./research-plan-data";
+import { freeGuide, researchPlans } from "./research-plan-data";
 
-type Account = { email: string; remaining: number; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
+type Subscription = { plan: "basico" | "plus"; status: "active" | "paused" | "past_due" | "unpaid" | "canceled" | "incomplete" | "other";
+  periodStart: number | null; periodEnd: number | null; cancelAtPeriodEnd: boolean; cancelAt: number | null; endedAt: number | null; resumesAt: number | null; startedAt: number | null };
+type Account = { email: string; remaining: number; allowance?: number; credits?: number; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
 
 const copy = {
   es: {
@@ -26,6 +29,14 @@ const copy = {
     consentOn: "Recibes novedades de Arkez.", consentOff: "No recibes novedades de Arkez.", consentEnable: "Recibir novedades", consentDisable: "Dejar de recibir novedades",
     workshop: "Suscribirme al plan Plus (USD 49 al mes, incluye Taller y Guía Premium)",
     notice: "Contenido educativo; no constituye asesoría de inversión personalizada.",
+    dash: "Tu plan", free: "Gratis", freeNote: "Una Visual Story de regalo y la Guía de comparación. Suscríbete para tener créditos cada mes.",
+    status: { active: "Activa", paused: "En pausa", past_due: "Pago pendiente", unpaid: "Pago pendiente", canceled: "Cerrada", incomplete: "Pago incompleto", other: "En revisión", ending: "Termina pronto" },
+    next: "Próximo cobro", ends: "Termina el", ended: "Cerró el", resumes: "Se reanuda el", since: "Suscrito desde", period: "Periodo actual",
+    retry: "Stripe no pudo cobrar. Actualiza tu tarjeta para no perder el plan.", endingNote: "Cancelaste la renovación: conservas el plan y los créditos hasta esa fecha.",
+    pausedNote: "No se cobra mientras está en pausa. Tus créditos acumulados siguen disponibles.",
+    left: "Visual Stories disponibles", used: "usadas", of: "de", creditsNote: (n: number) => `${n} créditos acumulados · 3 créditos por Visual Story`,
+    includes: "Incluye", upgrade: "Pasar a Plus", subscribe: "Ver planes", unknown: "No pudimos leer el estado en Stripe ahora. Tus pagos y créditos están abajo.",
+    history: "Historial",
   },
   en: {
     title: "My account", intro: "Open your Visual Stories and review payments linked to your account.",
@@ -37,15 +48,85 @@ const copy = {
     returned: "If you just paid, sign in with the same Google account you used to start the order. The invoice and materials appear once Stripe confirms the payment and Arkez completes delivery.",
     returnToStory: "Resume lookup", reload: "Refresh payments", resume: "Return to your order",
     billing: "Manage or cancel my subscription", credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
-    invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View the free guide and the workshop", contact: "Questions? Contact us", payer: "Account",
+    invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "See plans and credits", contact: "Questions? Contact us", payer: "Account",
     guideOffer: "The first time you sign in, we’ll send you the Comparison Guide PDF for free.",
     consent: "I want to receive Arkez news and resources by email (optional).",
     guideSent: "Comparison Guide sent to your email.", guidePending: "Your Comparison Guide is on its way. If it doesn’t arrive, sign in again later.",
     consentOn: "You receive Arkez news.", consentOff: "You don’t receive Arkez news.", consentEnable: "Receive news", consentDisable: "Stop receiving news",
     workshop: "Subscribe to Plus (USD 49 a month, includes the Workshop and Premium Guide)",
     notice: "Educational content; it does not constitute personalized investment advice.",
+    dash: "Your plan", free: "Free", freeNote: "One free Visual Story and the Comparison Guide. Subscribe to get credits every month.",
+    status: { active: "Active", paused: "Paused", past_due: "Payment due", unpaid: "Payment due", canceled: "Closed", incomplete: "Incomplete payment", other: "Under review", ending: "Ending soon" },
+    next: "Next charge", ends: "Ends on", ended: "Closed on", resumes: "Resumes on", since: "Subscribed since", period: "Current period",
+    retry: "Stripe couldn’t charge your card. Update it to keep your plan.", endingNote: "You cancelled renewal: you keep the plan and credits until that date.",
+    pausedNote: "No charges while paused. Your accumulated credits remain available.",
+    left: "Visual Stories available", used: "used", of: "of", creditsNote: (n: number) => `${n} accumulated credits · 3 credits per Visual Story`,
+    includes: "Includes", upgrade: "Upgrade to Plus", subscribe: "See plans", unknown: "We couldn’t read your status from Stripe right now. Payments and credits are below.",
+    history: "History",
   },
 };
+
+const planNames = { basico: { es: "Plan Básico", en: "Basic plan" }, plus: { es: "Plan Plus", en: "Plus plan" } };
+const planPrices = { basico: "USD 20", plus: "USD 49" };
+const freePoints = { es: freeGuide.points, en: ["PDF guide sent to your email", "Checklist to compare costs, risk and liquidity", "One Research lookup included in your account"] };
+const planPoints = {
+  basico: { es: researchPlans[0].points, en: ["200 credits a month", "Catalog Research reports and Excel models included", "More daily questions to Isa"] },
+  plus: { es: researchPlans[1].points, en: ["600 credits a month", "Arkez Workshop + Premium Guide by email with the first charge", "1 live 30-min session a month", "More daily questions to Isa"] },
+};
+
+function PlanDashboard({ account, locale, busy, onPortal }: { account: Account; locale: "es" | "en"; busy: boolean; onPortal: () => void }) {
+  const text = copy[locale];
+  const sub = account.subscription;
+  const paid = account.payments.some(({ plan }) => plan === "basico" || plan === "plus");
+  const date = (ms: number | null) => ms ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(ms) : "—";
+  const total = Math.max(account.allowance ?? account.remaining, account.remaining, 1);
+  const used = Math.max(0, total - account.remaining);
+  const ending = sub?.status === "active" && sub.cancelAtPeriodEnd;
+  const state = sub ? (ending ? "ending" : sub.status) : paid ? "other" : "free";
+  const now = Date.now();
+  const progress = sub?.periodStart && sub.periodEnd && sub.periodEnd > sub.periodStart
+    ? Math.min(100, Math.max(0, (now - sub.periodStart) / (sub.periodEnd - sub.periodStart) * 100)) : null;
+  const milestone = !sub ? null
+    : sub.status === "canceled" ? [text.ended, date(sub.endedAt ?? sub.cancelAt)]
+    : sub.status === "paused" ? [text.resumes, sub.resumesAt ? date(sub.resumesAt) : "—"]
+    : ending ? [text.ends, date(sub.cancelAt ?? sub.periodEnd)]
+    : [text.next, date(sub.periodEnd)];
+  const plan = sub?.plan;
+  return <section className="acd" aria-label={text.dash}>
+    <article className="acd-plan" data-state={state}>
+      <header>
+        <p className="acd-kicker">{text.dash}</p>
+        <span className="acd-badge">{state === "free" ? text.free : text.status[state as keyof typeof text.status]}</span>
+      </header>
+      <h2>{plan ? planNames[plan][locale] : paid ? text.payments : text.free}</h2>
+      {plan && <p className="acd-price"><strong>{planPrices[plan]}</strong> {locale === "es" ? "al mes" : "a month"}</p>}
+      {!sub && <p>{paid ? text.unknown : text.freeNote}</p>}
+      {milestone && <div className="acd-milestone"><span>{milestone[0]}</span><strong>{milestone[1]}</strong></div>}
+      {sub && progress !== null && sub.status !== "canceled" && <div className="acd-period">
+        <div className="acd-track" role="img" aria-label={`${text.period}: ${date(sub.periodStart)} – ${date(sub.periodEnd)}`}><i style={{ width: `${progress}%` }} /></div>
+        <p><span>{date(sub.periodStart)}</span><span>{date(sub.periodEnd)}</span></p>
+      </div>}
+      {sub?.status === "past_due" || sub?.status === "unpaid" ? <p className="acd-alert">{text.retry}</p>
+        : ending ? <p className="acd-note">{text.endingNote}</p> : sub?.status === "paused" ? <p className="acd-note">{text.pausedNote}</p> : null}
+      {sub?.startedAt && <p className="acd-since">{text.since} {date(sub.startedAt)}</p>}
+      <div className="acd-actions">
+        {paid && <button type="button" className="acd-primary" disabled={busy} onClick={onPortal}>{text.billing}</button>}
+        {plan !== "plus" && <a className={paid ? "acd-secondary" : "acd-primary"} href={researchCheckoutPath + "?plan=plus"}>{paid ? text.upgrade : text.subscribe} <ArrowUpRight size={15} aria-hidden="true" /></a>}
+      </div>
+    </article>
+    <article className="acd-credits">
+      <p className="acd-kicker">{text.left}</p>
+      <p className="acd-big">{account.remaining}</p>
+      <div className="acd-meter" role="img" aria-label={`${used} ${text.used} ${text.of} ${total}`}><i style={{ width: `${used / total * 100}%` }} /></div>
+      <p className="acd-small">{used} {text.used} {text.of} {total}</p>
+      {(account.credits ?? 0) > 0 && <p className="acd-small">{text.creditsNote(account.credits ?? 0)}</p>}
+    </article>
+    {(plan || !paid) && <article className="acd-features">
+      <p className="acd-kicker">{text.includes}</p>
+      <ul>{(plan ? planPoints[plan][locale] : freePoints[locale]).map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
+    </article>}
+  </section>;
+}
 
 export function ResearchAccount() {
   const { locale } = useLanguage();
@@ -82,6 +163,17 @@ export function ResearchAccount() {
     return () => controller.abort();
   }, []);
 
+  async function openPortal() {
+    setBusy(true); setError(false);
+    try {
+      const response = await fetch("/api/research/cuenta", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "billing" }) });
+      const url = URL.parse((await response.json().catch(() => ({}))).portal ?? "");
+      if (!response.ok || url?.origin !== "https://billing.stripe.com") throw new Error();
+      window.location.assign(url.href);
+    } catch { setError(true); setBusy(false); }
+  }
+
   async function logOut() {
     setError(false);
     setBusy(true);
@@ -101,13 +193,13 @@ export function ResearchAccount() {
   return <main className="ai-checkout" data-arkez-localized>
     <div className="container-shell">
       <header className="ai-checkout-header"><p className="eyebrow">Arkez Invest</p><h1>{text.title}</h1><p>{text.intro}</p></header>
+      {status === "ready" && account && <PlanDashboard account={account} locale={locale} busy={busy} onPortal={() => void openPortal()} />}
       <section className="ai-checkout-summary" aria-label={text.payer}>
         {arrival === "simulado" && <p>{text.simulated}</p>}
         {arrival === "stripe" && <p>{text.returned}</p>}
         {status !== "ready" ? <p role="status">{status === "loading" ? text.loading : text.unavailable}</p>
           : account ? <>
             <h2>{account.email}</h2>
-            <dl><div><dt>{text.credits}</dt><dd>{account.remaining}</dd></div></dl>
             <p>{account.guideSent ? text.guideSent : text.guidePending}</p>
             <p>{account.marketingConsent ? text.consentOn : text.consentOff}{" "}
               <button type="button" disabled={busy} onClick={async () => {
@@ -119,21 +211,10 @@ export function ResearchAccount() {
                   await refresh();
                 } catch { setError(true); } finally { setBusy(false); }
               }}>{account.marketingConsent ? text.consentDisable : text.consentEnable}</button></p>
-            <p><a href={researchCheckoutPath + "?plan=plus"}>{text.workshop} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
-            {account.payments.some(({ plan }) => plan === "basico" || plan === "plus") && <p><button type="button" disabled={busy} onClick={async () => {
-              setBusy(true); setError(false);
-              try {
-                const response = await fetch("/api/research/cuenta", { method: "POST", headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ action: "billing" }) });
-                const url = URL.parse((await response.json().catch(() => ({}))).portal ?? "");
-                if (!response.ok || url?.origin !== "https://billing.stripe.com") throw new Error();
-                window.location.assign(url.href);
-              } catch { setError(true); setBusy(false); }
-            }}>{text.billing}</button></p>}
             {account.stories.length > 0 && <><h3>{text.stories}</h3><ul>{account.stories.map(ticker => <li key={ticker}>
               <a href={base + "/research/?ticker=" + encodeURIComponent(ticker)}>{ticker} <ArrowUpRight size={14} aria-hidden="true" /></a>
             </li>)}</ul></>}
-            {account.payments.length > 0 && <><h3>{text.payments}</h3><ul>{account.payments.map((payment, index) => <li key={index}>
+            {account.payments.length > 0 && <><h3>{text.history}</h3><ul className="acd-history">{account.payments.map((payment, index) => <li key={index}>
               {researchPlans.find(({ id }) => id === payment.plan)?.name ?? (payment.plan === "taller" ? "Taller Arkez + Guía Premium" : payment.plan)} · {new Intl.DateTimeFormat(locale).format(payment.created_at)}
               {" · "}{payment.sent_at ? text.sent : text.pending}
               {payment.invoice_url && <>{" · "}<a href={payment.invoice_url} target="_blank" rel="noopener noreferrer">{text.invoice}</a></>}
