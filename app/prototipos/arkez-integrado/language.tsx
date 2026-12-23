@@ -24,7 +24,7 @@ function initialLanguage(): Locale {
 }
 
 const attributes = ["aria-label", "placeholder", "alt", "title"] as const;
-const skip = "script,style,svg,code,[translate='no'],[data-arkez-localized]";
+const skip = "script,style,code,[translate='no'],[data-arkez-localized]";
 const params = { sourceLanguage: "es", targetLanguage: "en" };
 
 export function PreviewLanguage({ children }: { children: ReactNode }) {
@@ -94,11 +94,12 @@ export function PreviewLanguage({ children }: { children: ReactNode }) {
 
     void import("./english").then(({ english }) => {
       if (stopped) return;
-      function find(source: string) {
+      function find(source: string, exactOnly = false) {
         const value = source.trim();
-        const exact = english(value);
+        const exact = english(value) ?? english(localizeNumbers(value));
         if (exact) return Promise.resolve(exact);
-        if (!automatic.current || !/\p{L}/u.test(value)) return Promise.resolve(undefined);
+        // Chart labels take only reviewed translations, never the browser's.
+        if (exactOnly || !automatic.current || !/\p{L}/u.test(value)) return Promise.resolve(undefined);
         let result = pending.get(value);
         if (!result) {
           result = automatic.current.translate(value).then((text) => text.trim()).catch(() => undefined);
@@ -119,7 +120,7 @@ export function PreviewLanguage({ children }: { children: ReactNode }) {
         if (node.parentElement?.closest(skip)) return;
         const source = node.data;
         if (!source.trim() || textHistory.get(node)?.output === source) return;
-        void find(source).then((found) => {
+        void find(source, Boolean(node.parentElement?.closest("svg"))).then((found) => {
           const translated = localizeNumbers(found ?? source.trim());
           if (stopped || !translated || source !== node.data || !page?.contains(node)) return;
           // A lone " %" after a number goes without the space in English.
@@ -135,7 +136,7 @@ export function PreviewLanguage({ children }: { children: ReactNode }) {
         for (const key of attributes) {
           const source = element.getAttribute(key);
           if (!source?.trim() || attributeHistory.get(element)?.get(key)?.output === source) continue;
-          void find(source).then((output) => {
+          void find(source, Boolean(element.closest("svg"))).then((output) => {
             if (stopped || !output || source === output || element.getAttribute(key) !== source || !page?.contains(element)) return;
             const history = attributeHistory.get(element) ?? new Map();
             history.set(key, { source, output });

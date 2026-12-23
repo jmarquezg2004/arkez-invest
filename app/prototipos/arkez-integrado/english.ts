@@ -5,6 +5,7 @@ import monitor from "./english-monitor.json";
 import offer from "./english-offer.json";
 import plans from "./english-plans.json";
 import tools from "./english-tools.json";
+import pageCopy from "./english-pages.json";
 
 const copy: Record<string, string> = {
   "Inicio": "Home",
@@ -541,7 +542,12 @@ const home: Record<string, string> = {
 };
 
 const usd = (value: string) => value.replace(/\./g, "").replace(",", ".");
+const months: Record<string, string> = { enero: "January", febrero: "February", marzo: "March", abril: "April", mayo: "May", junio: "June",
+  julio: "July", agosto: "August", septiembre: "September", setiembre: "September", octubre: "October", noviembre: "November", diciembre: "December",
+  ene: "Jan", feb: "Feb", mar: "Mar", abr: "Apr", may: "May", jun: "Jun", jul: "Jul", ago: "Aug", sep: "Sep", oct: "Oct", nov: "Nov", dic: "Dec" };
 const patterns: [RegExp, (...m: string[]) => string][] = [
+  [/^(\d{1,2}) de ([a-z]+)\.? de (\d{4})$/, (all, d, m, y) => months[m] ? `${months[m]} ${d}, ${y}` : all],
+  [/^([a-z]+) de (\d{4})$/, (all, m, y) => months[m] ? `${months[m]} ${y}` : all],
   [/^USD ([\d.]+)$/, (_, n) => `USD\u00a0${n.replace(/\./g, ",")}`],
   [/^Año (\d+)$/, (_, n) => `Year ${n}`],
   [/^(\d+) créditos?$/, (_, n) => `${n} credit${n === "1" ? "" : "s"}`],
@@ -571,6 +577,7 @@ export function english(raw: string): string | undefined {
   if (Object.hasOwn(offer, text)) return (offer as Record<string, string>)[text];
   if (Object.hasOwn(plans, text)) return (plans as Record<string, string>)[text];
   if (Object.hasOwn(tools, text)) return (tools as Record<string, string>)[text];
+  if (Object.hasOwn(pageCopy, text)) return (pageCopy as Record<string, string>)[text];
   for (const [pattern, build] of patterns) {
     const match = text.match(pattern);
     if (match) return build(...match);
