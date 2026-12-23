@@ -117,11 +117,14 @@ export function createIsaHandler({ identify = async () => null, now = Date.now }
         { role: "system", content: isaSystemPrompt(data.locale) },
         { role: "user", content: JSON.stringify({ heading: data.heading, excerpt: data.excerpt, question: data.question }) },
       ];
-      const result = await env.AI.run(isaModel, { messages, max_tokens: 200 });
+      const result = await env.AI.run(isaModel, { messages, max_tokens: 260 });
       const text = result?.response ?? result?.choices?.[0]?.message?.content;
       const tokens = Number(result?.usage?.total_tokens) || Math.ceil((JSON.stringify(messages).length + String(text ?? "").length) / 4);
       await quota.spend(allowance, tokens).catch(() => {});
-      const answer = screenIsaAnswer(text, data.locale);
+      const screened = screenIsaAnswer(text, data.locale);
+      // Si el modelo se corta por el tope de tokens, la respuesta termina en la última oración completa.
+      const cut = screened && !/[.!?…)»"]\s*$/.test(screened) ? screened.slice(0, Math.max(...[".", "!", "?", "…"].map((mark) => screened.lastIndexOf(mark))) + 1) : screened;
+      const answer = cut && cut.length > 40 ? cut : screened;
       if (!answer) return reply(502, { error: "model" });
       return reply(200, allowance ? { answer, tier: allowance.tier, remaining: Math.max(0, Math.floor((allowance.limit - allowance.used - tokens) / 1_800)) } : { answer });
     } catch {

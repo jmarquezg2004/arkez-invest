@@ -134,3 +134,10 @@ test("ISA usa el modelo rápido y aplica un límite diario de tokens por persona
   assert.equal([...db.usage].find(([key]) => key.endsWith("|u:miembro"))[1], 90_000);
   assert.equal([...db.usage].find(([key]) => key.endsWith("|*shared"))[1], 36_000);
 });
+
+test("ISA no entrega respuestas cortadas a mitad de frase", async () => {
+  const response = await createIsaHandler()(ask("¿Qué es un fondo indexado?"), { AI: {
+    run: async () => ({ response: "Un fondo indexado replica un índice. Sus costos suelen ser bajos. Para calcular deudas, retiro y com" }),
+  } });
+  assert.deepEqual(await response.json(), { answer: "Un fondo indexado replica un índice. Sus costos suelen ser bajos." });
+});
