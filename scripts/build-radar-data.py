@@ -13,7 +13,7 @@ import sys
 ASSETS = ["SPY", "QQQ", "IWM", "GLD", "TLT", "BTC-USD", "XLK", "XLF", "XLE", "XLV", "XLI", "XLY", "XLP", "XLU", "XLB", "XLRE", "XLC"]
 # Industrias por sector (drill-down del gráfico de rotación).
 INDUSTRIES = ["SMH", "IGV", "CIBR", "KRE", "KBE", "IAI", "KIE", "XOP", "OIH", "XBI", "IHI", "PPH", "ITA", "IYT", "PAVE", "XHB", "XRT", "GDX", "XME", "ICLN"]
-LEVELS = {"TNX": "us10y", "IRX": "us3m", "DX-Y.NYB": "dxy"}
+LEVELS = {"TNX": "us10y", "IRX": "us3m", "DX-Y.NYB": "dxy", "MXN=X": "usdmxn", "COP=X": "usdcop"}
 
 source = pathlib.Path(sys.argv[1])
 root = pathlib.Path(__file__).resolve().parent.parent

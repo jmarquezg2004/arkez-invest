@@ -175,3 +175,41 @@ body:has(.nx) > :is(.site-header, .site-footer) { display: none; }
 
 .nx-button-learning { background:#f1c978;color:#102030;border:1px solid #f1c978; }
 .nx-button-learning:hover { background:#ffe2a0;color:#102030; }
+/* Recorrido de la portada */
+.nx-tour { position: relative; height: 480vh; background: #0b1321; color: #fffaf0; }
+.nx-tour-stage { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.nx-tour-art { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; will-change: transform; }
+.nx-tour-art img { display: block; width: 1600px; height: 900px; max-width: none; }
+.nx-tour-shade { position: absolute; inset: 0; pointer-events: none; transition: background .5s; background: linear-gradient(90deg, rgba(8,14,26,.9) 0%, rgba(8,14,26,.62) 40%, rgba(8,14,26,0) 68%); }
+.nx-tour-shade[data-step="0"] { background: radial-gradient(ellipse at 50% 60%, rgba(8,14,26,.35), rgba(8,14,26,.8)); }
+.nx-tour-card { position: absolute; left: max(5vw,1rem); top: 50%; width: min(31rem, calc(100% - 7rem)); transform: translateY(calc(-50% + 1.5rem)); opacity: 0; visibility: hidden; transition: opacity .45s, transform .45s, visibility 0s .45s; }
+.nx-tour-card[data-on] { opacity: 1; visibility: visible; transform: translateY(-50%); transition: opacity .45s, transform .45s; }
+.nx-tour-card .nx-kicker { color: var(--nx-gold); }
+.nx-tour-card h2 { margin: .6rem 0 .8rem; font-size: clamp(2rem,4vw,3.4rem); line-height: 1.02; letter-spacing: -.03em; color: #fffaf0; }
+.nx-tour-card p { color: #ece2cf; font-size: 1.05rem; line-height: 1.55; }
+.nx-tour-fact { display: block; margin: 1rem 0 1.3rem; padding: .7rem .9rem; border-left: 3px solid var(--nx-gold); background: rgba(255,250,240,.1); font-weight: 650; color: #fffaf0; }
+.nx-tour-intro { left: 50%; width: min(60rem, calc(100% - 2rem)); text-align: center; transform: translate(-50%, calc(-50% + 1.5rem)); }
+.nx-tour-intro[data-on] { transform: translate(-50%, -50%); }
+.nx-tour-intro h1 { margin: .9rem 0 1.15rem; font-size: clamp(2.8rem,6.5vw,7.2rem); font-weight: 640; letter-spacing: -.035em; line-height: .985; color: #fffaf0; }
+.nx-tour-intro h1 em { display: block; color: #efd5a7; font-style: normal; }
+.nx-tour-intro > p { max-width: 40rem; margin-inline: auto; }
+.nx-tour-intro .nx-hero-actions { justify-content: center; }
+.nx-tour-lift { position: absolute; right: max(2vw,.6rem); top: 50%; transform: translateY(-50%); display: grid; gap: .5rem; }
+.nx-tour-lift button { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; background: none; border: 0; color: #fffaf0; font: 600 .8rem/1 inherit; padding: .2rem; }
+.nx-tour-lift button::after { content: ""; width: .8rem; height: .8rem; border-radius: 50%; border: 2px solid var(--nx-gold); background: rgba(11,19,33,.6); transition: background .3s, transform .3s; }
+.nx-tour-lift button[aria-current]::after { background: var(--nx-gold); transform: scale(1.25); }
+.nx-tour-lift span { opacity: .75; }
+.nx-tour-lift button[aria-current] span { opacity: 1; color: #efd5a7; }
+.nx-tour-skip { position: absolute; left: 50%; bottom: 1.4rem; transform: translateX(-50%); display: inline-flex; gap: .4rem; align-items: center; padding: .55rem .95rem; border: 1px solid rgba(255,250,240,.45); background: rgba(11,19,33,.55); color: #fffaf0; font: 650 .85rem/1 inherit; border-radius: 999px; }
+.nx-tour-progress { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--nx-gold); transform-origin: 0 50%; transition: transform .4s; }
+@media (max-width: 700px) {
+  .nx-tour { height: 440vh; }
+  .nx-tour-shade:not([data-step="0"]) { background: linear-gradient(0deg, rgba(8,14,26,.92) 0%, rgba(8,14,26,.6) 45%, rgba(8,14,26,.1) 75%); }
+  .nx-tour-card:not(.nx-tour-intro) { top: auto; bottom: 4.2rem; left: 1rem; width: calc(100% - 4.6rem); transform: translateY(1.5rem); }
+  .nx-tour-card:not(.nx-tour-intro)[data-on] { transform: none; }
+  .nx-tour-card h2 { font-size: 1.9rem; }
+  .nx-tour-card p { font-size: .97rem; }
+  .nx-tour-lift span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .nx-tour-card, .nx-tour-shade, .nx-tour-progress { transition: none; } }
+.nx-tour-lift { padding: .55rem .5rem; border-radius: 10px; background: rgba(8,14,26,.62); backdrop-filter: blur(4px); }

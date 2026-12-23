@@ -1,5 +1,6 @@
 import { ArrowUpRight, TriangleAlert } from "lucide-react";
 import { Hero, Notice } from "./learn";
+import { SectorFlow } from "./sector-flow";
 import { BacktestLab, FlowBoard, RotationChart, radarAsOf } from "./radar-client";
 import { StrategySimulator } from "./simulator-client";
 import { cycleMap, trackers } from "./radar-content";
@@ -20,6 +21,8 @@ export function RadarPage() {
       <h2>¿Hacia qué sectores está rotando el dinero?</h2>
       <p className="lx-sub">Cada punto es un sector del S&amp;P 500 comparado con el índice; toca uno para abrir sus industrias (20 ETF de industria en total). A la derecha, el sector lo hace mejor que el mercado; arriba, esa ventaja está acelerando. Reproduce las últimas 52 semanas y mira cómo giran. Datos semanales al {radarAsOf}.</p>
       <RotationChart />
+      <h3 className="sf-title">El mismo movimiento, visto como flujo</h3>
+      <SectorFlow />
     </div></section>
     <section className="lx-band lx-band-paper2" id="liquidez"><div className="container-shell">
       <p className="lx-kicker">02 · Liquidez</p>

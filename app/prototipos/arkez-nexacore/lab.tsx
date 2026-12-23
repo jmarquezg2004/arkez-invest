@@ -9,6 +9,7 @@ import { StartQuiz } from "../arkez-integrado/learn-client";
 import { DebtCalculator } from "../arkez-integrado/calculators-client";
 import { FlowBoard } from "../arkez-integrado/radar-client";
 import { learnHref } from "../arkez-integrado/routes";
+import { RemittanceMap } from "../arkez-integrado/remittance-map";
 
 const AiRelationGraph = dynamic(() => import("@/arkez-visual-engine/components/ai-relation-graph").then(({ AiRelationGraph }) => AiRelationGraph), {
   ssr: false,
@@ -26,7 +27,7 @@ const tools = [
   { name: "Cadena de la IA", title: "Mapa de relaciones de IA", text: "Busca una empresa o toca un círculo: verás quién le suministra, quién la financia y con quién compite.",
     href: learnHref("explore") + "ecosistema-ia/", cta: "Ver las 7 etapas de la cadena", Component: () => <div className="nx-ai-graph"><AiRelationGraph /></div> },
   { name: "Envíos de dinero", title: "Arkez Monitor", text: "Compara cuánto llega de verdad a tu familia por cada ruta (cuenta multimoneda, agente en efectivo, banco o cripto) y, para Colombia, la brecha entre USDT y la TRM.",
-    href: learnHref("monitor"), cta: "Abrir el Monitor", Component: null },
+    href: learnHref("monitor"), cta: "Abrir el Monitor", dark: true, Component: () => <RemittanceMap ctaHref={learnHref("monitor") + "#enviar"} /> },
 ] as const;
 
 export function FinancialLab() {
@@ -42,11 +43,11 @@ export function FinancialLab() {
           {tools.map(({ name }, index) => <button key={name} type="button" id={`nx-lab-${index}`} aria-controls={`nx-desk-${index}`} aria-pressed={active === index} onClick={() => setActive(index)}>{name}</button>)}
         </div>
         <MotionConfig reducedMotion="user">
-          {tools.map(({ title, text, href, cta, Component }, index) => <div key={title} className="nx-lab-desk" id={`nx-desk-${index}`} hidden={active !== index}>
+          {tools.map((tool, index) => { const { title, text, href, cta, Component } = tool; const dark = "dark" in tool; return <div key={title} className="nx-lab-desk" id={`nx-desk-${index}`} hidden={active !== index}>
             <header><h3>{title}</h3><p>{text}</p></header>
-            {Component && opened.includes(index) && <div className="lx nx-real-tool"><Component /></div>}
+            {opened.includes(index) && <div className={dark ? "mx-night nx-real-tool nx-real-dark" : "lx nx-real-tool"}><Component /></div>}
             <a className="nx-tool-link" href={href}>{cta}<ArrowUpRight size={17} aria-hidden="true" /></a>
-          </div>)}
+          </div>; })}
         </MotionConfig>
       </div>
     </div>

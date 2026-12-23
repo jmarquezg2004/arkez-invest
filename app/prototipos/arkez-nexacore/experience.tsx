@@ -1,30 +1,14 @@
-import { ArrowDown, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { FloatingNav, PathExplorer } from "./interactions";
 import { ServiceDeck } from "./product-scenes";
 import { Comparison, LearningStages } from "./narratives";
 import { FinancialLab } from "./lab";
-import poster from "./arquitectura.webp";
-import mobilePoster from "./arquitectura-movil.webp";
+import { HeroTour } from "./hero-tour";
 
 export function NexaExperience({ standalone = true, closing = true, learningHref, children }: { standalone?: boolean; closing?: boolean; learningHref?: string; children?: React.ReactNode }) {
   return <div className="nx">
     {standalone && <FloatingNav />}
-    <section className="nx-hero" aria-labelledby="nx-title">
-      <picture>
-        <source media="(max-width: 650px)" srcSet={mobilePoster.src} />
-        <img className="nx-hero-image" src={poster.src} width={poster.width} height={poster.height} alt="" fetchPriority="high" />
-      </picture>
-      <div className="nx-hero-inner">
-        <p className="nx-kicker">Educación financiera aplicada</p>
-        <h1 id="nx-title">
-          Entiende tu dinero.
-          <em>Decide con criterio.</em>
-        </h1>
-        <p>El mercado no va en línea recta. Formación, guía y simuladores para decidir con más criterio y menos afán.</p>
-        <div className="nx-hero-actions"><a className="nx-button nx-button-light" href="#nx-herramientas">Probar herramientas <ArrowRight size={18} /></a>{learningHref ? <a className="nx-button nx-button-learning" href={learningHref}>Encuentra tu ruta de aprendizaje <ArrowRight size={17} /></a> : <a href="#nx-caminos">Elegir mi nivel <ArrowDown size={17} /></a>}</div>
-      </div>
-      <a className="nx-hero-index" href="#nx-servicios">Explorar servicios <ArrowDown size={16} /></a>
-    </section>
+    <HeroTour learningHref={learningHref} />
     <ServiceDeck />
     <Comparison />
     <LearningStages />
