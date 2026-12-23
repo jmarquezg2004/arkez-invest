@@ -4,7 +4,8 @@ const getHeadlines = createPreviewNews({ enrich: true, archive: directoryArchive
 const getNewsPhoto = createNewsPhoto(getHeadlines, fetch, [...archivedHeadlines, ...directoryArchive]);
 const getMarket = createMarketLookup();
 const getCompanyStory = createCompanyStoryHandler({ lookup: getMarket });
-const askIsa = createIsaHandler();
+// La cuenta (si la hay) define el límite diario de ISA: visitante, cuenta gratis o plan pagado.
+const askIsa = createIsaHandler({ identify: (request, env) => researchAuthConfig(env) ? researchIdentity(request, env) : Promise.resolve(null) });
 const stagingHeaders = {
   ...(stagingRevision && { "X-Arkez-Revision": stagingRevision }),
   "X-Robots-Tag": "noindex, nofollow",

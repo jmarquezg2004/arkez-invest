@@ -21,6 +21,8 @@ const text = {
     downloading: "Preparando el modelo en este navegador…",
     localModel: "Respuesta generada en este navegador. Verifica los datos antes de usarlos.",
     quota: "El servicio de preguntas abiertas alcanzó su límite temporal. Las respuestas de la biblioteca siguen disponibles.",
+    daily: "Llegaste al límite diario de preguntas abiertas. Vuelve mañana o, con los planes Básico o Plus, pregunta muchas más veces al día. Las respuestas de la biblioteca siguen disponibles.",
+    dailyMember: "Llegaste al límite diario de preguntas abiertas de tu plan. Se renueva mañana.",
     error: "ISA no pudo responder esta vez. Prueba con un ejemplo guiado.",
     link: "Abrir recurso",
     more: "Si quieres profundizar, solicita un servicio, reporte o informe de Arkez Invest.",
@@ -37,6 +39,8 @@ const text = {
     downloading: "Setting up the model in this browser…",
     localModel: "Answer generated in this browser. Verify facts before relying on them.",
     quota: "The open-question service reached its temporary limit. Library answers are still available.",
+    daily: "You reached today's limit for open questions. Come back tomorrow, or ask many more times a day with the Basic or Plus plan. Library answers are still available.",
+    dailyMember: "You reached your plan's daily limit for open questions. It resets tomorrow.",
     error: "ISA couldn't answer this time. Try a guided example.",
     link: "Open resource",
     more: "To explore further, request a service or report from Arkez Invest.",
@@ -185,25 +189,31 @@ export function IsaAssistant() {
     setBusy(allowDownload ? "download" : "ask");
     setCanDownload(false);
     try {
+      // Primero el servidor (rápido). El modelo de este navegador queda como respaldo si el servidor no responde.
+      let response: Response | null = null;
+      let result: { answer?: unknown; error?: string; tier?: string } | null = null;
+      if (!allowDownload) {
+        response = await fetch("/api/isa", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: question.trim(), locale, ...context }), signal: AbortSignal.any([current.signal, AbortSignal.timeout(15_000)]),
+        }).catch(() => null);
+        if (current.signal.aborted) return;
+        result = response ? await response.json().catch(() => null) : null;
+        if (current.signal.aborted) return;
+        const message = response?.ok ? screenIsaAnswer(result?.answer, locale) : undefined;
+        if (message) { setAnswer({ message, href: base + "/empieza-aqui/" }); return; }
+      }
       const onDevice = await answerOnDevice(question.trim(), locale, context, current.signal, allowDownload).catch(() => undefined);
       if (current.signal.aborted) return;
       if (onDevice) { setAnswer({ message: onDevice, localModel: true, href: base + "/empieza-aqui/" }); return; }
       if (allowDownload) { setAnswer({ message: copy.error }); return; }
-      const response = await fetch("/api/isa", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: question.trim(), locale, ...context }), signal: AbortSignal.any([current.signal, AbortSignal.timeout(15_000)]),
-      });
-      if (current.signal.aborted) return;
-      const result = response.ok ? await response.json() : null;
-      if (current.signal.aborted) return;
-      const message = screenIsaAnswer(result?.answer, locale);
-      if (message) {
-        setAnswer({ message, href: base + "/empieza-aqui/" });
+      if (result?.error === "daily-limit") {
+        setAnswer(result.tier === "member" ? { message: copy.dailyMember } : { message: copy.daily, href: base + "/planes/" });
       } else {
-        setAnswer({ message: response.status === 429 ? copy.quota : copy.unavailable, href: base + "/research/" });
-        const availability = await isaLocalAvailability(locale);
-        if (!current.signal.aborted) setCanDownload(availability === "downloadable" || availability === "downloading");
+        setAnswer({ message: response?.status === 429 ? copy.quota : copy.unavailable, href: base + "/research/" });
       }
+      const availability = await isaLocalAvailability(locale);
+      if (!current.signal.aborted) setCanDownload(availability === "downloadable" || availability === "downloading");
     } catch {
       if (!current.signal.aborted) setAnswer({ message: copy.error });
     } finally {

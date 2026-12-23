@@ -74,3 +74,63 @@ test("ISA distingue PFGRUPSURA del emisor y de sus participaciones sin consultar
   assert.match(ambiguous.answer, /¿Te refieres a Grupo SURA, a Seguros SURA o a EPS SURA\?/);
   assert.equal((await handler(ask("¿Qué cubre mi plan de EPS SURA?"), {})).status, 503);
 });
+
+// D1 mínimo para el límite diario: solo las sentencias que usa ISA.
+function fakeDb({ paid = [] } = {}) {
+  const usage = new Map();
+  const statement = (sql, args = []) => ({
+    sql, args, bind: (...values) => statement(sql, values),
+    async run() {
+      if (sql.startsWith("INSERT INTO isa_usage")) {
+        const [day, who, tokens] = args;
+        usage.set(day + "|" + who, (usage.get(day + "|" + who) ?? 0) + tokens);
+      }
+      return {};
+    },
+    async first() { return sql.includes("research_payments") && paid.includes(args[0]) ? { 1: 1 } : null; },
+    async all() {
+      const [day, who] = args;
+      return { results: [who, "*shared"].filter((key) => usage.has(day + "|" + key)).map((key) => ({ who: key, tokens: usage.get(day + "|" + key) })) };
+    },
+  });
+  return { usage, prepare: (sql) => statement(sql), batch: async (list) => Promise.all(list.map((item) => item.run())) };
+}
+
+function askFrom(ip, question = "¿Qué es un ETF?") {
+  const request = ask(question);
+  request.headers.set("CF-Connecting-IP", ip);
+  return request;
+}
+
+test("ISA usa el modelo rápido y aplica un límite diario de tokens por persona", async () => {
+  const db = fakeDb({ paid: ["miembro"] });
+  const models = [];
+  const AI = { run: async (name) => { models.push(name); return { response: "Un ETF es un fondo que cotiza en bolsa.", usage: { total_tokens: 9_000 } }; } };
+  const handler = createIsaHandler({ identify: async (request) => {
+    const user = request.headers.get("X-Test-User");
+    return user ? { id: user, email: user + "@example.com" } : null;
+  } });
+  const memberHandler = createIsaHandler({ identify: async () => ({ id: "miembro", email: "miembro@example.com" }) });
+  const env = { AI, RESEARCH_DB: db };
+  // Visitante sin cuenta: 20.000 tokens al día.
+  for (const expected of [200, 200, 200, 429]) assert.equal((await handler(askFrom("203.0.113.5"), env)).status, expected);
+  const blocked = await handler(askFrom("203.0.113.5"), env);
+  assert.deepEqual(await blocked.json(), { error: "daily-limit", tier: "visitor" });
+  // Otra persona no hereda el consumo del primero.
+  assert.equal((await handler(askFrom("198.51.100.7"), env)).status, 200);
+  // Un plan pagado pregunta mucho más.
+  // (Cada instancia también limita 5 preguntas por minuto e IP, así que se reparten entre instancias.)
+  for (let index = 0; index < 10; index += 1) {
+    const request = askFrom("192.0.2.9");
+    request.headers.set("X-Test-User", "miembro");
+    const response = await (index < 5 ? handler : memberHandler)(request, env);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).tier, "member");
+  }
+  assert.ok(models.every((name) => name === "@cf/meta/llama-3.1-8b-instruct-fp8-fast"));
+  // No se guardan IP ni preguntas: solo claves anónimas.
+  assert.ok([...db.usage.keys()].every((key) => !key.includes("203.0.113.5") && !key.includes("ETF")));
+  // El consumo del plan pagado no descuenta del tope compartido de visitantes y cuentas gratis.
+  assert.equal([...db.usage].find(([key]) => key.endsWith("|u:miembro"))[1], 90_000);
+  assert.equal([...db.usage].find(([key]) => key.endsWith("|*shared"))[1], 36_000);
+});
