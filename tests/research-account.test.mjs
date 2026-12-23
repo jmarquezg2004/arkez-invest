@@ -535,3 +535,18 @@ test("los precios en créditos de la página coinciden con los que cobra el serv
   const listed = [...page.matchAll(/\{ id: "(\w+)", item: "[^"]+", credits: (\d+)/g)].map(([, id, credits]) => [id, Number(credits)]);
   assert.deepEqual(Object.fromEntries(listed), Object.fromEntries(Object.entries(catalog).map(([id, { credits }]) => [id, credits])));
 });
+
+test("el backtesting del Radar descuenta 2 créditos en el servidor y exige cuenta y saldo", async () => {
+  const h = setup();
+  const { env, researchAccount, sql } = h;
+  const run = async (authenticated = true, item = "backtest") => {
+    const response = await researchAccount(accountPost({ action: "spend", item }, authenticated), env);
+    return { status: response.status, body: await response.json() };
+  };
+  await login(h);
+  assert.equal((await run(false)).status, 401);
+  assert.equal((await run(true, "dd")).status, 422, "lo que requiere trabajo humano no se cobra por esta vía");
+  for (let i = 0; i < 10; i += 1) assert.deepEqual(await run(), { status: 200, body: { charged: 2, available: 18 - i * 2 } });
+  assert.equal((await run()).status, 402);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_credit_ledger WHERE item = 'backtest'").get().n, 10);
+});

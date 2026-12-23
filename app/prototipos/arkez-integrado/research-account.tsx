@@ -92,7 +92,7 @@ const itemNames: Record<CreditItem, string> = {
   sesion: "Live 30-minute session", guia: "Premium Guide PDF",
 };
 const itemNotes: Partial<Record<CreditItem, string>> = {
-  isa: "Only beyond your free daily limit", backtest: "Free for now on the public Radar", story: "AI-generated from its official report",
+  isa: "Only beyond your free daily limit", backtest: "Charged each time you run a test", story: "AI-generated from its official report",
   alerta: "Per month", plataforma: "Written guide on the platform you choose", sesion: "Basic: max 1 a month · Plus: 1 included", guia: "Included in Plus",
 };
 
@@ -203,7 +203,8 @@ function CreditMenu({ account, locale, onChange }: { account: Account; locale: "
             ? <button type="button" className="acd-ask" disabled={sending || (!included && reach < 1) || (row.id === "sesion" && !plan)}
               aria-expanded={open === row.id} onClick={() => { setOpen(open === row.id ? null : row.id); setMessage(null); }}>{text.ask}</button>
             : row.id === "story" ? <a className="acd-ask" href={base + "/research/#consultar-ticker"}>{text.open}</a>
-            : <span className="acd-auto">{row.id === "guia" ? text.included : row.id === "backtest" ? text.free : text.auto}</span>}</td>
+            : row.id === "backtest" ? <a className="acd-ask" href={base + "/radar/#laboratorio"}>{text.open}</a>
+            : <span className="acd-auto">{row.id === "guia" ? text.included : text.auto}</span>}</td>
         </tr>, open === row.id && <tr key={row.id + "-form"} className="acd-form-row"><td colSpan={5}>
           <form onSubmit={(event) => { event.preventDefault(); void send(row.id); }}>
             <label htmlFor={"acd-details-" + row.id}>{text.detailsLabel}</label>

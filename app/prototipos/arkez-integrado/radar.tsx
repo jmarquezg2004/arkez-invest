@@ -2,7 +2,7 @@ import { ArrowUpRight, TriangleAlert } from "lucide-react";
 import { Hero, Notice } from "./learn";
 import { SectorFlow } from "./sector-flow";
 import { BacktestLab, FlowBoard, RotationChart, radarAsOf } from "./radar-client";
-import { StrategySimulator } from "./simulator-client";
+import { PlusSimulator } from "./simulator-client";
 import { cycleMap, trackers } from "./radar-content";
 import { learnHref } from "./routes";
 import radarArt from "./mapa/radar.webp";
@@ -47,8 +47,8 @@ export function RadarPage() {
       <p className="lx-kicker">Plan Plus · Simulador de estrategias</p>
       <h2>La misma regla, antes y después de costos</h2>
       <p className="lx-sub">Operar más seguido multiplica las comisiones y el deslizamiento. El simulador separa lo que la regla gana en el papel, lo que se va en costos y lo que queda, y te dice cuánta adivinación haría falta para superar a comprar y mantener.</p>
-      <p className="sx-badge">Incluido en el plan Plus · abierto mientras la página está en vista previa</p>
-      <StrategySimulator />
+      <p className="sx-badge">Incluido en el plan Plus</p>
+      <PlusSimulator />
     </div></section>
     <section className="lx-band lx-band-paper2" id="rastreadores"><div className="container-shell">
       <p className="lx-kicker">04 · Rastreadores</p>

@@ -1,12 +1,34 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { base } from "./routes";
 import { assets } from "./radar-lab";
 import { costPresets, simStrategies, simulate, type SimStrategy } from "./simulator-lab";
 
 const pct = (v: number, d = 0) => `${v > 0 ? "+" : ""}${v.toLocaleString("es-CO", { maximumFractionDigits: d, minimumFractionDigits: d })} %`;
 const money = (v: number) => "USD " + Math.round(v).toLocaleString("es-CO");
 const industryAssets = [["SMH", "Semiconductores (SMH)"], ["IGV", "Software (IGV)"], ["XBI", "Biotecnología (XBI)"], ["KRE", "Bancos regionales (KRE)"], ["ITA", "Aeroespacial y defensa (ITA)"], ["GDX", "Mineras de oro (GDX)"]] as const;
+
+// Solo para Plus: lo confirma el servidor con el último cobro de Plus de los últimos 31 días.
+export function PlusSimulator() {
+  const [access, setAccess] = useState<"loading" | "plus" | "signed-out" | "other">("loading");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/research/cuenta", { signal: controller.signal }).then(async (response) => {
+      if (response.status === 401) return setAccess("signed-out");
+      const body = response.ok ? await response.json() : null;
+      const month = Date.now() - 31 * 86_400_000;
+      setAccess(body?.payments?.some((p: { plan: string; created_at: number }) => p.plan === "plus" && p.created_at > month) ? "plus" : "other");
+    }).catch(() => { if (!controller.signal.aborted) setAccess("other"); });
+    return () => controller.abort();
+  }, []);
+  if (access === "plus") return <StrategySimulator />;
+  return <div className="sx-lock" role="status">
+    <strong>{access === "loading" ? "Comprobando tu plan…" : "El simulador de estrategias es parte del plan Plus."}</strong>
+    {access === "signed-out" && <p>Entra con tu cuenta para usarlo. <a href={"/api/research/cuenta/google?consent=0&volver=" + encodeURIComponent(base + "/radar/#simulador")}>Entrar con Google</a></p>}
+    {access === "other" && <p>Con Plus ves cuánto ganaría la regla antes y después de comisiones y deslizamiento. <a href={base + "/research/pedido/?plan=plus"}>Suscribirme a Plus</a></p>}
+  </div>;
+}
 
 export function StrategySimulator() {
   const [asset, setAsset] = useState("BTC");

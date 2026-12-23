@@ -146,6 +146,16 @@ async function researchAccount(request, env) {
     if (!user) return researchReply(401, { error: "account-required" });
     return researchBillingPortal(request, env, user);
   }
+  // Servicios automáticos que se cobran al usarlos (hoy: el laboratorio de backtesting del Radar).
+  if (data?.action === "spend") {
+    const user = await researchIdentity(request, env);
+    if (!user) return researchReply(401, { error: "account-required" });
+    if (!["backtest"].includes(data.item)) return researchReply(422, { error: "item" });
+    const id = await researchSpendCredits(env, user.id, data.item);
+    if (!id) return researchReply(402, { error: "credits" });
+    const wallet = await researchCreditSummary(env, user.id);
+    return researchReply(200, { charged: creditCatalog[data.item].credits, available: wallet.available });
+  }
   if (data?.action === "order") {
     const user = await researchIdentity(request, env);
     if (!user) return researchReply(401, { error: "account-required" });

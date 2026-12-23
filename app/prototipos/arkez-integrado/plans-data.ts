@@ -31,7 +31,7 @@ export const plans: readonly {
 /** Siempre gratis, sin cuenta. */
 export const alwaysFree = [
   "Artículos, guías y Visual Stories", "Calculadoras y simuladores", "Biblioteca de libros y fuentes",
-  "Radar Arkez público, Monitor y FX", "Diagnóstico Empieza aquí", "Catálogo Explore y cadena de valor de la IA",
+  "Radar Arkez (rotación y flujos), Monitor y FX", "Diagnóstico Empieza aquí", "Catálogo Explore y cadena de valor de la IA",
   "Fichas PDF ya publicadas", "Ejemplo de due diligence de Nubank",
 ] as const;
 
@@ -45,7 +45,7 @@ export type CreditItem = "isa" | "backtest" | "story" | "unboxing" | "alerta" | 
 // Los precios cobrados los fija el servidor (scripts/research-credits.mjs); esta lista debe coincidir y una prueba lo comprueba.
 export const creditPrices: readonly { id: CreditItem; item: string; credits: number; note?: string; order?: boolean }[] = [
   { id: "isa", item: "Pregunta a Isa (asistente con IA)", credits: 1, note: "Solo pasado tu límite diario gratis" },
-  { id: "backtest", item: "Prueba en el laboratorio de backtesting", credits: 2, note: "Por ahora gratis en el Radar público" },
+  { id: "backtest", item: "Prueba en el laboratorio de backtesting", credits: 2, note: "Se descuenta al ejecutar cada prueba" },
   { id: "story", item: "Visual Story de una empresa nueva", credits: 3, note: "Generada con IA a partir de su informe oficial" },
   { id: "unboxing", item: "Unboxing de una empresa a pedido", credits: 5, order: true },
   { id: "alerta", item: "Alerta personalizada en el Radar", credits: 5, note: "Por mes", order: true },

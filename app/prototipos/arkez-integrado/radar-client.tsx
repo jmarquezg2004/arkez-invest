@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useLanguage } from "./language";
+import { base } from "./routes";
 import { assets, backtest, flows, industries, industryAssets, industryColors, levelChange, quadrant, radar, rotationPoint, sectors, strategies, type Strategy } from "./radar-lab";
 
 const end = radar.weeks.length - 1;
@@ -156,18 +157,40 @@ export function BacktestLab() {
   const [years, setYears] = useState(5);
   const [capital, setCapital] = useState(10_000);
   const [capitalText, setCapitalText] = useState("10000");
-  const result = useMemo(() => backtest(asset, strategy, years, capital), [asset, strategy, years, capital]);
-  const hold = useMemo(() => backtest(strategy === "rotation" ? "SPY" : asset, "hold", years, capital), [asset, strategy, years, capital]);
+  // Cada prueba cuesta 2 créditos: el servidor los descuenta y solo entonces se muestra el resultado de esa combinación.
+  const key = [asset, strategy, years, capital].join("|");
+  const [ran, setRan] = useState<string | null>(null);
+  const [gate, setGate] = useState<"idle" | "busy" | "signed-out" | "credits" | "error">("idle");
+  const [left, setLeft] = useState<number | null>(null);
+  const result = useMemo(() => ran ? backtest(...(ran.split("|").map((v, i) => i === 0 || i === 1 ? v : Number(v)) as [string, Strategy, number, number])) : null, [ran]);
+  const hold = useMemo(() => {
+    if (!ran) return null;
+    const [a, st, y, c] = ran.split("|");
+    return backtest(st === "rotation" ? "SPY" : a, "hold", Number(y), Number(c));
+  }, [ran]);
   const description = strategies.find(([id]) => id === strategy)![2];
-  if (!result || !hold) return <p>No hay datos suficientes para ese periodo.</p>;
-  const all = [...result.equity, ...hold.equity];
-  const lo = Math.min(...all); const hi = Math.max(...all);
-  const w = 640; const h = 240;
-  const path = (equity: number[]) => equity.map((v, i) => `${(i / (equity.length - 1)) * w},${h - 8 - ((v - lo) / (hi - lo || 1)) * (h - 16)}`).join(" ");
-  const won = result.totalReturn >= 0;
-  const beat = result.totalReturn >= hold.totalReturn;
-  return <div className="rx-lab">
-    <form className="rx-form" onSubmit={(e) => e.preventDefault()}>
+  async function runTest() {
+    setGate("busy");
+    try {
+      const response = await fetch("/api/research/cuenta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "spend", item: "backtest" }) });
+      if (response.status === 401) return setGate("signed-out");
+      if (response.status === 402) return setGate("credits");
+      if (!response.ok) return setGate("error");
+      const body = await response.json().catch(() => ({}));
+      setLeft(typeof body.available === "number" ? body.available : null);
+      setRan(key); setGate("idle");
+    } catch { setGate("error"); }
+  }
+  const current = ran === key;
+  const runner = <div className="rx-run">
+    <button type="button" className="rx-run-button" disabled={gate === "busy" || current} onClick={() => void runTest()}>
+      {current ? "Resultado de esta prueba" : gate === "busy" ? "Calculando…" : "Probar estrategia · 2 créditos"}</button>
+    {left !== null && current && <span>Te quedan {left} créditos</span>}
+    {gate === "signed-out" && <p role="status">Entra con tu cuenta para usar el laboratorio. <a href={"/api/research/cuenta/google?consent=0&volver=" + encodeURIComponent(base + "/radar/#laboratorio")}>Entrar con Google</a></p>}
+    {gate === "credits" && <p role="status">No te alcanzan los créditos para esta prueba. <a href={base + "/planes/#planes"}>Ver planes</a></p>}
+    {gate === "error" && <p role="status">No pudimos iniciar la prueba. Intenta de nuevo.</p>}
+  </div>;
+  const form = <form className="rx-form" onSubmit={(e) => e.preventDefault()}>
       <label htmlFor="rx-asset">Activo
         <select id="rx-asset" value={asset} onChange={(e) => setAsset(e.target.value)} disabled={strategy === "rotation"}>
           {assets.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -182,9 +205,24 @@ export function BacktestLab() {
         </select></label>
       <label htmlFor="rx-capital">Capital inicial (USD)
         <input id="rx-capital" type="text" inputMode="numeric" value={capitalText} onChange={(e) => { const digits = e.target.value.replace(/[^0-9]/g, ""); setCapitalText(digits); if (Number(digits) >= 100) setCapital(Number(digits)); }} onBlur={() => { const value = Math.max(100, Number(capitalText) || 100); setCapital(value); setCapitalText(String(value)); }} /></label>
-    </form>
+    </form>;
+  if (!result || !hold) return <div className="rx-lab">
+    {form}
     <p className="rx-desc">{description}</p>
-    <div className="rx-result" data-won={won || undefined}>
+    {runner}
+    {ran && <p>No hay datos suficientes para ese periodo.</p>}
+  </div>;
+  const all = [...result.equity, ...hold.equity];
+  const lo = Math.min(...all); const hi = Math.max(...all);
+  const w = 640; const h = 240;
+  const path = (equity: number[]) => equity.map((v, i) => `${(i / (equity.length - 1)) * w},${h - 8 - ((v - lo) / (hi - lo || 1)) * (h - 16)}`).join(" ");
+  const won = result.totalReturn >= 0;
+  const beat = result.totalReturn >= hold.totalReturn;
+  return <div className="rx-lab">
+    {form}
+    <p className="rx-desc">{description}</p>
+    {runner}
+    <div className="rx-result" data-current={current || undefined} data-won={won || undefined}>
       <div className="rx-verdict"><span>{won ? "Ganadora" : "Perdedora"}</span><strong>{pct(result.totalReturn)}</strong>
         <em>{beat ? "Mejor" : "Peor"} que comprar y mantener ({pct(hold.totalReturn)})</em></div>
       <dl className="rx-stats">
@@ -196,7 +234,7 @@ export function BacktestLab() {
         <div><dt>Tiempo invertido</dt><dd>{Math.round(result.exposure)} %</dd></div>
       </dl>
     </div>
-    <figure className="rx-equity">
+    <figure className="rx-equity" data-current={current || undefined}>
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`Evolución del capital desde ${dateLabel(result.dates[0])} hasta ${dateLabel(result.dates.at(-1)!)}`}>
         <polyline points={path(hold.equity)} fill="none" stroke="#5b4f45" strokeWidth="1.5" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
         <polyline points={path(result.equity)} fill="none" stroke={won ? "#1f6f78" : "#7a2333"} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
