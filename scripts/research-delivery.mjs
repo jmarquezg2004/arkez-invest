@@ -2,9 +2,12 @@ const researchDeliveryGuide = "bienvenida-a-arkez-research.pdf";
 const researchNotice = "Contenido educativo; no constituye asesoría de inversión personalizada.";
 const researchFreeGuide = { title: "Guía de comparación", files: ["guia-de-comparacion.pdf"] };
 // Único producto de pago. El id "taller" se conserva por compatibilidad con la restricción de D1.
+const researchTallerFiles = ["guia-premium-arkez.pdf", "lectura-de-mercados.pdf", "laboratorio-financiero.xlsx"];
 const researchProducts = {
-  taller: { title: "Taller Arkez + Guía Premium", priceVariable: "ARKEZ_STRIPE_PRODUCT_TEST_PRICE", amount: 4900,
-    files: ["guia-premium-arkez.pdf", "lectura-de-mercados.pdf", "laboratorio-financiero.xlsx"] },
+  taller: { title: "Taller Arkez + Guía Premium", priceVariable: "ARKEZ_STRIPE_PRODUCT_TEST_PRICE", amount: 4900, files: researchTallerFiles },
+  // Suscripciones mensuales: cada factura pagada (invoice.paid) suma los créditos del mes.
+  basico: { title: "Plan Básico", priceVariable: "ARKEZ_STRIPE_BASICO_TEST_PRICE", amount: 2000, subscription: true, files: [] },
+  plus: { title: "Plan Plus", priceVariable: "ARKEZ_STRIPE_PLUS_TEST_PRICE", amount: 4900, subscription: true, files: researchTallerFiles },
 };
 
 function researchMailConfigured(env) {
@@ -72,24 +75,62 @@ async function researchCreateCheckout(request, env, user, requested) {
   if (!/^cus_[A-Za-z0-9]+$/.test(customer.id ?? "") || customer.email !== user.email) throw new Error("Unexpected Stripe customer");
   const returnUrl = origin + "/prototipos/arkez-integrado/research/cuenta/?pedido=stripe";
   const session = await researchStripe(env, "checkout/sessions", {
-    mode: "payment",
+    mode: product.subscription ? "subscription" : "payment",
     customer: customer.id,
     "line_items[0][price]": env[product.priceVariable],
     "line_items[0][quantity]": "1",
-    "invoice_creation[enabled]": "true",
+    // Las suscripciones ya generan factura; la referencia viaja en la suscripción para reconocer cada cobro mensual.
+    ...(product.subscription ? { "subscription_data[metadata][arkez_reference]": reference } : { "invoice_creation[enabled]": "true" }),
     client_reference_id: reference,
     success_url: returnUrl,
     cancel_url: origin + "/prototipos/arkez-integrado/research/pedido/?plan=" + plan,
   }, "research-checkout-" + reference);
   const url = URL.parse(session.url ?? "");
-  if (session.currency !== "usd" || session.amount_total !== product.amount || session.invoice_creation?.enabled !== true
+  if (session.currency !== "usd" || session.amount_total !== product.amount
+    || session.mode !== (product.subscription ? "subscription" : "payment")
+    || (!product.subscription && session.invoice_creation?.enabled !== true)
     || !/^cs_test_[A-Za-z0-9]+$/.test(session.id ?? "") || url?.origin !== "https://checkout.stripe.com" || !url.pathname.startsWith("/c/pay/cs_test_")) {
     throw new Error("Unexpected Stripe checkout");
   }
   await env.RESEARCH_DB.prepare(`INSERT INTO research_checkout_refs
-    (reference, account, plan, expires, email, checkout_session) VALUES (?, ?, ?, ?, ?, ?)`)
-    .bind(reference, user.id, plan, Date.now() + 24 * 3600_000, user.email, session.id).run();
+    (reference, account, plan, expires, email, checkout_session, customer) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+    .bind(reference, user.id, plan, Date.now() + 24 * 3600_000, user.email, session.id, customer.id).run();
   return researchReply(200, { checkout: url.href });
+}
+
+// Cobro mensual de Básico o Plus. Stripe firma el evento y la referencia la puso este servidor en la suscripción.
+async function researchSubscriptionPaid(request, env, event) {
+  const invoice = event.data?.object;
+  const reference = invoice?.parent?.subscription_details?.metadata?.arkez_reference
+    ?? invoice?.subscription_details?.metadata?.arkez_reference;
+  if (event.livemode !== false || invoice?.livemode !== false || invoice.status !== "paid" || invoice.currency !== "usd"
+    || !/^in_[A-Za-z0-9]+$/.test(invoice.id ?? "") || typeof reference !== "string") return researchReply(200, { received: true });
+  const db = env.RESEARCH_DB;
+  const ref = await db.prepare("SELECT account, plan, email FROM research_checkout_refs WHERE reference = ?").bind(reference).first();
+  const product = ref && researchProducts[ref.plan];
+  if (!product?.subscription || !ref.email || invoice.amount_paid !== product.amount) return researchReply(200, { received: true });
+  await db.prepare("INSERT OR IGNORE INTO research_payments VALUES (?, ?, ?, ?)").bind(invoice.id, ref.account, ref.plan, Date.now()).run();
+  // Plus entrega el Taller y la Guía Premium con el primer cobro, no en cada renovación.
+  if (product.files.length && invoice.billing_reason === "subscription_create") {
+    return researchDeliverOrder(request, env, { id: invoice.id, invoice: invoice.id }, ref, product);
+  }
+  return researchReply(200, { received: true });
+}
+
+// Portal de Stripe para cancelar o cambiar la tarjeta. Usa el cliente del último pedido de suscripción de la cuenta.
+async function researchBillingPortal(request, env, user) {
+  if (!researchStripeConfigured(env)) return researchReply(503, { error: "billing-unavailable" });
+  const ref = await env.RESEARCH_DB.prepare(`SELECT r.customer FROM research_checkout_refs r
+    WHERE r.account = ? AND r.plan IN ('basico', 'plus') AND r.customer IS NOT NULL
+    AND EXISTS (SELECT 1 FROM research_payments p WHERE p.account = r.account AND p.plan = r.plan)
+    ORDER BY r.expires DESC LIMIT 1`).bind(user.id).first();
+  if (!/^cus_[A-Za-z0-9]+$/.test(ref?.customer ?? "")) return researchReply(404, { error: "no-subscription" });
+  const portal = await researchStripe(env, "billing_portal/sessions", {
+    customer: ref.customer, return_url: new URL(request.url).origin + "/prototipos/arkez-integrado/research/cuenta/",
+  });
+  const url = URL.parse(portal.url ?? "");
+  if (url?.origin !== "https://billing.stripe.com") throw new Error("Unexpected Stripe portal");
+  return researchReply(200, { portal: url.href });
 }
 
 async function researchDeliverOrder(request, env, session, ref, product) {

@@ -8,7 +8,7 @@ const origin = "https://staging.example";
 const stripeSecret = "test_webhook_secret";
 function setup() {
   const sql = new DatabaseSync(":memory:");
-  for (const file of ["0001.sql", "0002.sql", "0003.sql"]) sql.exec(readFileSync(new URL("../deployment/research/" + file, import.meta.url), "utf8"));
+  for (const file of ["0001.sql", "0002.sql", "0003.sql", "0006.sql"]) sql.exec(readFileSync(new URL("../deployment/research/" + file, import.meta.url), "utf8"));
   const sent = [];
   const overrides = {};
   const db = {
@@ -41,13 +41,28 @@ function setup() {
         assert.equal(options.body.get("email"), "user@example.com");
         return Response.json({ livemode: false, id: "cus_test", email: "user@example.com" });
       }
+      if (url.endsWith("/v1/checkout/sessions") && options.body.get("mode") === "subscription") {
+        assert.equal(options.body.get("invoice_creation[enabled]"), null);
+        assert.match(options.body.get("subscription_data[metadata][arkez_reference]"), /^[0-9a-f-]{36}$/);
+        const price = options.body.get("line_items[0][price]");
+        return Response.json({ livemode: false, id: "cs_test_sub", mode: "subscription", currency: "usd", amount_total: price === "price_plus" ? 4900 : 2000,
+          url: "https://checkout.stripe.com/c/pay/cs_test_sub" });
+      }
+      if (url.endsWith("/v1/billing_portal/sessions")) {
+        assert.equal(options.body.get("customer"), "cus_test");
+        return Response.json({ livemode: false, url: "https://billing.stripe.com/p/session/test" });
+      }
       if (url.endsWith("/v1/checkout/sessions")) {
+        assert.equal(options.body.get("mode"), "payment");
         assert.equal(options.body.get("invoice_creation[enabled]"), "true");
         assert.equal(options.body.get("customer"), "cus_test");
         assert.equal(options.body.get("success_url"), origin + "/prototipos/arkez-integrado/research/cuenta/?pedido=stripe");
         assert.equal(options.body.get("line_items[0][price]"), "price_product");
-        return Response.json({ livemode: false, id: "cs_test_123", currency: "usd", amount_total: 4900,
+        return Response.json({ livemode: false, id: "cs_test_123", mode: "payment", currency: "usd", amount_total: 4900,
           url: "https://checkout.stripe.com/c/pay/cs_test_123", invoice_creation: { enabled: true } });
+      }
+      if (url.endsWith("/v1/invoices/in_plus1")) {
+        return Response.json({ livemode: false, status: "paid", currency: "usd", amount_paid: 4900, hosted_invoice_url: "https://invoice.stripe.com/i/plus" });
       }
       if (url.endsWith("/v1/invoices/in_test")) {
         return Response.json({ livemode: false, status: "paid", currency: "usd", amount_paid: 4900, hosted_invoice_url: "https://invoice.stripe.com/i/test" });
@@ -73,7 +88,7 @@ function setup() {
   return { sql, sent, overrides, ...handlers, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
-    ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
+    ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_STRIPE_BASICO_TEST_PRICE: "price_basico", ARKEZ_STRIPE_PLUS_TEST_PRICE: "price_plus", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
     ARKEZ_RESEND_KEY: "mail-test", ARKEZ_DELIVERY_FROM: "research@example.com",
     ASSETS: { fetch: async (request) => {
       assert.match(request.url, /\/recursos\/(?:privado\/(?:guia-premium-arkez|guia-de-comparacion)\.pdf|archivos\/(?:lectura-de-mercados\.pdf|laboratorio-financiero\.xlsx|bienvenida-a-arkez-research\.pdf))$/);
@@ -274,4 +289,53 @@ test("la Guía Premium pagada no está en la exportación pública y el worker l
   assert.match(worker, /decodeURIComponent\(url\.pathname\)/);
   assert.ok(worker.indexOf("researchPrivatePrefix") < worker.indexOf("env.ASSETS.fetch(request)"));
   assert.match(read(new URL("scripts/package-staging.mjs", root), "utf8"), /"recursos", "privado"/);
+});
+
+test("Básico y Plus: suscripción mensual, cada cobro suma créditos y Plus entrega el material una vez", async () => {
+  const h = setup();
+  const { env, researchAccount, researchPayment, sql, sent } = h;
+  await login(h);
+  sent.length = 0;
+  const { createHmac } = await import("node:crypto");
+  const deliver = (event) => {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const data = JSON.stringify(event);
+    const signature = createHmac("sha256", stripeSecret).update(timestamp + "." + data).digest("hex");
+    return researchPayment(new Request(origin + "/api/research/pago", { method: "POST", headers: { "Stripe-Signature": `t=${timestamp},v1=${signature}` }, body: data }), env);
+  };
+  const invoice = (id, reference, amount, reason) => ({ type: "invoice.paid", livemode: false, data: { object: {
+    id, livemode: false, status: "paid", currency: "usd", amount_paid: amount, billing_reason: reason,
+    parent: { subscription_details: { metadata: { arkez_reference: reference } } } } } });
+  const account = async () => (await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
+
+  // Sin suscripción no hay portal.
+  assert.equal((await researchAccount(accountPost({ action: "billing" }, true), env)).status, 404);
+
+  assert.equal((await (await researchAccount(accountPost({ action: "checkout", plan: "basico" }, true), env)).json()).checkout, "https://checkout.stripe.com/c/pay/cs_test_sub");
+  const basico = sql.prepare("SELECT reference, customer FROM research_checkout_refs WHERE plan = 'basico'").get();
+  assert.equal(basico.customer, "cus_test");
+  // Monto equivocado o evento en vivo: se ignoran.
+  assert.equal((await deliver(invoice("in_bad", basico.reference, 100, "subscription_create"))).status, 200);
+  assert.equal((await deliver({ ...invoice("in_live", basico.reference, 2000, "subscription_create"), livemode: true })).status, 200);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments").get().n, 0);
+  // Primer cobro y una renovación; el reenvío del mismo evento no duplica.
+  await deliver(invoice("in_b1", basico.reference, 2000, "subscription_create"));
+  await deliver(invoice("in_b1", basico.reference, 2000, "subscription_create"));
+  assert.equal((await account()).remaining, 1 + Math.floor(200 / 3));
+  await deliver(invoice("in_b2", basico.reference, 2000, "subscription_cycle"));
+  assert.equal((await account()).remaining, 1 + Math.floor(400 / 3));
+  assert.equal(sent.length, 0);
+
+  const portal = await researchAccount(accountPost({ action: "billing" }, true), env);
+  assert.equal((await portal.json()).portal, "https://billing.stripe.com/p/session/test");
+
+  await researchAccount(accountPost({ action: "checkout", plan: "plus" }, true), env);
+  const plus = sql.prepare("SELECT reference FROM research_checkout_refs WHERE plan = 'plus'").get();
+  await deliver(invoice("in_plus1", plus.reference, 4900, "subscription_create"));
+  await deliver(invoice("in_plus2", plus.reference, 4900, "subscription_cycle"));
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].key, "research-order/in_plus1");
+  assert.deepEqual(sent[0].attachments.map(({ filename }) => filename).slice(0, 1), ["guia-premium-arkez.pdf"]);
+  assert.equal((await account()).remaining, 1 + Math.floor((400 + 1200) / 3));
+  assert.deepEqual(sql.prepare("SELECT plan FROM research_payments ORDER BY checkout_session").all().map(({ plan }) => plan), ["basico", "basico", "plus", "plus"]);
 });

@@ -5,12 +5,14 @@ Modelo de producto:
 | Oferta | Precio | Cómo se entrega |
 | --- | --- | --- |
 | Guía de comparación | Gratis | Al entrar por primera vez con Google. Se envía por Resend una sola vez por cuenta y el correo queda como lead en D1. |
+| Plan Básico | USD 20 al mes | Suscripción en Stripe Checkout (modo prueba). Cada factura pagada (`invoice.paid`) suma 200 créditos. |
+| Plan Plus | USD 49 al mes | Igual, con 600 créditos. El primer cobro envía el Taller + Guía Premium por Resend; las renovaciones no lo reenvían. |
 | Taller Arkez + Guía Premium | USD 49, pago único | Stripe Checkout (modo prueba). El webhook acredita el pago y envía el material por Resend sin duplicar. |
 | Consultoría y proyectos a medida | Por cotización | Formulario sin pago en línea. Se guarda en D1 y avisa por Resend a `ARKEZ_CONSULT_NOTIFY_TO`. |
 
 Todas las ofertas muestran el aviso: *Contenido educativo; no constituye asesoría de inversión personalizada.*
 
-**Mi cuenta** está en `/prototipos/arkez-integrado/research/cuenta/` y la consultoría en `/prototipos/arkez-integrado/research/consultoria/`. El saldo incluye una consulta gratuita y una adicional por cada pago de prueba confirmado.
+**Mi cuenta** está en `/prototipos/arkez-integrado/research/cuenta/` y la consultoría en `/prototipos/arkez-integrado/research/consultoria/`. El saldo de Visual Stories es: 1 gratuita + 1 por cada pago único + (créditos de Básico y Plus acumulados ÷ 3, el costo de una Visual Story). Los créditos de pago se acumulan, como dice Planes. El resto de la tabla de créditos (bonos, regalos, adelantos, sesiones) llega en la siguiente fase. Con una suscripción pagada, Mi cuenta muestra **Administrar o cancelar mi suscripción**, que abre el portal de Stripe.
 
 ## Variables y enlaces en Cloudflare Pages
 
@@ -27,6 +29,8 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 | `ARKEZ_STRIPE_TEST_KEY` | Secreto | `sk_test_…` o `rk_test_…` |
 | `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET` | Secreto | `whsec_…` del webhook de Stripe Sandbox |
 | `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` | Secreto | `price_…` del Taller Arkez + Guía Premium (USD 49, pago único) |
+| `ARKEZ_STRIPE_BASICO_TEST_PRICE` | Secreto | `price_…` del Plan Básico (USD 20, mensual) |
+| `ARKEZ_STRIPE_PLUS_TEST_PRICE` | Secreto | `price_…` del Plan Plus (USD 49, mensual) |
 | `ARKEZ_RESEND_KEY` | Secreto | Clave de Resend con permiso de envío |
 | `ARKEZ_DELIVERY_FROM` | Secreto | Remitente verificado, p. ej. `Arkez Research <research@arkezinvest.com>` |
 | `ARKEZ_CONSULT_NOTIFY_TO` | Secreto | Correo que recibe los avisos de consultoría |
@@ -35,7 +39,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 ## Activación
 
-1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql`, `0002.sql`, `0003.sql` y `0004.sql`. Si ya tiene las tres primeras, aplica solo `0004.sql` (amplía los tipos de consultoría). Enlázala al proyecto Pages como `RESEARCH_DB`.
+1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql` a `0006.sql`. Si ya tiene las tres primeras, aplica `0004.sql` (tipos de consultoría), `0005.sql` (límite diario de ISA) y `0006.sql` (planes Básico y Plus). Enlázala al proyecto Pages como `RESEARCH_DB`.
 2. **Acceso con Google** (sin Supabase ni Firebase).
    - En [Google Cloud Console](https://console.cloud.google.com/) → **APIs y servicios → Pantalla de consentimiento de OAuth**: tipo *Externo*, nombre «Arkez Invest», correo de soporte y dominio `arkezinvest.com`. Ámbitos: solo `openid` y `email`. Publica la app para que cualquiera pueda entrar.
    - **Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web.** En *URI de redireccionamiento autorizados* agrega cada dominio donde funcionará el acceso, con esta ruta exacta:
@@ -45,7 +49,9 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
    - La sesión dura 7 días en una cookie firmada (`__Host-arkez_research`). Cambiar `ARKEZ_SESSION_SECRET` cierra todas las sesiones.
    - `ARKEZ_AUTH_URL` y `ARKEZ_AUTH_KEY` (Supabase) ya no se usan. Bórralas si existen.
 3. **Stripe Sandbox.** Crea un único producto, "Taller Arkez + Guía Premium", con un precio de pago único de USD 49. Configura su `price_…` como `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` y guarda `ARKEZ_STRIPE_TEST_KEY` como secreto. Archiva los precios antiguos de USD 5 y USD 10.
-4. **Webhook.** Registra `https://<dominio de staging>/api/research/pago` para `checkout.session.completed` y `checkout.session.async_payment_succeeded`. Guarda el secreto como `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET`. El webhook solo acepta eventos de prueba firmados, con importe 4900 USD centavos y referencia creada por el servidor. Un reenvío no duplica el pago, el crédito ni el correo: lo impiden la clave primaria de la sesión, `sent_at` y la `Idempotency-Key` de Resend.
+   - **Planes mensuales.** En Product catalog → Add product crea «Arkez Básico» con precio *Recurring*, USD 20, *Monthly*, y «Arkez Plus» con precio *Recurring*, USD 49, *Monthly*. Copia cada `price_…` (no es secreto) en `ARKEZ_STRIPE_BASICO_TEST_PRICE` y `ARKEZ_STRIPE_PLUS_TEST_PRICE`.
+   - **Portal de clientes.** En Settings → Billing → Customer portal pulsa *Activate test link* y permite cancelar la suscripción y actualizar el método de pago. Sin esto, el botón de cancelar de Mi cuenta da error.
+4. **Webhook.** Registra `https://<dominio de staging>/api/research/pago` para `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid` (este último acredita cada mes de Básico y Plus). Guarda el secreto como `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET`. El webhook solo acepta eventos de prueba firmados, con importe 4900 USD centavos y referencia creada por el servidor. Un reenvío no duplica el pago, el crédito ni el correo: lo impiden la clave primaria de la sesión, `sent_at` y la `Idempotency-Key` de Resend.
 5. **Resend.** Añade el dominio (mejor un subdominio, p. ej. `mail.arkezinvest.com`) y crea en Cloudflare DNS los registros que indique (MX, SPF/TXT y DKIM) en modo **DNS only** (nube gris). Cuando aparezca *Verified*, crea una clave con permiso *Sending access* y configura `ARKEZ_RESEND_KEY`, `ARKEZ_DELIVERY_FROM` (con ese dominio) y `ARKEZ_CONSULT_NOTIFY_TO`. Añadir registros DNS en un subdominio de envío no cambia la web.
 6. **Redespliega** la rama para que tome las variables (Deployments → Retry deployment, o un nuevo push).
 
@@ -57,6 +63,8 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 | Google | Mi cuenta → Continuar con Google | Vuelves a Arkez con la sesión abierta y una fila en `research_leads` |
 | Resend | Mismo acceso con un correo nuevo | Llega la Guía de comparación (PDF de 9 páginas) una sola vez |
 | Stripe | Comprar el taller con `4242 4242 4242 4242` | Pago de USD 49 y correo con 4 adjuntos, entre ellos la Guía Premium |
+| Stripe | Planes → Elegir Básico → pagar con `4242 4242 4242 4242` | Mi cuenta muestra 67 consultas (1 + 200 ÷ 3) y el botón de cancelar |
+| Stripe | En la suscripción de prueba, *Advance time* un mes (Test clock) | Llega otro `invoice.paid` y el saldo sube 66 |
 
 ## Guía gratuita y leads
 

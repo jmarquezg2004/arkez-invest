@@ -107,6 +107,18 @@ async function researchGoogle(request, env) {
     [clear, researchCookieValue(await researchSessionToken(env, user), researchSessionSeconds)]);
 }
 
+// Visual Stories por cuenta: 1 gratis, 1 por cada pago único y, en Básico y Plus, los créditos del mes
+// divididos por el costo de una Visual Story. Los créditos de pago se acumulan (ver Planes).
+const researchSubscriptionCredits = { basico: 200, plus: 600 };
+const researchStoryCredits = 3;
+const researchAllowanceSql = `1 + (SELECT COUNT(*) FROM research_payments WHERE account = ? AND plan IN ('guia', 'taller'))
+      + (SELECT COALESCE(SUM(CASE plan WHEN 'basico' THEN ${researchSubscriptionCredits.basico} WHEN 'plus' THEN ${researchSubscriptionCredits.plus} ELSE 0 END), 0)
+        FROM research_payments WHERE account = ?) / ${researchStoryCredits}`;
+function researchAllowance(payments) {
+  const credits = payments.reduce((sum, { plan }) => sum + (researchSubscriptionCredits[plan] ?? 0), 0);
+  return 1 + payments.filter(({ plan }) => plan === "guia" || plan === "taller").length + Math.floor(credits / researchStoryCredits);
+}
+
 async function researchAccount(request, env) {
   if (!researchAuthConfig(env)) return researchReply(503, { error: "accounts-unavailable" });
   if (request.method === "GET") {
@@ -121,7 +133,7 @@ async function researchAccount(request, env) {
     ]);
     const lead = leads[0];
     return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments,
-      remaining: Math.max(0, 1 + payments.length - stories.length),
+      remaining: Math.max(0, researchAllowance(payments) - stories.length),
       guideSent: Boolean(lead?.guide_sent_at), marketingConsent: lead?.marketing_consent === 1 });
   }
   if (request.method !== "POST") return researchReply(405, { error: "method" });
@@ -133,6 +145,11 @@ async function researchAccount(request, env) {
     const user = await researchIdentity(request, env);
     if (!user) return researchReply(401, { error: "account-required" });
     return researchCreateCheckout(request, env, user, data.plan);
+  }
+  if (data?.action === "billing") {
+    const user = await researchIdentity(request, env);
+    if (!user) return researchReply(401, { error: "account-required" });
+    return researchBillingPortal(request, env, user);
   }
   if (data?.action === "consent") {
     const user = await researchIdentity(request, env);
@@ -182,6 +199,7 @@ async function researchPayment(request, env) {
   if (!checks.includes(true)) return researchReply(400, { error: "signature" });
   let event;
   try { event = JSON.parse(payload); } catch { return researchReply(400, { error: "payload" }); }
+  if (event.type === "invoice.paid") return researchSubscriptionPaid(request, env, event);
   const session = event.data?.object;
   if (!["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(event.type)
     || session?.livemode !== false || event.livemode !== false || session.mode !== "payment" || session.payment_status !== "paid"
@@ -215,7 +233,7 @@ async function researchStoryAccess(request, env, ctx, getStory) {
     db.prepare("DELETE FROM research_claims WHERE account = ? AND expires <= ?").bind(account, now),
     db.prepare(`INSERT OR IGNORE INTO research_claims (account, ticker, reservation, expires)
       SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM research_claims WHERE account = ?) <
-      1 + (SELECT COUNT(*) FROM research_payments WHERE account = ?)`).bind(account, ticker, reservation, now + 300_000, account, account),
+      ${researchAllowanceSql}`).bind(account, ticker, reservation, now + 300_000, account, account, account),
     db.prepare("SELECT expires FROM research_claims WHERE account = ? AND ticker = ?").bind(account, ticker),
   ]);
   const reserved = inserted.meta.changes > 0;

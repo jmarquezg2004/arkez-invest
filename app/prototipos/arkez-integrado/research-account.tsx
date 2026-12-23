@@ -18,7 +18,7 @@ const copy = {
     simulated: "El pedido simulado no aparece en el historial de pagos.",
     returned: "Si acabas de pagar, entra con la misma cuenta de Google con la que iniciaste el pedido. La factura y el material aparecen cuando Stripe confirma el pago y Arkez completa la entrega.",
     returnToStory: "Retomar la consulta", reload: "Actualizar pagos", resume: "Volver al pedido",
-    credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
+    billing: "Administrar o cancelar mi suscripción", credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
     invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver planes y créditos", contact: "¿Dudas? Escríbenos", payer: "Cuenta",
     guideOffer: "Al entrar por primera vez te enviamos gratis la Guía de comparación en PDF.",
     consent: "Quiero recibir novedades y recursos de Arkez por correo (opcional).",
@@ -36,7 +36,7 @@ const copy = {
     simulated: "The simulated order does not appear in your payment history.",
     returned: "If you just paid, sign in with the same Google account you used to start the order. The invoice and materials appear once Stripe confirms the payment and Arkez completes delivery.",
     returnToStory: "Resume lookup", reload: "Refresh payments", resume: "Return to your order",
-    credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
+    billing: "Manage or cancel my subscription", credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
     invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View the free guide and the workshop", contact: "Questions? Contact us", payer: "Account",
     guideOffer: "The first time you sign in, we’ll send you the Comparison Guide PDF for free.",
     consent: "I want to receive Arkez news and resources by email (optional).",
@@ -120,6 +120,16 @@ export function ResearchAccount() {
                 } catch { setError(true); } finally { setBusy(false); }
               }}>{account.marketingConsent ? text.consentDisable : text.consentEnable}</button></p>
             <p><a href={researchCheckoutPath + "?plan=taller"}>{text.workshop} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
+            {account.payments.some(({ plan }) => plan === "basico" || plan === "plus") && <p><button type="button" disabled={busy} onClick={async () => {
+              setBusy(true); setError(false);
+              try {
+                const response = await fetch("/api/research/cuenta", { method: "POST", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ action: "billing" }) });
+                const url = URL.parse((await response.json().catch(() => ({}))).portal ?? "");
+                if (!response.ok || url?.origin !== "https://billing.stripe.com") throw new Error();
+                window.location.assign(url.href);
+              } catch { setError(true); setBusy(false); }
+            }}>{text.billing}</button></p>}
             {account.stories.length > 0 && <><h3>{text.stories}</h3><ul>{account.stories.map(ticker => <li key={ticker}>
               <a href={base + "/research/?ticker=" + encodeURIComponent(ticker)}>{ticker} <ArrowUpRight size={14} aria-hidden="true" /></a>
             </li>)}</ul></>}

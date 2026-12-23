@@ -62,4 +62,4 @@ export const creditRules = [
 ] as const;
 
 export const plansNotice = "Contenido educativo; no constituye asesoría de inversión personalizada. Las rutinas son de estudio y seguimiento, no recomendaciones de compra o venta.";
-export const plansStatus = "Las suscripciones con créditos se activan en la siguiente fase. Hoy puedes crear tu cuenta gratis y recibir la guía.";
+export const plansStatus = "Básico y Plus se cobran en modo de prueba (Stripe Sandbox): ninguna tarjeta real recibe cargos. Hoy los créditos se usan en Visual Stories (3 cada una); el resto de la tabla se activa en la siguiente fase.";

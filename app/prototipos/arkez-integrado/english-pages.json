@@ -587,5 +587,15 @@
  "conseguir cada cliente cuesta publicidad. Si el anuncio se encarece o deja de mostrarse, las ventas caen enseguida: eso pasó en 2026.": "every customer costs advertising to acquire. If ads get more expensive or stop showing, sales drop right away: that is what happened in 2026.",
  "Pregunta para seguir:": "Question to follow:",
  "¿qué parte de los ingresos viene de clientes que repiten sin necesitar un anuncio nuevo? La empresa no publica esa cifra.": "what share of revenue comes from repeat customers who do not need a new ad? The company does not report that figure.",
- "Abrir la colección de historias": "Open the story collection"
+ "Abrir la colección de historias": "Open the story collection",
+ "Plan Básico": "Basic plan",
+ "Plan Plus": "Plus plan",
+ "USD 20 al mes": "USD 20 a month",
+ "USD 49 al mes": "USD 49 a month",
+ "200 créditos al mes que se acumulan. Cancela cuando quieras desde Mi cuenta.": "200 credits a month that roll over. Cancel anytime from My account.",
+ "600 créditos al mes, Taller Arkez + Guía Premium y una sesión en vivo al mes.": "600 credits a month, the Arkez Workshop + Premium Guide and one live session a month.",
+ "Taller Arkez + Guía Premium por correo con el primer cobro": "Arkez Workshop + Premium Guide by email with the first charge",
+ "1 sesión en vivo de 30 min al mes": "One 30-minute live session a month",
+ "Más preguntas diarias a Isa": "More daily questions to Isa",
+ "Básico y Plus se cobran en modo de prueba (Stripe Sandbox): ninguna tarjeta real recibe cargos. Hoy los créditos se usan en Visual Stories (3 cada una); el resto de la tabla se activa en la siguiente fase.": "Basic and Plus are charged in test mode (Stripe Sandbox): no real card is charged. Today credits are spent on Visual Stories (3 each); the rest of the table goes live in the next phase."
 }
