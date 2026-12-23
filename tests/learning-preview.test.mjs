@@ -248,7 +248,7 @@ test("la ruta de fotos conserva los bytes de la fuente y rechaza imágenes ajena
   const bytes = Uint8Array.of(255, 216, 255, 217);
   const photo = createNewsPhoto(async () => [{ image: original }], async (link, options) => {
     assert.equal(link, original);
-    assert.equal(options.redirect, "error");
+    assert.equal(options.redirect, "manual");
     return new Response(bytes, { headers: { "Content-Type": "image/jpeg" } });
   });
   const request = (link) => photo(new URL("https://example.com/?url=" + encodeURIComponent(link)), "GET");

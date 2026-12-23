@@ -39,7 +39,7 @@ function filingBusinessText(html, form) {
 
 async function readSecDocument(url, load) {
   if (url.origin !== "https://www.sec.gov" || !url.pathname.startsWith("/Archives/edgar/data/")) return "";
-  const page = await load(url, { headers: secHeaders, redirect: "error", signal: AbortSignal.timeout(4500) });
+  const page = await load(url, { headers: secHeaders, redirect: "manual", signal: AbortSignal.timeout(4500) });
   if (!page.ok || !page.body) return "";
   const reader = page.body.getReader();
   const decoder = new TextDecoder();

@@ -30,7 +30,7 @@ async function researchAttachments(request, env, files) {
 
 async function researchSendMail(env, idempotencyKey, message) {
   const response = await fetch("https://api.resend.com/emails", {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(10_000),
+    method: "POST", redirect: "manual", signal: AbortSignal.timeout(10_000),
     headers: { Authorization: "Bearer " + env.ARKEZ_RESEND_KEY, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
     body: JSON.stringify({ from: env.ARKEZ_DELIVERY_FROM, ...message }),
   });
@@ -46,7 +46,7 @@ function researchStripeConfigured(env) {
 
 async function researchStripe(env, path, fields, idempotencyKey) {
   const response = await fetch("https://api.stripe.com/v1/" + path, {
-    method: fields ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(10_000),
+    method: fields ? "POST" : "GET", redirect: "manual", signal: AbortSignal.timeout(10_000),
     headers: {
       Authorization: "Bearer " + env.ARKEZ_STRIPE_TEST_KEY,
       ...(fields && { "Content-Type": "application/x-www-form-urlencoded" }),

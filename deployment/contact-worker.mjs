@@ -95,7 +95,7 @@ export function createContactHandler(fetcher = fetch) {
 
       const verification = await fetcher("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(5000),
         body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: fields.captcha }),
       });
@@ -107,7 +107,7 @@ export function createContactHandler(fetcher = fetch) {
 
       const delivered = await fetcher("https://api.resend.com/emails", {
         method: "POST",
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(5000),
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.RESEND_API_KEY}` },
         body: JSON.stringify({

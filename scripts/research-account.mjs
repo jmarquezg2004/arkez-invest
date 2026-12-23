@@ -14,7 +14,7 @@ function researchAuthConfig(env) {
 
 function researchAuthRequest(env, path, options) {
   return fetch(researchAuthConfig(env) + "/auth/v1/" + path, {
-    ...options, redirect: "error", signal: AbortSignal.timeout(8000),
+    ...options, redirect: "manual", signal: AbortSignal.timeout(8000),
     headers: { apikey: env.ARKEZ_AUTH_KEY, "Content-Type": "application/json", ...options.headers },
   });
 }

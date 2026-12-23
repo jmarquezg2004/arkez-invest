@@ -130,7 +130,7 @@ async function addArticleImage(story, load) {
 }
 
 async function feedBody(url, load, limit = maxBytes, headOnly = false) {
-  const response = await load(url, { signal: AbortSignal.timeout(5000), redirect: "error" });
+  const response = await load(url, { signal: AbortSignal.timeout(5000), redirect: "manual" });
   if (!response.ok || !response.body) return [];
   let size = 0;
   const decoder = new TextDecoder();
@@ -245,7 +245,7 @@ export function createNewsPhoto(getNews, load = fetch, archive = []) {
     // Only relay an original image attached to a story currently returned by the curated feeds.
     if (!archive.some((story) => story.image === link) && !(await getNews()).some((story) => story.image === link)) return reject(404);
     try {
-      const upstream = await load(link, { redirect: "error", signal: AbortSignal.timeout(4500) });
+      const upstream = await load(link, { redirect: "manual", signal: AbortSignal.timeout(4500) });
       const type = upstream.headers.get("content-type")?.split(";")[0];
       if (!upstream.ok || !upstream.body || !/^image\/(jpeg|png|webp|avif)$/.test(type ?? "")) return reject(502);
       const reader = upstream.body.getReader();
