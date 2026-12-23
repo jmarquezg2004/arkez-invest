@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { asksIsaForTradeAdvice, isaTradeBoundary, screenIsaAnswer } from "../lib/isa-policy.mjs";
+import { asksIsaForTradeAdvice, isaTradeBoundary, screenIsaAnswer, isaLinkSections } from "../lib/isa-policy.mjs";
 import { createIsaHandler } from "../scripts/preview-isa.mjs";
 
 const url = "https://example.com/api/isa";
@@ -150,4 +150,12 @@ test("ISA nombra la sección en palabras y la ofrece como enlace", async () => {
     answer: "Un fondo indexado suele costar menos que uno activo. Puedes revisar la sección «Deudas, retiro y comisiones» de Arkez Invest.",
     href: "/herramientas/calculadoras/",
   });
+});
+
+test("ISA corrige rutas inventadas y quita cifras sin fuente", () => {
+  assert.deepEqual(isaLinkSections("Aprende sobre ETF en la sección /ruta."), { message: "Aprende sobre ETF en la sección «Ruta para empezar».", href: "/empieza-aqui/" });
+  assert.deepEqual(isaLinkSections("Un fondo indexado suele cobrar menos. Cobran del 0,1% al 0,3% anual. Revisa /herramientas/calculadoras/ (deudas, retiro y comisiones)."), {
+    message: "Un fondo indexado suele cobrar menos. Revisa «Deudas, retiro y comisiones».", href: "/herramientas/calculadoras/",
+  });
+  assert.equal(isaLinkSections("Usa y/o compara 1/2 de esto.").message, "Usa y/o compara 1/2 de esto.");
 });
