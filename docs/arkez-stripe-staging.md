@@ -22,7 +22,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 | Nombre | Tipo | Valor |
 | --- | --- | --- |
-| `RESEARCH_DB` | Enlace D1 (en `wrangler.jsonc`) | `arkez-research-staging`, con 0001 a 0006 aplicadas |
+| `RESEARCH_DB` | Enlace D1 (en `wrangler.jsonc`) | `arkez-research-staging`, con 0001 a 0007 aplicadas |
 | `ARKEZ_GOOGLE_CLIENT_ID` | Secreto | ID de cliente OAuth de Google (`….apps.googleusercontent.com`) |
 | `ARKEZ_GOOGLE_CLIENT_SECRET` | Secreto | Secreto de ese cliente OAuth |
 | `ARKEZ_SESSION_SECRET` | Secreto | Texto aleatorio de 32 caracteres o más que firma las sesiones (genéralo con `openssl rand -base64 48`) |
@@ -39,7 +39,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 ## Activación
 
-1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql` a `0006.sql`. Si ya tiene las tres primeras, aplica `0004.sql` (tipos de consultoría), `0005.sql` (límite diario de ISA) y `0006.sql` (planes Básico y Plus). Enlázala al proyecto Pages como `RESEARCH_DB`.
+1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql` a `0006.sql`. Si ya tiene las tres primeras, aplica `0004.sql` (tipos de consultoría), `0005.sql` (límite diario de ISA) `0006.sql` (planes Básico y Plus) y `0007.sql` (libro de créditos y pedidos; el servidor crea las tablas si faltan, pero la migración además pasa al historial las Visual Stories ya consultadas). Enlázala al proyecto Pages como `RESEARCH_DB`.
 2. **Acceso con Google** (sin Supabase ni Firebase).
    - En [Google Cloud Console](https://console.cloud.google.com/) → **APIs y servicios → Pantalla de consentimiento de OAuth**: tipo *Externo*, nombre «Arkez Invest», correo de soporte y dominio `arkezinvest.com`. Ámbitos: solo `openid` y `email`. Publica la app para que cualquiera pueda entrar.
    - **Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web.** En *URI de redireccionamiento autorizados* agrega cada dominio donde funcionará el acceso, con esta ruta exacta:

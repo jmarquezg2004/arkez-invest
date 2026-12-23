@@ -6,10 +6,14 @@ import "./account.css";
 import { base, researchCheckoutPath } from "./routes";
 import { useLanguage } from "./language";
 import { freeGuide, researchPlans } from "./research-plan-data";
+import { creditPrices, type CreditItem } from "./plans-data";
 
 type Subscription = { plan: "basico" | "plus"; status: "active" | "paused" | "past_due" | "unpaid" | "canceled" | "incomplete" | "other";
   periodStart: number | null; periodEnd: number | null; cancelAtPeriodEnd: boolean; cancelAt: number | null; endedAt: number | null; resumesAt: number | null; startedAt: number | null };
-type Account = { email: string; remaining: number; allowance?: number; credits?: number; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
+type Order = { id: string; item: CreditItem; credits: number; details: string; status: "pending" | "delivered" | "refunded"; created_at: number };
+type Wallet = { available: number; freeLeft: number; freeMonthly: number; paid: number; granted: number; renews: number;
+  usage: Partial<Record<CreditItem, { count: number; credits: number }>>; movements: { at: number; delta: number; kind: string; item: CreditItem }[]; orders: Order[] };
+type Account = { email: string; remaining: number; wallet?: Wallet; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
 
 const copy = {
   es: {
@@ -37,6 +41,14 @@ const copy = {
     left: "Visual Stories disponibles", used: "usadas", of: "de", creditsNote: (n: number) => `${n} créditos acumulados · 3 créditos por Visual Story`,
     includes: "Incluye", upgrade: "Pasar a Plus", subscribe: "Ver planes", unknown: "No pudimos leer el estado en Stripe ahora. Tus pagos y créditos están abajo.",
     history: "Historial",
+    balance: "Créditos disponibles", freePart: (n: number, m: number) => `${n} de ${m} gratis este mes`, paidPart: (n: number) => `${n} pagados, se acumulan`,
+    renews: "Los gratis se renuevan el", menu: "A pedido, con créditos", menuNote: "Lo que se produce para ti. Primero se usan los créditos gratis del mes.",
+    colItem: "Qué pides", colCost: "Costo", colUsed: "Usados este mes", colLeft: "Te alcanza para",
+    ask: "Pedir", askNow: "Pedir ahora", cancel: "Cancelar", detailsLabel: "¿Qué necesitas? (empresa, plataforma o tema)",
+    ordered: "Pedido recibido. Te escribimos al correo de tu cuenta; si no podemos entregarlo, te devolvemos los créditos.",
+    orderError: { credits: "No te alcanzan los créditos.", "monthly-limit": "Ya pediste tu sesión de este mes.", "plan-required": "La sesión en vivo es para Básico o Plus.", included: "Ya viene incluida en tu plan Plus.", details: "Escribe entre 3 y 500 caracteres.", other: "No pudimos registrar el pedido. Intenta de nuevo." },
+    auto: "Automático", included: "Incluida", open: "Abrir", movementsTitle: "Movimientos", ordersTitle: "Tus pedidos",
+    kinds: { spend: "Gasto", refund: "Devolución", adjust: "Ajuste" }, statuses: { pending: "En preparación", delivered: "Entregado", refunded: "Créditos devueltos" },
   },
   en: {
     title: "My account", intro: "Open your Visual Stories and review payments linked to your account.",
@@ -63,7 +75,25 @@ const copy = {
     left: "Visual Stories available", used: "used", of: "of", creditsNote: (n: number) => `${n} accumulated credits · 3 credits per Visual Story`,
     includes: "Includes", upgrade: "Upgrade to Plus", subscribe: "See plans", unknown: "We couldn’t read your status from Stripe right now. Payments and credits are below.",
     history: "History",
+    balance: "Credits available", freePart: (n: number, m: number) => `${n} of ${m} free this month`, paidPart: (n: number) => `${n} paid, they roll over`,
+    renews: "Free credits renew on", menu: "On request, with credits", menuNote: "Things produced for you. Free monthly credits are used first.",
+    colItem: "What you order", colCost: "Cost", colUsed: "Used this month", colLeft: "You can get",
+    ask: "Order", askNow: "Order now", cancel: "Cancel", detailsLabel: "What do you need? (company, platform or topic)",
+    ordered: "Order received. We’ll email you; if we can’t deliver it, your credits come back.",
+    orderError: { credits: "You don’t have enough credits.", "monthly-limit": "You already booked this month’s session.", "plan-required": "Live sessions are for Basic or Plus.", included: "It’s already included in your Plus plan.", details: "Write between 3 and 500 characters.", other: "We couldn’t place the order. Try again." },
+    auto: "Automatic", included: "Included", open: "Open", movementsTitle: "Activity", ordersTitle: "Your orders",
+    kinds: { spend: "Spent", refund: "Refund", adjust: "Adjustment" }, statuses: { pending: "In progress", delivered: "Delivered", refunded: "Credits refunded" },
   },
+};
+
+const itemNames: Record<CreditItem, string> = {
+  isa: "Question to Isa (AI assistant)", backtest: "Backtesting lab run", story: "Visual Story of a new company", unboxing: "Company unboxing on request",
+  alerta: "Custom Radar alert", plataforma: "Platform explained for you", dd: "Due diligence on request, with model", revision: "Review of your own due diligence",
+  sesion: "Live 30-minute session", guia: "Premium Guide PDF",
+};
+const itemNotes: Partial<Record<CreditItem, string>> = {
+  isa: "Only beyond your free daily limit", backtest: "Free for now on the public Radar", story: "AI-generated from its official report",
+  alerta: "Per month", plataforma: "Written guide on the platform you choose", sesion: "Basic: max 1 a month · Plus: 1 included", guia: "Included in Plus",
 };
 
 const planNames = { basico: { es: "Plan Básico", en: "Basic plan" }, plus: { es: "Plan Plus", en: "Plus plan" } };
@@ -79,8 +109,7 @@ function PlanDashboard({ account, locale, busy, onPortal }: { account: Account; 
   const sub = account.subscription;
   const paid = account.payments.some(({ plan }) => plan === "basico" || plan === "plus");
   const date = (ms: number | null) => ms ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(ms) : "—";
-  const total = Math.max(account.allowance ?? account.remaining, account.remaining, 1);
-  const used = Math.max(0, total - account.remaining);
+  const wallet = account.wallet;
   const ending = sub?.status === "active" && sub.cancelAtPeriodEnd;
   const state = sub ? (ending ? "ending" : sub.status) : paid ? "other" : "free";
   const now = Date.now();
@@ -115,16 +144,86 @@ function PlanDashboard({ account, locale, busy, onPortal }: { account: Account; 
       </div>
     </article>
     <article className="acd-credits">
-      <p className="acd-kicker">{text.left}</p>
-      <p className="acd-big">{account.remaining}</p>
-      <div className="acd-meter" role="img" aria-label={`${used} ${text.used} ${text.of} ${total}`}><i style={{ width: `${used / total * 100}%` }} /></div>
-      <p className="acd-small">{used} {text.used} {text.of} {total}</p>
-      {(account.credits ?? 0) > 0 && <p className="acd-small">{text.creditsNote(account.credits ?? 0)}</p>}
+      <p className="acd-kicker">{text.balance}</p>
+      <p className="acd-big">{wallet ? wallet.available : account.remaining * 3}</p>
+      {wallet && <>
+        <div className="acd-meter acd-split" role="img" aria-label={text.freePart(wallet.freeLeft, wallet.freeMonthly)}>
+          <i style={{ width: `${wallet.freeLeft / Math.max(1, wallet.available, wallet.freeMonthly) * 100}%` }} />
+          <b style={{ width: `${Math.max(0, wallet.paid) / Math.max(1, wallet.available, wallet.freeMonthly) * 100}%` }} />
+        </div>
+        <p className="acd-small"><span className="acd-key acd-key-free" />{text.freePart(wallet.freeLeft, wallet.freeMonthly)}</p>
+        {wallet.paid > 0 && <p className="acd-small"><span className="acd-key acd-key-paid" />{text.paidPart(wallet.paid)}</p>}
+        <p className="acd-small">{text.renews} {date(wallet.renews)}</p>
+      </>}
     </article>
     {(plan || !paid) && <article className="acd-features">
       <p className="acd-kicker">{text.includes}</p>
       <ul>{(plan ? planPoints[plan][locale] : freePoints[locale]).map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
     </article>}
+  </section>;
+}
+
+function CreditMenu({ account, locale, onChange }: { account: Account; locale: "es" | "en"; onChange: () => Promise<void> }) {
+  const text = copy[locale];
+  const wallet = account.wallet;
+  const [open, setOpen] = useState<CreditItem | null>(null);
+  const [details, setDetails] = useState("");
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  if (!wallet) return null;
+  const plan = account.subscription && account.subscription.status !== "canceled" ? account.subscription.plan : null;
+  const date = (ms: number) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(ms);
+  const name = (id: CreditItem) => locale === "es" ? creditPrices.find((row) => row.id === id)?.item ?? id : itemNames[id];
+  async function send(item: CreditItem) {
+    setSending(true); setMessage(null);
+    try {
+      const response = await fetch("/api/research/cuenta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "order", item, details }) });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) { setMessage({ ok: false, text: text.orderError[body?.error as keyof typeof text.orderError] ?? text.orderError.other }); return; }
+      setMessage({ ok: true, text: text.ordered }); setOpen(null); setDetails("");
+      await onChange();
+    } catch { setMessage({ ok: false, text: text.orderError.other }); } finally { setSending(false); }
+  }
+  return <section className="acd-menu" aria-labelledby="acd-menu-title">
+    <header><h2 id="acd-menu-title">{text.menu}</h2><p>{text.menuNote}</p></header>
+    {message && <p className={message.ok ? "acd-ok" : "acd-alert"} role="status">{message.text}</p>}
+    <div className="acd-table-wrap"><table className="acd-table">
+      <thead><tr><th scope="col">{text.colItem}</th><th scope="col">{text.colCost}</th><th scope="col">{text.colUsed}</th><th scope="col">{text.colLeft}</th><th scope="col"><span className="sr-only">{text.ask}</span></th></tr></thead>
+      <tbody>{creditPrices.map((row) => {
+        const used = wallet.usage[row.id];
+        const included = (row.id === "guia" && plan === "plus") || (row.id === "sesion" && plan === "plus");
+        const reach = Math.floor(wallet.available / row.credits);
+        const note = locale === "es" ? row.note : itemNotes[row.id];
+        return [<tr key={row.id} data-open={open === row.id || undefined}>
+          <th scope="row">{name(row.id)}{note && <small>{note}</small>}</th>
+          <td data-label={text.colCost}>{row.credits}</td>
+          <td data-label={text.colUsed}>{used ? `${used.count} · ${used.credits} cr.` : "—"}</td>
+          <td data-label={text.colLeft}><strong>{included ? text.included : reach}</strong></td>
+          <td className="acd-cell-action">{row.order && !(row.id === "guia" && plan === "plus")
+            ? <button type="button" className="acd-ask" disabled={sending || (!included && reach < 1) || (row.id === "sesion" && !plan)}
+              aria-expanded={open === row.id} onClick={() => { setOpen(open === row.id ? null : row.id); setMessage(null); }}>{text.ask}</button>
+            : row.id === "story" ? <a className="acd-ask" href={base + "/research/#consultar-ticker"}>{text.open}</a>
+            : <span className="acd-auto">{row.id === "guia" ? text.included : row.id === "backtest" ? text.free : text.auto}</span>}</td>
+        </tr>, open === row.id && <tr key={row.id + "-form"} className="acd-form-row"><td colSpan={5}>
+          <form onSubmit={(event) => { event.preventDefault(); void send(row.id); }}>
+            <label htmlFor={"acd-details-" + row.id}>{text.detailsLabel}</label>
+            <textarea id={"acd-details-" + row.id} value={details} maxLength={500} rows={2} required minLength={3} onChange={(event) => setDetails(event.target.value)} />
+            <div className="acd-actions">
+              <button type="submit" className="acd-primary" disabled={sending}>{text.askNow} · {included ? 0 : row.credits} cr.</button>
+              <button type="button" className="acd-secondary" onClick={() => setOpen(null)}>{text.cancel}</button>
+            </div>
+          </form>
+        </td></tr>];
+      })}</tbody>
+    </table></div>
+    <div className="acd-logs">
+      {wallet.orders.length > 0 && <div><h3>{text.ordersTitle}</h3><ul>{wallet.orders.map((order) => <li key={order.id}>
+        <span>{name(order.item)} · {order.details}</span><span className="acd-status" data-status={order.status}>{text.statuses[order.status]}</span>
+        <small>{date(order.created_at)} · {order.credits} cr.</small></li>)}</ul></div>}
+      {wallet.movements.length > 0 && <div><h3>{text.movementsTitle}</h3><ul>{wallet.movements.map((move, index) => <li key={index}>
+        <span>{text.kinds[move.kind as keyof typeof text.kinds] ?? move.kind} · {name(move.item)}</span>
+        <strong data-sign={move.delta < 0 ? "-" : "+"}>{move.delta > 0 ? "+" : ""}{move.delta}</strong><small>{date(move.at)}</small></li>)}</ul></div>}
+    </div>
   </section>;
 }
 
@@ -194,6 +293,7 @@ export function ResearchAccount() {
     <div className="container-shell">
       <header className="ai-checkout-header"><p className="eyebrow">Arkez Invest</p><h1>{text.title}</h1><p>{text.intro}</p></header>
       {status === "ready" && account && <PlanDashboard account={account} locale={locale} busy={busy} onPortal={() => void openPortal()} />}
+      {status === "ready" && account && <CreditMenu account={account} locale={locale} onChange={() => refresh()} />}
       <section className="ai-checkout-summary" aria-label={text.payer}>
         {arrival === "simulado" && <p>{text.simulated}</p>}
         {arrival === "stripe" && <p>{text.returned}</p>}

@@ -273,7 +273,7 @@ export function MarketLookup() {
             : storyFailure === "account-required"
               ? "Entra o crea una cuenta de Arkez Research para consultar esta historia y ver tu saldo."
             : storyFailure === "account-quota"
-              ? "Tu cuenta ya usó sus consultas disponibles. Puedes elegir un plan de Research para obtener otra consulta."
+              ? "Una Visual Story nueva cuesta 3 créditos y no te alcanzan. Los 20 gratis se renuevan cada mes; con Básico o Plus tienes 200 o 600 al mes."
             : storyFailure === "story-pending"
               ? "La historia se está preparando. Puedes volver a consultarla en unos segundos."
             : storyFailure === "quota"

@@ -82,7 +82,7 @@ async function isaPayload(request) {
   }
 }
 
-export function createIsaHandler({ identify = async () => null, now = Date.now } = {}) {
+export function createIsaHandler({ identify = async () => null, charge = async () => null, now = Date.now } = {}) {
   const quota = createIsaQuota(identify, now);
   let minute = 0;
   let usage = new Map();
@@ -111,7 +111,13 @@ export function createIsaHandler({ identify = async () => null, now = Date.now }
     total += 1;
     let allowance = null;
     try { allowance = await quota.check(request, env); } catch { allowance = null; }
-    if (allowance?.blocked) return reply(429, { error: "daily-limit", tier: allowance.tier });
+    // Pasado el límite diario, quien tiene cuenta sigue preguntando con 1 crédito por pregunta; si falla el modelo, se devuelve.
+    let paidWith = null;
+    if (allowance?.blocked) {
+      paidWith = allowance.tier === "visitor" ? null : await charge(request, env).catch(() => null);
+      if (!paidWith) return reply(429, { error: "daily-limit", tier: allowance.tier });
+    }
+    let answered = false;
     try {
       const messages = [
         { role: "system", content: isaSystemPrompt(data.locale) },
@@ -126,10 +132,13 @@ export function createIsaHandler({ identify = async () => null, now = Date.now }
       const cut = screened && !/[.!?…)»"]\s*$/.test(screened) ? screened.slice(0, Math.max(...[".", "!", "?", "…"].map((mark) => screened.lastIndexOf(mark))) + 1) : screened;
       const { message: answer, href } = isaLinkSections(cut && cut.length > 40 ? cut : screened);
       if (!answer) return reply(502, { error: "model" });
-      return reply(200, { answer, ...(href && { href }),
+      answered = true;
+      return reply(200, { answer, ...(href && { href }), ...(paidWith && { charged: 1 }),
         ...(allowance && { tier: allowance.tier, remaining: Math.max(0, Math.floor((allowance.limit - allowance.used - tokens) / 1_800)) }) });
     } catch {
       return reply(502, { error: "model" });
+    } finally {
+      if (paidWith && !answered) await paidWith.refund?.().catch(() => {});
     }
   };
 }

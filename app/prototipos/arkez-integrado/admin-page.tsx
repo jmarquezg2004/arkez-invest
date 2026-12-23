@@ -7,13 +7,15 @@ import "./admin.css";
 type Row = Record<string, string | number | null>;
 type Summary = {
   generatedAt: number;
-  totals: Record<"accounts" | "leads" | "consent" | "guides" | "payments" | "revenue30" | "subscribers" | "consults" | "stories" | "isaPeople" | "isaTokens", number>;
+  totals: Record<"accounts" | "leads" | "consent" | "guides" | "payments" | "revenue30" | "subscribers" | "consults" | "stories" | "isaPeople" | "isaTokens" | "pendingOrders", number>;
   plans: Record<string, number>;
   days: string[];
   series: { leads: number[]; payments: number[]; consults: number[] };
   topStories: { ticker: string; n: number }[];
   consults: Row[];
   payments: Row[];
+  orders?: { id: string; email: string; item: string; credits: number; details: string; status: "pending" | "delivered" | "refunded"; created_at: number }[];
+  creditsSpent30?: { item: string; n: number; credits: number }[];
 };
 type State = { status: "loading" } | { status: "denied" } | { status: "error" } | { status: "ok"; data: Summary };
 
@@ -59,6 +61,7 @@ export function AdminPage() {
       <a className="adm-button" href={"/api/research/cuenta/google?consent=0&volver=" + encodeURIComponent(base + "/admin/")}>Entrar con Google</a>
     </div></div>}
     {state.status === "ok" && <Dashboard data={state.data} />}
+    {state.status === "ok" && <Orders data={state.data} reload={load} />}
   </main>;
 }
 
@@ -151,4 +154,42 @@ function Table({ title, empty, rows, columns }: { title: string; empty: string; 
       <tbody>{rows.map((row, i) => <tr key={i}>{columns.map(([label, cell]) => <td key={label}>{String(cell(row) ?? "")}</td>)}</tr>)}</tbody>
     </table></div> : <p className="adm-note">{empty}</p>}
   </div>;
+}
+
+const itemLabels: Record<string, string> = { isa: "Isa", backtest: "Backtest", story: "Visual Story", unboxing: "Unboxing", alerta: "Alerta Radar",
+  plataforma: "Plataforma a medida", dd: "Due diligence", revision: "Revisión DD", sesion: "Sesión en vivo", guia: "Guía Premium" };
+const orderStatus = { pending: "Pendiente", delivered: "Entregado", refunded: "Devuelto" };
+
+function Orders({ data, reload }: { data: Summary; reload: () => Promise<void> }) {
+  const [busy, setBusy] = useState("");
+  const [failed, setFailed] = useState(false);
+  const orders = data.orders ?? [];
+  async function close(id: string, status: "delivered" | "refunded") {
+    if (status === "refunded" && !window.confirm("¿Devolver los créditos de este pedido?")) return;
+    setBusy(id); setFailed(false);
+    try {
+      const response = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "order", id, status }) });
+      if (!response.ok) throw new Error();
+      await reload();
+    } catch { setFailed(true); } finally { setBusy(""); }
+  }
+  return <section className="container-shell adm-grid adm-grid-even">
+    <div className="adm-card">
+      <div className="adm-card-head"><h2>Pedidos con créditos</h2><p className="adm-note">Entrégalos por correo y márcalos. Si no puedes, devuelve los créditos.</p></div>
+      {failed && <p role="alert">No se pudo actualizar el pedido. Intenta de nuevo.</p>}
+      {orders.length ? <div className="adm-table"><table><thead><tr><th>Fecha</th><th>Correo</th><th>Pedido</th><th>Detalle</th><th>Créditos</th><th>Estado</th></tr></thead>
+        <tbody>{orders.map((order) => <tr key={order.id}>
+          <td>{date(order.created_at)}</td><td>{order.email}</td><td>{itemLabels[order.item] ?? order.item}</td><td>{order.details}</td><td>{order.credits}</td>
+          <td>{order.status === "pending" ? <span className="adm-order-actions">
+            <button type="button" disabled={busy === order.id} onClick={() => void close(order.id, "delivered")}>Entregado</button>
+            <button type="button" disabled={busy === order.id} onClick={() => void close(order.id, "refunded")}>Devolver</button>
+          </span> : orderStatus[order.status]}</td>
+        </tr>)}</tbody></table></div> : <p className="adm-note">Sin pedidos todavía.</p>}
+    </div>
+    <div className="adm-card">
+      <div className="adm-card-head"><h2>Créditos gastados (30 días)</h2></div>
+      {data.creditsSpent30?.length ? <ul className="adm-top">{data.creditsSpent30.map((row) => <li key={row.item}><span>{itemLabels[row.item] ?? row.item} · {row.n}</span><em>{row.credits} cr.</em></li>)}</ul>
+        : <p className="adm-note">Aún no hay gastos.</p>}
+    </div>
+  </section>;
 }

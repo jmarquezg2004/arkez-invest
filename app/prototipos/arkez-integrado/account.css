@@ -38,3 +38,44 @@
 @media (max-width:560px) { .acd { grid-template-columns:minmax(0,1fr); } }
 :root[data-theme="dark"] .acd article { background:#2a231c; color:#f8f4e9; }
 :root[data-theme="dark"] .acd :is(h2,.acd-secondary) { color:#f8f4e9; }
+.acd-split { display:flex; } .acd-split i { background:#1f6f73; } .acd-split b { display:block; height:100%; background:#b7862f; }
+.acd-key { display:inline-block; width:.7rem; height:.7rem; margin-right:.4rem; vertical-align:-.05rem; }
+.acd-key-free { background:#1f6f73; } .acd-key-paid { background:#b7862f; }
+.acd-menu { margin:0 0 clamp(1.2rem,3vw,2rem); padding:clamp(1rem,2.4vw,1.5rem); background:#fffaf0; border:3px solid var(--ed-ink,#1b1611); box-shadow:6px 6px 0 var(--ed-maroon,#7a2331); color:var(--ed-ink,#1b1611); }
+.acd-menu header h2 { margin:0; font-size:clamp(1.4rem,2.6vw,1.9rem); letter-spacing:-.02em; color:var(--ed-ink,#1b1611); }
+.acd-menu header p { margin:.3rem 0 1rem; color:#5b5348; }
+.acd-table-wrap { overflow-x:auto; border:2px solid var(--ed-ink,#1b1611); }
+.acd-table { width:100%; border-collapse:collapse; font-size:.95rem; }
+.acd-table th, .acd-table td { padding:.65rem .75rem; border-bottom:1px solid #d9ccb4; text-align:right; vertical-align:middle; }
+.acd-table :is(thead th) { font-size:.75rem; letter-spacing:.06em; text-transform:uppercase; background:#f3e8d2; white-space:nowrap; }
+.acd-table :is(th:first-child) { text-align:left; }
+.acd-table tbody th { font-weight:700; } .acd-table tbody th small { display:block; font-weight:400; font-size:.8rem; color:#5b5348; }
+.acd-table td strong { font-size:1.1rem; color:#1f6f73; }
+.acd-table tr[data-open] { background:#fff3dc; }
+.acd-ask { display:inline-flex; align-items:center; min-height:38px; padding:0 .85rem; border:2px solid var(--ed-ink,#1b1611); background:#e3a63a; color:#1b1611; font:inherit; font-weight:800; cursor:pointer; text-decoration:none; }
+.acd-ask:disabled { background:#e6dccb; color:#7d7465; cursor:not-allowed; }
+.acd-auto { font-size:.82rem; color:#5b5348; }
+.acd-form-row td { text-align:left; background:#fff3dc; }
+.acd-form-row form { display:grid; gap:.5rem; }
+.acd-form-row label { font-weight:700; }
+.acd-form-row textarea { width:100%; padding:.5rem; border:2px solid var(--ed-ink,#1b1611); font:inherit; background:white; }
+.acd-ok { padding:.6rem .75rem; background:#e1f1e8; border-left:4px solid #1f6f53; font-weight:700; }
+.acd-logs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:1.2rem; margin-top:1.2rem; }
+.acd-logs h3 { margin:0 0 .5rem; font-size:1.05rem; color:var(--ed-ink,#1b1611); }
+.acd-logs ul { margin:0; padding:0; list-style:none; display:grid; gap:.4rem; }
+.acd-logs li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.1rem .6rem; padding:.5rem 0; border-bottom:1px solid #e3d8c3; }
+.acd-logs li small { grid-column:1 / -1; color:#5b5348; font-size:.8rem; }
+.acd-logs li span { min-width:0; overflow-wrap:anywhere; }
+.acd-logs strong[data-sign="-"] { color:#7a2331; } .acd-logs strong[data-sign="+"] { color:#1f6f53; }
+.acd-status { font-size:.8rem; font-weight:800; } .acd-status[data-status="pending"] { color:#9a6412; } .acd-status[data-status="delivered"] { color:#1f6f53; } .acd-status[data-status="refunded"] { color:#5b5348; }
+@media (max-width:640px) {
+  .acd-table-wrap { overflow:visible; }
+  .acd-table, .acd-table tbody { display:block; } .acd-table thead { display:none; }
+  .acd-table tbody tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:.35rem .6rem; align-items:end; padding:.75rem; border-bottom:1px solid #d9ccb4; }
+  .acd-table tbody :is(th,td) { padding:0; border:0; text-align:left; }
+  .acd-table tbody th { grid-column:1 / -1; }
+  .acd-table tbody td[data-label]::before { content:attr(data-label); display:block; font-size:.68rem; letter-spacing:.05em; text-transform:uppercase; color:#7b5623; }
+  .acd-table .acd-cell-action { justify-self:end; }
+  .acd-table tr.acd-form-row { display:block; } .acd-form-row td { display:block; }
+}
+.acd .sr-only, .acd-menu .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }

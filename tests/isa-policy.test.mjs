@@ -159,3 +159,26 @@ test("ISA corrige rutas inventadas y quita cifras sin fuente", () => {
   });
   assert.equal(isaLinkSections("Usa y/o compara 1/2 de esto.").message, "Usa y/o compara 1/2 de esto.");
 });
+
+test("ISA pasado el límite diario cobra 1 crédito a quien tiene cuenta y lo devuelve si el modelo falla", async () => {
+  const db = fakeDb({ paid: [] });
+  let fail = false;
+  const AI = { run: async () => { if (fail) throw new Error("caído"); return { response: "Un ETF es un fondo que cotiza en bolsa.", usage: { total_tokens: 50_000 } }; } };
+  const charges = [];
+  const refunds = [];
+  let credits = 2;
+  const handler = createIsaHandler({ identify: async () => ({ id: "ana", email: "ana@example.com" }),
+    charge: async () => { if (credits < 1) return null; credits -= 1; const id = "c" + charges.length; charges.push(id); return { id, refund: async () => { credits += 1; refunds.push(id); } }; } });
+  const env = { AI, RESEARCH_DB: db };
+  assert.equal((await handler(askFrom("192.0.2.40"), env)).status, 200);
+  assert.equal(charges.length, 0, "dentro del límite no cobra");
+  const extra = await handler(askFrom("192.0.2.40"), env);
+  assert.equal(extra.status, 200);
+  assert.equal((await extra.json()).charged, 1);
+  fail = true;
+  assert.equal((await handler(askFrom("192.0.2.40"), env)).status, 502);
+  assert.deepEqual(refunds, ["c1"]);
+  fail = false;
+  assert.equal((await handler(askFrom("192.0.2.40"), env)).status, 200);
+  assert.equal((await handler(askFrom("192.0.2.41"), env)).status, 429, "sin créditos vuelve el límite diario");
+});

@@ -8,7 +8,7 @@ const origin = "https://staging.example";
 const stripeSecret = "test_webhook_secret";
 function setup() {
   const sql = new DatabaseSync(":memory:");
-  for (const file of ["0001.sql", "0002.sql", "0003.sql", "0006.sql"]) sql.exec(readFileSync(new URL("../deployment/research/" + file, import.meta.url), "utf8"));
+  for (const file of ["0001.sql", "0002.sql", "0003.sql", "0006.sql", "0007.sql"]) sql.exec(readFileSync(new URL("../deployment/research/" + file, import.meta.url), "utf8"));
   const sent = [];
   const overrides = {};
   const db = {
@@ -82,10 +82,11 @@ function setup() {
     },
   };
   const handlers = vm.runInNewContext(readFileSync(new URL("../scripts/research-account.mjs", import.meta.url), "utf8") +
+    "\n" + readFileSync(new URL("../scripts/research-credits.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-delivery.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-admin.mjs", import.meta.url), "utf8") +
-    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin })", sandbox);
+    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits })", sandbox);
   return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
@@ -137,10 +138,16 @@ test("verifica el correo y conserva la consulta gratuita ante fallos o relectura
   assert.equal((await lookup("NVDA", 429)).status, 429);
   assert.equal((await lookup("MU", 200)).status, 200);
   assert.equal((await lookup("MU", 200)).headers.get("Cache-Control"), "private, no-store");
-  assert.equal((await lookup("V", 200)).status, 402);
-  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_claims WHERE expires IS NULL").get().n, 1);
-  const account = await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env);
-  assert.deepEqual(await account.json(), { email: "user@example.com", stories: ["MU"], payments: [], subscription: null, allowance: 1, credits: 0, remaining: 0, guideSent: true, marketingConsent: false });
+  // 20 créditos gratis = 6 Visual Stories (3 c/u); releer MU no cobra; la séptima se rechaza.
+  for (const ticker of ["V", "KO", "PEP", "AAPL", "MSFT"]) assert.equal((await lookup(ticker, 200)).status, 200, ticker);
+  assert.equal((await lookup("WMT", 200)).status, 402);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_claims WHERE expires IS NULL").get().n, 6);
+  const account = await (await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
+  assert.deepEqual({ ...account, wallet: undefined }, { email: "user@example.com", stories: ["AAPL", "KO", "MSFT", "MU", "PEP", "V"], payments: [], subscription: null,
+    wallet: undefined, remaining: 0, guideSent: true, marketingConsent: false });
+  assert.equal(account.wallet.available, 2);
+  assert.equal(account.wallet.freeLeft, 2);
+  assert.deepEqual(account.wallet.usage, { story: { count: 6, credits: 18 } });
 });
 
 test("un pago de prueba genera factura y envía el material una sola vez al correo verificado", async () => {
@@ -322,9 +329,9 @@ test("Básico y Plus: suscripción mensual, cada cobro suma créditos y Plus ent
   // Primer cobro y una renovación; el reenvío del mismo evento no duplica.
   await deliver(invoice("in_b1", basico.reference, 2000, "subscription_create"));
   await deliver(invoice("in_b1", basico.reference, 2000, "subscription_create"));
-  assert.equal((await account()).remaining, 1 + Math.floor(200 / 3));
+  assert.equal((await account()).remaining, Math.floor((20 + 200) / 3));
   await deliver(invoice("in_b2", basico.reference, 2000, "subscription_cycle"));
-  assert.equal((await account()).remaining, 1 + Math.floor(400 / 3));
+  assert.equal((await account()).remaining, Math.floor((20 + 400) / 3));
   assert.equal(sent.length, 0);
 
   const portal = await researchAccount(accountPost({ action: "billing" }, true), env);
@@ -337,7 +344,7 @@ test("Básico y Plus: suscripción mensual, cada cobro suma créditos y Plus ent
   assert.equal(sent.length, 1);
   assert.equal(sent[0].key, "research-order/in_plus1");
   assert.deepEqual(sent[0].attachments.map(({ filename }) => filename).slice(0, 1), ["guia-premium-arkez.pdf"]);
-  assert.equal((await account()).remaining, 1 + Math.floor((400 + 1200) / 3));
+  assert.equal((await account()).remaining, Math.floor((20 + 1600) / 3));
   assert.deepEqual(sql.prepare("SELECT plan FROM research_payments ORDER BY checkout_session").all().map(({ plan }) => plan), ["basico", "basico", "plus", "plus"]);
 });
 
@@ -351,7 +358,17 @@ test("el panel de administración solo abre con el correo autorizado y exporta C
   assert.equal((await get()).status, 404, "otro correo no entra");
   env.ARKEZ_ADMIN_EMAILS = " otra@example.com , USER@example.com ";
   assert.equal((await get("", false)).status, 404, "sin sesión no entra");
-  assert.equal((await researchAdmin(new Request(origin + "/api/admin", { method: "POST", headers: { Cookie: cookie } }), env)).status, 405);
+  assert.equal((await researchAdmin(new Request(origin + "/api/admin", { method: "PUT", headers: { Cookie: cookie } }), env)).status, 405);
+  // Cerrar pedidos: sin Origin propio se rechaza; devolver suma los créditos y no se repite.
+  const adminPost = (body, sameOrigin = true) => researchAdmin(new Request(origin + "/api/admin", { method: "POST",
+    headers: { Cookie: cookie, "Content-Type": "application/json", ...(sameOrigin && { Origin: origin }) }, body: JSON.stringify(body) }), env);
+  const ordered = await (await h.researchAccount(accountPost({ action: "order", item: "unboxing", details: "NVDA" }, true), env)).json();
+  assert.equal((await adminPost({ action: "order", id: ordered.order.id, status: "refunded" }, false)).status, 403);
+  assert.equal((await adminPost({ action: "order", id: ordered.order.id, status: "borrado" })).status, 422);
+  assert.equal((await adminPost({ action: "order", id: ordered.order.id, status: "refunded" })).status, 200);
+  assert.equal((await adminPost({ action: "order", id: ordered.order.id, status: "delivered" })).status, 409);
+  assert.equal(sql.prepare("SELECT SUM(delta) AS n FROM research_credit_ledger").get().n, 0);
+  sql.exec("DELETE FROM research_credit_orders; DELETE FROM research_credit_ledger;");
 
   const now = Date.now();
   sql.prepare("INSERT INTO research_payments (checkout_session, account, plan, created_at) VALUES (?, ?, ?, ?)").run("in_1", "1001", "plus", now);
@@ -463,9 +480,58 @@ test("Mi cuenta muestra el estado de la suscripción leído de Stripe y no se ro
   assert.match(asked, /customer=cus_dash/);
   assert.deepEqual(body.subscription, { plan: "basico", status: "active", periodStart: 1795000000000, periodEnd: 1798000000000,
     cancelAtPeriodEnd: true, cancelAt: 1798000000000, endedAt: null, resumesAt: null, startedAt: 1795000000000 });
-  assert.equal(body.credits, 200);
+  assert.equal(body.wallet.granted, 200);
   h.setFetch(async () => Response.json({ error: { type: "api_error" } }, { status: 500 }));
   const failed = await read();
   assert.equal(failed.subscription, null);
-  assert.equal(failed.remaining, 1 + Math.floor(200 / 3));
+  assert.equal(failed.remaining, Math.floor(220 / 3));
+});
+
+test("libro de créditos: gasta primero lo gratis, los pedidos descuentan y se devuelven, Isa cobra pasado el límite", async () => {
+  const h = setup();
+  const { env, researchAccount, researchIsaCharge, sql } = h;
+  await login(h);
+  const id = sql.prepare("SELECT account FROM research_leads").get().account;
+  const wallet = async () => (await (await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json()).wallet;
+  const order = async (body) => {
+    const response = await researchAccount(accountPost({ action: "order", ...body }, true), env);
+    return { status: response.status, body: await response.json() };
+  };
+  // Sin plan: 20 gratis. Un unboxing (5) sale de lo gratis.
+  assert.equal((await order({ item: "unboxing", details: "NVDA" })).status, 200);
+  assert.equal((await wallet()).freeLeft, 15);
+  assert.equal((await order({ item: "dd", details: "Nubank completo" })).status, 402);
+  assert.equal((await order({ item: "nada", details: "x" })).status, 422);
+  assert.equal((await order({ item: "unboxing", details: "" })).status, 422);
+  assert.equal((await order({ item: "sesion", details: "Hablar de ETF" })).status, 403);
+  // Con Básico (+200): la due diligence de 40 usa 15 gratis y 25 pagados.
+  sql.prepare("INSERT INTO research_payments VALUES ('in_b', ?, 'basico', ?)").run(id, Date.now());
+  const dd = await order({ item: "dd", details: "Nubank completo" });
+  assert.equal(dd.status, 200);
+  let w = await wallet();
+  assert.equal(w.freeLeft, 0);
+  assert.equal(w.paid, 175);
+  assert.equal(w.available, 175);
+  // Sesión: Básico paga 120 y solo una al mes.
+  assert.equal((await order({ item: "sesion", details: "Revisar mi portafolio" })).body.order.credits, 120);
+  assert.equal((await order({ item: "sesion", details: "Otra más" })).status, 409);
+  // Isa: un crédito por pregunta extra; si el modelo falla se devuelve.
+  const ask = new Request(origin + "/api/isa", { headers: { Cookie: cookie } });
+  const charged = await researchIsaCharge(ask, env);
+  assert.ok(charged?.id);
+  assert.equal((await wallet()).available, 54);
+  await charged.refund();
+  w = await wallet();
+  assert.equal(w.available, 55);
+  assert.equal(w.usage.isa.count, 1);
+  assert.equal(w.orders.length, 3);
+  assert.equal(await researchIsaCharge(new Request(origin + "/api/isa"), env), null);
+});
+
+test("los precios en créditos de la página coinciden con los que cobra el servidor", () => {
+  const server = readFileSync(new URL("../scripts/research-credits.mjs", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../app/prototipos/arkez-integrado/plans-data.ts", import.meta.url), "utf8");
+  const catalog = vm.runInNewContext(server + "\ncreditCatalog", {});
+  const listed = [...page.matchAll(/\{ id: "(\w+)", item: "[^"]+", credits: (\d+)/g)].map(([, id, credits]) => [id, Number(credits)]);
+  assert.deepEqual(Object.fromEntries(listed), Object.fromEntries(Object.entries(catalog).map(([id, { credits }]) => [id, credits])));
 });

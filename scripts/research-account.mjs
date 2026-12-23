@@ -107,17 +107,9 @@ async function researchGoogle(request, env) {
     [clear, researchCookieValue(await researchSessionToken(env, user), researchSessionSeconds)]);
 }
 
-// Visual Stories por cuenta: 1 gratis, 1 por cada pago único y, en Básico y Plus, los créditos del mes
-// divididos por el costo de una Visual Story. Los créditos de pago se acumulan (ver Planes).
+// Visual Stories por cuenta: cada una nueva cuesta 3 créditos del libro (ver research-credits.mjs). Releer una ya pagada es gratis.
 const researchSubscriptionCredits = { basico: 200, plus: 600 };
 const researchStoryCredits = 3;
-const researchAllowanceSql = `1 + (SELECT COUNT(*) FROM research_payments WHERE account = ? AND plan IN ('guia', 'taller'))
-      + (SELECT COALESCE(SUM(CASE plan WHEN 'basico' THEN ${researchSubscriptionCredits.basico} WHEN 'plus' THEN ${researchSubscriptionCredits.plus} ELSE 0 END), 0)
-        FROM research_payments WHERE account = ?) / ${researchStoryCredits}`;
-function researchAllowance(payments) {
-  const credits = payments.reduce((sum, { plan }) => sum + (researchSubscriptionCredits[plan] ?? 0), 0);
-  return 1 + payments.filter(({ plan }) => plan === "guia" || plan === "taller").length + Math.floor(credits / researchStoryCredits);
-}
 
 async function researchAccount(request, env) {
   if (!researchAuthConfig(env)) return researchReply(503, { error: "accounts-unavailable" });
@@ -134,9 +126,9 @@ async function researchAccount(request, env) {
     const lead = leads[0];
     const subscription = payments.some(({ plan }) => plan === "basico" || plan === "plus")
       ? await researchSubscriptionSummary(env, user).catch(() => null) : null;
-    return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments, subscription,
-      allowance: researchAllowance(payments), credits: payments.reduce((sum, { plan }) => sum + (researchSubscriptionCredits[plan] ?? 0), 0),
-      remaining: Math.max(0, researchAllowance(payments) - stories.length),
+    const wallet = await researchCreditSummary(env, user.id);
+    return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments, subscription, wallet,
+      remaining: Math.floor(wallet.available / researchStoryCredits),
       guideSent: Boolean(lead?.guide_sent_at), marketingConsent: lead?.marketing_consent === 1 });
   }
   if (request.method !== "POST") return researchReply(405, { error: "method" });
@@ -153,6 +145,11 @@ async function researchAccount(request, env) {
     const user = await researchIdentity(request, env);
     if (!user) return researchReply(401, { error: "account-required" });
     return researchBillingPortal(request, env, user);
+  }
+  if (data?.action === "order") {
+    const user = await researchIdentity(request, env);
+    if (!user) return researchReply(401, { error: "account-required" });
+    return researchCreditOrder(env, user, data);
   }
   if (data?.action === "consent") {
     const user = await researchIdentity(request, env);
@@ -232,11 +229,14 @@ async function researchStoryAccess(request, env, ctx, getStory) {
   const account = user.id;
   const now = Date.now();
   const reservation = crypto.randomUUID();
+  await creditReady(db);
+  // Reserva la consulta solo si el saldo alcanza, descontando las reservas en curso (dos pestañas a la vez no gastan de más).
   const [, inserted, claim] = await db.batch([
     db.prepare("DELETE FROM research_claims WHERE account = ? AND expires <= ?").bind(account, now),
     db.prepare(`INSERT OR IGNORE INTO research_claims (account, ticker, reservation, expires)
-      SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM research_claims WHERE account = ?) <
-      ${researchAllowanceSql}`).bind(account, ticker, reservation, now + 300_000, account, account, account),
+      SELECT ?1, ?3, ?4, ?5 WHERE ${creditAvailableSql}
+        - ${researchStoryCredits} * (SELECT COUNT(*) FROM research_claims WHERE account = ?1 AND expires IS NOT NULL) >= ${researchStoryCredits}`)
+      .bind(account, creditMonth(now), ticker, reservation, now + 300_000),
     db.prepare("SELECT expires FROM research_claims WHERE account = ? AND ticker = ?").bind(account, ticker),
   ]);
   const reserved = inserted.meta.changes > 0;
@@ -247,8 +247,11 @@ async function researchStoryAccess(request, env, ctx, getStory) {
   try {
     const response = await getStory(request, env, ctx);
     if (response.ok && reserved) {
-      const result = await db.prepare("UPDATE research_claims SET expires = NULL WHERE account = ? AND ticker = ? AND reservation = ?")
-        .bind(account, ticker, reservation).run();
+      const [result] = await db.batch([
+        db.prepare("UPDATE research_claims SET expires = NULL WHERE account = ? AND ticker = ? AND reservation = ?").bind(account, ticker, reservation),
+        // La reserva ya comprobó el saldo: el cobro es incondicional para no regalar una historia entregada.
+        creditSpendStatement(db, { account, item: "story", cost: researchStoryCredits, id: "story:" + account + ":" + ticker, ref: ticker, now: Date.now(), reserved: -1e9 }),
+      ]);
       if (!result.meta.changes) return researchReply(409, { error: "story-pending" });
     }
     delivered = response.ok;

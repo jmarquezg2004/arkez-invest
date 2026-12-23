@@ -40,3 +40,6 @@
 .adm-traffic p { margin: 0; max-width: 60rem; }
 @media (max-width: 1000px) { .adm-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .adm-grid, .adm-grid-even { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .adm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.adm-order-actions { display: inline-flex; gap: .35rem; }
+.adm-order-actions button { min-height: 34px; padding: 0 .6rem; font: inherit; font-weight: 700; border: 1px solid currentColor; background: transparent; cursor: pointer; }
+.adm-order-actions button:first-child { background: #1f6f6b; color: white; border-color: #1f6f6b; }

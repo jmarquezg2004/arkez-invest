@@ -41,17 +41,19 @@ export const includedPaid = [
 ] as const;
 
 /** A pedido: cuesta créditos porque se produce para ti. */
-export const creditPrices: readonly { item: string; credits: number; note?: string }[] = [
-  { item: "Pregunta a Isa (asistente con IA)", credits: 1 },
-  { item: "Prueba en el laboratorio de backtesting", credits: 2 },
-  { item: "Visual Story de una empresa nueva", credits: 3, note: "Generada con IA a partir de su informe oficial" },
-  { item: "Unboxing de una empresa a pedido", credits: 5 },
-  { item: "Alerta personalizada en el Radar", credits: 5, note: "Por mes" },
-  { item: "Plataforma explicada a tu medida", credits: 30, note: "Guía escrita sobre la plataforma que elijas" },
-  { item: "Due diligence a pedido, con modelo", credits: 40 },
-  { item: "Revisión de tu propia due diligence", credits: 60 },
-  { item: "Sesión en vivo de 30 minutos", credits: 120, note: "Básico: máximo 1 al mes · Plus: 1 incluida" },
-  { item: "Guía Premium en PDF", credits: 150, note: "Incluida en Plus" },
+export type CreditItem = "isa" | "backtest" | "story" | "unboxing" | "alerta" | "plataforma" | "dd" | "revision" | "sesion" | "guia";
+// Los precios cobrados los fija el servidor (scripts/research-credits.mjs); esta lista debe coincidir y una prueba lo comprueba.
+export const creditPrices: readonly { id: CreditItem; item: string; credits: number; note?: string; order?: boolean }[] = [
+  { id: "isa", item: "Pregunta a Isa (asistente con IA)", credits: 1, note: "Solo pasado tu límite diario gratis" },
+  { id: "backtest", item: "Prueba en el laboratorio de backtesting", credits: 2, note: "Por ahora gratis en el Radar público" },
+  { id: "story", item: "Visual Story de una empresa nueva", credits: 3, note: "Generada con IA a partir de su informe oficial" },
+  { id: "unboxing", item: "Unboxing de una empresa a pedido", credits: 5, order: true },
+  { id: "alerta", item: "Alerta personalizada en el Radar", credits: 5, note: "Por mes", order: true },
+  { id: "plataforma", item: "Plataforma explicada a tu medida", credits: 30, note: "Guía escrita sobre la plataforma que elijas", order: true },
+  { id: "dd", item: "Due diligence a pedido, con modelo", credits: 40, order: true },
+  { id: "revision", item: "Revisión de tu propia due diligence", credits: 60, order: true },
+  { id: "sesion", item: "Sesión en vivo de 30 minutos", credits: 120, note: "Básico: máximo 1 al mes · Plus: 1 incluida", order: true },
+  { id: "guia", item: "Guía Premium en PDF", credits: 150, note: "Incluida en Plus", order: true },
 ];
 
 export const creditRules = [

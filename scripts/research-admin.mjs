@@ -33,10 +33,27 @@ async function adminSafe(promise, fallback) {
 }
 
 async function researchAdmin(request, env, now = Date.now) {
-  if (request.method !== "GET") return researchReply(405, { error: "method" }, { Allow: "GET" });
+  if (request.method !== "GET" && request.method !== "POST") return researchReply(405, { error: "method" }, { Allow: "GET, POST" });
   const user = await adminIdentity(request, env);
   if (!user) return researchReply(404, { error: "not_found" });
   const db = env.RESEARCH_DB;
+  // Único cambio que hace el dueño desde el panel: cerrar un pedido con créditos (entregado) o devolverlos.
+  await adminSafe(creditReady(db), null);
+  if (request.method === "POST") {
+    if (request.headers.get("Origin") !== new URL(request.url).origin) return researchReply(403, { error: "origin" });
+    const data = await researchReadText(request, 512).then(JSON.parse).catch(() => null);
+    if (data?.action !== "order" || typeof data.id !== "string" || !["delivered", "refunded"].includes(data.status)) return researchReply(422, { error: "action" });
+    const at = now();
+    const order = await db.prepare("SELECT account FROM research_credit_orders WHERE id = ? AND status = 'pending'").bind(data.id).first();
+    if (!order) return researchReply(409, { error: "not-pending" });
+    await db.batch([
+      db.prepare("UPDATE research_credit_orders SET status = ?, updated_at = ? WHERE id = ? AND status = 'pending'").bind(data.status, at, data.id),
+      ...(data.status === "refunded" ? [db.prepare(`INSERT OR IGNORE INTO research_credit_ledger (id, account, at, month, delta, free_part, kind, item, ref)
+        SELECT 'refund:' || id, account, ?, ?, -delta, 0, 'refund', item, id FROM research_credit_ledger WHERE id = ? AND kind = 'spend' AND delta < 0`)
+        .bind(at, new Date(at).toISOString().slice(0, 7), data.id)] : []),
+    ]);
+    return researchReply(200, { id: data.id, status: data.status });
+  }
   const all = async (query, ...params) => (await db.prepare(query).bind(...params).all()).results ?? [];
   const url = new URL(request.url);
   const download = url.searchParams.get("csv");
@@ -70,6 +87,10 @@ async function researchAdmin(request, env, now = Date.now) {
       UNION SELECT account FROM research_claims)`),
     adminSafe(all("SELECT day, who, tokens FROM isa_usage WHERE who <> '*shared'"), []),
   ]);
+  const [orders, spent] = await Promise.all([
+    adminSafe(all("SELECT id, email, item, credits, details, status, created_at FROM research_credit_orders ORDER BY status = 'pending' DESC, created_at DESC LIMIT 40"), []),
+    adminSafe(all("SELECT item, COUNT(*) AS n, -SUM(delta) AS credits FROM research_credit_ledger WHERE kind = 'spend' AND at >= ? GROUP BY item ORDER BY credits DESC", since), []),
+  ]);
   const days = Array.from({ length: 30 }, (_, index) => new Date(since + (index + 1) * adminDay).toISOString().slice(0, 10));
   const series = (rows) => {
     const counts = Object.fromEntries(days.map((day) => [day, 0]));
@@ -98,12 +119,14 @@ async function researchAdmin(request, env, now = Date.now) {
       stories: stories.reduce((sum, row) => sum + row.n, 0),
       isaPeople: isaToday.length,
       isaTokens: isaToday.reduce((sum, row) => sum + row.tokens, 0),
+      pendingOrders: orders.filter((row) => row.status === "pending").length,
     },
     plans,
     days,
     series: { leads: series(leads), payments: series(payments), consults: series(consults) },
     topStories: stories,
     consults: consults.slice(0, 25).map((row) => ({ ...row, description: String(row.description).slice(0, 280) })),
+    orders, creditsSpent30: spent,
     payments: payments.slice(0, 25).map((row) => ({ created_at: row.created_at, plan: row.plan, email: row.email ?? "" })),
   });
 }
