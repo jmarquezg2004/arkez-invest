@@ -32,7 +32,7 @@ export function StartHere() {
   return <main className="lx">
     <Hero kicker="Empieza aquí" title={<>Tu ruta para invertir, <em>paso a paso</em></>} image={startArt}
       lead="Arkez reúne guías, mapas y herramientas. Esta página las ordena: haz el diagnóstico, sigue los siete pasos y vuelve cuando avances.">
-      <div className="lx-hero-actions"><a className="lx-btn" href="#cuestionario">Hacer el diagnóstico</a><a className="lx-btn lx-btn-ghost" href={learnHref("mapa")}>Ver el mapa de inversiones</a></div>
+      <div className="lx-hero-actions"><a className="lx-btn" href="#cuestionario">Hacer el diagnóstico</a><a className="lx-btn lx-btn-ghost" href={learnHref("mapa")}>Ver las formas de invertir</a></div>
     </Hero>
     <section className="lx-band" aria-labelledby="lx-steps"><div className="container-shell">
       <h2 id="lx-steps">Siete pasos, en orden</h2>
@@ -78,7 +78,7 @@ export function StartHere() {
 
 export function InvestmentMap() {
   return <main className="lx">
-    <Hero kicker="Mapa de inversiones" title={<>Todas las formas de invertir, <em>en una página</em></>} image={mapArt}
+    <Hero kicker="Formas de invertir · 24 opciones" title={<>Todas las formas de invertir, <em>en una página</em></>} image={mapArt}
       lead="Del CD a los futuros. Cada ficha dice cómo ganas, qué puede salir mal, qué verificar y el primer paso. El riesgo va de 1 (muy bajo) a 5 (muy alto).">
       <nav className="lx-chips" aria-label="Familias de inversión">{families.map((f) => <a key={f.id} href={`#familia-${f.id}`}>{f.name}</a>)}</nav>
     </Hero>
@@ -229,7 +229,7 @@ const methodSteps = [
     isa: "Isa quiere USD 30.000 para la cuota inicial de una casa en 5 años. Si viera su ahorro caer 20 %, se pondría nerviosa." },
   { n: "02", title: "Ordena la base", text: "Gastos claros, un colchón de 3 a 6 meses y fuera las deudas caras. Invertir con deudas al 25 % es correr con el freno puesto.", tool: "Calculadoras de deudas y retiro", href: "calculadoras",
     isa: "Tiene una tarjeta al 24 %. Con el método avalancha la paga en 11 meses y libera USD 380 al mes para su meta." },
-  { n: "03", title: "Compara opciones", text: "Cada opción se mira con los mismos cinco lentes: riesgo, liquidez, plazo, costo y quién te protege si algo sale mal.", tool: "Mapa de inversiones", href: "mapa",
+  { n: "03", title: "Compara opciones", text: "Cada opción se mira con los mismos cinco lentes: riesgo, liquidez, plazo, costo y quién te protege si algo sale mal.", tool: "Formas de invertir", href: "mapa",
     isa: "Para 5 años descarta cripto y startups: no puede esperar a que se recuperen. Compara cuentas remuneradas, bonos cortos y un fondo indexado." },
   { n: "04", title: "Verifica antes de entrar", text: "Revisa quién regula la plataforma, dónde queda tu dinero y cómo sales. Si una respuesta no aparece por escrito, es una señal.", tool: "Due diligence de 18 pasos", href: "dd",
     isa: "Una app le promete 3 % mensual. En el paso 2 no encuentra regulador ni dirección: la descarta en diez minutos." },

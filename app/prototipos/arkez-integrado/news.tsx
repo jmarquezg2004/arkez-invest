@@ -120,12 +120,17 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
     .map(story => Date.parse(story.date) < Date.now() - 72 * 3600_000 ? { ...story, archived: true } : story);
   const current = [...recent, ...reviewed.filter(story => !story.archived)];
   const reviewedOnly = live !== null && !recent.length && current.length > 0;
-  const withPhoto = published.filter(photoAvailable);
-  const backupPhotos = [...archive, ...directoryArchive.filter(inEdition)]
+  // Con suficientes titulares en vivo, el archivo no se mezcla: nada de más de 7 días junto a noticias de hoy.
+  const plentiful = recent.length >= count * 2;
+  const fresh = ({ date }: Story) => Date.parse(date) >= Date.now() - 7 * 86400_000;
+  const withPhoto = published.filter(photoAvailable).filter((story) => !plentiful || !story.archived);
+  const backupPhotos = plentiful ? [] : [...archive, ...directoryArchive.filter(inEdition)]
     .filter((story) => photoAvailable(story) && !published.some(({ href }) => href === story.href));
   const stories = [...withPhoto, ...backupPhotos, ...published.filter((story) => !photoAvailable(story)), ...archive.filter((story) => !photoAvailable(story))];
-  const pool = mixBySource(reviewedOnly ? current : withPhoto.length + backupPhotos.length >= count * 2 ? [...withPhoto, ...backupPhotos] : stories);
-  const groups = directoryGroups<Story>(recent, [...reviewed, ...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive].filter(inEdition), locale);
+  const pool = mixBySource(reviewedOnly ? current : plentiful ? (withPhoto.length >= count * 2 ? withPhoto : recent)
+    : withPhoto.length + backupPhotos.length >= count * 2 ? [...withPhoto, ...backupPhotos] : stories);
+  const groups = directoryGroups<Story>(recent, [...reviewed, ...published.filter(story => story.archived), ...(live ?? []).filter((story) => story.archived), ...directoryArchive, ...archive]
+    .filter((story) => inEdition(story) && (!plentiful || fresh(story))), locale);
   const canRotate = directoryPage ? true : pool.length > count;
 
   useEffect(() => {

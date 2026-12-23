@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, BookOpen, Building2, Calculator, Check, ClipboardList, FileCheck2, ListChecks, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, BookOpen, Bot, Building2, Calculator, Check, Coins, Cpu, FileCheck2, KeyRound } from "lucide-react";
 import { calculateCompound } from "@/lib/compound-interest";
 import { evaluateProperty } from "./property";
 import { number } from "./financial-chart";
@@ -52,29 +52,30 @@ function ScenarioScene({ expanded }: { expanded: boolean }) {
   </div>;
 }
 
+// Expande: tres tecnologías y la pregunta que conviene hacerse antes de adoptar cada una.
 const process = [
-  { title: "Diagnóstico", output: "Inventario de costos y fuentes", Icon: ClipboardList },
-  { title: "Evaluación", output: "Comparación de supuestos", Icon: SlidersHorizontal },
-  { title: "Decisión", output: "Criterios y pasos de seguimiento", Icon: FileCheck2 },
+  { title: "IA aplicada", output: "¿Qué tarea automatiza y quién revisa el resultado?", Icon: Bot },
+  { title: "Blockchain", output: "¿Quién guarda las llaves y qué pasa si se pierden?", Icon: KeyRound },
+  { title: "Tokenización", output: "¿Qué derecho legal respalda el token?", Icon: Coins },
 ];
-function ConsultingScene({ expanded }: { expanded: boolean }) {
+function TechScene({ expanded }: { expanded: boolean }) {
   const [step, setStep] = useState(0);
   return <div className="nx-product-surface nx-product-consulting">
-    <div className="nx-product-top"><ListChecks size={19} /><span>Evaluación de una compra</span><small>Caso ilustrativo</small></div>
-    <ol aria-label="Ejemplo de trabajo" className="nx-consulting-steps">
+    <div className="nx-product-top"><Cpu size={19} /><span>Antes de adoptar una tecnología</span><small>Una pregunta por tema</small></div>
+    <ol aria-label="Preguntas por tecnología" className="nx-consulting-steps">
       {process.map(({ title, output, Icon }, index) => <li key={title} data-current={step === index}>
         {expanded ? <button type="button" onClick={() => setStep(index)} aria-pressed={step === index}><Icon size={20} /><span><b>{title}</b><small>{output}</small></span>{step === index && <Check size={17} />}</button>
           : <div><Icon size={20} /><span><b>{title}</b><small>{output}</small></span></div>}
       </li>)}
     </ol>
-    {expanded && <p className="nx-product-deliverable"><FileCheck2 size={16} /> Entregable ilustrativo · {process[step].output}</p>}
+    {expanded && <p className="nx-product-deliverable"><FileCheck2 size={16} /> {process[step].output}</p>}
   </div>;
 }
 
 export function ProductScene({ variant, expanded = false }: { variant: number; expanded?: boolean }) {
   if (variant === 0) return <SavingScene expanded={expanded} />;
   if (variant === 1) return <ScenarioScene expanded={expanded} />;
-  return <ConsultingScene expanded={expanded} />;
+  return <TechScene expanded={expanded} />;
 }
 
 const services = [

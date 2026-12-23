@@ -15,12 +15,12 @@ const menu: (MenuGroup | MenuLink)[] = [
   { label: "Aprende", href: learnHref("inicio"), sections: [{ title: "Ruta por nivel", links: [
     { label: "1. Empieza aquí", href: learnHref("inicio"), note: "Diagnóstico y ruta en 7 pasos" },
     { label: "2. Bases financieras", href: foundationsPath, note: "Ahorro, riesgo, costos y plazos" },
-    { label: "3. Mapa de inversiones", href: learnHref("mapa"), note: "De la cuenta remunerada al capital privado" },
+    { label: "3. Formas de invertir", href: learnHref("mapa"), note: "24 opciones, de la cuenta remunerada al capital privado" },
     { label: "4. Visual Stories", href: visualStoriesPath, note: "Historias ilustradas por tema" },
   ] }] },
   { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
     { label: "Catálogo de empresas", href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
-    { label: "Unboxing de empresas", href: base + "/explore/#consultar-ticker", note: "Una empresa en Visual Story: la primera gratis, luego 5 créditos" },
+    { label: "Unboxing de empresas", href: learnHref("unboxing"), note: "Una empresa en Visual Story: la primera gratis, luego 5 créditos" },
     { label: "Cadena de valor de la IA", href: aiChainPath },
     { label: "Actualidad", href: base + newsLink.href, note: "Noticias con su fuente original" },
   ] }] },
@@ -92,7 +92,7 @@ export function ResearchEntry() {
       <a className="lx-start-banner" href={learnHref("inicio")}>
         <span className="lx-kicker">¿Primera vez aquí?</span>
         <strong>Empieza aquí: diagnóstico de 5 preguntas y ruta en 7 pasos</strong>
-        <span>Mapa de inversiones · Due diligence · Unboxing</span>
+        <span>Formas de invertir · Due diligence · Unboxing</span>
         <ArrowUpRight size={22} aria-hidden="true" />
       </a>
       <p className="eyebrow">Explora y Research</p><h2 id="ai-entry-title">Entiende cómo funciona un negocio.</h2>

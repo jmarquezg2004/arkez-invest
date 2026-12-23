@@ -90,9 +90,11 @@ y = page_title(guide["title"], "ARKEZ RESEARCH  /  GUÍA GRATUITA", cover=True)
 y = write(guide["intro"], margin, y, 590, size=15) - 22
 write("Capítulos", margin, y, measure, font="ArkezBold", size=13)
 for index, chapter in enumerate(guide["chapters"]):
-    col, row = divmod(index, 5)
+    # Dos columnas que crecen hacia abajo: así ningún capítulo se sale del borde derecho.
+    per_column = -(-len(guide["chapters"]) // 2)
+    col, row = divmod(index, per_column)
     x = margin + col * (measure / 2 + 16)
-    row_top = y - 28 - row * 31
+    row_top = y - 28 - row * 29
     fill(gold, x, row_top - 17, 27, 19)
     write(f"{index + 1:02d}", x + 6, row_top - 1, 22, size=9, font="ArkezBold")
     write(link(chapter["title"], "#" + chapter["id"]), x + 36, row_top, measure / 2 - 55, size=11, markup=True)

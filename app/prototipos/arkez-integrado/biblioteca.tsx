@@ -24,7 +24,7 @@ const levels: Level[] = [
   {
     id: "nivel-2", level: "Nivel 2", title: "Construir una cartera: riesgo y plazos",
     lead: "Cuando ya tienes un fondo de emergencia y quieres entender cómo se combinan los activos.",
-    step: { label: "Ir al Mapa de inversiones", key: "mapa" },
+    step: { label: "Ir a Formas de invertir", key: "mapa" },
     items: [
       { kind: "libro", title: "Un paseo aleatorio por Wall Street", author: "Burton G. Malkiel · 1973", why: "Mercados eficientes, diversificación y por qué es difícil ganarle al índice." },
       { kind: "libro", title: "El inversor inteligente", author: "Benjamin Graham · 1949", why: "Margen de seguridad y la diferencia entre invertir y especular. Mejor la edición comentada por Jason Zweig." },

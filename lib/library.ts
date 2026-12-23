@@ -115,7 +115,7 @@ export const integratedResources: readonly Resource[] = [
   },
   {
     id: "mapa-inversiones",
-    title: "Mapa de inversiones: 24 opciones en 9 familias",
+    title: "Formas de invertir: 24 opciones en 9 familias",
     description: "Ahorro, fondos, bonos, acciones, finca raíz, startups, cripto, DeFi, opciones y más: riesgo, liquidez, plazo y qué revisar en cada una.",
     category: "guia",
     terms: ["ETF", "bonos", "cripto", "fondos", "riesgo", "liquidez"],

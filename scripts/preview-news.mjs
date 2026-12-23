@@ -1,3 +1,4 @@
+// Yahoo Finanzas salió en dic 2026: su RSS ya solo redistribuye enlaces de otros sitios.
 const sources = [
   { name: "Reserva Federal", feed: "https://www.federalreserve.gov/feeds/press_monetary.xml", hosts: ["www.federalreserve.gov"], limit: 3 },
   { name: "Investing España", feed: "https://es.investing.com/rss/news_285.rss", hosts: ["es.investing.com"] },
@@ -5,8 +6,6 @@ const sources = [
   { name: "Investing.com", feed: "https://www.investing.com/rss/news_285.rss", hosts: ["www.investing.com", "investing.com"] },
   { name: "Cointelegraph", feed: "https://es.cointelegraph.com/rss", hosts: ["es.cointelegraph.com", "cointelegraph.com"] },
   { name: "Cointelegraph", feed: "https://cointelegraph.com/rss", hosts: ["cointelegraph.com"] },
-  { name: "Yahoo Finanzas", feed: "https://es.finance.yahoo.com/news/rss", hosts: ["es.finance.yahoo.com", "finance.yahoo.com"] },
-  { name: "Yahoo Finanzas", feed: "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EGSPC,%5EDJI,%5EIXIC&region=US&lang=en-US", hosts: ["finance.yahoo.com", "es.finance.yahoo.com"] },
   { name: "The Wall Street Journal", feed: "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain", hosts: ["www.wsj.com", "wsj.com"] },
   { name: "CNBC", feed: "https://www.cnbc.com/id/100003114/device/rss/rss.html", hosts: ["www.cnbc.com", "cnbc.com"] },
   { name: "CNBC", feed: "https://www.cnbc.com/id/10001147/device/rss/rss.html", hosts: ["www.cnbc.com", "cnbc.com"] },

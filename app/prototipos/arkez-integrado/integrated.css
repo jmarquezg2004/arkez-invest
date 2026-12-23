@@ -4,7 +4,7 @@ body:has(.ai-preview) > :is(.site-header,.site-footer) { display:none; }
 .ai-preview-nav { width:min(100% - 2rem,1380px); margin-inline:auto; min-height:64px; display:flex; gap:.7rem; align-items:center; }
 .ai-preview-nav .brand img { width:113px; height:auto; }
 .ai-preview-desktop { margin-inline:auto; }
-.ai-preview-nav nav { display:flex; align-items:center; gap:.13rem; font-size:clamp(.75rem,1.1vw,.92rem); font-weight:790; }
+.ai-preview-nav nav { display:flex; align-items:center; gap:.13rem; font-size:clamp(.82rem,1.22vw,1.08rem); font-weight:790; }
 .ai-preview-nav details { position:relative; }
 .ai-preview-nav :is(summary,nav>a,.ai-contact) { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:.35rem; padding:.35rem .46rem; white-space:nowrap; border-radius:.45rem; }
 .ai-preview-nav summary { cursor:pointer; list-style:none; }

@@ -182,3 +182,20 @@ html:has(.ai-edition), body:has(.ai-edition) { background:#f6efe2; }
 }
 .ai-edition .ai-preview .ve-document-section > ul { list-style:disc; padding-left:1.3rem; display:grid; gap:.55rem; }
 .ai-edition .ai-preview .ve-document-section > ul li::marker { color:#c48a1c; }
+
+/* Portada: contraste legible en el selector Dispersa/Organizada, el panel de Expande y el Innovation Hub. */
+.ai-edition .ai-preview .nx-compare .nx-switch-compare { background:transparent; padding:0; }
+.ai-edition .ai-preview .nx-compare .nx-switch-compare button { color:var(--ed-ink); background:var(--ed-panel); border:2px solid var(--ed-ink); }
+.ai-edition .ai-preview .nx-compare .nx-switch-compare button[aria-pressed="true"] { background:var(--ed-ink); color:var(--ed-paper); }
+.ai-edition .ai-preview .nx-paths .nx-path-visual .nx-consulting-steps b { font-size:1.08rem; }
+.ai-edition .ai-preview .nx-paths .nx-path-visual .nx-consulting-steps small { font-size:.95rem; color:#33404f; }
+.ai-edition .ai-preview .nx-paths .nx-path-visual .nx-product-top span { font-size:1rem; }
+.ai-edition .ai-preview .hub-preview-home .hub-copy .eyebrow { color:var(--ed-maroon); }
+.ai-edition .ai-preview .hub-preview-home .hub-copy h2 { color:var(--ed-ink); }
+.ai-edition .ai-preview .hub-preview-home .hub-copy h2 em { color:var(--ed-maroon); }
+.ai-edition .ai-preview .hub-preview-home .hub-copy > p:not(.eyebrow) { color:#2c3440; }
+.ai-edition .ai-preview .hub-preview-home .hub-light-link { color:var(--ed-ink); background:var(--ed-panel); border:3px solid var(--ed-ink); box-shadow:var(--ed-shadow-sm); padding-inline:1rem; }
+.ai-edition .ai-preview .hub-home-stage { gap:1rem; }
+.ai-edition .ai-preview .hub-home-stage .innovation-artwork { min-height:clamp(16rem,24vw,24rem); }
+.ai-edition .ai-preview .hub-home-stage .innovation-artwork img { object-position:center 18%; }
+.ai-edition .ai-preview .hub-home-instrument { grid-area:2 / 1; justify-self:stretch; align-self:start; width:auto; margin:0; }

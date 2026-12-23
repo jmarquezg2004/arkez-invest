@@ -142,21 +142,21 @@ test("Actualidad rota las seis noticias, incluida The Motley Fool, sin depender 
   assert.equal(newsTopic("Wall Street cierra mixto"), "mercados");
 });
 
-test("recupera la imagen editorial del artículo si el RSS de Yahoo no trae foto", async () => {
-  const href = "https://finance.yahoo.com/markets/article/ejemplo.html";
-  const image = "https://s.yimg.com/ny/api/res/example";
+test("recupera la imagen editorial del artículo si el RSS no trae foto", async () => {
+  const href = "https://www.cnbc.com/2026/12/22/ejemplo.html";
+  const image = "https://image.cnbcfm.com/api/v1/image/108123456";
   const news = createPreviewNews({ enrich: true, load: async (url) => {
     if (url.href === href) return new Response(`<html><head>
       <meta content="https://example.org/untrusted.png" property="og:image">
       <meta content="${image}" property="og:image:secure_url"></head></html>`);
-    return url.searchParams.get("rss_url")?.includes("feeds.finance.yahoo.com")
-      ? Response.json({ status: "ok", items: [{ title: "Article", link: href, pubDate: "2026-11-27 12:00:00" }] })
+    return url.searchParams.get("rss_url")?.includes("cnbc.com/id/100003114")
+      ? Response.json({ status: "ok", items: [{ title: "Article", link: href, pubDate: "2026-12-22 12:00:00" }] })
       : new Response(null, { status: 404 });
   } });
-  assert.equal((await news())[0].image, image);
+  assert.equal((await news()).find((story) => story.href === href)?.image, image);
 });
 
-test("Actualidad lee RSS de Yahoo o Cointelegraph si el conversor falla", async () => {
+test("Actualidad lee el RSS de Cointelegraph si el conversor falla", async () => {
   const news = createPreviewNews({ load: async (url) => {
     if (url.hostname !== "cointelegraph.com") return new Response(null, { status: 503 });
     return new Response(`<rss><channel><item>

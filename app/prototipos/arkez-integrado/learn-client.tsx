@@ -79,7 +79,7 @@ export function DueDiligenceChecklist() {
         })}</ul>
         {s.tools.length > 0 && <p className="lx-tools">Dónde verificar: {s.tools.map(([label, href], i) =>
           <span key={href}>{i > 0 && " · "}<a href={href} target="_blank" rel="noopener noreferrer">{label}</a></span>)}</p>}
-        {s.id === "activo" && <p className="lx-tools"><a href={learnHref("mapa")}>Abrir el mapa de inversiones</a></p>}
+        {s.id === "activo" && <p className="lx-tools"><a href={learnHref("mapa")}>Ver las formas de invertir</a></p>}
         <p className="lx-red"><strong>Señal de alerta:</strong> {s.red}</p>
       </li>)}
     </ol>
