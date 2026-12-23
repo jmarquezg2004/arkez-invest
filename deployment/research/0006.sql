@@ -3,6 +3,11 @@
 -- research_payments guarda una fila por cobro: la sesión de Checkout (pago único) o la factura mensual (in_…).
 PRAGMA defer_foreign_keys = true;
 
+-- research_deliveries apunta a research_payments: al borrar la tabla, SQLite cuenta cada entrega como
+-- violación diferida y el cambio de nombre no la descuenta. Se apartan las entregas y se devuelven al final.
+CREATE TABLE research_deliveries_keep AS SELECT * FROM research_deliveries;
+DELETE FROM research_deliveries;
+
 CREATE TABLE research_payments_new (
   checkout_session TEXT PRIMARY KEY,
   account TEXT NOT NULL,
@@ -13,6 +18,8 @@ INSERT INTO research_payments_new SELECT checkout_session, account, plan, create
 DROP TABLE research_payments;
 ALTER TABLE research_payments_new RENAME TO research_payments;
 CREATE INDEX research_payments_account ON research_payments(account);
+INSERT INTO research_deliveries SELECT * FROM research_deliveries_keep;
+DROP TABLE research_deliveries_keep;
 
 CREATE TABLE research_checkout_refs_new (
   reference TEXT PRIMARY KEY,

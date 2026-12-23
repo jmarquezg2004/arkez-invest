@@ -22,7 +22,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 | Nombre | Tipo | Valor |
 | --- | --- | --- |
-| `RESEARCH_DB` | Enlace D1 (en `wrangler.jsonc`) | `arkez-research-staging`, con 0001 a 0004 aplicadas |
+| `RESEARCH_DB` | Enlace D1 (en `wrangler.jsonc`) | `arkez-research-staging`, con 0001 a 0006 aplicadas |
 | `ARKEZ_GOOGLE_CLIENT_ID` | Secreto | ID de cliente OAuth de Google (`….apps.googleusercontent.com`) |
 | `ARKEZ_GOOGLE_CLIENT_SECRET` | Secreto | Secreto de ese cliente OAuth |
 | `ARKEZ_SESSION_SECRET` | Secreto | Texto aleatorio de 32 caracteres o más que firma las sesiones (genéralo con `openssl rand -base64 48`) |
