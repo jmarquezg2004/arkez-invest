@@ -31,8 +31,9 @@ export const plansRoute = "/planes/";
 export const platformsRoute = "/herramientas/plataformas/";
 export const calculatorsRoute = "/herramientas/calculadoras/";
 export const familyRoute = "/familia/";
+export const adminRoute = "/admin/";
 export const plansHash = "#planes";
-export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute, plansRoute, platformsRoute, calculatorsRoute, familyRoute];
+export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute, plansRoute, platformsRoute, calculatorsRoute, familyRoute, adminRoute];
 /** Páginas antiguas que duplicaban destinos: cada una lleva a un único destino nuevo. */
 export const retiredRoutes: Record<string, string> = {
   "/servicios/educacion-financiera/": startRoute,

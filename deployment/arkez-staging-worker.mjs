@@ -18,11 +18,12 @@ const stagingHeaders = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if ([companyStoryRoot, researchAccountRoot, researchGoogleRoot, researchWebhookRoot, consultRoot].includes(url.pathname)) {
+    if ([companyStoryRoot, researchAccountRoot, researchGoogleRoot, researchWebhookRoot, consultRoot, adminRoot].includes(url.pathname)) {
       const response = await (url.pathname === companyStoryRoot ? researchStoryAccess(request, env, ctx, getCompanyStory)
         : url.pathname === researchAccountRoot ? researchAccount(request, env)
           : url.pathname === researchGoogleRoot ? researchGoogle(request, env)
-          : url.pathname === consultRoot ? researchConsult(request, env) : researchPayment(request, env))
+          : url.pathname === consultRoot ? researchConsult(request, env)
+          : url.pathname === adminRoot ? researchAdmin(request, env) : researchPayment(request, env))
         .catch(() => researchReply(503, { error: "unavailable" }));
       const headers = new Headers(response.headers);
       for (const [name, value] of Object.entries(stagingHeaders)) headers.set(name, value);

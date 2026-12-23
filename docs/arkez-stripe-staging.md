@@ -96,3 +96,14 @@ Pruebas automáticas: `node --test tests/research-account.test.mjs` (simulación
 - **Facturación:** la factura de Stripe en modo de prueba no tiene validez fiscal. Antes de cobrar en Colombia, confirma con el responsable de facturación el flujo de facturación electrónica ante la DIAN.
 - **Pasarela:** Stripe exige una entidad en un país soportado (por ejemplo, una LLC en EE. UU.).
 - Las entregas pendientes se reintentan desde el webhook. Si un correo queda en estado incierto más de 23 horas después del primer intento, revisa Resend antes de reenviarlo manualmente.
+
+## Panel del dueño (`/admin/`)
+
+Muestra cuentas, registros con consentimiento, pagos por plan, ingresos de 30 días, consultas, uso de ISA del día y las Visual Stories más pedidas, con descarga en CSV (registros, pagos, consultas).
+
+1. En Cloudflare → Pages → arkez-invest-staging → Settings → Variables and Secrets, crea el **secreto** `ARKEZ_ADMIN_EMAILS` con tu correo de Google (varios, separados por coma). Tipo *Secret*, nunca en el repositorio.
+2. Redespliega.
+3. Abre `/prototipos/arkez-integrado/admin/` y entra con Google.
+
+Cualquier otra persona recibe 404 en `/api/admin`. Los CSV neutralizan fórmulas (`=`, `+`, `-`, `@`) para que Excel no ejecute lo que escribió un visitante.
+Las visitas y el tráfico se ven en Cloudflare Web Analytics (gratis, sin cookies): Analytics & Logs → Web Analytics → activar para el dominio.

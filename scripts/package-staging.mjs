@@ -35,9 +35,10 @@ const isa = read(join(root, "scripts", "preview-isa.mjs")).split("\n").slice(1).
 const research = read(join(root, "scripts", "research-account.mjs"));
 const delivery = read(join(root, "scripts", "research-delivery.mjs"));
 const consult = read(join(root, "scripts", "research-consult.mjs"));
+const admin = read(join(root, "scripts", "research-admin.mjs"));
 const worker = read(join(root, "deployment", "arkez-staging-worker.mjs"));
 const revision = (process.env.CF_PAGES_COMMIT_SHA ?? "").match(/^[a-f0-9]{7,40}$/i)?.[0] ?? "";
-const program = `const stagingRevision = ${JSON.stringify(revision)};\nconst stagingPolicies = ${JSON.stringify(policies)};\n${news}\n${archive}\nconst bundledMarketDirectory = ${marketDirectory};\n${market}\n${companyStory}\n${isaPolicy}\n${isa}\n${research}\n${delivery}\n${consult}\n${worker}`;
+const program = `const stagingRevision = ${JSON.stringify(revision)};\nconst stagingPolicies = ${JSON.stringify(policies)};\n${news}\n${archive}\nconst bundledMarketDirectory = ${marketDirectory};\n${market}\n${companyStory}\n${isaPolicy}\n${isa}\n${research}\n${delivery}\n${consult}\n${admin}\n${worker}`;
 writeFileSync(join(destination, "_worker.js"), program);
 // Paid material: present only in the staging bundle, served to the worker through ASSETS, never to visitors.
 cpSync(join(root, "deployment", "research", "privado"), join(destination, "recursos", "privado"), { recursive: true });

@@ -84,7 +84,8 @@ function setup() {
   const handlers = vm.runInNewContext(readFileSync(new URL("../scripts/research-account.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-delivery.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
-    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult })", sandbox);
+    "\n" + readFileSync(new URL("../scripts/research-admin.mjs", import.meta.url), "utf8") +
+    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin })", sandbox);
   return { sql, sent, overrides, ...handlers, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
@@ -338,4 +339,44 @@ test("Básico y Plus: suscripción mensual, cada cobro suma créditos y Plus ent
   assert.deepEqual(sent[0].attachments.map(({ filename }) => filename).slice(0, 1), ["guia-premium-arkez.pdf"]);
   assert.equal((await account()).remaining, 1 + Math.floor((400 + 1200) / 3));
   assert.deepEqual(sql.prepare("SELECT plan FROM research_payments ORDER BY checkout_session").all().map(({ plan }) => plan), ["basico", "basico", "plus", "plus"]);
+});
+
+test("el panel de administración solo abre con el correo autorizado y exporta CSV sin fórmulas", async () => {
+  const h = setup();
+  const { env, researchAdmin, sql } = h;
+  const get = (query = "", withCookie = true) => researchAdmin(new Request(origin + "/api/admin" + query, { headers: withCookie ? { Cookie: cookie } : {} }), env);
+  await login(h);
+  assert.equal((await get()).status, 404, "sin ARKEZ_ADMIN_EMAILS nadie entra");
+  env.ARKEZ_ADMIN_EMAILS = "otra@example.com";
+  assert.equal((await get()).status, 404, "otro correo no entra");
+  env.ARKEZ_ADMIN_EMAILS = " otra@example.com , USER@example.com ";
+  assert.equal((await get("", false)).status, 404, "sin sesión no entra");
+  assert.equal((await researchAdmin(new Request(origin + "/api/admin", { method: "POST", headers: { Cookie: cookie } }), env)).status, 405);
+
+  const now = Date.now();
+  sql.prepare("INSERT INTO research_payments (checkout_session, account, plan, created_at) VALUES (?, ?, ?, ?)").run("in_1", "1001", "plus", now);
+  sql.prepare("INSERT INTO research_payments (checkout_session, account, plan, created_at) VALUES (?, ?, ?, ?)").run("in_old", "1001", "basico", now - 40 * 86_400_000);
+  sql.prepare(`INSERT INTO consult_requests (id, created_at, ip_hash, name, email, company, project_type, budget, description)
+    VALUES ('c1', ?, 'h', '=HYPERLINK("x")', 'a@b.co', '', 'consultoria', '<1000', 'Hola, "quiero" ayuda')`).run(now);
+  const response = await get();
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  const data = await response.json();
+  assert.equal(data.totals.leads, 1);
+  assert.equal(data.totals.payments, 2);
+  assert.equal(data.totals.revenue30, 49, "solo cuenta lo de los últimos 30 días");
+  assert.equal(data.totals.subscribers, 1);
+  assert.equal(data.totals.consults, 1);
+  assert.equal(data.days.length, 30);
+  assert.equal(data.series.payments.reduce((a, b) => a + b, 0), 1);
+  assert.equal(data.payments[0].email, "user@example.com");
+
+  const csv = await get("?csv=consultas");
+  assert.match(csv.headers.get("Content-Disposition"), /^attachment; filename="arkez-consultas-\d{4}-\d{2}-\d{2}\.csv"$/);
+  const text = await csv.text();
+  assert.ok(text.includes(`"'=HYPERLINK(""x"")"`), "neutraliza fórmulas");
+  assert.ok(text.includes(`"Hola, ""quiero"" ayuda"`));
+  assert.match(await (await get("?csv=pagos")).text(), /plus,49,in_1,user@example\.com/);
+  assert.match(await (await get("?csv=leads")).text(), /user@example\.com,no,/);
+  assert.equal((await get("?csv=otra")).status, 400);
 });
