@@ -1,4 +1,4 @@
-import { asksIsaForTradeAdvice, isaTradeBoundary, isaVerifiedIssuerAnswer, isaSystemPrompt, screenIsaAnswer } from "../lib/isa-policy.mjs";
+import { asksIsaForTradeAdvice, isaLinkSections, isaTradeBoundary, isaVerifiedIssuerAnswer, isaSystemPrompt, screenIsaAnswer } from "../lib/isa-policy.mjs";
 
 export const isaRoot = "/api/isa";
 const requestLimit = 2_048;
@@ -124,9 +124,10 @@ export function createIsaHandler({ identify = async () => null, now = Date.now }
       const screened = screenIsaAnswer(text, data.locale);
       // Si el modelo se corta por el tope de tokens, la respuesta termina en la última oración completa.
       const cut = screened && !/[.!?…)»"]\s*$/.test(screened) ? screened.slice(0, Math.max(...[".", "!", "?", "…"].map((mark) => screened.lastIndexOf(mark))) + 1) : screened;
-      const answer = cut && cut.length > 40 ? cut : screened;
+      const { message: answer, href } = isaLinkSections(cut && cut.length > 40 ? cut : screened);
       if (!answer) return reply(502, { error: "model" });
-      return reply(200, allowance ? { answer, tier: allowance.tier, remaining: Math.max(0, Math.floor((allowance.limit - allowance.used - tokens) / 1_800)) } : { answer });
+      return reply(200, { answer, ...(href && { href }),
+        ...(allowance && { tier: allowance.tier, remaining: Math.max(0, Math.floor((allowance.limit - allowance.used - tokens) / 1_800)) }) });
     } catch {
       return reply(502, { error: "model" });
     }

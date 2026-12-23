@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { asksIsaForTradeAdvice, isaTradeBoundary, isaVerifiedIssuerAnswer, screenIsaAnswer } from "@/lib/isa-policy.mjs";
+import { asksIsaForTradeAdvice, isaLinkSections, isaTradeBoundary, isaVerifiedIssuerAnswer, screenIsaAnswer } from "@/lib/isa-policy.mjs";
 import { useLanguage } from "./language";
 import { base } from "./routes";
 import { answerFromLibrary, type IsaAnswer } from "./isa-knowledge";
@@ -191,7 +191,7 @@ export function IsaAssistant() {
     try {
       // Primero el servidor (rápido). El modelo de este navegador queda como respaldo si el servidor no responde.
       let response: Response | null = null;
-      let result: { answer?: unknown; error?: string; tier?: string } | null = null;
+      let result: { answer?: unknown; error?: string; tier?: string; href?: unknown } | null = null;
       if (!allowDownload) {
         response = await fetch("/api/isa", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -201,11 +201,15 @@ export function IsaAssistant() {
         result = response ? await response.json().catch(() => null) : null;
         if (current.signal.aborted) return;
         const message = response?.ok ? screenIsaAnswer(result?.answer, locale) : undefined;
-        if (message) { setAnswer({ message, href: base + "/empieza-aqui/" }); return; }
+        if (message) {
+          const href = typeof result?.href === "string" && /^\/[a-z0-9/#-]*$/.test(result.href) ? result.href : "/empieza-aqui/";
+          setAnswer({ message, href: base + href });
+          return;
+        }
       }
       const onDevice = await answerOnDevice(question.trim(), locale, context, current.signal, allowDownload).catch(() => undefined);
       if (current.signal.aborted) return;
-      if (onDevice) { setAnswer({ message: onDevice, localModel: true, href: base + "/empieza-aqui/" }); return; }
+      if (onDevice) { const linked = isaLinkSections(onDevice); setAnswer({ message: linked.message, localModel: true, href: base + (linked.href ?? "/empieza-aqui/") }); return; }
       if (allowDownload) { setAnswer({ message: copy.error }); return; }
       if (result?.error === "daily-limit") {
         setAnswer(result.tier === "member" ? { message: copy.dailyMember } : { message: copy.daily, href: base + "/planes/" });

@@ -141,3 +141,13 @@ test("ISA no entrega respuestas cortadas a mitad de frase", async () => {
   } });
   assert.deepEqual(await response.json(), { answer: "Un fondo indexado replica un índice. Sus costos suelen ser bajos." });
 });
+
+test("ISA nombra la sección en palabras y la ofrece como enlace", async () => {
+  const response = await createIsaHandler()(ask("¿Qué cuesta más, un fondo indexado o uno activo?"), { AI: {
+    run: async () => ({ response: "Un fondo indexado suele costar menos que uno activo. Puedes revisar la sección /herramientas/calculadoras/ de Arkez Invest.\n\n/herramientas/calculadoras/" }),
+  } });
+  assert.deepEqual(await response.json(), {
+    answer: "Un fondo indexado suele costar menos que uno activo. Puedes revisar la sección «Deudas, retiro y comisiones» de Arkez Invest.",
+    href: "/herramientas/calculadoras/",
+  });
+});

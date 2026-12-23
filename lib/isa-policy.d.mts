@@ -6,3 +6,4 @@ export function isaVerifiedIssuerAnswer(question: string, locale: "es" | "en"): 
   message: string;
   sources: { label: string; href: string }[];
 } | undefined;
+export function isaLinkSections(answer: string): { message: string; href?: string };
