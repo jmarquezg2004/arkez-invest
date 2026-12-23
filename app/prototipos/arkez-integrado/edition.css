@@ -174,3 +174,11 @@ html:has(.ai-edition), body:has(.ai-edition) { background:#f6efe2; }
 }
 .ai-edition .ai-preview .ai-link-list { display:grid; gap:.55rem; margin-top:.7rem; }
 .ai-edition .ai-preview .ai-link-list a { display:inline-flex; width:fit-content; align-items:center; gap:.35rem; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.2em; font-weight:800; }
+@media (max-width:600px) {
+  .ve-ratios.ve-compare thead { display:table-header-group; }
+  .ve-ratios.ve-compare tr { display:table-row; border:0; }
+  .ve-ratios.ve-compare :is(th,td) { padding:.5rem .35rem; border-bottom:1px solid #d8ccb6; font-size:.85rem; white-space:normal; }
+  .ve-ratios.ve-compare td:nth-child(3) { grid-column:auto; color:#14110f; font-weight:800; font-size:.85rem; }
+}
+.ai-edition .ai-preview .ve-document-section > ul { list-style:disc; padding-left:1.3rem; display:grid; gap:.55rem; }
+.ai-edition .ai-preview .ve-document-section > ul li::marker { color:#c48a1c; }

@@ -88,7 +88,9 @@ export function OddityReport({ model = false }: { model?: boolean }) {
         <section className="ve-document-section"><h2>Marcas y proveedores</h2><ul><li><strong>IL MAKIAGE:</strong> maquillaje.</li><li><strong>SpoiledChild:</strong> cuidado de la piel y del cabello.</li><li><strong>METHODIQ:</strong> dermatología digital.</li></ul><p>Las marcas mencionan UPS, FedEx y DHL para ciertos envíos o devoluciones. ODDITY también contrata fabricación y compra ingredientes y envases a terceros.</p>
           <p className="ve-source"><a href="https://www.ilmakiage.com/us-es/faq/">Envíos de IL MAKIAGE</a><a href="https://www.spoiledchild.com/faq">Envíos de SpoiledChild</a></p>
         </section>
+        <OddityModelDetail />
       </> : <>
+        <section className="ve-document-section ve-about"><h2>Qué es ODDITY</h2><p>ODDITY Tech es una empresa israelí de belleza y bienestar que vende solo por internet, directo al consumidor: no vende a distribuidores ni tiendas. Usa datos y algoritmos para recomendar productos a más de 70 millones de usuarios. Cotiza en el Nasdaq con el símbolo ODD.</p><p>Tiene tres marcas: IL MAKIAGE (maquillaje), SpoiledChild (cuidado de piel y cabello) y METHODIQ (dermatología digital con médicos, lanzada recientemente).</p></section>
         <section className="ve-document-section"><h2>Las ganancias cayeron más que las ventas</h2><p>El costo de los ingresos subió un 12,6 % mientras los ingresos netos bajaron un 2,0 %. El ahorro en gastos de venta y administración compensó parte de la caída del beneficio bruto.</p></section>
         <section className="ve-stats"><h2>Comparación del trimestre</h2><table aria-label="Resultados de ODDITY en 2025 y 2026"><thead><tr><th scope="col">Indicador</th><th scope="col">3T 2025</th><th scope="col">3T 2026</th></tr></thead><tbody>
           {[["Ingresos netos","US$147,9 M","US$145,0 M"],["Margen bruto","71,6 %","67,4 %"],["Beneficio neto","US$17,7 M","US$11,2 M"]].map(([label, before, after]) => <tr key={label}><th scope="row">{label}</th><td>{before}</td><td>{after}</td></tr>)}
@@ -97,9 +99,98 @@ export function OddityReport({ model = false }: { model?: boolean }) {
           { year: "3T 2025", revenue: 147.902, gross: 105.886, net: 17.745, eps: .28 },
           { year: "3T 2026", revenue: 144.981, gross: 97.680, net: 11.195, eps: .23 },
         ]} />
+        <OddityDeepDive />
         <section className="ve-document-section"><h2>Continúa con el modelo de negocio</h2><p>Revisa quién paga a ODDITY, qué vende cada marca y qué servicios contrata.</p><a className="ai-library-link" href={oddity + "modelo/"}>Ver modelo de negocio <ArrowUpRight size={16} /></a></section>
       </>}
       <p className="ve-source"><a href={oddSource}>Resultados de ODDITY · SEC <ArrowUpRight size={16} /></a><span>Trimestre cerrado el 30 de septiembre de 2026.</span></p>
     </div>
   </article>;
+}
+
+
+const oddRatios = [
+  ["Ingresos netos", "−2,0 %", "US$ 144,98 M ÷ US$ 147,90 M − 1"],
+  ["Margen bruto", "71,6 % → 67,4 %", "Beneficio bruto ÷ ingresos"],
+  ["Margen operativo", "11,7 % → 7,0 %", "Beneficio operativo ÷ ingresos"],
+  ["Margen neto", "12,0 % → 7,7 %", "Beneficio neto ÷ ingresos"],
+  ["Margen EBITDA ajustado", "19,5 % → 15,2 %", "EBITDA ajustado ÷ ingresos (cálculo de Arkez)"],
+  ["Beneficio neto", "−36,9 %", "US$ 11,2 M ÷ US$ 17,7 M − 1"],
+  ["Beneficio por acción diluido", "−17,9 %", "US$ 0,28 → US$ 0,23"],
+  ["Acciones diluidas", "−23,0 %", "62,7 M → 48,2 M: efecto de las recompras"],
+] as const;
+
+const oddFigures = [
+  ["Caja e inversiones", "US$ 560,7 M", "30 sep 2026 · eran US$ 776,0 M en dic 2025"],
+  ["Nota canjeable (deuda)", "US$ 538,0 M", "Largo plazo · 30 sep 2026"],
+  ["Inventario", "US$ 157,5 M", "+16,5 % frente a dic 2025"],
+  ["Flujo de caja operativo", "US$ 4,9 M", "Nueve meses 2026 · fue US$ 92,5 M en 2025"],
+  ["Flujo de caja libre", "US$ 2,5 M", "Nueve meses 2026 · fue US$ 89,6 M en 2025"],
+  ["Recompra de acciones", "US$ 162,8 M", "Nueve meses 2026 · quedan ~US$ 86 M del plan de US$ 200 M"],
+  ["Ventas online propias", "96 %", "US$ 138,7 M del 3T 2026"],
+  ["Líneas de crédito", "US$ 350 M", "Sin usar"],
+] as const;
+
+function OddityDeepDive() {
+  return <>
+    <section className="ve-document-section"><h2>Ratios del trimestre, calculados por Arkez</h2>
+      <p className="ve-note">Tercer trimestre de 2025 frente al de 2026, con las cifras del comunicado presentado a la SEC. La última columna dice cómo se calcula.</p>
+      <div className="ve-table-wrap"><table className="ve-ratios"><thead><tr><th scope="col">Ratio</th><th scope="col">Resultado</th><th scope="col">Cómo se calcula</th></tr></thead>
+        <tbody>{oddRatios.map(([a, b, c]) => <tr key={a}><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>)}</tbody></table></div>
+    </section>
+    <section className="ve-document-section"><h2>Nueve meses: el año completo se ve peor que el trimestre</h2>
+      <div className="ve-table-wrap"><table className="ve-ratios ve-compare"><thead><tr><th scope="col">Enero a septiembre</th><th scope="col">2025</th><th scope="col">2026</th></tr></thead><tbody>
+        {[["Ingresos netos", "US$ 657,1 M", "US$ 523,4 M (−20,3 %)"], ["Beneficio operativo", "US$ 117,1 M", "−US$ 16,7 M (pérdida)"], ["Beneficio neto", "US$ 104,9 M", "US$ 2,7 M"], ["Beneficio por acción diluido", "US$ 1,70", "US$ 0,05"], ["EBITDA ajustado", "US$ 150,8 M", "US$ 27,9 M"]].map(([a, b, c]) => <tr key={a}><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>)}
+      </tbody></table></div>
+      <p>El tercer trimestre fue «una mejora sustancial frente al segundo», según la empresa, pero en el acumulado del año casi todo el beneficio desapareció. Parte del beneficio neto viene de ingresos financieros (US$ 28,7 M en nueve meses), no de vender productos.</p>
+    </section>
+    <section className="ve-document-section"><h2>Caja, deuda y recompras</h2>
+      <dl className="ve-operating">{oddFigures.map(([a, b, c]) => <div key={a}><dt>{a}</dt><dd>{b}</dd><small>{c}</small></div>)}</dl>
+    </section>
+    <section className="ve-document-section"><h2>Qué espera la empresa</h2>
+      <ul>
+        <li><strong>Año 2026:</strong> ingresos un 18,5 % menores que en 2025 y EBITDA ajustado de US$ 32 M a US$ 34 M (subió la previsión desde −19,0 % y US$ 30-32 M).</li>
+        <li><strong>4T 2026:</strong> ingresos entre 10 % y 11 % menores y EBITDA ajustado de US$ 4 M a US$ 6 M.</li>
+        <li><strong>Causa que menciona:</strong> la «dislocación» de la cuenta de IL MAKIAGE con su mayor socio de publicidad y cambios en los algoritmos de puja de las plataformas, que encarecieron conseguir clientes.</li>
+      </ul>
+      <p className="ve-note">Son previsiones de la propia empresa, no de Arkez, y pueden no cumplirse.</p>
+    </section>
+    <section className="ve-document-section"><h2>Fortalezas y riesgos</h2><div className="ve-read">
+      <div><h3>Fortalezas observadas</h3><ul>
+        <li>Margen bruto todavía alto: 67,4 % (cada US$ 100 vendidos dejan US$ 67 antes de gastos)</li>
+        <li>SpoiledChild crece: la empresa espera +35 % y cerca de US$ 350 M en 2026</li>
+        <li>US$ 560,7 M en caja e inversiones y US$ 350 M en líneas de crédito sin usar</li>
+        <li>Superó su propia previsión del trimestre: EBITDA ajustado de US$ 22 M frente a US$ 18-20 M</li>
+      </ul></div>
+      <div><h3>Riesgos para estudiar</h3><ul>
+        <li>Dependencia de la publicidad digital: un problema con un solo socio publicitario hundió las ventas de IL MAKIAGE</li>
+        <li>Caja que se usa rápido: bajó US$ 215 M en nueve meses por recompras y menor flujo operativo</li>
+        <li>Deuda de US$ 538 M en notas canjeables frente a un patrimonio de US$ 258 M</li>
+        <li>METHODIQ planea terapias inyectables con receta en 2027: terreno regulado y sujeto a cambios de la FDA y el HHS</li>
+      </ul></div>
+    </div><div className="ve-conclusion"><h3>Conclusión educativa</h3><p>ODDITY demuestra un riesgo que no aparece en el margen bruto: cuando una empresa consigue casi todos sus clientes por anuncios en pocas plataformas, un cambio en esas plataformas puede borrar el beneficio de un año. Antes de mirar el precio, la pregunta es si SpoiledChild y METHODIQ pueden compensar a IL MAKIAGE sin depender del mismo canal.</p></div></section>
+  </>;
+}
+
+function OddityModelDetail() {
+  return <>
+    <section className="ve-document-section"><h2>De dónde sale cada dólar</h2>
+      <div className="ve-table-wrap"><table className="ve-ratios ve-compare"><thead><tr><th scope="col">Canal · 3T</th><th scope="col">2025</th><th scope="col">2026</th></tr></thead><tbody>
+        <tr><th scope="row">Webs propias (directo al consumidor)</th><td>US$ 140,5 M · 95 %</td><td>US$ 138,7 M · 96 %</td></tr>
+        <tr><th scope="row">Otros (tiendas en Israel y afiliados)</th><td>US$ 7,4 M · 5 %</td><td>US$ 6,3 M · 4 %</td></tr>
+      </tbody></table></div>
+      <p className="ve-note">La empresa no publica ventas por marca. Lo que dice de cada una:</p>
+      <dl className="ve-operating">
+        <div><dt>IL MAKIAGE</dt><dd>En ajuste</dd><small>Problema con su mayor socio publicitario; la empresa espera «un camino a la normalización»</small></div>
+        <div><dt>SpoiledChild</dt><dd>≈ US$ 350 M</dd><small>Ventas esperadas en 2026, +35 % frente a 2025</small></div>
+        <div><dt>METHODIQ</dt><dd>Creciendo</dd><small>Primer año por encima del de SpoiledChild; en 2027 planea terapias con receta</small></div>
+      </dl>
+    </section>
+    <section className="ve-document-section"><h2>Por qué este modelo gana y por qué es frágil</h2>
+      <ul>
+        <li><strong>Gana:</strong> al vender sin intermediarios se queda con todo el margen: 67,4 % bruto, muy por encima de una marca que vende en tiendas.</li>
+        <li><strong>Frágil:</strong> conseguir cada cliente cuesta publicidad. Si el anuncio se encarece o deja de mostrarse, las ventas caen enseguida: eso pasó en 2026.</li>
+        <li><strong>Pregunta para seguir:</strong> ¿qué parte de los ingresos viene de clientes que repiten sin necesitar un anuncio nuevo? La empresa no publica esa cifra.</li>
+      </ul>
+    </section>
+  </>;
 }

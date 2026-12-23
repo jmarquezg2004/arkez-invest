@@ -140,7 +140,7 @@ export function ResearchResource({ data, id }: { data: Research; id: ResourceId 
         <div className="ve-question"><h3>Pregunta de cierre</h3><p>En 2025 el beneficio bruto subió 26 % en dólares, pero el margen bruto bajó. ¿Qué lo explica?</p></div>
         <details className="ve-answer"><summary>Ver la respuesta y compararla con la tuya</summary>
           <p>Los costos directos (intereses pagados por depósitos y pérdidas por créditos impagos) crecieron más rápido que los ingresos. El margen bruto pasó de 45,6 % a 42,0 %. Con una cartera que crece 40 % al año, el banco reserva más dinero para posibles impagos antes de que esos préstamos maduren.</p>
-          <div className="ve-table-wrap"><table className="ve-ratios"><thead><tr><th scope="col">Año</th><th scope="col">Ingresos</th><th scope="col">Beneficio bruto</th><th scope="col">Margen</th></tr></thead>
+          <div className="ve-table-wrap"><table className="ve-ratios ve-compare"><thead><tr><th scope="col">Año</th><th scope="col">Ingresos</th><th scope="col">Beneficio bruto</th><th scope="col">Margen</th></tr></thead>
             <tbody><tr><th scope="row">2024</th><td>US$ 11.517,1 M</td><td>US$ 5.252,9 M</td><td>45,6 %</td></tr><tr><th scope="row">2025</th><td>US$ 15.774,7 M</td><td>US$ 6.625,0 M</td><td>42,0 %</td></tr></tbody></table></div>
           <p>Siguiente paso: revisa los gastos financieros y las provisiones para pérdidas crediticias en el 20-F (enlace abajo).</p>
         </details>
