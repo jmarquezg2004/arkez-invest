@@ -20,6 +20,7 @@ import stablecoins from "./mapa/stablecoins.webp";
 import defi from "./mapa/defi.webp";
 import opciones from "./mapa/opciones.webp";
 import futuros from "./mapa/futuros.webp";
+import forex from "./mapa/forex.webp";
 import tienda from "./mapa/tienda.webp";
 import marketplace from "./mapa/marketplace.webp";
 import startups from "./mapa/startups.webp";
@@ -189,6 +190,12 @@ export const investments: Investment[] = [
     risks: ["Con apalancamiento puedes perder más que el margen depositado", "Llamados al margen en horas", "Los CFD están prohibidos o restringidos en varios países"],
     check: "Regulador del intermediario (en EE. UU., CFTC y NFA), tamaño del contrato y pérdida por cada punto de movimiento.",
     first: "Requiere formación específica. Calcula cuánto pierdes si el precio se mueve 5 % en contra." },
+  { id: "forex", name: "Forex (divisas)", family: "derivados", image: forex, risk: 5, liquidity: "Alta", horizon: "Minutos a semanas", advanced: true,
+    what: "Comprar una moneda vendiendo otra al mismo tiempo, en parejas como EUR/USD o USD/MXN. Es el mercado más grande del mundo: unos USD 9,6 billones diarios (encuesta trienal del BIS, 2025). Casi siempre se opera con apalancamiento, al contado o mediante CFD.",
+    earn: "La diferencia de precio de la pareja (medida en pips) por el tamaño de la posición, más o menos el swap: el interés que pagas o cobras por mantenerla de un día para otro.",
+    risks: ["Apalancamiento alto: en EE. UU. hasta 50 a 1 en las parejas principales; fuera, hay brókeres que ofrecen 500 a 1", "Muchos brókeres sin regulación y «cuentas fondeadas» que cobran por cada examen", "Tasas de interés y noticias mueven el precio en segundos; el spread se abre de noche y en los anuncios"],
+    check: "En EE. UU., que el bróker esté registrado ante la CFTC como Retail Foreign Exchange Dealer y sea miembro de la NFA (consulta BASIC en nfa.futures.org); fuera, su regulador local. Costo real: spread, comisión y swap.",
+    first: "Requiere formación específica. Practica en una cuenta demo al menos tres meses y calcula cuánto pierdes por pip con tu apalancamiento." },
 ];
 
 export const riskWords = ["", "Muy bajo", "Bajo", "Medio", "Alto", "Muy alto"] as const;

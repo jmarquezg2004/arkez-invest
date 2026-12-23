@@ -14,7 +14,7 @@ const tiers = [
 const syllabus: [string, number, string][] = [
   ["Tu punto de partida", 20, "Caja, colchón y cuánta caída aguantas sin vender."],
   ["Cinco conceptos que lo explican todo", 20, "Interés compuesto, inflación, riesgo, costos y liquidez."],
-  ["El mapa de instrumentos", 15, "24 formas de invertir comparadas en una tabla."],
+  ["El mapa de instrumentos", 15, "25 formas de invertir comparadas en una tabla."],
   ["Cinco grandes inversionistas", 25, "Buffett, Bogle, Dalio, Graham y Lynch: qué regla te sirve."],
   ["Construye tu estrategia", 30, "Siete carteras modelo, núcleo y satélite, tu política escrita."],
   ["Estrategias en práctica", 30, "Aportes, rebalanceo, CDs, ingresos, 401(k), IRA y ETF irlandeses."],
