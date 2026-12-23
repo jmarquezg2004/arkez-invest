@@ -44,7 +44,8 @@ test("publicación estática aplica cabeceras, hashes de cada documento y perfil
   for (const path of routes) {
     const rule = sections.find((section) => section.startsWith(`${path}\n`));
     assert.ok(rule?.includes("! Content-Security-Policy"), path);
-    assert.doesNotMatch(rule, /unsafe-inline|unsafe-eval/);
+    assert.doesNotMatch(rule.replace("style-src-attr 'unsafe-inline'", ""), /unsafe-inline|unsafe-eval/);
+    assert.match(rule, /script-src-attr 'none'/);
     for (const [, script] of read(`${path.slice(1)}index.html`).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
       if (script) assert.ok(rule.includes(`sha256-${createHash("sha256").update(script).digest("base64")}`), path);
     }

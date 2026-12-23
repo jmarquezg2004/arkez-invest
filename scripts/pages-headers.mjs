@@ -23,6 +23,9 @@ export function contentPolicy(documents, { newsImages = false, marketFrame = fal
     `script-src 'self' ${[...hashes].sort().join(" ")}`.trim(),
     "script-src-attr 'none'",
     "style-src 'self'",
+    // Los gráficos escriben posición y ancho en atributos style del HTML estático. Sin esto el navegador los descarta
+    // y React solo reaplica lo que cambia (barras del Radar fuera de lugar). Solo afecta atributos: hojas y scripts siguen cerrados.
+    "style-src-attr 'unsafe-inline'",
     ["img-src 'self' data:", ...newsImages ? newsImageHosts.map((host) => `https://${host}`) : []].join(" "),
     "connect-src 'self'",
     ...(marketFrame ? ["frame-src https://s.tradingview.com"] : []),

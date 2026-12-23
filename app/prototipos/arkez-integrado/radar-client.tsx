@@ -144,7 +144,7 @@ export function FlowBoard({ scope = "assets" }: { scope?: "assets" | "industries
     </div>}
     <ol className="rx-bars" role="list">{rows.map(({ id, name, change }) => <li key={id}>
       <span className="rx-bar-name">{name}</span>
-      <span className="rx-bar-track"><span className="rx-bar" data-negative={change < 0 || undefined} style={{ width: `${Math.abs(change) / max * 50}%`, left: change < 0 ? "auto" : "50%", right: change < 0 ? "50%" : "auto" }} /></span>
+      <span className="rx-bar-track"><span className="rx-bar" data-negative={change < 0 || undefined} style={{ width: `${Math.abs(change) / max * 50}%`, left: `${change < 0 ? 50 - Math.abs(change) / max * 50 : 50}%` }} /></span>
       <span className="rx-bar-value" data-negative={change < 0 || undefined}>{pct(change)}</span>
     </li>)}</ol>
   </div>;
