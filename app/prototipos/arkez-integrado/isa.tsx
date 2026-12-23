@@ -87,7 +87,7 @@ export function IsaAssistant() {
 
   useEffect(() => {
     // Step aside while the hero or the footer is on screen so the launcher never covers CTAs or legal links.
-    const targets = [...document.querySelectorAll(".nx-hero, .ai-preview-footer")];
+    const targets = [...document.querySelectorAll(".nx-hero, .nx-tour, .ai-preview-footer")];
     if (!targets.length || !("IntersectionObserver" in window)) return;
     const visible = new Set<Element>();
     const observer = new IntersectionObserver((entries) => {
@@ -96,6 +96,22 @@ export function IsaAssistant() {
     }, { threshold: 0.15 });
     targets.forEach((target) => observer.observe(target));
     return () => observer.disconnect();
+  }, []);
+  const [tucked, setTucked] = useState(false);
+  useEffect(() => {
+    // En celular, se aparta mientras se baja leyendo y vuelve al subir o al detenerse: así no tapa botones ni títulos.
+    const phone = matchMedia("(max-width: 640px)");
+    let last = scrollY, idle = 0;
+    const onScroll = () => {
+      if (!phone.matches) return;
+      const y = scrollY;
+      if (Math.abs(y - last) > 6) setTucked(y > last);
+      last = y;
+      clearTimeout(idle);
+      idle = window.setTimeout(() => setTucked(false), 1200);
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => { removeEventListener("scroll", onScroll); clearTimeout(idle); };
   }, []);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<IsaAnswer | null>(null);
@@ -196,7 +212,7 @@ export function IsaAssistant() {
   }
 
   return <div data-arkez-localized>
-    <button className="isa-launch" type="button" ref={launcher} aria-haspopup="dialog" aria-label={copy.launch} data-docked={docked || undefined} tabIndex={docked ? -1 : undefined} onClick={open}>
+    <button className="isa-launch" type="button" ref={launcher} aria-haspopup="dialog" aria-label={copy.launch} data-docked={docked || tucked || undefined} tabIndex={docked ? -1 : undefined} onClick={open}>
       <Sparkles aria-hidden="true" size={19} /><span>{copy.launch}</span>
     </button>
     <dialog className="isa-panel" ref={dialog} aria-labelledby="isa-title" onClose={() => {

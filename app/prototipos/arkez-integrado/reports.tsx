@@ -1,4 +1,4 @@
-import { ArrowUpRight, FileChartColumn, Network } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, FileChartColumn, Network } from "lucide-react";
 import { Financials } from "@/arkez-visual-engine/components/financials";
 import { ArtImage } from "@/arkez-visual-engine/components/art";
 import { ExportActions } from "@/arkez-visual-engine/renderers/exports";
@@ -79,7 +79,7 @@ export function OddityReport({ model = false }: { model?: boolean }) {
     <div className="ve-company-hero"><ArtImage art="report" eager /><div className="ve-company-intro"><p className="ve-kicker">Arkez Research · NASDAQ: ODD</p><h1>{title}</h1><p>Resultados históricos del tercer trimestre de 2026.</p></div></div>
     <div className="ve-research-body" id="ve-resource-body">
       <nav className="ve-breadcrumb" aria-label="Recursos de ODDITY"><a href={oddity}>← Recursos de ODDITY</a></nav>
-      {model ? <p className="ve-export"><a href="/recursos/archivos/oddity-cuaderno-modelo.pdf" download>Descargar cuaderno de análisis (PDF)</a></p>
+      {model ? <p className="ve-export"><a className="ve-download" href="/recursos/archivos/oddity-cuaderno-modelo.pdf" download>Descargar cuaderno de análisis (PDF) <ArrowDownToLine size={17} /></a></p>
         : <ExportActions slug="oddity-informe" />}
       {model ? <>
         <section className="ve-document-section"><h2>Quién paga y por qué</h2><p>ODDITY vende maquillaje, cuidado personal y servicios de dermatología digital al consumidor. En el 3T de 2026, sus propias webs aportaron US$138,7 M, el 95,7 % de sus ingresos netos.</p>

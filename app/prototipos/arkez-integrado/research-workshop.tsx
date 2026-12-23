@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, ChartNoAxesCombined, Compass, Network } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, Compass, Network } from "lucide-react";
 import { aiMapPath, base, learningPathRoute } from "./routes";
 import { LessonIllustration } from "./lesson-illustration";
 import { workshopArt } from "./lesson-scenes";
@@ -36,20 +36,20 @@ export function ResearchWorkshop() {
     <div className="ai-learning-picks ai-workshop-lessons">
       <article className="ai-lesson-row"><div><Network aria-hidden="true" /><h3>Relaciones y movimientos internos</h3>
         <p>Distingue un proveedor de un cliente y una compra de acciones de una concesión. Revisa el código y las notas del formulario antes de atribuirle una intención.</p>
-        <a href={aiMapPath}>Explorar la red de IA</a>
-        <a href="https://www.sec.gov/forms/forms-3-4-5.pdf" target="_blank" rel="noopener noreferrer">Leer la guía de la SEC sobre operaciones de insiders <ArrowUpRight size={16} aria-hidden="true" /></a>
+        <p className="ai-link-list"><a href={aiMapPath}>Explorar la red de IA <ArrowRight size={16} aria-hidden="true" /></a>
+        <a href="https://www.sec.gov/forms/forms-3-4-5.pdf" target="_blank" rel="noopener noreferrer">Leer la guía de la SEC sobre operaciones de insiders <ArrowUpRight size={16} aria-hidden="true" /></a></p>
       </div><WorkshopIllustration index={0} /></article>
       <article className="ai-lesson-row"><div><BookOpen aria-hidden="true" /><h3>Estrategias y escenarios</h3>
         <p>Compara inversión en valor e indexación con la misma pregunta: ¿qué tendría que ocurrir para que la hipótesis falle?</p>
         <details><summary>Probar un ejemplo</summary>
           <p>En un caso ficticio, una empresa gana USD 10 y cotiza a USD 100 por acción. Si el beneficio baja a USD 5, la relación precio/beneficio pasa de 10 a 20. Un múltiplo bajo depende de si el beneficio es sostenible. En una cartera indexada, compara cuánto pesaría esa empresa dentro del conjunto.</p>
         </details>
-        <a href={base + "/recursos/guias/#comparar-escenarios"}>Practicar con dos escenarios</a>
+        <p className="ai-link-list"><a href={base + "/recursos/guias/#comparar-escenarios"}>Practicar con dos escenarios <ArrowRight size={16} aria-hidden="true" /></a></p>
       </div><WorkshopIllustration index={1} /></article>
       <article className="ai-lesson-row"><div><ChartNoAxesCombined aria-hidden="true" /><h3>Lecturas y tablero de práctica</h3>
         <p>Cambia el mes y la plataforma para reconocer concentraciones en un registro simulado. Usa el artículo para documentar fuentes y periodos.</p>
-        <a href={base + "/#nx-lab-2"}>Abrir el tablero de ejemplo</a>
-        <a href={base + "/recursos/articulos/#lectura-de-mercados"}>Leer sobre análisis de mercados</a>
+        <p className="ai-link-list"><a href={base + "/#nx-lab-2"}>Abrir el tablero de ejemplo <ArrowRight size={16} aria-hidden="true" /></a>
+        <a href={base + "/recursos/articulos/#lectura-de-mercados"}>Leer sobre análisis de mercados <ArrowRight size={16} aria-hidden="true" /></a></p>
       </div><WorkshopIllustration index={2} /></article>
     </div>
   </section>;

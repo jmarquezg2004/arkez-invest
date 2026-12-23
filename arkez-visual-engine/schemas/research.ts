@@ -33,4 +33,10 @@ export type Research = {
   strengths: string[];
   risks: string[];
   conclusion: string;
+  /** Qué es la empresa, en párrafos cortos. */
+  about?: string[];
+  /** Cifras operativas del comunicado oficial (no auditadas). */
+  operating?: { label: string; value: string; detail: string }[];
+  operatingSource?: string;
+  timeline?: { year: string; event: string }[];
 };

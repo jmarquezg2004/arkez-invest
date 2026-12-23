@@ -111,3 +111,66 @@ html:has(.ai-edition), body:has(.ai-edition) { background:#f6efe2; }
 .ai-edition .ai-preview .ai-market-access .ve-cta { color:var(--ed-ink); background:var(--ed-mustard); }
 .ai-edition .ai-preview .ve-chain-page > .ve-research-body > :is(h2,p) { color:#fbf4e6; }
 .ai-edition .ai-preview .nx-ai-graph .ve-map-details h3 { font-size:clamp(1.3rem,2vw,1.7rem); line-height:1.1; overflow-wrap:anywhere; color:#fbf4e6; }
+
+/* Documentos de Research (fichas, informes, modelos, estudios): se leen sobre papel, nunca tinta sobre fondo oscuro. */
+.ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-research-body { width:100%; max-width:none; padding-inline:max(5vw,1rem); background:#f6efe2; color:#14110f; }
+.ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-research-body > * { max-width:1290px; margin-inline:auto; }
+.ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-research-body :is(h2,h3,.ve-document-title) { color:#14110f; }
+.ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-section-heading > span,
+.ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-source span,
+.ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-breadcrumb span { color:#4a4038; }
+.ai-edition .ai-preview .ve-research:not(.ve-chain-page) :is(.ve-source a,.ve-breadcrumb a) { color:#7a2232; }
+.ve-download { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; padding:.45rem .9rem; border:2px solid #14110f; background:#fff; color:#14110f !important; font-weight:800; text-decoration:none !important; box-shadow:3px 3px 0 #14110f; }
+.ve-note { font-size:.88rem; color:#4a4038; }
+.ve-table-wrap { overflow-x:auto; }
+.ve-ratios { width:100%; border-collapse:collapse; font-size:.95rem; }
+.ve-ratios :is(th,td) { padding:.6rem .7rem; border-bottom:1px solid #d8ccb6; text-align:left; vertical-align:top; }
+.ve-ratios thead th { font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:#5c534b; }
+.ve-ratios td:nth-child(2) { font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ve-ratios td:nth-child(3) { color:#5c534b; font-size:.88rem; }
+.ve-operating { display:grid; grid-template-columns:repeat(auto-fill,minmax(14rem,1fr)); gap:.7rem; margin:0; }
+.ve-operating > div { padding:.8rem .9rem; background:#fff; border:2px solid #14110f; }
+.ve-operating dt { font-size:.82rem; color:#5c534b; }
+.ve-operating dd { margin:.2rem 0; font-size:1.45rem; font-weight:850; color:#14110f; }
+.ve-operating small { font-size:.8rem; color:#5c534b; }
+.ve-about p { max-width:72ch; font-size:1.05rem; line-height:1.6; }
+.ve-timeline { list-style:none; margin:0; padding:0; border-left:3px solid #c48a1c; }
+.ve-timeline li { display:grid; grid-template-columns:4.2rem 1fr; gap:.6rem; padding:.45rem 0 .45rem .9rem; }
+.ve-timeline strong { font-variant-numeric:tabular-nums; color:#7a2232; }
+.ve-steps { list-style:none; counter-reset:step; margin:1rem 0; padding:0; display:grid; gap:.8rem; }
+.ve-steps li { counter-increment:step; position:relative; padding:1rem 1rem 1rem 3.6rem; background:#fff; border:2px solid #14110f; }
+.ve-steps li::before { content:counter(step); position:absolute; left:1rem; top:1rem; width:1.9rem; height:1.9rem; display:grid; place-items:center; border-radius:50%; background:#14110f; color:#f6efe2; font-weight:800; }
+.ve-steps h3 { margin:0 0 .3rem; }
+.ve-steps p { margin:0 0 .7rem; }
+.ve-step-link { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; padding:.45rem .85rem; background:#14110f; color:#f6efe2 !important; font-weight:800; text-decoration:none !important; }
+.ve-question { margin:1rem 0; padding:1rem; background:#fbe9c6; border-left:5px solid #c48a1c; }
+.ve-question h3 { margin:0 0 .3rem; }
+.ve-answer > summary { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; padding:.5rem 1rem; border:2px solid #14110f; background:#fff; font-weight:800; cursor:pointer; list-style:none; box-shadow:3px 3px 0 #14110f; }
+.ve-answer > summary::-webkit-details-marker { display:none; }
+.ve-answer > summary::after { content:"▾"; }
+.ve-answer[open] > summary::after { content:"▴"; }
+.ve-answer[open] > summary { margin-bottom:1rem; }
+
+/* Enlaces: todo enlace dentro de un texto se ve subrayado; nadie debe adivinar dónde hacer clic. */
+.ai-edition .ai-preview main :is(p,li,dd,td,figcaption,small) a:not([class]) { text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.2em; font-weight:700; }
+
+/* Celular: el botón de Isa ocupa menos y no tapa el final de las páginas. */
+@media (max-width:640px) {
+  .ai-edition .isa-launch { width:46px; height:46px; min-height:46px; border-width:2px; }
+  .ai-edition .ai-preview main { padding-bottom:4.5rem; }
+}
+/* Enlaces sueltos (fuera de un párrafo): cada uno en su línea, subrayado y con flecha, sin pegarse al siguiente. */
+.ai-edition .ai-preview main :is(div,article,section,header,aside) > a:not([class]) { display:flex; width:fit-content; align-items:center; gap:.35rem; margin-top:.55rem; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.2em; font-weight:800; }
+.ai-edition .ai-preview main :is(div,article,section,header,aside) > a:not([class]):not(:has(svg))::after { content:"→"; text-decoration:none; display:inline-block; }
+.ve-about p + p { margin-top:.8rem; }
+@media (max-width:600px) {
+  .ve-operating { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+  .ve-operating > div { padding:.6rem; }
+  .ve-operating dd { font-size:1.15rem; }
+  .ve-ratios thead { display:none; }
+  .ve-ratios tr { display:grid; grid-template-columns:1fr auto; padding:.55rem 0; border-bottom:1px solid #d8ccb6; }
+  .ve-ratios :is(th,td) { border:0; padding:.1rem 0; }
+  .ve-ratios td:nth-child(3) { grid-column:1 / -1; }
+}
+.ai-edition .ai-preview .ai-link-list { display:grid; gap:.55rem; margin-top:.7rem; }
+.ai-edition .ai-preview .ai-link-list a { display:inline-flex; width:fit-content; align-items:center; gap:.35rem; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:.2em; font-weight:800; }
