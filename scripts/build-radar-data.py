@@ -33,7 +33,8 @@ def series(name, adjusted):
 
 
 spy = series("SPY", True)
-weeks = sorted(spy)[:-1]  # drop the open week
+today = dt.datetime.now(dt.UTC).date().isoformat()
+weeks = sorted(w for w in spy if w < today)  # solo semanas cerradas (su viernes ya pasó)
 data = {"source": "Yahoo Finance, cierres semanales ajustados", "asOf": weeks[-1], "weeks": weeks, "prices": {}, "levels": {}}
 for name in ASSETS + INDUSTRIES:
     s = series(name, True)

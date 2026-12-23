@@ -20,8 +20,12 @@ let fullRequest: Promise<"full" | "signed-out" | "plan-required" | "error"> | nu
 /** Pide al servidor el Radar completo (solo Básico o Plus). Se pide una vez por visita. */
 export function loadFullRadar() {
   fullRequest ??= fetch("/api/radar/datos", { credentials: "same-origin" }).then(async (response) => {
-    if (response.status === 401) return "signed-out" as const;
-    if (response.status === 403) return "plan-required" as const;
+    if (response.status === 401 || response.status === 403) {
+      // Sin plan: la foto gratuita más reciente del servidor (cambia una vez al mes).
+      const free = await fetch("/api/radar/datos?nivel=gratis").then((r) => r.ok ? r.json() as Promise<RadarData> : null).catch(() => null);
+      if (free?.weeks?.length && free.prices?.SPY && free.asOf > radar.asOf) setRadarData(free);
+      return response.status === 401 ? "signed-out" as const : "plan-required" as const;
+    }
     if (!response.ok) return "error" as const;
     const full = await response.json() as RadarData;
     if (!Array.isArray(full.weeks) || !full.prices?.SPY) return "error" as const;

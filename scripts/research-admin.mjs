@@ -42,6 +42,10 @@ async function researchAdmin(request, env, now = Date.now) {
   if (request.method === "POST") {
     if (request.headers.get("Origin") !== new URL(request.url).origin) return researchReply(403, { error: "origin" });
     const data = await researchReadText(request, 512).then(JSON.parse).catch(() => null);
+    if (data?.action === "radar-refresh") {
+      try { return researchReply(200, { asOf: await radarRefresh(env, { force: true }), radar: await radarStatus(env) }); }
+      catch (error) { return researchReply(502, { error: "radar", detail: String(error?.message ?? error), radar: await adminSafe(radarStatus(env), null) }); }
+    }
     if (data?.action !== "order" || typeof data.id !== "string" || !["delivered", "refunded"].includes(data.status)) return researchReply(422, { error: "action" });
     const at = now();
     const order = await db.prepare("SELECT account FROM research_credit_orders WHERE id = ? AND status = 'pending'").bind(data.id).first();
@@ -105,8 +109,10 @@ async function researchAdmin(request, env, now = Date.now) {
   for (const row of payments) plans[row.plan] = (plans[row.plan] ?? 0) + 1;
   const isaToday = isa.filter((row) => row.day === new Date(today).toISOString().slice(0, 10));
   const lastMonth = recent(payments);
+  const radar = await adminSafe(radarStatus(env, today), null);
   return researchReply(200, {
     generatedAt: today,
+    radar,
     totals: {
       accounts: accounts[0]?.n ?? 0,
       leads: leads.length,

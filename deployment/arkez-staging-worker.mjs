@@ -25,7 +25,7 @@ export default {
           : url.pathname === researchGoogleRoot ? researchGoogle(request, env)
           : url.pathname === consultRoot ? researchConsult(request, env)
           : url.pathname === adminRoot ? researchAdmin(request, env)
-          : url.pathname === radarRoot ? researchRadarData(request, env) : researchPayment(request, env))
+          : url.pathname === radarRoot ? researchRadarData(request, env, ctx) : researchPayment(request, env))
         .catch(() => researchReply(503, { error: "unavailable" }));
       const headers = new Headers(response.headers);
       for (const [name, value] of Object.entries(stagingHeaders)) headers.set(name, value);

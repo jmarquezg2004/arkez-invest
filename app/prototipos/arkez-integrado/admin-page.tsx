@@ -16,6 +16,7 @@ type Summary = {
   payments: Row[];
   orders?: { id: string; email: string; item: string; credits: number; details: string; status: "pending" | "delivered" | "refunded"; created_at: number }[];
   creditsSpent30?: { item: string; n: number; credits: number }[];
+  radar?: { asOf: string; freeAsOf: string; expected: string; updatedAt: number | null; lastAttempt: number | null; lastError: string | null } | null;
 };
 type State = { status: "loading" } | { status: "denied" } | { status: "error" } | { status: "ok"; data: Summary };
 
@@ -62,6 +63,7 @@ export function AdminPage() {
     </div></div>}
     {state.status === "ok" && <Dashboard data={state.data} />}
     {state.status === "ok" && <Orders data={state.data} reload={load} />}
+    {state.status === "ok" && <RadarState data={state.data} reload={load} />}
   </main>;
 }
 
@@ -190,6 +192,36 @@ function Orders({ data, reload }: { data: Summary; reload: () => Promise<void> }
       <div className="adm-card-head"><h2>Créditos gastados (30 días)</h2></div>
       {data.creditsSpent30?.length ? <ul className="adm-top">{data.creditsSpent30.map((row) => <li key={row.item}><span>{itemLabels[row.item] ?? row.item} · {row.n}</span><em>{row.credits} cr.</em></li>)}</ul>
         : <p className="adm-note">Aún no hay gastos.</p>}
+    </div>
+  </section>;
+}
+
+function RadarState({ data, reload }: { data: Summary; reload: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const radar = data.radar;
+  if (!radar) return null;
+  const late = radar.asOf < radar.expected;
+  async function refresh() {
+    setBusy(true); setMessage("");
+    try {
+      const response = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "radar-refresh" }) });
+      const body = await response.json().catch(() => ({}));
+      setMessage(response.ok ? `Listo: datos al ${body.radar?.asOf ?? body.asOf}.` : `No se pudo descargar (${body.detail ?? response.status}).`);
+      await reload();
+    } catch { setMessage("No se pudo descargar. Intenta de nuevo."); } finally { setBusy(false); }
+  }
+  return <section className="container-shell adm-grid">
+    <div className="adm-card">
+      <div className="adm-card-head"><h2>Datos del Radar</h2><p className="adm-note">Se actualizan solos cada semana, el sábado, cuando alguien abre el Radar. El plan gratis ve la foto del cierre del mes anterior.</p></div>
+      <ul className="adm-top">
+        <li><span>Básico y Plus</span><em>{radar.asOf}{late ? " · atrasado" : " · al día"}</em></li>
+        <li><span>Plan gratis</span><em>{radar.freeAsOf}</em></li>
+        <li><span>Última descarga</span><em>{radar.updatedAt ? date(radar.updatedAt) : "Usando los datos publicados"}</em></li>
+        {radar.lastError && <li><span>Último error</span><em>{radar.lastError}</em></li>}
+      </ul>
+      <p><button type="button" className="adm-order-actions" disabled={busy} onClick={() => void refresh()}>{busy ? "Descargando…" : "Actualizar ahora"}</button></p>
+      {message && <p role="status" className="adm-note">{message}</p>}
     </div>
   </section>;
 }

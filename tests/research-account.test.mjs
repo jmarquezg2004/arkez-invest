@@ -6,7 +6,7 @@ import vm from "node:vm";
 
 const origin = "https://staging.example";
 const stripeSecret = "test_webhook_secret";
-function setup() {
+function setup({ published = "2099-12-25" } = {}) {
   const sql = new DatabaseSync(":memory:");
   for (const file of ["0001.sql", "0002.sql", "0003.sql", "0006.sql", "0007.sql"]) sql.exec(readFileSync(new URL("../deployment/research/" + file, import.meta.url), "utf8"));
   const sent = [];
@@ -83,11 +83,11 @@ function setup() {
   };
   const handlers = vm.runInNewContext(readFileSync(new URL("../scripts/research-account.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-credits.mjs", import.meta.url), "utf8") +
-    "\nconst radarFullData = { asOf: '2026-12-18', weeks: ['2026-12-18'] };\n" + readFileSync(new URL("../scripts/research-radar.mjs", import.meta.url), "utf8") +
+    "\nconst radarFullData = { asOf: '" + published + "', weeks: ['" + published + "'], prices: { SPY: [1] }, levels: {} };\n" + readFileSync(new URL("../scripts/research-radar.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-delivery.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-admin.mjs", import.meta.url), "utf8") +
-    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits, researchRadarData })", sandbox);
+    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits, researchRadarData, radarBuild, radarFree, radarRefresh, radarCurrent, radarLastFriday })", sandbox);
   return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
@@ -568,7 +568,7 @@ test("el Radar completo solo se entrega a Básico o Plus vigentes; la página p�
   const full = await get();
   assert.equal(full.status, 200);
   assert.equal(full.headers.get("Cache-Control"), "private, no-store");
-  assert.deepEqual(await full.json(), { asOf: "2026-12-18", weeks: ["2026-12-18"], tier: "basico" });
+  assert.deepEqual(await full.json(), { asOf: "2099-12-25", weeks: ["2099-12-25"], prices: { SPY: [1] }, levels: {}, tier: "basico" });
 
   const pub = JSON.parse(readFileSync(new URL("../app/prototipos/arkez-integrado/radar-data.json", import.meta.url), "utf8"));
   const whole = JSON.parse(readFileSync(new URL("../deployment/radar/radar-full.json", import.meta.url), "utf8"));
@@ -576,4 +576,57 @@ test("el Radar completo solo se entrega a Básico o Plus vigentes; la página p�
   assert.ok(pub.asOf < whole.asOf.slice(0, 8) + "01", "la gratuita termina antes del mes de los datos completos");
   assert.ok(pub.weeks.length <= 97, "la gratuita no trae la historia completa");
   for (const series of Object.values(pub.prices)) assert.equal(series.length, pub.weeks.length);
+});
+
+test("el Radar se actualiza solo con la semana cerrada y la foto gratis cambia una vez al mes", async () => {
+  const h = setup();
+  const { env, radarBuild, radarFree, radarRefresh, radarCurrent, radarLastFriday, researchRadarData } = h;
+  assert.equal(radarLastFriday(Date.parse("2027-01-08T23:00:00Z")), "2027-01-01", "el viernes todavía no cuenta");
+  assert.equal(radarLastFriday(Date.parse("2027-01-09T00:30:00Z")), "2027-01-08");
+  // Yahoo de mentira: 530 semanas que terminan en una semana aún abierta (lunes 11-ene-2027).
+  const mondays = Array.from({ length: 531 }, (_, i) => Date.parse("2016-11-28T14:30:00Z") / 1000 + i * 7 * 86400);
+  let calls = 0; let broken = false;
+  const fetcher = async (url) => {
+    calls += 1;
+    if (broken) return new Response("no", { status: 429 });
+    const close = mondays.map((_, i) => 100 + i);
+    return Response.json({ chart: { result: [{ timestamp: mondays, indicators: { quote: [{ close }], adjclose: [{ adjclose: close }] } }] } });
+  };
+  const now = Date.parse("2027-01-12T10:00:00Z");
+  const data = await radarBuild(fetcher, now);
+  assert.equal(calls, 42);
+  assert.equal(data.asOf, "2027-01-08", "la semana abierta se descarta");
+  assert.equal(data.prices.BTC.length, data.weeks.length);
+  assert.equal(radarFree(data).asOf, "2026-12-25", "gratis: último viernes de diciembre");
+  assert.ok(radarFree(data).weeks.length <= 97);
+
+  // Sin datos nuevos guardados se sirve lo publicado; pasado el viernes descarga sola una vez.
+  calls = 0;
+  const fresh = await radarCurrent(env, { now, fetcher });
+  assert.equal(fresh.asOf, "2099-12-25", "lo publicado (más nuevo en la prueba) gana");
+  assert.equal(calls, 0, "no descarga si lo publicado ya está al día");
+  await assert.rejects(radarRefresh(env, { now, fetcher, force: true }), /radar-older/, "nunca reemplaza por datos más viejos");
+  broken = true;
+  await assert.rejects(radarRefresh(env, { now, fetcher, force: true }), /radar-SPY-429|radar-/);
+  assert.equal(await radarRefresh(env, { now: now + 60_000, fetcher }), null, "tras un intento espera 3 horas");
+
+  const pub = await researchRadarData(new Request(origin + "/api/radar/datos?nivel=gratis"), env, undefined, now);
+  assert.equal(pub.status, 200, "la foto gratis es pública");
+  assert.equal((await pub.json()).tier, "free");
+});
+
+test("con lo publicado atrasado, el Radar descarga la semana nueva, la guarda y la sirve", async () => {
+  const h = setup({ published: "2026-12-18" });
+  const { env, radarCurrent, radarRefresh } = h;
+  const mondays = Array.from({ length: 531 }, (_, i) => Date.parse("2016-11-28T14:30:00Z") / 1000 + i * 7 * 86400);
+  let calls = 0;
+  const fetcher = async () => { calls += 1; const close = mondays.map((_, i) => 100 + i); return Response.json({ chart: { result: [{ timestamp: mondays, indicators: { quote: [{ close }], adjclose: [{ adjclose: close }] } }] } }); };
+  const now = Date.parse("2027-01-12T10:00:00Z");
+  const data = await radarCurrent(env, { now, fetcher });
+  assert.equal(calls, 42, "descarga sola al ver que hay un viernes nuevo");
+  assert.equal(data.asOf, "2027-01-08");
+  calls = 0;
+  assert.equal((await radarCurrent(env, { now: now + 3600_000, fetcher })).asOf, "2027-01-08", "lo guardado en D1 se sirve");
+  assert.equal(calls, 0, "ya al día: no vuelve a descargar");
+  assert.equal(await radarRefresh(env, { now, fetcher }), null);
 });
