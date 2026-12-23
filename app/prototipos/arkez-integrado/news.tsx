@@ -29,7 +29,7 @@ const rotationMs = 5 * 60_000;
 const publishers = [
   ["Investing España", "https://es.investing.com/news/"],
   ["Cointelegraph", "https://es.cointelegraph.com/"],
-  ["Yahoo Finanzas", "https://es.finance.yahoo.com/"],
+  ["CNBC", "https://www.cnbc.com/finance/"],
 ] as const;
 const regionalSources = [
   ["Estados Unidos", "Federal Reserve", "https://www.federalreserve.gov/newsevents.htm"],
@@ -155,7 +155,7 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
     : pool.length <= count ? pool : Array.from({ length: count }, (_, i) => pool[(pageBatch * count + i) % pool.length]);
   const sourceLinks = directoryPage ? directorySources.filter(({ source }) => shown.some((story) => story.source === source))
     .map(({ source, href }) => [source, href] as const) : locale === "en" ? publishers.map(([name, href]) => name === "Investing España"
-    ? ["Investing.com", "https://www.investing.com/news/"] as const : [name === "Yahoo Finanzas" ? "Yahoo Finance" : name, href.replace("https://es.", "https://")] as const) : publishers;
+    ? ["Investing.com", "https://www.investing.com/news/"] as const : [name, href.replace("https://es.", "https://")] as const) : publishers;
 
   return <section className="ai-news" id="noticias" aria-labelledby="preview-news-heading">
     <div className="container-shell">
@@ -190,10 +190,10 @@ export function PreviewNews({ directory, directoryPage = false }: { directory: s
         <span>Consultar directamente</span>
         {sourceLinks.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer">{name} <ArrowUpRight size={14} aria-hidden="true" /></a>)}
       </div>
-      {directoryPage && <><div className="ai-news-sources">
+      {directoryPage && <>{Date.parse(regionalReading.date) >= Date.now() - 7 * 86400_000 && <div className="ai-news-sources">
         <span>Lectura de América Latina</span>
         <a href={regionalReading.href} target="_blank" rel="noopener noreferrer">{locale === "en" ? "Fintoc introduces cross-border business payments from Mexico" : regionalReading.title} · {regionalReading.source} · <time dateTime={regionalReading.date} data-arkez-localized>{dateFormat[locale].format(new Date(regionalReading.date))}</time></a>
-      </div><div className="ai-news-sources"><span>Fuentes por región</span>
+      </div>}<div className="ai-news-sources"><span>Fuentes por región</span>
         {regionalSources.map(([region, name, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">{region} · {name} <ArrowUpRight size={14} aria-hidden="true" /></a>)}
       </div><div className="ai-news-sources"><span>Cuentas en X</span>
         {socialSources.map(([name, href]) => <a key={href} href={href} target="_blank" rel="noopener noreferrer">{name} <ArrowUpRight size={14} aria-hidden="true" /></a>)}
