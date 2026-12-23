@@ -424,3 +424,21 @@ test("si Stripe rechaza el pedido, la respuesta trae un código de diagnóstico 
   assert.equal(failed.body.detail, "stripe-customers-401-api_key_invalid");
   assert.doesNotMatch(JSON.stringify(failed.body), /sk_test/);
 });
+
+test("el enlace de pago acepta /g/pay/ de Stripe y rechaza cualquier otro dominio", async () => {
+  const h = setup();
+  const { env, researchAccount } = h;
+  await login(h);
+  const original = h.sandboxFetch;
+  const withUrl = (checkoutUrl) => h.setFetch(async (url, options) => url.endsWith("/v1/checkout/sessions")
+    ? Response.json({ livemode: false, id: "cs_test_sub", mode: "subscription", currency: "usd", amount_total: 2000, url: checkoutUrl })
+    : original(url, options));
+  const checkout = async () => {
+    const response = await researchAccount(accountPost({ action: "checkout", plan: "basico" }, true), env);
+    return { status: response.status, body: await response.json() };
+  };
+  withUrl("https://checkout.stripe.com/g/pay/cs_test_sub#fid");
+  assert.deepEqual(await checkout(), { status: 200, body: { checkout: "https://checkout.stripe.com/g/pay/cs_test_sub#fid" } });
+  withUrl("https://checkout.evil.example/c/pay/cs_test_sub");
+  assert.deepEqual(await checkout(), { status: 502, body: { error: "checkout-failed", detail: "check-url-checkout.evil.example-c" } });
+});

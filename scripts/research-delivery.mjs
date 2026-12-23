@@ -108,7 +108,9 @@ async function researchOpenCheckout(request, env, user, plan, product) {
     : session.mode !== (product.subscription ? "subscription" : "payment") ? "check-mode"
     : !product.subscription && session.invoice_creation?.enabled !== true ? "check-invoice"
     : !/^cs_test_[A-Za-z0-9]+$/.test(session.id ?? "") ? "check-session"
-    : url?.origin !== "https://checkout.stripe.com" || !url.pathname.startsWith("/c/pay/cs_test_") ? "check-url" : "";
+    // Stripe usa /c/pay/ y /g/pay/ según la cuenta: se exige su dominio y la sesión de prueba, no una letra concreta.
+    : url?.origin !== "https://checkout.stripe.com" || !/^\/[a-z]{1,3}\/pay\/cs_test_/.test(url.pathname)
+      ? "check-url-" + String(url?.host ?? "none").replace(/[^a-z0-9.-]/gi, "").slice(0, 40) + "-" + String(url?.pathname.split("/")[1] ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 10) : "";
   if (failed) throw Object.assign(new Error("Unexpected Stripe checkout"), { arkez: failed });
   await env.RESEARCH_DB.prepare(`INSERT INTO research_checkout_refs
     (reference, account, plan, expires, email, checkout_session, customer) VALUES (?, ?, ?, ?, ?, ?, ?)`)
