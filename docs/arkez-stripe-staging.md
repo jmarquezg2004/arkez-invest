@@ -4,7 +4,7 @@ Modelo de producto:
 
 | Oferta | Precio | Cómo se entrega |
 | --- | --- | --- |
-| Guía de comparación | Gratis | Al verificar el correo con el código de Supabase. Se envía por Resend una sola vez por cuenta y el correo queda como lead en D1. |
+| Guía de comparación | Gratis | Al entrar por primera vez con Google. Se envía por Resend una sola vez por cuenta y el correo queda como lead en D1. |
 | Taller Arkez + Guía Premium | USD 49, pago único | Stripe Checkout (modo prueba). El webhook acredita el pago y envía el material por Resend sin duplicar. |
 | Consultoría y proyectos a medida | Por cotización | Formulario sin pago en línea. Se guarda en D1 y avisa por Resend a `ARKEZ_CONSULT_NOTIFY_TO`. |
 
@@ -21,8 +21,9 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 | Nombre | Tipo | Valor |
 | --- | --- | --- |
 | `RESEARCH_DB` | Enlace D1 (en `wrangler.jsonc`) | `arkez-research-staging`, con 0001 a 0004 aplicadas |
-| `ARKEZ_AUTH_URL` | Secreto | `https://<proyecto>.supabase.co/` (con `/` final, sin ruta) |
-| `ARKEZ_AUTH_KEY` | Secreto | Clave publicable (anon) de Supabase |
+| `ARKEZ_GOOGLE_CLIENT_ID` | Secreto | ID de cliente OAuth de Google (`….apps.googleusercontent.com`) |
+| `ARKEZ_GOOGLE_CLIENT_SECRET` | Secreto | Secreto de ese cliente OAuth |
+| `ARKEZ_SESSION_SECRET` | Secreto | Texto aleatorio de 32 caracteres o más que firma las sesiones (genéralo con `openssl rand -base64 48`) |
 | `ARKEZ_STRIPE_TEST_KEY` | Secreto | `sk_test_…` o `rk_test_…` |
 | `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET` | Secreto | `whsec_…` del webhook de Stripe Sandbox |
 | `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` | Secreto | `price_…` del Taller Arkez + Guía Premium (USD 49, pago único) |
@@ -35,11 +36,14 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 ## Activación
 
 1. **D1.** Crea la base D1 de staging. Aplica en orden `deployment/research/0001.sql`, `0002.sql`, `0003.sql` y `0004.sql`. Si ya tiene las tres primeras, aplica solo `0004.sql` (amplía los tipos de consultoría). Enlázala al proyecto Pages como `RESEARCH_DB`.
-2. **Supabase.**
-   - Crea el proyecto (región cercana, p. ej. São Paulo o us-east). En **Project Settings → API** copia la *Project URL* (`ARKEZ_AUTH_URL`, con `/` final) y la clave *anon / publishable* (`ARKEZ_AUTH_KEY`). Nunca uses la `service_role`.
-   - **Authentication → Sign In / Providers → Email:** activado, con *Allow new users to sign up*. El servidor llama a `/auth/v1/otp` con `create_user: true` y verifica con `type: "email"`.
-   - **Authentication → Emails → Templates:** en *Magic Link* y *Confirm signup* incluye `{{ .Token }}` (el código de 6 dígitos), por ejemplo: «Tu código de Arkez es {{ .Token }}. Caduca en 1 hora».
-   - **SMTP propio:** el correo integrado de Supabase admite muy pocos envíos por hora. En **Authentication → Emails → SMTP Settings** usa Resend (`smtp.resend.com`, puerto 465, usuario `resend`, contraseña = una clave de Resend) con el mismo remitente verificado.
+2. **Acceso con Google** (sin Supabase ni Firebase).
+   - En [Google Cloud Console](https://console.cloud.google.com/) → **APIs y servicios → Pantalla de consentimiento de OAuth**: tipo *Externo*, nombre «Arkez Invest», correo de soporte y dominio `arkezinvest.com`. Ámbitos: solo `openid` y `email`. Publica la app para que cualquiera pueda entrar.
+   - **Credenciales → Crear credenciales → ID de cliente de OAuth → Aplicación web.** En *URI de redireccionamiento autorizados* agrega cada dominio donde funcionará el acceso, con esta ruta exacta:
+     - `https://trabajo-arkez-pulido.arkez-invest-staging.pages.dev/api/research/cuenta/google`
+     - `https://arkezinvest.com/api/research/cuenta/google` (y `https://www.arkezinvest.com/...` si se usa)
+   - Copia el ID y el secreto en Cloudflare como `ARKEZ_GOOGLE_CLIENT_ID` y `ARKEZ_GOOGLE_CLIENT_SECRET` (tipo *Secret*). Crea también `ARKEZ_SESSION_SECRET`.
+   - La sesión dura 7 días en una cookie firmada (`__Host-arkez_research`). Cambiar `ARKEZ_SESSION_SECRET` cierra todas las sesiones.
+   - `ARKEZ_AUTH_URL` y `ARKEZ_AUTH_KEY` (Supabase) ya no se usan. Bórralas si existen.
 3. **Stripe Sandbox.** Crea un único producto, "Taller Arkez + Guía Premium", con un precio de pago único de USD 49. Configura su `price_…` como `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` y guarda `ARKEZ_STRIPE_TEST_KEY` como secreto. Archiva los precios antiguos de USD 5 y USD 10.
 4. **Webhook.** Registra `https://<dominio de staging>/api/research/pago` para `checkout.session.completed` y `checkout.session.async_payment_succeeded`. Guarda el secreto como `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET`. El webhook solo acepta eventos de prueba firmados, con importe 4900 USD centavos y referencia creada por el servidor. Un reenvío no duplica el pago, el crédito ni el correo: lo impiden la clave primaria de la sesión, `sent_at` y la `Idempotency-Key` de Resend.
 5. **Resend.** Añade el dominio (mejor un subdominio, p. ej. `mail.arkezinvest.com`) y crea en Cloudflare DNS los registros que indique (MX, SPF/TXT y DKIM) en modo **DNS only** (nube gris). Cuando aparezca *Verified*, crea una clave con permiso *Sending access* y configura `ARKEZ_RESEND_KEY`, `ARKEZ_DELIVERY_FROM` (con ese dominio) y `ARKEZ_CONSULT_NOTIFY_TO`. Añadir registros DNS en un subdominio de envío no cambia la web.
@@ -50,13 +54,13 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 | Después de | Comprueba | Resultado esperado |
 | --- | --- | --- |
 | D1 | Enviar el formulario de consultoría | «Recibimos tu solicitud» y una fila en `consult_requests` (verificado el 17/12/2026) |
-| Supabase | Mi cuenta → pedir código | Llega el código; al verificarlo aparece la sesión y una fila en `research_leads` |
+| Google | Mi cuenta → Continuar con Google | Vuelves a Arkez con la sesión abierta y una fila en `research_leads` |
 | Resend | Mismo acceso con un correo nuevo | Llega la Guía de comparación (PDF de 9 páginas) una sola vez |
 | Stripe | Comprar el taller con `4242 4242 4242 4242` | Pago de USD 49 y correo con 4 adjuntos, entre ellos la Guía Premium |
 
 ## Guía gratuita y leads
 
-- Al verificar el código, el servidor crea o actualiza `research_leads`. La casilla de novedades empieza desmarcada; `marketing_consent` solo pasa a 1 si el usuario la marca. Un acceso posterior sin marcarla no retira el consentimiento. Para retirarlo se usa el botón de Mi cuenta (acción `consent`).
+- Al entrar con Google, el servidor crea o actualiza `research_leads`. La casilla de novedades empieza desmarcada; `marketing_consent` solo pasa a 1 si el usuario la marca. Un acceso posterior sin marcarla no retira el consentimiento. Para retirarlo se usa el botón de Mi cuenta (acción `consent`).
 - La guía (`deployment/research/privado/guia-de-comparacion.pdf`, fuera de la exportación pública como la Guía Premium) se envía una vez por cuenta con la clave `research-guide/<cuenta>`. Si Resend falla, el acceso funciona igual y el envío se reintenta en el próximo acceso durante 23 horas.
 - La última página del PDF invita al taller de USD 49. Para regenerarla con la URL pública: `ARKEZ_TALLER_URL=https://… python3 scripts/generate-free-guide.py`.
 - Exporta leads con consentimiento: `SELECT email, consent_at FROM research_leads WHERE marketing_consent = 1;`
@@ -70,13 +74,13 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 
 ## Prueba de punta a punta en homologación
 
-1. Entra a Mi cuenta con un correo de prueba, marca o no la casilla y verifica el código. Comprueba que llega la guía y que aparece una fila en `research_leads`.
+1. Entra a Mi cuenta con una cuenta de Google de prueba, marcando o no la casilla. Comprueba que llega la guía y que aparece una fila en `research_leads`.
 2. Vuelve a entrar con el mismo correo y comprueba que no llega una segunda guía.
 3. Compra el taller con la tarjeta `4242 4242 4242 4242`. Comprueba el importe de USD 49, el crédito, la factura y los adjuntos (Guía Premium PDF, cuaderno PDF, laboratorio XLSX y bienvenida).
 4. Reenvía el evento desde Stripe y comprueba que no se duplican el correo ni el crédito.
 5. Envía el formulario de consultoría y comprueba la fila en `consult_requests` y el aviso en `ARKEZ_CONSULT_NOTIFY_TO`. Envía 4 solicitudes desde la misma conexión y comprueba el 429.
 
-Pruebas automáticas: `node --test tests/research-account.test.mjs` (simulación de Supabase, Stripe, Resend y D1 sobre SQLite con las tres migraciones).
+Pruebas automáticas: `node --test tests/research-account.test.mjs` (simulación de Google OAuth, Stripe, Resend y D1 sobre SQLite con las tres migraciones).
 
 ## Pendiente antes de cobrar de verdad
 

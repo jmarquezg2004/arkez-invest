@@ -10,6 +10,7 @@ function setup() {
   const sql = new DatabaseSync(":memory:");
   for (const file of ["0001.sql", "0002.sql", "0003.sql"]) sql.exec(readFileSync(new URL("../deployment/research/" + file, import.meta.url), "utf8"));
   const sent = [];
+  const overrides = {};
   const db = {
     prepare(query) {
       const statement = sql.prepare(query);
@@ -33,7 +34,7 @@ function setup() {
     },
   };
   const sandbox = {
-    Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, AbortSignal, crypto, btoa,
+    Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, AbortSignal, crypto, btoa, atob,
     normalizeSecSymbol: (value) => value.trim().toUpperCase().replaceAll(".", "-"),
     async fetch(url, options) {
       if (url.endsWith("/v1/customers")) {
@@ -55,18 +56,23 @@ function setup() {
         sent.push({ ...JSON.parse(options.body), key: options.headers["Idempotency-Key"] });
         return Response.json({ id: "delivery-test" });
       }
-      if (url.endsWith("/otp")) return Response.json({});
-      if (url.endsWith("/verify")) return Response.json({ access_token: "test.session.token", expires_in: 3600, user: { id: "account-1", email: "user@example.com" } });
-      assert.equal(options.headers.Authorization, "Bearer test.session.token");
-      return Response.json({ id: "account-1", email: "user@example.com" });
+      assert.equal(url, "https://oauth2.googleapis.com/token");
+      assert.equal(options.body.get("client_secret"), "google-secret-test");
+      assert.match(options.body.get("code_verifier"), /^[A-Za-z0-9_-]{43}$/);
+      assert.equal(options.body.get("redirect_uri"), origin + "/api/research/cuenta/google");
+      const claims = { iss: "https://accounts.google.com", aud: "123-test.apps.googleusercontent.com", sub: "1001",
+        email: "User@Example.com", email_verified: true, exp: Math.floor(Date.now() / 1000) + 3600, ...overrides.claims };
+      const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+      return Response.json({ id_token: part({ alg: "RS256" }) + "." + part(claims) + ".firma" });
     },
   };
   const handlers = vm.runInNewContext(readFileSync(new URL("../scripts/research-account.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-delivery.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
-    "\n({ researchAccount, researchPayment, researchStoryAccess, researchConsult })", sandbox);
-  return { sql, sent, ...handlers, env: {
-    RESEARCH_DB: db, ARKEZ_AUTH_URL: "https://test.supabase.co", ARKEZ_AUTH_KEY: "test",
+    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult })", sandbox);
+  return { sql, sent, overrides, ...handlers, env: {
+    RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
+    ARKEZ_SESSION_SECRET: "s".repeat(40),
     ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
     ARKEZ_RESEND_KEY: "mail-test", ARKEZ_DELIVERY_FROM: "research@example.com",
     ASSETS: { fetch: async (request) => {
@@ -77,7 +83,23 @@ function setup() {
   } };
 }
 
-const cookie = "__Host-arkez_research=test.session.token";
+let cookie = "";
+async function login({ env, researchGoogle }, consent = false) {
+  const back = "/prototipos/arkez-integrado/research/?ticker=MU";
+  const start = await researchGoogle(new Request(origin + "/api/research/cuenta/google?consent=" + (consent ? 1 : 0) + "&volver=" + encodeURIComponent(back)), env);
+  assert.equal(start.status, 302);
+  const google = new URL(start.headers.get("Location"));
+  assert.equal(google.origin + google.pathname, "https://accounts.google.com/o/oauth2/v2/auth");
+  assert.equal(google.searchParams.get("code_challenge_method"), "S256");
+  assert.equal(google.searchParams.get("scope"), "openid email");
+  const oauth = start.headers.get("Set-Cookie").split(";")[0];
+  const done = await researchGoogle(new Request(origin + "/api/research/cuenta/google?code=abc&state=" + google.searchParams.get("state"),
+    { headers: { Cookie: oauth } }), env);
+  assert.equal(done.status, 302);
+  const session = done.headers.getSetCookie().find((value) => value.startsWith("__Host-arkez_research="));
+  if (session) cookie = session.split(";")[0];
+  return { done, session, location: done.headers.get("Location"), oauth, state: google.searchParams.get("state") };
+}
 function accountPost(body, authenticated = false) {
   return new Request(origin + "/api/research/cuenta", {
     method: "POST", headers: { Origin: origin, "Content-Type": "application/json", ...(authenticated && { Cookie: cookie }) },
@@ -86,13 +108,12 @@ function accountPost(body, authenticated = false) {
 }
 
 test("verifica el correo y conserva la consulta gratuita ante fallos o relecturas", async () => {
-  const { env, researchAccount, researchStoryAccess, sql } = setup();
-  const start = await researchAccount(accountPost({ action: "start", email: "user@example.com" }), env);
-  assert.equal(start.status, 200);
-  const verification = await researchAccount(accountPost({ action: "verify", email: "user@example.com", code: "123456" }), env);
-  assert.match(verification.headers.get("Set-Cookie"), /Secure; HttpOnly/);
-  assert.deepEqual(await verification.json(), { guideSent: true });
-  assert.equal((await researchAccount(accountPost({ action: "verify", email: "user@example.com", code: "123456" }), env)).status, 200);
+  const h = setup();
+  const { env, researchAccount, researchStoryAccess, sql } = h;
+  const first = await login(h);
+  assert.match(first.session, /Secure; HttpOnly; SameSite=Lax/);
+  assert.equal(first.location, "/prototipos/arkez-integrado/research/?ticker=MU&acceso=ok");
+  assert.equal((await login(h)).done.status, 302);
 
   const lookup = (ticker, status, authenticated = true) => researchStoryAccess(new Request(origin + "/api/mercados/historia?ticker=" + ticker,
     { headers: authenticated ? { Cookie: cookie } : {} }), env, {}, () => Response.json({}, { status }));
@@ -107,7 +128,10 @@ test("verifica el correo y conserva la consulta gratuita ante fallos o relectura
 });
 
 test("un pago de prueba genera factura y envía el material una sola vez al correo verificado", async () => {
-  const { env, researchAccount, researchPayment, sql, sent } = setup();
+  const h = setup();
+  const { env, researchAccount, researchPayment, sql, sent } = h;
+  await login(h);
+  sent.length = 0;
   assert.equal((await researchAccount(accountPost({ action: "checkout", plan: "guia" }, true), env)).status, 503);
   const checkout = await researchAccount(accountPost({ action: "checkout", plan: "taller" }, true), env);
   assert.equal((await checkout.json()).checkout, "https://checkout.stripe.com/c/pay/cs_test_123");
@@ -127,7 +151,7 @@ test("un pago de prueba genera factura y envía el material una sola vez al corr
   assert.equal((await post("0".repeat(64))).status, 400);
   assert.equal((await post(signature)).status, 200);
   assert.equal((await post(signature)).status, 200);
-  assert.deepEqual({ ...sql.prepare("SELECT account, plan FROM research_payments").get() }, { account: "account-1", plan: "taller" });
+  assert.deepEqual({ ...sql.prepare("SELECT account, plan FROM research_payments").get() }, { account: "1001", plan: "taller" });
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments").get().n, 1);
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].to, ["user@example.com"]);
@@ -141,12 +165,13 @@ test("un pago de prueba genera factura y envía el material una sola vez al corr
 });
 
 test("la guía gratuita se envía una sola vez y el consentimiento empieza desmarcado", async () => {
-  const { env, researchAccount, sql, sent } = setup();
-  const verify = (extra = {}) => researchAccount(accountPost({ action: "verify", email: "user@example.com", code: "123456", ...extra }), env);
-  assert.equal((await verify()).status, 200);
-  assert.equal((await verify()).status, 200);
+  const h = setup();
+  const { env, researchAccount, sql, sent } = h;
+  const verify = (extra = {}) => login(h, extra.marketingConsent === true);
+  await verify();
+  await verify();
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].key, "research-guide/account-1");
+  assert.equal(sent[0].key, "research-guide/1001");
   assert.deepEqual(sent[0].to, ["user@example.com"]);
   assert.deepEqual(sent[0].attachments.map(({ filename }) => filename), ["guia-de-comparacion.pdf"]);
   assert.match(sent[0].text, /USD 49/);
@@ -166,14 +191,40 @@ test("la guía gratuita se envía una sola vez y el consentimiento empieza desma
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_leads").get().n, 1);
 });
 
-test("sin Resend la verificación funciona y el lead queda guardado", async () => {
-  const { env, researchAccount, sql, sent } = setup();
+test("sin Resend el acceso con Google funciona y el lead queda guardado", async () => {
+  const h = setup();
+  const { env, sql, sent } = h;
   delete env.ARKEZ_RESEND_KEY;
-  const response = await researchAccount(accountPost({ action: "verify", email: "user@example.com", code: "123456" }), env);
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { guideSent: false });
+  const { session } = await login(h);
+  assert.ok(session);
   assert.equal(sent.length, 0);
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_leads WHERE guide_sent_at IS NULL").get().n, 1);
+});
+
+test("el acceso con Google rechaza estados, correos y sesiones no válidos", async () => {
+  const h = setup();
+  const { env, researchAccount, researchGoogle, overrides } = h;
+  const accountGet = (value) => researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: value } }), env);
+  const { oauth } = await login(h);
+  const wrongState = await researchGoogle(new Request(origin + "/api/research/cuenta/google?code=abc&state=otro", { headers: { Cookie: oauth } }), env);
+  assert.equal(wrongState.headers.get("Location"), "/prototipos/arkez-integrado/research/cuenta/?acceso=error");
+  assert.equal(wrongState.headers.getSetCookie().some((value) => value.startsWith("__Host-arkez_research=")), false);
+  for (const claims of [{ email_verified: false }, { aud: "otro.apps.googleusercontent.com" }, { iss: "https://evil.example" }, { exp: 1 }]) {
+    overrides.claims = claims;
+    assert.equal((await login(h)).location, "/prototipos/arkez-integrado/research/cuenta/?acceso=error");
+  }
+  overrides.claims = {};
+  const evil = await researchGoogle(new Request(origin + "/api/research/cuenta/google?volver=" + encodeURIComponent("//evil.example/x")), env);
+  const saved = evil.headers.get("Set-Cookie").split(";")[0].split("=")[1].split(".")[3];
+  assert.equal(Buffer.from(saved, "base64url").toString(), "/prototipos/arkez-integrado/research/cuenta/");
+  await login(h);
+  assert.equal((await accountGet(cookie)).status, 200);
+  const [body, signature] = cookie.split("=")[1].split(".");
+  const forged = Buffer.from(JSON.stringify({ sub: "999", email: "otro@example.com", exp: Date.now() + 1e6 })).toString("base64url");
+  assert.equal((await accountGet("__Host-arkez_research=" + forged + "." + signature)).status, 401);
+  assert.equal((await accountGet("__Host-arkez_research=" + body + "." + signature.slice(0, -2) + "AA")).status, 401);
+  delete env.ARKEZ_SESSION_SECRET;
+  assert.equal((await accountGet(cookie)).status, 503);
 });
 
 test("la solicitud de consultoría se guarda, avisa por correo y frena el spam", async () => {

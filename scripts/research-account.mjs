@@ -6,35 +6,106 @@ const researchReply = (status, body, headers = {}) => Response.json(body, {
   status, headers: { "Cache-Control": "no-store", ...headers },
 });
 
+const researchGoogleRoot = "/api/research/cuenta/google";
+const researchOauthCookie = "__Host-arkez_oauth";
+const researchSessionSeconds = 7 * 24 * 3600;
+const researchAccountPage = "/prototipos/arkez-integrado/research/cuenta/";
+
+// Acceso solo con Google (OpenID Connect + PKCE). La sesión es una cookie firmada con HMAC: no hay proveedor intermedio.
 function researchAuthConfig(env) {
-  const url = URL.parse(env.ARKEZ_AUTH_URL ?? "");
-  return env.RESEARCH_DB && env.ARKEZ_AUTH_KEY && url?.protocol === "https:"
-    && /^[a-z0-9-]+\.supabase\.co$/.test(url.hostname) && url.href === url.origin + "/" ? url.origin : null;
+  return Boolean(env.RESEARCH_DB && /^[0-9a-z-]+\.apps\.googleusercontent\.com$/.test(env.ARKEZ_GOOGLE_CLIENT_ID ?? "")
+    && typeof env.ARKEZ_GOOGLE_CLIENT_SECRET === "string" && env.ARKEZ_GOOGLE_CLIENT_SECRET.length >= 10
+    && typeof env.ARKEZ_SESSION_SECRET === "string" && env.ARKEZ_SESSION_SECRET.length >= 32);
 }
 
-function researchAuthRequest(env, path, options) {
-  return fetch(researchAuthConfig(env) + "/auth/v1/" + path, {
-    ...options, redirect: "manual", signal: AbortSignal.timeout(8000),
-    headers: { apikey: env.ARKEZ_AUTH_KEY, "Content-Type": "application/json", ...options.headers },
-  });
+const researchBase64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const researchUnbase64 = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (char) => char.charCodeAt(0));
+const researchRandom = () => researchBase64(crypto.getRandomValues(new Uint8Array(32)));
+
+function researchCookieRead(request, name) {
+  return request.headers.get("Cookie")?.match(new RegExp("(?:^|;\\s*)" + name + "=([A-Za-z0-9._~-]{1,3800})(?:;|$)"))?.[1];
 }
 
-function researchToken(request) {
-  return request.headers.get("Cookie")?.match(new RegExp("(?:^|;\\s*)" + researchCookie + "=([A-Za-z0-9._-]{1,3800})(?:;|$)"))?.[1];
+const researchSessionKey = (env) => crypto.subtle.importKey("raw", new TextEncoder().encode(env.ARKEZ_SESSION_SECRET),
+  { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+
+async function researchSessionToken(env, user) {
+  const body = researchBase64(new TextEncoder().encode(JSON.stringify({ sub: user.id, email: user.email, exp: Date.now() + researchSessionSeconds * 1000 })));
+  const signature = await crypto.subtle.sign("HMAC", await researchSessionKey(env), new TextEncoder().encode(body));
+  return body + "." + researchBase64(signature);
 }
 
 async function researchIdentity(request, env) {
-  const token = researchToken(request);
-  if (!token) return null;
-  const response = await researchAuthRequest(env, "user", { headers: { Authorization: "Bearer " + token } });
-  if (response.status === 401 || response.status === 403) return null;
-  if (!response.ok) throw new Error("Research identity unavailable");
-  const { id, email } = await response.json();
-  return typeof id === "string" && typeof email === "string" ? { id, email } : null;
+  const [body, signature, extra] = researchCookieRead(request, researchCookie)?.split(".") ?? [];
+  if (!body || !signature || extra !== undefined) return null;
+  try {
+    const valid = await crypto.subtle.verify("HMAC", await researchSessionKey(env), researchUnbase64(signature), new TextEncoder().encode(body));
+    if (!valid) return null;
+    const { sub, email, exp } = JSON.parse(new TextDecoder().decode(researchUnbase64(body)));
+    return typeof sub === "string" && typeof email === "string" && Number.isFinite(exp) && exp > Date.now() ? { id: sub, email } : null;
+  } catch { return null; }
 }
 
 const researchCookieValue = (token, duration) =>
   `${researchCookie}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${duration}`;
+const researchOauthValue = (value, duration) =>
+  `${researchOauthCookie}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${duration}`;
+
+function researchRedirect(location, cookies = []) {
+  const headers = new Headers({ Location: location, "Cache-Control": "no-store" });
+  for (const cookie of cookies) headers.append("Set-Cookie", cookie);
+  return new Response(null, { status: 302, headers });
+}
+
+async function researchGoogle(request, env) {
+  const url = new URL(request.url);
+  if (request.method !== "GET") return researchReply(405, { error: "method" });
+  if (!researchAuthConfig(env)) return researchReply(503, { error: "accounts-unavailable" });
+  const redirectUri = url.origin + researchGoogleRoot;
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  if (!code && !state && !url.searchParams.has("error")) {
+    const back = url.searchParams.get("volver") ?? "";
+    const target = /^\/prototipos\/arkez-integrado\/[A-Za-z0-9/_.?=&%-]{0,300}$/.test(back) && !back.includes("//") ? back : researchAccountPage;
+    const verifier = researchRandom();
+    const nonce = researchRandom();
+    const challenge = researchBase64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+    const login = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    for (const [name, value] of Object.entries({ client_id: env.ARKEZ_GOOGLE_CLIENT_ID, redirect_uri: redirectUri, response_type: "code",
+      scope: "openid email", state: nonce, code_challenge: challenge, code_challenge_method: "S256", prompt: "select_account" })) {
+      login.searchParams.set(name, value);
+    }
+    const saved = [nonce, verifier, url.searchParams.get("consent") === "1" ? "1" : "0", researchBase64(new TextEncoder().encode(target))].join(".");
+    return researchRedirect(login.href, [researchOauthValue(saved, 600)]);
+  }
+  const clear = researchOauthValue("", 0);
+  const failed = () => researchRedirect(researchAccountPage + "?acceso=error", [clear]);
+  const [nonce, verifier, consent, target] = researchCookieRead(request, researchOauthCookie)?.split(".") ?? [];
+  if (!code || !state || !nonce || state !== nonce || !verifier || !target) return failed();
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", redirect: "manual", signal: AbortSignal.timeout(8000),
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ code, code_verifier: verifier, client_id: env.ARKEZ_GOOGLE_CLIENT_ID,
+      client_secret: env.ARKEZ_GOOGLE_CLIENT_SECRET, redirect_uri: redirectUri, grant_type: "authorization_code" }),
+  }).catch(() => null);
+  if (!response?.ok) return failed();
+  let claims;
+  try {
+    // El id_token llega directamente de Google por HTTPS a cambio del secreto del cliente; se validan emisor, audiencia, caducidad y correo.
+    const { id_token: idToken } = await response.json();
+    claims = JSON.parse(new TextDecoder().decode(researchUnbase64(idToken.split(".")[1])));
+  } catch { return failed(); }
+  const email = typeof claims?.email === "string" ? claims.email.trim().toLowerCase() : "";
+  if (!["https://accounts.google.com", "accounts.google.com"].includes(claims?.iss) || claims.aud !== env.ARKEZ_GOOGLE_CLIENT_ID
+    || !(claims.exp * 1000 > Date.now()) || claims.email_verified !== true || typeof claims.sub !== "string"
+    || !/^[0-9]{1,64}$/.test(claims.sub) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return failed();
+  const user = { id: claims.sub, email };
+  // La guía gratuita nunca bloquea el acceso: si el correo falla, el lead queda guardado y se reintenta en el próximo acceso.
+  await researchGrantGuide(request, env, user, consent === "1").catch(() => false);
+  const destination = new TextDecoder().decode(researchUnbase64(target));
+  return researchRedirect(destination + (destination.includes("?") ? "&" : "?") + "acceso=ok",
+    [clear, researchCookieValue(await researchSessionToken(env, user), researchSessionSeconds)]);
+}
 
 async function researchAccount(request, env) {
   if (!researchAuthConfig(env)) return researchReply(503, { error: "accounts-unavailable" });
@@ -71,23 +142,7 @@ async function researchAccount(request, env) {
       .bind(data.consent ? 1 : 0, data.consent ? Date.now() : null, user.id).run();
     return researchReply(200, { marketingConsent: data.consent });
   }
-  const email = typeof data?.email === "string" ? data.email.trim().toLowerCase() : "";
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return researchReply(422, { error: "email" });
-  if (data.action === "start") {
-    const response = await researchAuthRequest(env, "otp", { method: "POST", body: JSON.stringify({ email, create_user: true }) });
-    return researchReply(response.ok ? 200 : response.status === 429 ? 429 : 502, { sent: response.ok });
-  }
-  if (data.action !== "verify" || typeof data.code !== "string" || !/^\d{6,10}$/.test(data.code)) return researchReply(422, { error: "code" });
-  const response = await researchAuthRequest(env, "verify", { method: "POST", body: JSON.stringify({ email, token: data.code, type: "email" }) });
-  if (!response.ok) return researchReply(response.status === 429 ? 429 : 401, { error: "code" });
-  const { access_token: token, expires_in: expires, user } = await response.json();
-  if (typeof token !== "string" || !/^[A-Za-z0-9._-]{1,3800}$/.test(token) || !Number.isInteger(expires) || expires <= 0) {
-    return researchReply(502, { error: "session" });
-  }
-  // La guía gratuita nunca bloquea el acceso: si el correo falla, el lead queda guardado y se reintenta en el próximo acceso.
-  const guideSent = typeof user?.id === "string" && user.email === email
-    ? await researchGrantGuide(request, env, { id: user.id, email }, data.marketingConsent === true).catch(() => false) : false;
-  return researchReply(200, { guideSent }, { "Set-Cookie": researchCookieValue(token, Math.min(expires, 3600)) });
+  return researchReply(422, { error: "action" });
 }
 
 async function researchReadText(request, limit) {

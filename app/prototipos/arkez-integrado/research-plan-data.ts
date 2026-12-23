@@ -1,6 +1,6 @@
 export const researchNotice = "Contenido educativo; no constituye asesoría de inversión personalizada.";
 
-// Recurso gratuito: se entrega por correo al verificar la cuenta con el código.
+// Recurso gratuito: se entrega por correo al entrar por primera vez con Google.
 export const freeGuide = {
   id: "guia-gratis", name: "Guía de comparación", price: "Gratis",
   description: "Aprende a ordenar información antes de comparar dos alternativas.",

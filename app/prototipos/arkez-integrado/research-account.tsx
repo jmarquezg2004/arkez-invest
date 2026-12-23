@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { base, researchCheckoutPath } from "./routes";
 import { useLanguage } from "./language";
@@ -12,16 +12,15 @@ const copy = {
   es: {
     title: "Mi cuenta", intro: "Consulta tus Visual Stories y revisa los pagos asociados a tu cuenta.",
     unavailable: "El registro aún no está habilitado en esta vista de prueba.", loading: "Cargando tu cuenta…",
-    email: "Correo electrónico", code: "Código recibido por correo", send: "Enviar código",
-    signIn: "Entrar o crear cuenta", instructions: "Enviaremos un código para verificar tu correo.",
-    codeSent: "Si puedes recibir el código en ese correo, introdúcelo aquí.", change: "Usar otro correo",
+    google: "Continuar con Google", instructions: "Entra o crea tu cuenta con Google. No guardamos tu contraseña.",
+    loginError: "No pudimos completar el acceso con Google. Intenta de nuevo.",
     error: "No pudimos completar la operación. Comprueba los datos o intenta de nuevo.",
     simulated: "El pedido simulado no aparece en el historial de pagos.",
-    returned: "Si acabas de pagar, usa el mismo correo con el que iniciaste el pedido. La factura y el material aparecen cuando Stripe confirma el pago y Arkez completa la entrega.",
+    returned: "Si acabas de pagar, entra con la misma cuenta de Google con la que iniciaste el pedido. La factura y el material aparecen cuando Stripe confirma el pago y Arkez completa la entrega.",
     returnToStory: "Retomar la consulta", reload: "Actualizar pagos", resume: "Volver al pedido",
     credits: "Consultas disponibles", stories: "Historias consultadas", payments: "Pagos de prueba",
     invoice: "Ver factura", sent: "Material enviado por correo", pending: "Entrega pendiente", logOut: "Cerrar sesión", plans: "Ver planes y créditos", contact: "¿Dudas? Escríbenos", payer: "Cuenta",
-    guideOffer: "Al verificar tu correo te enviamos gratis la Guía de comparación en PDF.",
+    guideOffer: "Al entrar por primera vez te enviamos gratis la Guía de comparación en PDF.",
     consent: "Quiero recibir novedades y recursos de Arkez por correo (opcional).",
     guideSent: "Guía de comparación enviada a tu correo.", guidePending: "Tu Guía de comparación está en camino. Si no llega, vuelve a entrar más tarde.",
     consentOn: "Recibes novedades de Arkez.", consentOff: "No recibes novedades de Arkez.", consentEnable: "Recibir novedades", consentDisable: "Dejar de recibir novedades",
@@ -31,16 +30,15 @@ const copy = {
   en: {
     title: "My account", intro: "Open your Visual Stories and review payments linked to your account.",
     unavailable: "Account registration is not enabled in this preview yet.", loading: "Loading your account…",
-    email: "Email address", code: "Code received by email", send: "Send code",
-    signIn: "Sign in or create account", instructions: "We’ll send a code to verify your email.",
-    codeSent: "Enter the code if you received it at that address.", change: "Use a different email",
+    google: "Continue with Google", instructions: "Sign in or create your account with Google. We never store your password.",
+    loginError: "We couldn’t complete the Google sign-in. Please try again.",
     error: "We couldn't complete the request. Check your details or try again.",
     simulated: "The simulated order does not appear in your payment history.",
-    returned: "If you just paid, use the same email you used to start the order. The invoice and materials appear once Stripe confirms the payment and Arkez completes delivery.",
+    returned: "If you just paid, sign in with the same Google account you used to start the order. The invoice and materials appear once Stripe confirms the payment and Arkez completes delivery.",
     returnToStory: "Resume lookup", reload: "Refresh payments", resume: "Return to your order",
     credits: "Available lookups", stories: "Stories you’ve opened", payments: "Test payments",
     invoice: "View invoice", sent: "Materials emailed", pending: "Delivery pending", logOut: "Sign out", plans: "View the free guide and the workshop", contact: "Questions? Contact us", payer: "Account",
-    guideOffer: "Once you verify your email, we’ll send you the Comparison Guide PDF for free.",
+    guideOffer: "The first time you sign in, we’ll send you the Comparison Guide PDF for free.",
     consent: "I want to receive Arkez news and resources by email (optional).",
     guideSent: "Comparison Guide sent to your email.", guidePending: "Your Comparison Guide is on its way. If it doesn’t arrive, sign in again later.",
     consentOn: "You receive Arkez news.", consentOff: "You don’t receive Arkez news.", consentEnable: "Receive news", consentDisable: "Stop receiving news",
@@ -54,10 +52,9 @@ export function ResearchAccount() {
   const text = copy[locale];
   const [account, setAccount] = useState<Account | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [consent, setConsent] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [back, setBack] = useState("");
+  const [loginFailed, setLoginFailed] = useState(false);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [arrival, setArrival] = useState("");
@@ -74,6 +71,9 @@ export function ResearchAccount() {
     const controller = new AbortController();
     const query = new URLSearchParams(window.location.search);
     setArrival(query.get("pedido") ?? "");
+    setLoginFailed(query.get("acceso") === "error");
+    query.delete("acceso");
+    setBack(window.location.pathname + (query.size ? "?" + query : ""));
     const selected = query.get("plan");
     const requested = query.get("ticker") ?? "";
     if (/^(?:[A-Z]{1,12}:)?[A-Z][A-Z0-9.-]{0,11}$/.test(requested)) setTicker(requested);
@@ -82,25 +82,15 @@ export function ResearchAccount() {
     return () => controller.abort();
   }, []);
 
-  async function submit(event?: FormEvent<HTMLFormElement>) {
-    event?.preventDefault();
+  async function logOut() {
     setError(false);
     setBusy(true);
     try {
-      const action = account ? "logout" : sent ? "verify" : "start";
       const response = await fetch("/api/research/cuenta", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, email, code, marketingConsent: consent }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }),
       });
       if (!response.ok) throw new Error();
-      if (action === "start") setSent(true);
-      else {
-        setSent(false);
-        setCode("");
-        setConsent(false);
-        if (action === "logout") setEmail("");
-        await refresh();
-      }
+      await refresh();
     } catch {
       setError(true);
     } finally {
@@ -147,15 +137,15 @@ export function ResearchAccount() {
               catch { setError(true); }
               finally { setBusy(false); }
             }}>{text.reload}</button></p>}
-            <button className="nx-button nx-button-learning" type="button" disabled={busy} onClick={() => void submit()}>{text.logOut}</button>
-          </> : <form className="research-account-form" onSubmit={submit}>
-            <p>{sent ? text.codeSent : text.instructions} {text.guideOffer}</p>
-            <label>{text.email}<input type="email" autoComplete="email" maxLength={254} required value={email} readOnly={sent} onChange={event => setEmail(event.target.value)} /></label>
-            {sent && <label>{text.code}<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,10}" maxLength={10} required value={code} onChange={event => setCode(event.target.value)} /></label>}
-            {sent && <label className="research-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> {text.consent}</label>}
-            <button className="nx-button nx-button-learning" type="submit" disabled={busy}>{sent ? text.signIn : text.send}</button>
-            {sent && <button type="button" disabled={busy} onClick={() => { setSent(false); setCode(""); setError(false); }}>{text.change}</button>}
-          </form>}
+            <button className="nx-button nx-button-learning" type="button" disabled={busy} onClick={() => void logOut()}>{text.logOut}</button>
+          </> : <div className="research-account-form">
+            {loginFailed && <p role="alert">{text.loginError}</p>}
+            <p>{text.instructions} {text.guideOffer}</p>
+            <label className="research-consent"><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} /> {text.consent}</label>
+            <a className="nx-button nx-button-learning research-google" href={"/api/research/cuenta/google?consent=" + (consent ? "1" : "0") + "&volver=" + encodeURIComponent(back)}>
+              <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+              {text.google}</a>
+          </div>}
         {error && <p role="status">{text.error}</p>}
         <p className="ai-plan-notice">{text.notice}</p>
         <p className="ai-account-links"><a href={base + "/planes/#planes"}>{text.plans} <ArrowUpRight size={15} aria-hidden="true" /></a>
