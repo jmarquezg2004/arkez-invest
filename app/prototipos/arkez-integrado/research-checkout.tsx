@@ -9,6 +9,7 @@ export function ResearchCheckout() {
   const [selection, setSelection] = useState<(typeof researchPlans)[number]>(researchPlans[0]);
   const [checkoutStatus, setCheckoutStatus] = useState<"loading" | "ready" | "signed-out" | "demo" | "error" | "simulated">("loading");
   const [opening, setOpening] = useState(false);
+  const [detail, setDetail] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,7 +37,11 @@ export function ResearchCheckout() {
         body: JSON.stringify({ action: "checkout", plan: selection.id }),
       });
       if (response.status === 401) { setCheckoutStatus("signed-out"); return; }
-      if (!response.ok) throw new Error();
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        setDetail(typeof body?.detail === "string" ? body.detail.slice(0, 60) : String(response.status));
+        throw new Error();
+      }
       const { checkout } = await response.json();
       const url = typeof checkout === "string" ? URL.parse(checkout) : null;
       if (url?.origin !== "https://checkout.stripe.com" || !url.pathname.startsWith("/c/pay/cs_test_")) throw new Error();
@@ -86,7 +91,7 @@ export function ResearchCheckout() {
           <p role="status">{checkoutStatus === "simulated" ? "Simulación completada. No hubo ningún cargo ni se acreditaron consultas."
             : checkoutStatus === "signed-out" ? "Entra a tu cuenta para asociar el pago de prueba a tus consultas."
               : checkoutStatus === "ready" ? "Stripe solo admite pagos de prueba en esta vista."
-                : checkoutStatus === "error" ? "El pago de prueba aún no está disponible. Puedes volver a intentarlo."
+                : checkoutStatus === "error" ? `El pago de prueba aún no está disponible. Puedes volver a intentarlo.${detail ? ` (código: ${detail})` : ""}`
                   : checkoutStatus === "loading" ? "Comprobando el acceso al pago…" : "Vista previa. El pago asociado a cuentas aún no está configurado."}</p>
           <p className="ai-plan-notice">{researchNotice}</p>
           {checkoutStatus === "simulated" && <a href={researchAccountPath + "?pedido=simulado"}>Ir a Mi cuenta <ArrowUpRight size={15} aria-hidden="true" /></a>}

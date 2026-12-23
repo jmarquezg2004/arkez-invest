@@ -58,24 +58,39 @@ async function researchStripe(env, path, fields, idempotencyKey) {
     },
     body: fields ? new URLSearchParams(fields) : undefined,
   });
-  if (!response.ok) throw new Error("Stripe request failed");
+  if (!response.ok) {
+    // Código de diagnóstico sin secretos: recurso, estado HTTP y código de error de Stripe (p. ej. stripe-customers-401-api_key_invalid).
+    const code = await response.json().then((body) => String(body?.error?.code ?? body?.error?.type ?? "error"), () => "error");
+    throw Object.assign(new Error("Stripe request failed"), { arkez: `stripe-${path.split("/")[0]}-${response.status}-${code.replace(/[^a-z0-9_]/gi, "").slice(0, 40)}` });
+  }
   const result = await response.json();
-  if (result.livemode !== false) throw new Error("Unexpected Stripe environment");
+  if (result.livemode !== false) throw Object.assign(new Error("Unexpected Stripe environment"), { arkez: "check-livemode" });
   return result;
 }
 
 async function researchCreateCheckout(request, env, user, requested) {
   const plan = requested ?? "taller";
   const product = researchProducts[plan];
-  if (!Object.hasOwn(researchProducts, plan) || !/^price_[A-Za-z0-9]+$/.test(env[product.priceVariable] ?? "") || !researchStripeConfigured(env)
+  // Cada causa tiene su código para diagnosticar desde la página sin revelar valores.
+  const missing = !Object.hasOwn(researchProducts, plan) ? "plan"
+    : !/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(env.ARKEZ_STRIPE_TEST_KEY ?? "") ? "config-key"
+    : !env.ARKEZ_STRIPE_TEST_WEBHOOK_SECRET ? "config-webhook"
+    : !/^price_[A-Za-z0-9]+$/.test(env[product.priceVariable] ?? "") ? "config-price"
     // Un pago único con archivos solo tiene sentido si se pueden entregar. En Plus los créditos llegan igual y los archivos se reintentan.
-    || (!product.subscription && product.files.length && !researchMailConfigured(env))) {
-    return researchReply(503, { error: "checkout-unavailable" });
+    : !product.subscription && product.files.length && !researchMailConfigured(env) ? "config-mail" : "";
+  if (missing) return researchReply(503, { error: "checkout-unavailable", detail: missing });
+  try {
+    return await researchOpenCheckout(request, env, user, plan, product);
+  } catch (error) {
+    return researchReply(502, { error: "checkout-failed", detail: error?.arkez ?? "stripe-unexpected" });
   }
+}
+
+async function researchOpenCheckout(request, env, user, plan, product) {
   const origin = new URL(request.url).origin;
   const reference = crypto.randomUUID();
   const customer = await researchStripe(env, "customers", { email: user.email }, "research-customer-" + reference);
-  if (!/^cus_[A-Za-z0-9]+$/.test(customer.id ?? "") || customer.email !== user.email) throw new Error("Unexpected Stripe customer");
+  if (!/^cus_[A-Za-z0-9]+$/.test(customer.id ?? "") || customer.email !== user.email) throw Object.assign(new Error("Unexpected Stripe customer"), { arkez: "check-customer" });
   const returnUrl = origin + "/prototipos/arkez-integrado/research/cuenta/?pedido=stripe";
   const session = await researchStripe(env, "checkout/sessions", {
     mode: product.subscription ? "subscription" : "payment",
@@ -89,12 +104,12 @@ async function researchCreateCheckout(request, env, user, requested) {
     cancel_url: origin + "/prototipos/arkez-integrado/research/pedido/?plan=" + plan,
   }, "research-checkout-" + reference);
   const url = URL.parse(session.url ?? "");
-  if (session.currency !== "usd" || session.amount_total !== product.amount
-    || session.mode !== (product.subscription ? "subscription" : "payment")
-    || (!product.subscription && session.invoice_creation?.enabled !== true)
-    || !/^cs_test_[A-Za-z0-9]+$/.test(session.id ?? "") || url?.origin !== "https://checkout.stripe.com" || !url.pathname.startsWith("/c/pay/cs_test_")) {
-    throw new Error("Unexpected Stripe checkout");
-  }
+  const failed = session.currency !== "usd" ? "check-currency" : session.amount_total !== product.amount ? "check-amount"
+    : session.mode !== (product.subscription ? "subscription" : "payment") ? "check-mode"
+    : !product.subscription && session.invoice_creation?.enabled !== true ? "check-invoice"
+    : !/^cs_test_[A-Za-z0-9]+$/.test(session.id ?? "") ? "check-session"
+    : url?.origin !== "https://checkout.stripe.com" || !url.pathname.startsWith("/c/pay/cs_test_") ? "check-url" : "";
+  if (failed) throw Object.assign(new Error("Unexpected Stripe checkout"), { arkez: failed });
   await env.RESEARCH_DB.prepare(`INSERT INTO research_checkout_refs
     (reference, account, plan, expires, email, checkout_session, customer) VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .bind(reference, user.id, plan, Date.now() + 24 * 3600_000, user.email, session.id, customer.id).run();

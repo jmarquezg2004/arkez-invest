@@ -86,7 +86,7 @@ function setup() {
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-admin.mjs", import.meta.url), "utf8") +
     "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin })", sandbox);
-  return { sql, sent, overrides, ...handlers, env: {
+  return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
     ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_STRIPE_BASICO_TEST_PRICE: "price_basico", ARKEZ_STRIPE_PLUS_TEST_PRICE: "price_plus", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
@@ -400,4 +400,27 @@ test("sin Resend se puede pagar Básico y Plus; el Taller suelto no se vende y l
   assert.equal(response.status, 503, "Stripe reintenta la entrega hasta que haya correo");
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments WHERE plan = 'plus'").get().n, 1, "los créditos ya cuentan");
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_deliveries").get().n, 0);
+});
+
+test("si Stripe rechaza el pedido, la respuesta trae un código de diagnóstico sin secretos", async () => {
+  const h = setup();
+  const { env, researchAccount } = h;
+  await login(h);
+  const checkout = async () => {
+    const response = await researchAccount(accountPost({ action: "checkout", plan: "basico" }, true), env);
+    return { status: response.status, body: await response.json() };
+  };
+  env.ARKEZ_STRIPE_BASICO_TEST_PRICE = "price_basico ";
+  assert.deepEqual(await checkout(), { status: 503, body: { error: "checkout-unavailable", detail: "config-price" } });
+  env.ARKEZ_STRIPE_BASICO_TEST_PRICE = "price_basico";
+  env.ARKEZ_STRIPE_TEST_KEY = "sk_live_abc";
+  assert.deepEqual((await checkout()).body.detail, "config-key");
+  env.ARKEZ_STRIPE_TEST_KEY = "sk_test_bad";
+  const realFetch = h.sandboxFetch;
+  assert.ok(realFetch);
+  h.setFetch(async () => Response.json({ error: { type: "invalid_request_error", code: "api_key_invalid" } }, { status: 401 }));
+  const failed = await checkout();
+  assert.equal(failed.status, 502);
+  assert.equal(failed.body.detail, "stripe-customers-401-api_key_invalid");
+  assert.doesNotMatch(JSON.stringify(failed.body), /sk_test/);
 });
