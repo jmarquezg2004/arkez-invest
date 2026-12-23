@@ -24,7 +24,7 @@ const copy = {
     consent: "Quiero recibir novedades y recursos de Arkez por correo (opcional).",
     guideSent: "Guía de comparación enviada a tu correo.", guidePending: "Tu Guía de comparación está en camino. Si no llega, vuelve a entrar más tarde.",
     consentOn: "Recibes novedades de Arkez.", consentOff: "No recibes novedades de Arkez.", consentEnable: "Recibir novedades", consentDisable: "Dejar de recibir novedades",
-    workshop: "Inscribirme en el Taller Arkez + Guía Premium (USD 49)",
+    workshop: "Suscribirme al plan Plus (USD 49 al mes, incluye Taller y Guía Premium)",
     notice: "Contenido educativo; no constituye asesoría de inversión personalizada.",
   },
   en: {
@@ -42,7 +42,7 @@ const copy = {
     consent: "I want to receive Arkez news and resources by email (optional).",
     guideSent: "Comparison Guide sent to your email.", guidePending: "Your Comparison Guide is on its way. If it doesn’t arrive, sign in again later.",
     consentOn: "You receive Arkez news.", consentOff: "You don’t receive Arkez news.", consentEnable: "Receive news", consentDisable: "Stop receiving news",
-    workshop: "Join the Arkez Workshop + Premium Guide (USD 49)",
+    workshop: "Subscribe to Plus (USD 49 a month, includes the Workshop and Premium Guide)",
     notice: "Educational content; it does not constitute personalized investment advice.",
   },
 };
@@ -119,7 +119,7 @@ export function ResearchAccount() {
                   await refresh();
                 } catch { setError(true); } finally { setBusy(false); }
               }}>{account.marketingConsent ? text.consentDisable : text.consentEnable}</button></p>
-            <p><a href={researchCheckoutPath + "?plan=taller"}>{text.workshop} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
+            <p><a href={researchCheckoutPath + "?plan=plus"}>{text.workshop} <ArrowUpRight size={15} aria-hidden="true" /></a></p>
             {account.payments.some(({ plan }) => plan === "basico" || plan === "plus") && <p><button type="button" disabled={busy} onClick={async () => {
               setBusy(true); setError(false);
               try {
@@ -134,7 +134,7 @@ export function ResearchAccount() {
               <a href={base + "/research/?ticker=" + encodeURIComponent(ticker)}>{ticker} <ArrowUpRight size={14} aria-hidden="true" /></a>
             </li>)}</ul></>}
             {account.payments.length > 0 && <><h3>{text.payments}</h3><ul>{account.payments.map((payment, index) => <li key={index}>
-              {researchPlans.find(({ id }) => id === payment.plan)?.name} · {new Intl.DateTimeFormat(locale).format(payment.created_at)}
+              {researchPlans.find(({ id }) => id === payment.plan)?.name ?? (payment.plan === "taller" ? "Taller Arkez + Guía Premium" : payment.plan)} · {new Intl.DateTimeFormat(locale).format(payment.created_at)}
               {" · "}{payment.sent_at ? text.sent : text.pending}
               {payment.invoice_url && <>{" · "}<a href={payment.invoice_url} target="_blank" rel="noopener noreferrer">{text.invoice}</a></>}
             </li>)}</ul></>}
