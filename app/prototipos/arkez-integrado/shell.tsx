@@ -17,6 +17,8 @@ const menu: (MenuGroup | MenuLink)[] = [
     { label: "2. Bases financieras", href: foundationsPath, note: "Ahorro, riesgo, costos y plazos" },
     { label: "3. Formas de invertir", href: learnHref("mapa"), note: "24 opciones, de la cuenta remunerada al capital privado" },
     { label: "4. Visual Stories", href: visualStoriesPath, note: "Historias ilustradas por tema" },
+  ] }, { title: "En familia", links: [
+    { label: "La Ciudad del Ahorro", href: learnHref("familia"), note: "Juego de mesa para jugar con tus hijos" },
   ] }] },
   { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
     { label: "Catálogo de empresas", href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
