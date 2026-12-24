@@ -11,7 +11,7 @@ export type Thing = {
 export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" | "jump" | "land" | "throw" | "empty" | "hit" | "wave" | "win" | "away" | "spawn"; x: number; y: number; z: number; amount?: number; item?: string };
 export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean };
 
-export const prices = { big: 5, want: 3, fix: 2, late: 5, bolt: 2, shot: 1 };
+export const prices = { big: 5, want: 3, fix: 1, late: 3, bolt: 2, shot: 1 };
 export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
@@ -110,7 +110,7 @@ export class Play {
 
   private touch(t: Thing) {
     if (t.gone || t.kind === "shot" || t.kind === "bolt") return;
-    const z = this.kind === "tunnel" ? t.z - this.s : t.z, wide = t.kind === "coin" ? 0.95 : 1.15;
+    const z = this.kind === "tunnel" ? t.z - this.s : t.z, wide = t.urgent ? 1.5 : t.kind === "coin" ? 1.1 : 1;
     if (this.kind === "tunnel" && t.urgent && z < -1.2) {
       t.gone = true; this.missed.push(t.item!); this.combo = 0; this.lose(prices.late); this.say("missed", { x: t.x, y: 1.4, z: t.z }, -prices.late, t.item); return;
     }
@@ -136,7 +136,7 @@ export class Play {
   }
 
   private tunnel(dt: number) {
-    const base = this.opts.calm ? 13 : this.opts.mode === "teens" ? 18 : 15.5;
+    const base = this.opts.calm ? 13 : this.opts.mode === "teens" ? 18 : 14;
     this.speed += (base + Math.min(6, this.time * 0.3) - this.speed) * Math.min(1, dt * 2);
     this.s += this.speed * dt;
     if (this.time >= playTime.tunnel) this.done = true;
@@ -183,9 +183,9 @@ export class Play {
   }
 
   result(): PlayResult { return { vault: this.vault, treats: this.treats, missed: this.missed, wrong: this.wrong, fixed: this.fixed, won: this.won }; }
-  /** Quien no pueda o no quiera jugar el reto sigue con un resultado modesto: nadie se queda atascado. */
+  /** Quien no pueda o no quiera jugar sigue sin quedarse atascado, pero jugar, aun empezando, siempre rinde más. */
   skip(): PlayResult {
-    const paid = this.opts.vault >= this.opts.cost, gain = this.kind === "boss" ? 14 - Math.min(this.opts.vault, this.opts.cost) : 17;
+    const paid = this.opts.vault >= this.opts.cost, gain = this.kind === "boss" ? 6 - Math.min(this.opts.vault, this.opts.cost) : 6;
     return { vault: Math.min(vaultTarget, this.opts.vault + gain), treats: 0, missed: [], wrong: [], fixed: 0, won: this.kind === "boss" && paid, skipped: true };
   }
 }

@@ -127,3 +127,8 @@ test("Torre: la montaña rusa no atraviesa la calle, la plaza ni la torre, no se
   });
   for (let i = 1; i < drops.length; i++) assert.ok(drops[i] < drops[i - 1], "con más calma, menos caída");
 });
+
+test("Torre: jugar, aunque se esté aprendiendo, rinde más que saltar los retos", () => {
+  const total = (skip) => { let sum = 0; for (let s = 1; s <= 30; s++) { let vault = 0; ["rain", "tunnel", "boss"].forEach((kind, i) => { vault = skip ? new Play(kind, { vault, cost: 16, mode: "kids", rng: rngOf(s) }).skip().vault : run(kind, "novato", { vault, seed: s * 17 + i }).result.vault; }); sum += vault; } return sum / 30; };
+  assert.ok(total(false) > total(true) * 1.5, `jugando ${total(false)}, saltando ${total(true)}`);
+});
