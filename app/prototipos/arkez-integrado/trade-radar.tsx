@@ -9,9 +9,10 @@ import { consultPath } from "./routes";
 
 // Radar de comercio: eliges un producto y ves en el mapa quién lo compra y quién lo vende,
 // con su participación, su crecimiento en 5 años y, para los compradores, el arancel general.
-type Tariff = { rate: number; year: number; eu: boolean } | null;
-type Row = { iso: string; value: number; share: number; growth: number | null; tariff?: Tariff };
-type Product = Omit<(typeof data.products)[number], "sellers" | "buyers"> & { sellers: Row[]; buyers: Row[] };
+type Tariff = { rate: number; year: number; eu: boolean } | null | "pendiente";
+type Row = { iso: string; value: number; share: number; growth: number | null; tariff?: Tariff; estimated?: boolean };
+type Product = Omit<(typeof data.products)[number], "sellers" | "buyers" | "groups"> & { sellers: Row[]; buyers: Row[]; groups: string[] };
+type Group = "mundo" | "latam";
 type Country = { n: number | null; es: string; en: string; at: number[]; d: string };
 const countries = world as Record<string, Country>;
 const products = data.products as unknown as Product[];
@@ -20,11 +21,13 @@ const latam = new Set(["MEX", "GTM", "SLV", "HND", "NIC", "CRI", "PAN", "COL", "
 export function TradeRadar() {
   const { locale } = useLanguage();
   const es = locale === "es";
+  const [group, setGroup] = useState<Group>("mundo");
   const [productId, setProductId] = useState(products[0]?.id ?? "");
+  const list = products.filter((p) => p.groups.includes(group));
   const [side, setSide] = useState<"buyers" | "sellers">("buyers");
   const [hover, setHover] = useState<string>();
   const [pinned, setPinned] = useState<string>();
-  const product = products.find((p) => p.id === productId) ?? products[0];
+  const product = list.find((p) => p.id === productId) ?? list[0];
   const rows: Row[] = product ? product[side] : [];
   const byIso = useMemo(() => new Map<string, Row & { rank: number }>(rows.map((r, i) => [r.iso, { ...r, rank: i + 1 }])), [rows]);
   const max = rows[0]?.value ?? 1;
@@ -47,14 +50,20 @@ export function TradeRadar() {
         <div><dt>{es ? "Puesto en el mundo" : "World rank"}</dt><dd>{es ? `${r.rank}.º` : `#${r.rank}`}</dd></div>
         <div><dt>{es ? "Parte del total" : "Share of total"}</dt><dd>{fmt(r.share, 1)} %</dd></div>
         <div><dt>{es ? `Desde ${data.base}` : `Since ${data.base}`}</dt><dd className={r.growth === null ? "" : r.growth >= 0 ? "tr-up" : "tr-down"}>{r.growth === null ? (es ? "sin dato" : "no data") : `${r.growth > 0 ? "+" : ""}${fmt(r.growth, 0)} %`}</dd></div>
-        {side === "buyers" && <div><dt>{es ? "Arancel general (hasta 2024)" : "General tariff (to 2024)"}</dt><dd>{r.tariff ? `${fmt(r.tariff.rate, 1)} %` : (es ? "sin dato" : "no data")}</dd></div>}
+        {r.estimated && <div><dt>{es ? "Dato" : "Figure"}</dt><dd>{es ? "estimado" : "estimated"}</dd></div>}
+        {side === "buyers" && <div><dt>{es ? "Arancel general (hasta 2024)" : "General tariff (to 2024)"}</dt><dd>{r.tariff === "pendiente" ? (es ? "pendiente" : "pending") : r.tariff ? `${fmt(r.tariff.rate, 1)} %` : (es ? "sin dato" : "no data")}</dd></div>}
       </dl> : <p>{es ? `No está entre los ${rows.length} primeros.` : `Not among the top ${rows.length}.`}</p>}
-      {r && side === "buyers" && r.tariff?.eu && <p>{es ? "Arancel común de la Unión Europea." : "Common European Union tariff."}</p>}
+      {r?.estimated && <p>{es ? "No reporta a la ONU: se estima con lo que sus socios dicen que le compraron o vendieron." : "Does not report to the UN: estimated from what its partners say they bought from or sold to it."}</p>}
+      {r && side === "buyers" && typeof r.tariff === "object" && r.tariff?.eu && <p>{es ? "Arancel común de la Unión Europea." : "Common European Union tariff."}</p>}
     </div>;
   })() : null;
   return <div className="tr">
+    <div className="tr-groups" role="group" aria-label={es ? "Lista de productos" : "Product list"}>
+      <button type="button" aria-pressed={group === "mundo"} onClick={() => { setGroup("mundo"); setPinned(undefined); }}>{es ? "Lo que más se comercia en el mundo" : "Most traded in the world"}</button>
+      <button type="button" aria-pressed={group === "latam"} onClick={() => { setGroup("latam"); setPinned(undefined); }}>{es ? "Donde compite Latinoamérica" : "Where Latin America competes"}</button>
+    </div>
     <div className="tr-products" role="group" aria-label={es ? "Producto" : "Product"}>
-      {products.map((p) => <button key={p.id} type="button" aria-pressed={p.id === product.id} onClick={() => { setProductId(p.id); setPinned(undefined); }}>
+      {list.map((p) => <button key={p.id} type="button" aria-pressed={p.id === product.id} onClick={() => { setProductId(p.id); setPinned(undefined); }}>
         <span aria-hidden="true">{p.icon}</span>{es ? p.es : p.en}
       </button>)}
     </div>
@@ -108,16 +117,16 @@ export function TradeRadar() {
             <button type="button" aria-pressed={shown === r.iso} className={latam.has(r.iso) ? "tr-latam" : undefined}
               onMouseEnter={() => setHover(r.iso)} onMouseLeave={() => setHover(undefined)} onClick={() => setPinned(r.iso)}>
               <span className="tr-rank">{i + 1}</span><span className="tr-name">{name(r.iso)}</span>
-              <b>{money(r.value)}</b>
+              <b>{money(r.value)}{r.estimated && <sup title={es ? "Estimado" : "Estimated"}>*</sup>}</b>
               <em className={r.growth === null ? "" : r.growth >= 0 ? "tr-up" : "tr-down"}>{r.growth === null ? "—" : `${r.growth > 0 ? "+" : ""}${fmt(r.growth, 0)} %`}</em>
             </button>
           </li>)}
         </ol>
-        <p className="tr-note">{es ? `Valor en dólares de ${data.year} y cambio frente a ${data.base}; el cambio incluye la variación de precios, no solo de volumen. En dorado, Latinoamérica.` : `US dollar value in ${data.year} and change versus ${data.base}; the change includes price moves, not only volume. Latin America in gold.`}</p>
+        <p className="tr-note">{es ? `Valor en dólares de ${data.year} y cambio frente a ${data.base}; el cambio incluye la variación de precios, no solo de volumen. En dorado, Latinoamérica. * Estimado: el país no reporta a la ONU.` : `US dollar value in ${data.year} and change versus ${data.base}; the change includes price moves, not only volume. Latin America in gold. * Estimated: the country does not report to the UN.`}</p>
       </div>
     </div>
     <p className="tr-source">{es
-      ? `Fuentes: ONU Comtrade (lo que cada país reporta: ${product.reporters.buyers} compradores y ${product.reporters.sellers} vendedores en ${data.year}) y Banco Mundial WITS-TRAINS para el arancel general (nación más favorecida), el más reciente disponible. Con un tratado de libre comercio el arancel puede ser menor o cero. No incluye aranceles extraordinarios posteriores (como los aranceles adicionales de EE. UU. de 2025 y 2026) ni todos los cobros por tonelada o por cuota: confírmalos con la aduana del país. Datos preparados el ${data.built}. Es información educativa, no una recomendación de inversión ni de negocio.`
-      : `Sources: UN Comtrade (what each country reports: ${product.reporters.buyers} buyers and ${product.reporters.sellers} sellers in ${data.year}) and World Bank WITS-TRAINS for the general (most-favored-nation) tariff, the latest available. With a free trade agreement the tariff may be lower or zero. It does not include later extraordinary tariffs (such as the additional US tariffs of 2025 and 2026) or every per-ton or quota charge: confirm them with the country's customs. Data prepared on ${data.built}. Educational information, not an investment or business recommendation.`}</p>
+      ? `Fuentes: ONU Comtrade (lo que cada país reporta: ${product.reporters.buyers} compradores y ${product.reporters.sellers} vendedores en ${data.year}; Taiwán, Vietnam, Emiratos y Rusia se estiman con los datos de sus socios) y Banco Mundial WITS-TRAINS para el arancel general (nación más favorecida), el más reciente disponible. Con un tratado de libre comercio el arancel puede ser menor o cero. No incluye aranceles extraordinarios posteriores (como los aranceles adicionales de EE. UU. de 2025 y 2026) ni todos los cobros por tonelada o por cuota: confírmalos con la aduana del país. Datos preparados el ${data.built}. Es información educativa, no una recomendación de inversión ni de negocio.`
+      : `Sources: UN Comtrade (what each country reports: ${product.reporters.buyers} buyers and ${product.reporters.sellers} sellers in ${data.year}; Taiwan, Vietnam, the UAE and Russia are estimated from their partners' data) and World Bank WITS-TRAINS for the general (most-favored-nation) tariff, the latest available. With a free trade agreement the tariff may be lower or zero. It does not include later extraordinary tariffs (such as the additional US tariffs of 2025 and 2026) or every per-ton or quota charge: confirm them with the country's customs. Data prepared on ${data.built}. Educational information, not an investment or business recommendation.`}</p>
   </div>;
 }

@@ -1406,10 +1406,8 @@
  "vendes": "sell to",
  "y a quién le": "and who do you",
  "compras": "buy from",
- "Elige un producto y mira en el mapa qué países lo compran y lo venden en el mundo, cuánto creció cada uno en cinco años y qué arancel general cobra quien compra. Para exportadores, importadores y emprendedores que buscan dónde está la oportunidad.": "Pick a product and see on the map which countries buy and sell it worldwide, how much each one grew in five years and what general tariff the buyer charges. For exporters, importers and entrepreneurs looking for where the opportunity is.",
  "Abrir el radar": "Open the radar",
  "Cómo leerlo": "How to read it",
- "Datos oficiales · 15 productos": "Official data · 15 products",
  "Radar de comercio mundial": "World trade radar",
  "Cómo leerlo antes de decidir": "How to read it before deciding",
  "Crecimiento alto no es lo mismo que oportunidad fácil.": "Fast growth is not the same as an easy opportunity.",
@@ -1419,5 +1417,9 @@
  "Los aranceles no son la única barrera.": "Tariffs are not the only barrier.",
  "Permisos sanitarios, certificaciones, cuotas, etiquetas y logística pueden pesar más que el impuesto.": "Sanitary permits, certifications, quotas, labels and logistics can weigh more than the tax.",
  "Son datos del año completo más reciente.": "These are data for the latest full year.",
- "Sirven para ver tendencias de cinco años, no para el precio de hoy.": "They show five-year trends, not today's price."
+ "Elige un producto y mira en el mapa qué países lo compran y lo venden en el mundo, cuánto creció cada uno desde 2019 y qué arancel general cobra quien compra. Para exportadores, importadores y emprendedores que buscan dónde está la oportunidad.": "Pick a product and see on the map which countries buy and sell it worldwide, how much each one grew since 2019 and what general tariff the buyer charges. For exporters, importers and entrepreneurs looking for where the opportunity is.",
+ "Datos oficiales 2025 · 26 productos": "Official 2025 data · 26 products",
+ "Sirven para ver la tendencia desde 2019, no el precio de hoy.": "They show the trend since 2019, not today's price.",
+ "Algunos países son puertos de paso.": "Some countries are transit hubs.",
+ "Hong Kong, Singapur y Países Bajos compran para revender a otros: su cifra no es consumo propio.": "Hong Kong, Singapore and the Netherlands buy to resell to others: their figure is not their own consumption."
 }

@@ -6,12 +6,12 @@ import "./trade-radar.css";
 export function TradePage() {
   return <main className="lx rx">
     <Hero kicker="Herramientas · Radar de comercio" title={<>¿A quién le <em>vendes</em> y a quién le <em>compras</em>?</>} image={heroArt}
-      lead="Elige un producto y mira en el mapa qué países lo compran y lo venden en el mundo, cuánto creció cada uno en cinco años y qué arancel general cobra quien compra. Para exportadores, importadores y emprendedores que buscan dónde está la oportunidad.">
+      lead="Elige un producto y mira en el mapa qué países lo compran y lo venden en el mundo, cuánto creció cada uno desde 2019 y qué arancel general cobra quien compra. Para exportadores, importadores y emprendedores que buscan dónde está la oportunidad.">
       <div className="lx-hero-actions"><a className="lx-btn" href="#radar">Abrir el radar</a><a className="lx-btn lx-btn-ghost" href="#como-leer">Cómo leerlo</a></div>
     </Hero>
 
     <section className="lx-band tr-band" id="radar"><div className="container-shell">
-      <p className="lx-kicker">Datos oficiales · 15 productos</p>
+      <p className="lx-kicker">Datos oficiales 2025 · 26 productos</p>
       <h2>Radar de comercio mundial</h2>
       <TradeRadar />
     </div></section>
@@ -22,7 +22,8 @@ export function TradePage() {
         <li><b>Crecimiento alto no es lo mismo que oportunidad fácil.</b> Un comprador que crece rápido atrae a todos los vendedores; mira también quién ya le vende.</li>
         <li><b>El arancel general es un piso de referencia.</b> Si tu país tiene tratado de libre comercio con el comprador, puedes pagar menos o nada. Hay que revisar el tratado y las normas de origen.</li>
         <li><b>Los aranceles no son la única barrera.</b> Permisos sanitarios, certificaciones, cuotas, etiquetas y logística pueden pesar más que el impuesto.</li>
-        <li><b>Son datos del año completo más reciente.</b> Sirven para ver tendencias de cinco años, no para el precio de hoy.</li>
+        <li><b>Algunos países son puertos de paso.</b> Hong Kong, Singapur y Países Bajos compran para revender a otros: su cifra no es consumo propio.</li>
+        <li><b>Son datos del año completo más reciente.</b> Sirven para ver la tendencia desde 2019, no el precio de hoy.</li>
       </ul>
     </div></section>
   </main>;

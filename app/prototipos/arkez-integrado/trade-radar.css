@@ -2,6 +2,10 @@
 .tr-band { background:#0d1b2a; color:#fbf4e6; }
 .tr-band h2 { color:#fbf4e6; }
 .tr-band .lx-kicker { color:#e9be6b; }
+.tr-groups { display:flex; flex-wrap:wrap; gap:0; margin:1rem 0 0; border-bottom:1px solid #23405e; }
+.tr-groups button { padding:.6rem 1rem; border:0; border-bottom:3px solid transparent; background:none; color:#9fb3c8; font:700 1rem/1.2 inherit; cursor:pointer; }
+.tr-groups button[aria-pressed=true] { color:#fbf4e6; border-bottom-color:#e9be6b; }
+.tr-board sup { color:#e9be6b; margin-left:.1rem; }
 .tr-products { display:flex; flex-wrap:wrap; gap:.4rem; margin:1rem 0 .8rem; }
 .tr-products button, .tr-side button { display:inline-flex; gap:.4rem; align-items:center; padding:.5rem .8rem; border:1.5px solid #3a5878; background:#13263b; color:#fbf4e6; font:600 .9rem/1 inherit; border-radius:999px; cursor:pointer; }
 .tr-products button[aria-pressed=true] { background:#e9be6b; border-color:#e9be6b; color:#14110f; }
