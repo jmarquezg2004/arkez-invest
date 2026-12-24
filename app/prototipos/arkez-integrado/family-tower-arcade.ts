@@ -7,13 +7,13 @@ import { marketWants, wants, type Mode } from "./family-tower-data";
 import { blockMaterial, Kit, type Obj } from "./family-tower-kit";
 import { playTime, type Play, type PlayEvent, type PlayKind, type PlayResult, type Thing } from "./family-tower-play";
 import { MarketPlay } from "./family-tower-market";
-import { belts, makePlay, WorkPlay } from "./family-tower-workshop";
-import { drawShop, makeBelts, makeCounter, makeRaft } from "./family-tower-shop";
+import { belts, jars, makePlay, WorkPlay } from "./family-tower-workshop";
+import { drawShop, makeBelts, makeCounter, makeJars } from "./family-tower-shop";
 import { drawProduct, makeCart, makeSeller, makeShelf } from "./family-tower-stage";
 import type { Actor, Sound } from "./family-tower-scene";
 import { room, type VaultRoom } from "./family-tower-world";
 
-export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number; tilt?: number };
+export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number; doubled?: boolean };
 export type Shot = { eye: Obj; look: Obj; up: Obj; fov: number; speed: number };
 export type ArcadeSetup = { kind: PlayKind; vault: number; cost: number; mode: Mode; title: string; sale: string; pack(n: number, total: number): string; label(id: string): string };
 
@@ -87,7 +87,7 @@ export class Arcade {
   private rings: { mesh: Obj; t: number; time: number; size: number }[] = []; private texts: { sprite: Obj; t: number; at: Obj }[] = [];
   private flying: { from: Obj; t: number; time: number; coin: boolean; mesh?: Obj; end(): void }[] = [];
   private shown = new Map<number, Obj>(); private models = new Map<string, Obj>(); private words = new Map<string, Obj>(); private marks: Obj[] = [];
-  private portal: Obj; private storm: Beast; private seller: Beast | null = null; private beast: Beast; private cart: Obj; private goods: Obj; private carried = 0; private rig: { group: Obj; heads: Obj[] } | null = null; private hits = [0, 0, 0]; private counter: Obj = null; private raft: Obj = null; private yaw = 0; private flash = 0; readonly bank: Obj = V(-1.9, room.floor + 1.8, -4.6); private board: Obj; private parade: Obj[] = []; private done: ((r: PlayResult) => void) | null = null;
+  private portal: Obj; private storm: Beast; private seller: Beast | null = null; private beast: Beast; private cart: Obj; private goods: Obj; private carried = 0; private rig: { group: Obj; heads: Obj[] } | null = null; private hits = [0, 0, 0]; private counter: Obj = null; private jars: ReturnType<typeof makeJars> | null = null; private signs: (Obj | null)[] = [null, null, null, null]; private signText = ["", "", "", ""]; private yaw = 0; private gloom = 0; readonly bank: Obj = V(-1.9, room.floor + 1.8, -4.6); private board: Obj; private parade: Obj[] = []; private done: ((r: PlayResult) => void) | null = null;
   private beastSize = 0; private beastHurt = 0; private told = 0; private spare = new Group(); private matrix = new Matrix4(); private quat = new Quaternion(); private tint = new Color(); private savedFog: Obj = null; private beat = 0; private count = 0;
 
   constructor(private scene: Obj, private vault: VaultRoom, private sound: Sound, private reduced: boolean, coinShape: Obj, coinPaint: Obj, private onInfo: (i: PlayInfo) => void) {
@@ -138,7 +138,7 @@ export class Arcade {
     const sprite = new Sprite(material); sprite.renderOrder = 9; sprite.userData.wide = material.userData.wide;
     return sprite;
   }
-  private say(text: string, color: string, at: Obj) { const sprite = this.word(text, color); this.root.add(sprite); this.texts.push({ sprite, t: 0, at: at.clone() }); }
+  say(text: string, color: string, at: Obj) { const sprite = this.word(text, color); this.root.add(sprite); this.texts.push({ sprite, t: 0, at: at.clone() }); }
   burst(at: Obj, n: number, colors: string[], power = 6, size = 0.16, heavy = 1) {
     for (let i = 0; i < (this.reduced ? Math.ceil(n / 3) : n); i++) {
       const index = this.dot, d = this.dots[index]; this.dot = (this.dot + 1) % this.dots.length;
@@ -153,18 +153,15 @@ export class Arcade {
     if (!ring) { if (this.rings.length > 11) return; ring = { mesh: new Mesh(new RingGeometry(0.82, 1, 28), new MeshBasicMaterial({ transparent: true, side: DoubleSide, depthWrite: false, toneMapped: false })), t: 1, time: 1, size }; this.root.add(ring.mesh); this.rings.push(ring); }
     ring.t = 0; ring.time = 0.5; ring.size = size; ring.mesh.material.color.set(color); ring.mesh.position.copy(at); ring.mesh.userData.flat = flat;
   }
-  private place(o: Obj, x: number, y: number, z: number) { if (this.track) this.path.place(o, x, y, z); else if (this.setup.kind === "storm") { const a = this.lean; o.position.set(x * Math.cos(a) + y * Math.sin(a), SKY - x * Math.sin(a) + y * Math.cos(a), z); o.rotation.set(0, 0, -a); }
-    else if (this.air) { o.position.set(x, SKY + y, z); o.quaternion.identity(); } else { o.position.set(x, GROUND + y, Z + z); o.quaternion.identity(); } }
+  private place(o: Obj, x: number, y: number, z: number) { if (this.track) this.path.place(o, x, y, z); else if (this.air) { o.position.set(x, SKY + y, z); o.quaternion.identity(); } else { o.position.set(x, GROUND + y, Z + z); o.quaternion.identity(); } }
   private spot(x: number, y: number, z: number) { this.place(this.spare, x, y, z); return this.spare.position.clone(); }
 
   /** Dos retos corren por una vía; los demás pasan en la sala, salvo la escalada. */
   private get track() { return this.setup.kind === "tunnel" || this.setup.kind === "carts"; }
-  private get air() { return ["climb", "serve", "storm"].includes(this.setup.kind); }
-  /** En la fábrica el avatar se para un paso atrás para no tapar las botellas. */
-  private get back() { return this.setup.kind === "belt" ? 1.1 : 0; }
+  private get air() { return ["climb", "serve", "plan"].includes(this.setup.kind); }
+  /** En la fábrica y en el plan el avatar se para un paso atrás para no tapar lo que mira. */
+  private get back() { return this.setup.kind === "belt" ? 1.1 : this.setup.kind === "plan" ? 2.4 : 0; }
   private get hall() { return !this.track && !this.air; }
-  /** Cuánto se inclina la tarima de la tormenta, en radianes. */
-  private get lean() { return this.play instanceof WorkPlay ? this.play.tilt * (this.reduced ? 0.12 : 0.3) : 0; }
   /** Partículas para la montaña rusa, sin nada de los retos a la vista. */
   open() { this.root.visible = true; for (const m of [this.tube, this.goods, this.streaks, this.dashes, this.coins]) m.count = 0; }
   stopShow() { this.root.visible = false; this.dots.forEach((d) => { d.life = 0; }); this.rings.forEach((r) => { r.t = r.time; r.mesh.visible = false; }); }
@@ -180,7 +177,7 @@ export class Arcade {
     while (this.cart.children.length > 1) this.cart.remove(this.cart.children[1]); this.carried = 0;
     this.tube.visible = tunnel; this.dashes.visible = setup.kind === "tunnel"; this.streaks.visible = this.track;
     this.tube.count = tunnel ? RINGS * SIDES : 0;
-    if (tunnel) { this.savedFog = this.scene.fog; const back = { carts: "#ffb58a", climb: "#2b7f9c", serve: "#8adbe6", storm: "#2c3a58" }[setup.kind as string] ?? "#1b1440"; this.scene.fog = setup.kind === "climb" ? new Fog(back, 13, 34) : new Fog(back, setup.kind === "serve" ? 26 : 34, setup.kind === "serve" ? 90 : 118); this.scene.background = new Color(back); }
+    if (tunnel) { this.savedFog = this.scene.fog; const back = { carts: "#ffb58a", climb: "#2b7f9c", serve: "#8adbe6", plan: "#9fe3ee" }[setup.kind as string] ?? "#1b1440"; this.scene.fog = setup.kind === "climb" ? new Fog(back, 13, 34) : new Fog(back, setup.kind === "serve" || setup.kind === "plan" ? 26 : 34, setup.kind === "serve" || setup.kind === "plan" ? 90 : 118); this.scene.background = new Color(back); }
     // Desfile de antojos: productos girando por la sala durante la lluvia.
     if (setup.kind === "rain") this.parade = wants.filter((w) => setup.mode === "teens" || !w.teens).flatMap((w) => [w.id, w.id]).map((id) => { const m = this.model(id); this.root.add(m); return m; });
     if (setup.kind === "seller") this.parade = marketWants.filter((w) => setup.mode === "teens" || !w.teens).flatMap((w) => [w.id, w.id]).map((id) => { const m = this.model(id); this.root.add(m); return m; });
@@ -189,9 +186,9 @@ export class Arcade {
     if (setup.kind === "boss" || setup.kind === "seller") { const tag = this.word(setup.title, "#1d1410", "#ffcc33"); tag.name = "tag"; tag.scale.set(0.62 * tag.userData.wide, 0.62, 1); this.beast.root.add(tag); tag.position.set(0, setup.kind === "seller" ? 2.75 : 2.35, 0.4); }
     if (setup.kind === "belt" && !this.rig) { this.rig = makeBelts(); this.rig.group.position.set(0, GROUND, Z); this.root.add(this.rig.group); }
     if (setup.kind === "serve" && !this.counter) { this.counter = makeCounter(); this.counter.position.set(0, SKY, 0); this.root.add(this.counter); }
-    if (setup.kind === "storm" && !this.raft) { this.raft = makeRaft(); this.root.add(this.raft); }
-    if (this.rig) this.rig.group.visible = setup.kind === "belt"; if (this.counter) this.counter.visible = setup.kind === "serve"; if (this.raft) this.raft.visible = setup.kind === "storm";
-    if (setup.kind === "belt") this.dashes.visible = true; if (setup.kind === "storm") this.streaks.visible = true; this.flash = 0;
+    if (setup.kind === "plan" && !this.jars) { this.jars = makeJars(); this.jars.group.position.set(0, SKY, 0); this.root.add(this.jars.group); }
+    if (this.rig) this.rig.group.visible = setup.kind === "belt"; if (this.counter) this.counter.visible = setup.kind === "serve"; if (this.jars) this.jars.group.visible = setup.kind === "plan"; this.gloom = 0;
+    if (setup.kind === "belt") this.dashes.visible = true; if (setup.kind === "plan") this.streaks.visible = true;
     this.sound.whoosh();
     return new Promise((done) => { this.done = done; });
   }
@@ -202,7 +199,7 @@ export class Arcade {
   private close(result: PlayResult | null) {
     const done = this.done; this.done = null; this.play = null; this.root.visible = false; this.portal.visible = this.board.visible = this.cart.visible = this.beast.root.visible = false;
     this.shown.forEach((m) => m.removeFromParent()); this.shown.clear(); this.parade.forEach((m) => m.removeFromParent()); this.parade = [];
-    this.texts.forEach((w) => w.sprite.removeFromParent()); this.texts = []; this.flying.forEach((f) => f.mesh?.removeFromParent()); this.flying = [];
+    this.texts.forEach((w) => w.sprite.removeFromParent()); this.texts = []; this.signs.forEach((m) => m?.removeFromParent()); this.signs = [null, null, null, null]; this.signText = ["", "", "", ""]; this.flying.forEach((f) => f.mesh?.removeFromParent()); this.flying = [];
     this.beast.root.getObjectByName("tag")?.removeFromParent(); this.marks.forEach((m) => { m.visible = false; }); this.dots.forEach((d) => { d.life = 0; }); this.rings.forEach((r) => { r.t = r.time; r.mesh.visible = false; });
     if (this.savedFog) { this.scene.fog = this.savedFog; this.scene.background = null; this.savedFog = null; }
     this.sound.rush(0);
@@ -211,7 +208,7 @@ export class Arcade {
 
   /** Venta de juguetes: vuelan a la bóveda y se vuelven monedas. */
   toys(from: number, to: number) {
-    this.open(); for (const m of [this.rig?.group, this.counter, this.raft]) if (m) m.visible = false; this.setup = { ...this.setup, kind: "rain" };
+    this.open(); for (const m of [this.rig?.group, this.counter, this.jars?.group]) if (m) m.visible = false; this.setup = { ...this.setup, kind: "rain" };
     const ids = wants.filter((w) => !w.teens).map((w) => w.id);
     for (let i = 0; i < 8; i++) { const mesh = this.model(ids[i % ids.length]); mesh.visible = false; this.root.add(mesh); this.flying.push({ from: this.spot(i % 2 ? 6 : -6, 1 + (i % 3), 2), t: -i * 0.16, time: 0.8, coin: false, mesh, end: () => { const at = this.bank.clone(); this.burst(at, 16, party, 5); this.wave(at, "#f2b632", 2.4); this.sound.coin(i); this.vault.setCoins(Math.round(mix(from, to, (i + 1) / 8) / 2)); } }); }
   }
@@ -232,9 +229,9 @@ export class Arcade {
       if (play.done) { this.stage = "out"; this.t = 0; this.sound.good(); this.sound.whoosh(); }
     } else this.leave(play, hero);
     if (!this.play) return;
-    this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play); if (play.kind === "belt") this.factory(play, dt); if (play.kind === "serve") this.fair(); if (play.kind === "storm") this.gale(play as WorkPlay, dt); if (play.kind === "boss" || play.kind === "seller") this.monster(play, dt);
+    this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play); if (play.kind === "belt") this.factory(play, dt); if (play.kind === "serve") this.fair(); if (play.kind === "plan") this.garden(play as WorkPlay, dt); if (play.kind === "boss" || play.kind === "seller") this.monster(play, dt);
     this.parade.forEach((m, i) => { const a = this.clock * 0.7 + (i / this.parade.length) * Math.PI * 2; m.position.set(Math.cos(a) * 5.4, room.floor + 3.5 + Math.sin(this.clock * 2 + i) * 0.25, -1.6 + Math.sin(a) * 1.8); m.rotation.set(0, this.clock * 1.6 + i, Math.sin(this.clock * 2 + i) * 0.2); m.scale.setScalar(0.42 * pop(this.t * 1.2 - i * 0.1 + (this.stage === "in" ? 0 : 9))); });
-    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.level, levels: play.levels }), ...(play instanceof WorkPlay && { tilt: play.tilt }) }); }
+    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.level, levels: play.levels }), ...(play instanceof WorkPlay && { doubled: play.worth > 1 }) }); }
   }
 
   // Entrada: un portal escupe al avatar, cae con onda expansiva y cuenta 3, 2, 1.
@@ -297,11 +294,11 @@ export class Arcade {
       return;
     }
     // Al jefe se le da la espalda a la cámara; en la lluvia corre de lado.
-    const face = (play.kind === "boss" || play.kind === "seller") && play.stage === 0 || play.kind === "belt" || play.kind === "serve" ? Math.PI : Math.sign(play.vx) * run * 1.25, turn = Math.atan2(Math.sin(face - this.yaw), Math.cos(face - this.yaw));
+    const face = (play.kind === "boss" || play.kind === "seller") && play.stage === 0 || play.kind === "belt" || play.kind === "serve" || play.kind === "plan" ? Math.PI : Math.sign(play.vx) * run * 1.25, turn = Math.atan2(Math.sin(face - this.yaw), Math.cos(face - this.yaw));
     this.yaw += turn * (dt ? Math.min(1, dt * 14) : 1); this.place(hero.root, play.x, play.y, this.back); hero.root.rotateY(this.yaw);
     hero.body.rotation.z = -play.vx * 0.012; hero.body.position.y = air ? 0 : Math.abs(swing) * 0.1;
     hero.legL.rotation.x = air ? -0.9 : swing; hero.legR.rotation.x = air ? 0.5 : -swing;
-    const up = air || run < 0.1 && play.kind === "rain" ? -2.5 : play.kind === "storm" && Math.abs((play as WorkPlay).tilt) > 0.4 ? -2.2 : null;
+    const up = air || run < 0.1 && play.kind === "rain" ? -2.5 : null;
     hero.armL.rotation.set(up ?? -swing, 0, -0.35); hero.armR.rotation.set(play.firing || this.punch > 0.4 ? -2.2 : up ?? swing, 0, 0.35);
     hero.root.scale.set(1 + this.punch * 0.1, 1 - this.punch * 0.12, 1 + this.punch * 0.1);
   }
@@ -331,7 +328,7 @@ export class Arcade {
     else if (e.type === "pulse") { this.wave(at, "#5ff0e0", 3.2); this.punch = 0.9; s.note(300, 0, 0.14, "sine", 0.1); s.note(600, 0.03, 0.12, "sine", 0.06); }
     else if (e.type === "deflect") { this.burst(at, 26, ["#5ff0e0", "#ff4f8b", "#ffffff"], 9, 0.18); this.wave(at, "#ffffff", 2.6); this.slow = 0.08; this.shake = 0.25; s.note(880, 0, 0.1, "square", 0.06); s.note(1320, 0.04, 0.12, "square", 0.05); }
     else if (e.type === "lost") { this.burst(at, 12, ["#62c457", "#50616e"], 5); s.note(170, 0, 0.14, "square", 0.05); }
-    else if (e.type === "seal") { const best = e.item === "perfect"; this.hits[belts.indexOf(e.x)] = 1; this.burst(at, best ? 26 : 12, best ? ["#7dffd0", "#ffe14d", "#ffffff"] : ["#ffe14d", "#ffffff"], best ? 9 : 5, 0.18); this.wave(at, best ? "#7dffd0" : "#ffe14d", best ? 3.4 : 2); this.say(best ? "+$1 ★" : "+$1", best ? "#8dffcf" : "#ffd766", at); this.shake = 0.18; this.punch = 0.7; s.note(120, 0, 0.12, "square", 0.09); s.coin(Math.min(14, play.combo)); this.flying.push({ from: at, t: 0, time: 0.6, coin: true, end: () => {} }); }
+    else if (e.type === "seal") { const best = e.item === "perfect"; this.hits[belts.indexOf(e.x)] = 1; this.burst(at, best ? 26 : 12, best ? ["#7dffd0", "#ffe14d", "#ffffff"] : ["#ffe14d", "#ffffff"], best ? 9 : 5, 0.18); this.wave(at, best ? "#7dffd0" : "#ffe14d", best ? 3.4 : 2); this.say(`+$${e.amount}${best ? " ★" : ""}`, best ? "#8dffcf" : "#ffd766", at); this.shake = 0.18; this.punch = 0.7; s.note(120, 0, 0.12, "square", 0.09); s.coin(Math.min(14, play.combo)); this.flying.push({ from: at, t: 0, time: 0.6, coin: true, end: () => {} }); }
     else if (e.type === "spoil") { this.hits[belts.indexOf(e.x)] = 1; this.burst(at, 40, ["#a8c46a", "#8b97a3", "#ff3f4f"], 9, 0.24); this.say(`−$${-e.amount!}`, "#ff6b5e", at); this.shake = 0.9; s.boom(); s.bad(); }
     else if (e.type === "whiff") { if (play.kind === "belt") this.hits[belts.indexOf(e.x)] = 1; s.note(150, 0, 0.09, "square", 0.05); }
     else if (e.type === "slip") { this.burst(at, 12, ["#ffe14d", "#fff8d8"], 5); s.note(210, 0, 0.16, "sine", 0.07); }
@@ -342,7 +339,11 @@ export class Arcade {
     else if (e.type === "waste") s.note(160, 0, 0.12, "square", 0.04);
     else if (e.type === "paid") { this.burst(at, 34, ["#8dffcf", "#ffd766", "#ffffff"], 10, 0.22); this.wave(at, "#8dffcf", 4); this.say(`−$${-e.amount!} ✓`, "#8dffcf", at); this.slow = 0.08; s.good(); }
     else if (e.type === "late") { this.burst(at, 24, ["#e8322c", "#fffaf0"], 9, 0.22); this.say(`−$${-e.amount!}`, "#ff6b5e", at); this.shake = 0.8; s.bad(); }
-    else if (e.type === "spill") { this.burst(at, 20, ["#ffd766", "#f2b632"], 8, 0.22); this.say(`−$${-e.amount!}`, "#ff8fa8", this.spot(play.x, 2.4, 0)); this.shake = 0.5; s.note(240, 0, 0.18, "sawtooth", 0.05); }
+    else if (e.type === "invest") { this.hits[belts.indexOf(e.x)] = 1; this.burst(at, 70, ["#ffd766", "#62c457", "#ffffff"], 12, 0.26); this.wave(at, "#62c457", 7); this.say(this.setup.label("doble"), "#8dffcf", at); this.slow = 0.35; this.shake = 0.5; s.good(); s.whoosh(); }
+    else if (e.type === "gloom") { this.shake = 0.8; this.say(this.setup.label("malmes"), "#ff8fa8", V(0, SKY + 4.4, 0)); this.slow = 0.4; s.roar(); }
+    else if (e.type === "pump") { const to = this.spot(jars[0].x, 3.4, -1.6); this.burst(at, 10, ["#2fb7b0", "#ffd766"], 5, 0.18); this.burst(to, 12, ["#ffd766", "#ffffff"], 5, 0.18); this.say("+$2", "#8dffcf", to); s.coin(6); }
+    else if (e.type === "rush") { this.burst(at, 16, ["#ff6b5e", "#ffd766"], 6, 0.18); this.say("−$1", "#ff6b5e", at); s.note(200, 0, 0.18, "sawtooth", 0.05); }
+    else if (e.type === "grow") { this.burst(at, 18, ["#62c457", "#ffd766"], 6, 0.2); this.say(`+$1 ${this.setup.label("crece")}`, "#b6ff9a", at); s.coin(10); }
     else if (e.type === "sun") { this.shake = 0.6; this.slow = 0.6; for (const x of [-4, 0, 4]) this.burst(V(x, SKY + 4, -1), 40, party, 12, 0.28); this.wave(V(0, SKY + 3, -1), "#ffd766", 10); s.good(); s.whoosh(); }
     else if (e.type === "win") { this.slow = 1; this.shake = 1; this.burst(at, 130, [...party, "#6a5bc0"], 14, 0.34); this.wave(at, "#ffcc33", 9); this.wave(at, "#ffffff", 6); s.boom(); s.good(); }
     else if (e.type === "away") { this.shake = 0.8; s.roar(); }
@@ -366,7 +367,7 @@ export class Arcade {
         m = new Group(); const body = this.model(t.kind === "step" ? "shelf" : t.kind === "block" ? "block" : t.kind === "bolt" ? "bolt" : t.item!); m.add(body);
         if (t.kind === "step") this.dress(m, t);
         if (play.kind === "seller") { const tag = this.word(t.kind === "ad" ? this.setup.label(t.item!) : `✓ ${this.setup.label(t.item!)}`, t.kind === "ad" ? "#ffffff" : "#1d1410", t.kind === "ad" ? "#ff3f7f" : "#8dffcf"); tag.position.y = 1.35; tag.scale.set(0.5 * tag.userData.wide, 0.5, 1); m.add(tag); }
-        const note = t.kind === "guest" ? t.trick ? [this.setup.label(t.trick), "#ffffff", "#ff3f7f"] : ["$3", "#1d1410", "#8dffcf"] : t.kind === "bill" ? [`${this.setup.label(t.item!)} $${t.price}`, "#1d1410", "#ffe58a"] : null;
+        const note = t.kind === "guest" ? t.trick ? [this.setup.label(t.trick), "#ffffff", "#ff3f7f"] : [this.setup.label("paga"), "#1d1410", "#8dffcf"] : t.kind === "bill" ? [`${this.setup.label(t.item!)} $${t.price}`, "#1d1410", "#ffe58a"] : t.item === "mejora" ? [this.setup.label("mejora"), "#1d1410", "#b6ff9a"] : null;
         if (note) { const tag = this.word(note[0], note[1], note[2]), size = t.kind === "guest" ? 0.62 : 0.56; tag.position.y = t.kind === "guest" ? 1.75 : 1.2; tag.scale.set(size * tag.userData.wide, size, 1); m.add(tag); }
         // En el túnel cada objeto lleva su nombre: a esa velocidad se decide leyendo o reconociendo la forma.
         if (this.track && t.item) { const tag = this.word(`${play.kind === "carts" && t.urgent ? "✓ " : ""}${this.setup.label(t.item)}`, "#1d1410", play.kind === "carts" && t.urgent ? "#8dffcf" : "#fffaf0"); tag.name = "tag"; tag.position.y = t.x === 0 ? 2.05 : 1.4; tag.scale.set(0.46 * tag.userData.wide, 0.46, 1); m.add(tag); }
@@ -378,9 +379,9 @@ export class Arcade {
       if (t.kind === "block") { this.place(m, t.x, t.y, t.z); m.scale.setScalar(Math.max(0.001, born)); continue; }
       if (t.kind === "bottle") {
         if (t.paid && m.children.length < 2) m.add(this.model("tapa"));
-        this.place(m, t.x, t.y + 0.2, t.z); m.scale.setScalar(0.72 * born * (t.paid ? 1.08 : 1)); m.rotation.z = Math.sin(this.clock * 9 + t.id) * (t.item === "rota" ? 0.14 : 0.04); continue;
+        this.place(m, t.x, t.y + 0.2, t.z); m.scale.setScalar((t.item === "mejora" ? 0.95 + Math.sin(this.clock * 9) * 0.07 : 0.72) * born * (t.paid ? 1.08 : 1)); m.rotation.z = Math.sin(this.clock * 9 + t.id) * (t.item === "rota" ? 0.14 : 0.04); continue;
       }
-      if (t.kind === "guest") { const hop = Math.abs(Math.sin(this.clock * 7 + t.id)) * 0.16; this.place(m, t.x, t.y + hop + 0.05, t.z); m.children[0].rotation.set(0, t.paid ? this.clock * 9 : Math.sin(this.clock * 7 + t.id) * 0.12, Math.sin(this.clock * 7 + t.id) * 0.09); m.children[1].visible = !t.paid; m.scale.setScalar(1.6 * pop((t.z + 17.4) / 2.5 + (t.paid ? 1 : 0))); continue; }
+      if (t.kind === "guest") { const hop = Math.abs(Math.sin(this.clock * (t.wait ? 4 + t.wait * 5 : 7) + t.id)) * (t.wait ? 0.08 : 0.16); this.place(m, t.x, t.y + hop + 0.05, t.z); m.children[0].rotation.set(0, t.paid ? this.clock * 9 : Math.sin(this.clock * 7 + t.id) * 0.12, Math.sin(this.clock * 7 + t.id) * 0.09); m.children[1].visible = !t.paid; m.scale.setScalar(Math.max(0.001, 1.35 * pop((t.z + 17.4) / 2.5 + (t.paid ? 1 : 0)) * (t.paid ? 1 - clamp((t.age - 0.3) / 0.3) : 1))); continue; }
       if (t.kind === "drink") { this.place(m, t.x, t.y + 0.1, t.z); m.children[0].rotation.set(0, this.clock * 12, 0.15); m.scale.setScalar(0.6); continue; }
       if (t.kind === "bill") { this.place(m, t.x, t.y + 0.2, t.z); m.children[0].rotation.set(0, Math.sin(this.clock * 2 + t.id) * 0.25, t.from ? this.clock * 5 : 0); m.scale.setScalar(1.1 + Math.sin(this.clock * 6 + t.id) * 0.03); continue; }
       const body = m.children[0], wild = t.kind === "bolt", thrown = t.kind === "ad" || t.kind === "back";
@@ -481,24 +482,52 @@ export class Arcade {
     one.scale.setScalar(1); one.rotation.set(0, 0, 0); this.goods.count = g; if (paint) this.tube.instanceColor.needsUpdate = true; this.tube.instanceMatrix.needsUpdate = this.goods.instanceMatrix.needsUpdate = true;
   }
 
-  // Tormenta: nubes que giran, papeles al viento y lluvia; al final sale el sol.
-  private gale(play: WorkPlay, dt: number) {
-    const one = this.spare, c = this.clock, calm = this.reduced, look = play.clear ? 2 : 1, color = this.tint;
-    this.place(this.raft, 0, 0, 0);
-    if (this.tubeBase !== look) { this.tubeBase = look; for (let i = 0; i < 260; i++) { color.set(play.clear ? ["#fffaf0", "#ffe3b8", "#ffd0c2"][i % 3] : ["#46587c", "#38486a", "#5a6c92"][i % 3]); this.tube.setColorAt(i, color); } this.tube.instanceColor.needsUpdate = true; }
-    for (let i = 0; i < 260; i++) { const a = i * 2.4 + (calm ? 0 : c * (play.clear ? 0.05 : 0.22) * (i % 2 ? 1 : 0.7)), r = 15 + (i % 9) * 1.7, y = ((i * 7) % 26) - 13; one.position.set(Math.cos(a) * r, SKY + y + Math.sin(c + i) * 0.3, Math.sin(a) * r - 7); one.rotation.set(0, -a, 0); one.scale.set(1.1 + (i % 4) * 0.3, 1.6 + (i % 3) * 0.7, 1 + (i % 5) * 0.2); if (one.position.z > 5) one.scale.setScalar(0.001); one.updateMatrix(); this.tube.setMatrixAt(i, one.matrix); }
-    this.tube.count = 260; this.tube.instanceMatrix.needsUpdate = true;
-    const papers = calm ? 12 : play.clear ? 20 : 54;
-    for (let i = 0; i < papers; i++) { const k = (c * 0.32 + i * 0.137) % 1, a = i * 1.7 + c * 0.5; one.position.set(mix(-13, 13, k), SKY + 1 + ((i * 3) % 8) + Math.sin(a * 3) * 0.8, -2.8 - (i % 5) * 1.4); one.rotation.set(c * 4 + i, c * 3 + i, 0); one.scale.set(0.44, 0.03, 0.6); one.updateMatrix(); this.goods.setMatrixAt(i, one.matrix); }
-    this.goods.count = papers; this.goods.instanceMatrix.needsUpdate = true;
-    this.streaks.count = play.clear || calm ? 0 : 46;
-    for (let i = 0; i < this.streaks.count; i++) { const y = 11 - ((c * (22 + (i % 5) * 3) + i * 3.7) % 18); one.position.set(((i * 4.7) % 20) - 10 + y * 0.12, SKY + y, -3 + (i % 6) * 0.9); one.rotation.set(Math.PI / 2, 0, 0); one.scale.set(0.8, 0.8, 0.26); one.updateMatrix(); this.streaks.setMatrixAt(i, one.matrix); }
+  /** Rótulo fijo que cambia de texto sin crear uno nuevo en cada cuadro. */
+  private sign(i: number, text: string, back: string, x: number, y: number, z: number, size: number) {
+    if (this.signText[i] !== text + back) { this.signs[i]?.removeFromParent(); this.signText[i] = text + back; const m = this.signs[i] = text ? this.word(text, "#1d1410", back) : null; if (m) this.root.add(m); }
+    const m = this.signs[i]; if (m) { m.position.set(x, SKY + y, z); m.scale.set(size * m.userData.wide, size, 1); }
+  }
+  // El plan: monedas apiladas en cada frasco, un árbol que crece con la inversión y un cielo que se nubla cuando no entra dinero.
+  private garden(play: WorkPlay, dt: number) {
+    const one = this.spare, c = this.clock, still = this.reduced, bad = play.stage === 1, { spout, arrow } = this.jars!, color = this.tint;
+    this.gloom += ((bad ? 1 : 0) - this.gloom) * Math.min(1, dt * 2.5);
+    spout.position.x += (play.x - spout.position.x) * Math.min(1, dt * 16);
+    // El dinero de cada frasco se ve y se cuenta: una moneda grande por cada $1.
+    let coins = this.coins.count;
+    jars.forEach((j, i) => { for (let n = 0; n < play.level[i] && coins < 140; n++) { one.position.set(j.x + Math.sin(n * 2.3) * 0.06, SKY + 0.42 + n * 0.215, -1.6); one.rotation.set(Math.PI / 2, 0, n); one.scale.set(2.3, 2.3, 1.5); one.updateMatrix(); this.coins.setMatrixAt(coins++, one.matrix); } });
+    this.coins.count = coins; this.coins.instanceMatrix.needsUpdate = true;
+    jars.forEach((j, i) => this.sign(i, `${this.setup.label(j.id)} $${play.level[i]}/${j.top}`, play.level[i] >= j.top ? "#8dffcf" : i === 0 && bad && play.level[0] < 3 ? "#ff9a8a" : "#fffaf0", j.x, 3.2, -0.3, 0.46));
+    // En el mal mes una flecha muestra qué frasco puede pagar.
+    const from = play.level[1] >= 2 ? 1 : play.level[2] >= 2 ? 2 : -1, help = bad && from > 0 && play.level[0] < 9, src = jars[Math.max(0, from)];
+    arrow.visible = help; if (help) { arrow.position.set(src.x, 3.9 + Math.abs(Math.sin(c * 5)) * 0.4, -1.6); arrow.rotation.y = c * 2; }
+    this.sign(3, help ? this.setup.label(from === 1 ? "usa" : "vende") : "", from === 1 ? "#8dffcf" : "#ffd08a", help ? src.x * 0.8 : 0, 5.3, -1.4, 0.5);
+    // Jardín: praderas, colinas, nubes y el árbol de la inversión.
+    let n = 0, g = 0;
+    const paint = this.tubeBase !== 1, put = (x: number, y: number, z: number, w: number, h: number, d: number, hue: string) => { one.position.set(x, SKY + y, z); one.rotation.set(0, 0, 0); one.scale.set(w / 2.7, h / 0.9, d / 3.7); one.updateMatrix(); if (paint) this.tube.setColorAt(n, color.set(hue)); this.tube.setMatrixAt(n++, one.matrix); };
+    for (let i = 0; i < 48; i++) put(((i % 8) - 3.5) * 5, -1.1, 11 - Math.floor(i / 8) * 5, 4.98, 1, 4.98, (i + (i >> 3)) % 2 ? "#8fd37a" : "#7cc56b");
+    for (let i = 0; i < 26; i++) { const x = (i - 12.5) * 4.6, h = 1.4 + ((i * 7) % 5) * 0.7; put(x, h / 2 - 1.2, -17 - (i % 3) * 4, 6.5, h + (i % 3) * 1.1, 6, ["#6fbf7d", "#5aa972", "#86cf86"][i % 3]); }
+    for (let i = 0; i < 22; i++) { const x = ((i * 7.3 + c * (still ? 0 : 0.5 + this.gloom * 2)) % 60) - 30, low = 11 - this.gloom * 2.4; put(x, low + (i % 4) * 1.3, -26 - (i % 5) * 1.6, 3.4 + (i % 3) * 1.4, 1.3, 2.4, "#ffffff"); }
+    // Árbol detrás del frasco de inversión: más dinero, más hojas.
+    const size = 1 + play.level[2] / 7; put(7, size * 0.9 - 0.6, -5, 0.6, size * 1.9, 0.7, "#8a5a34");
+    for (let i = 0; i < 16; i++) { const a = i * 2.4, w = i < 3 + play.level[2] ? 1.1 * size * 0.52 : 0.001; put(7 + Math.cos(a) * size * 0.6, size * 1.9 + ((i * 5) % 7) * 0.13 * size, -5 + Math.sin(a) * size * 0.45, w, w, w, i % 4 === 1 ? "#ffd766" : i % 2 ? "#4fb35c" : "#6cc96b"); }
+    this.tube.count = n; this.tubeBase = 1; if (paint) this.tube.instanceColor.needsUpdate = true; this.tube.instanceMatrix.needsUpdate = true;
+    // Flores del jardín; en el mal mes se encogen.
+    for (let i = 0; i < 110; i++) { const x = ((i * 3.7) % 34) - 17, z = -4.6 - ((i * 2.3) % 13); one.position.set(x, SKY - 0.35 + Math.sin(c * 2 + i) * 0.04, z); one.rotation.set(0, i, 0); one.scale.setScalar(0.34 * (1 - this.gloom * 0.5)); one.updateMatrix(); this.goods.setMatrixAt(g++, one.matrix); }
+    this.goods.count = g; this.goods.instanceMatrix.needsUpdate = true;
+    this.streaks.count = bad && !still ? 40 : 0;
+    for (let i = 0; i < this.streaks.count; i++) { const y = 11 - ((c * (20 + (i % 5) * 3) + i * 3.7) % 13); one.position.set(((i * 4.7) % 24) - 12, SKY + y, -4 - (i % 6) * 1.2); one.rotation.set(Math.PI / 2, 0, 0); one.scale.set(0.8, 0.8, 0.22); one.updateMatrix(); this.streaks.setMatrixAt(i, one.matrix); }
     one.scale.setScalar(1); one.rotation.set(0, 0, 0); this.streaks.instanceMatrix.needsUpdate = true;
-    // Un relámpago suave cada varios segundos, nunca un parpadeo.
-    this.flash = Math.max(0, this.flash - dt * 1.6); if (!calm && !play.clear && this.stage === "live" && Math.floor(play.time / 5.5) !== Math.floor((play.time - dt) / 5.5)) { this.flash = 0.45; this.sound.roar(); }
-    const sky = color.set(play.clear ? "#ffc38a" : "#2c3a58"); if (this.flash) sky.lerp(new Color("#8fa4d6"), this.flash);
-    this.scene.background.lerp(sky, Math.min(1, dt * (this.flash ? 14 : 3))); this.scene.fog.color.copy(this.scene.background);
-    this.sound.rush(play.clear ? 5 : 11);
+    this.scene.background.copy(color.set("#9fe3ee")).lerp(new Color("#64759a"), this.gloom); this.scene.fog.color.copy(this.scene.background);
+    this.sound.rush(bad ? 8 : 0);
+  }
+  /** Viento alrededor del tren o del avión: da la sensación de velocidad. */
+  wind(at: (s: number) => { p: Obj; t: Obj; up: Obj; right: Obj }, s: number, amount: number) {
+    const count = this.reduced ? 0 : Math.round(46 * clamp(amount)), one = this.spare, m = this.matrix; this.streaks.visible = true; this.streaks.count = count;
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.4, f = at(s + 46 - ((this.clock * (52 + (i % 5) * 9) + i * 13) % 56)), r = 5.4 + (i % 4) * 1.3;
+      m.makeBasis(f.right.clone().negate(), f.up, f.t); one.position.copy(f.p).addScaledVector(f.right, Math.cos(a) * r).addScaledVector(f.up, 1 + Math.sin(a) * r); one.quaternion.setFromRotationMatrix(m); one.scale.set(1, 1, 0.8); one.updateMatrix(); this.streaks.setMatrixAt(i, one.matrix);
+    }
+    one.scale.setScalar(1); this.streaks.instanceMatrix.needsUpdate = true;
   }
 
   // Los bloques llegan volando y arman el túnel delante del jugador; detrás salen despedidos.
@@ -571,11 +600,11 @@ export class Arcade {
     const play = this.play!, tall = aspect < 1, inn = this.stage === "in" ? clamp(this.t / (INTRO * 0.8)) : 1, k = this.reduced ? 1 : ease(inn), kick = this.reduced ? 0 : this.shake * this.shake * 0.3, jolt = (n: number) => Math.sin(this.clock * (53 + n * 17)) * kick;
     let shot: Shot;
     if (play.kind === "belt") {
-      shot = { eye: V(mix(-3, play.x * (tall ? 0.7 : 0.4), k), GROUND + mix(2, 4.85, k), Z + mix(-2, tall ? 6 : 4.5, k)), look: V(play.x * (tall ? 0.6 : 0.36), GROUND + (tall ? 0.2 : 0.5), Z - 1.8), up: V(0, 1, 0), fov: tall ? 78 : 60, speed: 7 };
+      shot = { eye: V(mix(-3, play.x, k), GROUND + mix(2, 4.85, k), Z + mix(-2, tall ? 6 : 4.5, k)), look: V(play.x, GROUND + (tall ? 0.2 : 0.5), Z - 1.8), up: V(0, 1, 0), fov: tall ? 78 : 60, speed: 7 };
     } else if (play.kind === "serve") {
-      shot = { eye: V(play.x * (tall ? 0.62 : 0.35) + (1 - k) * 9, SKY + mix(9, tall ? 5.4 : 4.4, k), mix(-6, tall ? 7 : 5.6, k)), look: V(play.x * (tall ? 0.55 : 0.3), SKY + 0.7, mix(-14, -5.5, k)), up: V(0, 1, 0), fov: tall ? 76 : 62, speed: 7 };
-    } else if (play.kind === "storm") {
-      shot = { eye: V((1 - k) * 8, SKY + mix(8, 3, k), mix(6, tall ? 19.5 : 9.2, k)), look: V(0, SKY + (tall ? 0.6 : 1.7), 0), up: V(this.lean * 0.35, 1, 0).normalize(), fov: tall ? 58 : 56, speed: 6 };
+      shot = { eye: V(play.x * 0.8 + (1 - k) * 9, SKY + mix(9, tall ? 5.4 : 4.4, k), mix(-6, tall ? 7 : 5.6, k)), look: V(play.x * 0.8, SKY + 0.7, mix(-14, -5.5, k)), up: V(0, 1, 0), fov: tall ? 76 : 62, speed: 7 };
+    } else if (play.kind === "plan") {
+      shot = { eye: V(play.x * 0.12 + (1 - k) * 8, SKY + mix(9, tall ? 6.2 : 5.4, k), mix(4, tall ? 17.5 : 9.4, k)), look: V(play.x * 0.12, SKY + (tall ? 1.3 : 2.3), -1.2), up: V(0, 1, 0), fov: tall ? 56 : 58, speed: 6 };
     } else if (play.kind === "climb") {
       const y = SKY + Math.max(1.6, play.y * 0.35 + (play as MarketPlay).level * 2.9 * 0.65 + 1.9);
       shot = { eye: V(play.x * (tall ? 0.1 : 0.3) + (1 - k) * 7, y + (1 - k) * 5, mix(6, tall ? 16.5 : 8.8, k)), look: V(play.x * (tall ? 0.1 : 0.25), y + 0.4, 0), up: V(0, 1, 0), fov: tall ? 62 : 60, speed: 6 };

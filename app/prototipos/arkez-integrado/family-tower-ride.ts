@@ -1,29 +1,45 @@
-// Lo que pasa sobre la montaña rusa: qué se recoge, saltos, choques y el vuelo de la moneda verde. Sin pantalla.
-import { type Frame, Rail, Track } from "./family-tower-rail.ts";
+// Lo que pasa en el viaje: qué se recoge, saltos, choques y el vuelo libre de la moneda verde. Sin pantalla.
+import { type Frame, laneWidth, Rail, Track } from "./family-tower-rail.ts";
 
 export type Loot = "coin" | "ice" | "game";
-export type RideItem = { s: number; lane: number; high: number; kind: Loot | "block" | "green"; taken?: boolean };
+export type RideItem = { s: number; lane: number; high: number; kind: Loot | "block" | "green" | "ring"; taken?: boolean };
 export type RideScore = { coins: number; treats: number; games: number; flew?: boolean };
-export type RideEvent = { type: Loot | "crash" | "shield" | "green" | "land" | "jump" | "roll"; s: number };
+export type RideEvent = { type: Loot | "ring" | "loop" | "crash" | "shield" | "green" | "land" | "jump" | "roll"; s: number };
 export const carGap = 1.95;
 const lanes = [-1, 0, 1];
 
-/** Filas de tres para escoger una (monedas, helado o juego), obstáculos para saltar y dos oportunidades de volar. Hay al menos un segundo entre filas. */
-export function layItems(track: Track, speed: (s: number) => number, rng: () => number, flying = false): RideItem[] {
-  const list: RideItem[] = [], { length } = track, greens = flying ? [] : [0.2, 0.47].map((k) => k * length);
+/** Hasta dónde se puede mover el avión, en metros, a los lados y arriba o abajo. */
+export const sky = { x: 4.6, y: 3.2 };
+export const loopSize = 3;
+
+/** En la vía: filas de tres para escoger una, barreras para saltar y dos oportunidades de volar, con segundo y medio entre filas. */
+export function layItems(rail: Rail, rng: () => number): RideItem[] {
+  const list: RideItem[] = [], { length } = rail, greens = [0.2, 0.47].map((k) => k * length);
   let last = 0;
-  for (let s = flying ? 14 : 17, n = 0; s < length - 20; s += Math.max(9, speed(s) * 1.05), n++) {
-    if (greens.length && s > greens[0]) { greens.shift(); list.push({ s, lane: lanes[Math.floor(rng() * 3)], high: 0, kind: "green" }); continue; }
-    if (!flying && n % 3 === 2) {
-      // Una barrera deja un carril libre; la otra ocupa los tres y solo se pasa saltando.
-      const open = n % 6 === 2 ? lanes[Math.floor(rng() * 3)] : 9, coin = lanes[Math.floor(rng() * 3)];
+  for (let s = 18, n = 0; s < length - 20; s += Math.max(15, rail.speed(s) * 1.5), n++) {
+    if (greens.length && s > greens[0] - 6) { greens.shift(); list.push({ s, lane: lanes[Math.floor(rng() * 3)], high: 0, kind: "green" }); continue; }
+    if (n % 3 === 2) {
+      // Casi siempre queda un carril libre; de vez en cuando la barrera ocupa los tres y se pasa saltando.
+      const open = n % 9 === 5 ? 9 : lanes[Math.floor(rng() * 3)], coin = open === 9 ? 0 : open;
       for (const lane of lanes) if (lane !== open) list.push({ s, lane, high: 0, kind: "block" });
-      list.push({ s, lane: coin, high: coin === open ? 0 : 1.5, kind: "coin" }); continue;
+      list.push({ s, lane: coin, high: open === 9 ? 1.5 : 0, kind: "coin" }); continue;
     }
     // El dinero cambia siempre de carril: hay que escoger, no quedarse quieto.
     const coin = lanes.filter((l) => l !== last)[Math.floor(rng() * 2)], [a, b] = lanes.filter((l) => l !== coin), flip = rng() < 0.5; last = coin;
-    for (let i = 0; i < 3; i++) list.push({ s: s + (i - 1) * 1.3, lane: coin, high: 0, kind: "coin" });
+    for (let i = 0; i < 3; i++) list.push({ s: s + (i - 1) * 1.5, lane: coin, high: 0, kind: "coin" });
     list.push({ s, lane: flip ? a : b, high: 0, kind: "ice" }, { s, lane: flip ? b : a, high: 0, kind: "game" });
+  }
+  return list;
+}
+/** En el aire: estelas de monedas que suben y bajan, aros de interés y artículos repartidos por el cielo. Aquí lane y high son metros. */
+export function laySky(length: number, rng: () => number): RideItem[] {
+  const list: RideItem[] = [];
+  let x = 0, y = 0;
+  for (let s = 20, n = 0; s < length - 34; n++) {
+    const nx = (x > 0 ? -1 : 1) * (1 + rng() * 2.4), ny = (y > 0 ? -1 : 1) * (0.6 + rng() * 1.6);
+    if (n % 2 === 0) { for (let i = 0; i < 5; i++) { const k = i / 4; list.push({ s: s + i * 3, lane: x + (nx - x) * k, high: y + (ny - y) * k, kind: "coin" }); } s += 20; }
+    else { list.push({ s, lane: nx, high: ny, kind: "ring" }, { s: s + 6, lane: -nx, high: ny * 0.4, kind: n % 4 === 1 ? "ice" : "game" }); s += 17; }
+    x = nx; y = ny;
   }
   return list;
 }
@@ -45,11 +61,14 @@ export function flightFrom(rail: Rail, s: number): Track {
 }
 
 export class Ride {
-  s: number; v = 0; lane = 0; aim = 0; y = 0; vy = 0; done = false; turbo = 0; shield = false; streak = 0; roll = 0; flight: Track | null = null;
+  s: number; v = 0; lane = 0; aim = 0; y = 0; vy = 0; done = false; turbo = 0; shield = false; streak = 0; flight: Track | null = null;
+  /** Palanca del avión: -1 a 1 a los lados y arriba o abajo. */
+  readonly stick = { x: 0, y: 0 };
+  x = 0; vx = 0; roll = 0; loop = 0; spin = 1;
   items: RideItem[]; readonly score: RideScore[];
   readonly rail: Rail; private readonly rng: () => number; private takeoff = 0; private share = 0; private out: RideEvent[] = [];
   constructor(rail: Rail, players: number, rng: () => number) {
-    this.rail = rail; this.rng = rng; this.s = 1 + (players - 1) * carGap; this.items = layItems(rail, (at) => rail.speed(at), rng);
+    this.rail = rail; this.rng = rng; this.s = 1 + (players - 1) * carGap; this.items = layItems(rail, rng);
     this.score = Array.from({ length: players }, () => ({ coins: 0, treats: 0, games: 0 }));
   }
   get track(): Track { return this.flight ?? this.rail; }
@@ -58,47 +77,67 @@ export class Ride {
   get driver() { return Math.min(this.score.length - 1, Math.floor(this.progress * this.score.length)); }
   /** Punto del recorrido; los vagones de atrás siguen en la vía mientras el primero ya vuela. */
   at(s: number): Frame { return this.flight && s >= 0 ? this.flight.at(s) : this.rail.at(this.flight ? this.takeoff + s : s); }
-  place(object: unknown, s: number, lane = 0, lift = 0) { return this.flight && s >= 0 ? this.flight.place(object, s, lane, lift) : this.rail.place(object, this.flight ? this.takeoff + s : s, lane, lift); }
+  /** Coloca algo mirando hacia adelante, a tantos metros al lado y hacia arriba de la ruta. */
+  place(o: unknown, s: number, side: number, lift: number) { (this.flight && s >= 0 ? this.flight : this.rail).place(o, this.flight && s < 0 ? this.takeoff + s : s, side / laneWidth, lift); }
+  /** Cuánto se puede mover el avión: poco al despegar y al aterrizar. */
+  room(s: number) { return this.flight ? Math.max(0, Math.min(1, s / 14, (this.flight.length - 12 - s) / 24)) : 0; }
 
-  steer(direction: number) { this.aim = Math.max(-1, Math.min(1, this.aim + direction)); }
-  /** En la vía salta; en el aire da una voltereta. */
+  steer(direction: number) { if (!this.flight) this.aim = Math.max(-1, Math.min(1, this.aim + direction)); }
+  /** En la vía salta. En el aire: vuelta completa hacia arriba, o giro de costado si va virando. */
   jump() {
     if (this.done) return;
-    if (this.flight) { if (this.roll <= 0) { this.roll = 1; this.out.push({ type: "roll", s: this.s }); } return; }
+    if (this.flight) {
+      if (this.roll > 0 || this.loop > 0 || this.room(this.s) < 1) return;
+      if (Math.abs(this.stick.x) > 0.3) { this.roll = 1; this.spin = Math.sign(this.stick.x); this.out.push({ type: "roll", s: this.s }); } else { this.loop = 1; this.out.push({ type: "loop", s: this.s }); }
+      return;
+    }
     if (this.y > 0) return;
     this.vy = 7.6; this.y = 0.01; this.out.push({ type: "jump", s: this.s });
   }
   step(dt: number): RideEvent[] {
     if (this.done) return [];
     const { track } = this, calm = this.s > track.length - 34, wish = this.flight ? this.cruise(this.s) : this.rail.speed(this.s);
-    this.turbo = Math.max(0, this.turbo - dt); this.roll = Math.max(0, this.roll - dt * 1.3);
+    this.turbo = Math.max(0, this.turbo - dt); this.roll = Math.max(0, this.roll - dt * 1.3); this.loop = Math.max(0, this.loop - dt / 1.5);
     this.v += (wish * (this.turbo && !calm ? 1.3 : 1) - this.v) * Math.min(1, dt * 3);
     const before = this.s; this.s = Math.min(track.length, this.s + this.v * dt);
-    this.lane += (this.aim - this.lane) * Math.min(1, dt * 9);
-    if (this.y > 0) { this.vy -= 18 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.out.push({ type: "land", s: this.s }); } }
+    if (this.flight) this.pilot(dt); else {
+      this.lane += (this.aim - this.lane) * Math.min(1, dt * 9);
+      if (this.y > 0) { this.vy -= 18 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.out.push({ type: "land", s: this.s }); } }
+    }
     const mine = this.score[this.driver];
     for (const item of this.items) {
-      if (item.taken || item.s < before - 0.7 || item.s > this.s + 0.7 || Math.abs(item.lane - this.lane) > 0.5) continue;
+      if (item.taken || item.s < before - 0.7 || item.s > this.s + 0.7) continue;
+      if (this.flight ? Math.hypot(item.lane - this.x, item.high - this.y) > (item.kind === "ring" ? 2 : 1.5) : Math.abs(item.lane - this.lane) > 0.5) continue;
       if (item.kind === "block") {
         if (this.y > 0.55) continue;
         for (const other of this.items) if (other.kind === "block" && other.s === item.s) other.taken = true;
         if (this.shield) { this.shield = false; this.out.push({ type: "shield", s: item.s }); continue; }
         this.v *= 0.4; this.turbo = 0; this.streak = 0; mine.coins = Math.max(0, mine.coins - 2); this.out.push({ type: "crash", s: item.s }); continue;
       }
-      if (Math.abs(item.high - this.y) > 1.1) continue;
+      if (!this.flight && Math.abs(item.high - this.y) > 1.1) continue;
       item.taken = true; this.out.push({ type: item.kind, s: item.s });
       if (item.kind === "coin") { mine.coins += 1; this.streak = Math.min(12, this.streak + 1); }
+      else if (item.kind === "ring") { mine.coins += 3; this.streak = Math.min(12, this.streak + 3); }
       else if (item.kind === "ice") { mine.treats += 1; this.turbo = 1.8; this.streak = 0; }
-      else if (item.kind === "game") { mine.games += 1; this.shield = true; this.streak = 0; }
+      else if (item.kind === "game") { mine.games += 1; this.shield = !this.flight; this.streak = 0; }
       else { this.fly(mine); break; }
     }
     if (this.s >= this.track.length - 1.3) this.done = true;
     const out = this.out; this.out = [];
     return out;
   }
-  private cruise(s: number) { return Math.min(14, Math.sqrt(11 * Math.max(0, this.flight!.length - 1 - s)) + 0.8); }
+  /** Vuelo libre: la palanca da velocidad y el avión se inclina; cerca del aterrizaje vuelve solo al centro. */
+  private pilot(dt: number) {
+    const free = this.room(this.s), limit = { x: sky.x * free, y: sky.y * free }, k = Math.min(1, dt * 4.5), wasX = this.x, wasY = this.y;
+    this.vx += (this.stick.x * 8.5 - this.vx) * k; this.vy += (this.stick.y * 6.5 - this.vy) * k;
+    this.x = Math.max(-limit.x, Math.min(limit.x, this.x + this.vx * dt)); this.y = Math.max(-limit.y, Math.min(limit.y, this.y + this.vy * dt));
+    if (Math.abs(this.x) >= limit.x) this.vx = (this.x - wasX) / Math.max(dt, 1e-3) * 0.5;
+    if (Math.abs(this.y) >= limit.y) this.vy = (this.y - wasY) / Math.max(dt, 1e-3) * 0.5;
+  }
+  private cruise(s: number) { return Math.min(this.loop ? 8 : 15, Math.sqrt(11 * Math.max(0, this.flight!.length - 1 - s)) + 0.8); }
   private fly(mine: RideScore) {
-    mine.flew = true; this.share = this.progress; this.takeoff = this.s; this.flight = flightFrom(this.rail, this.s);
-    this.s = 0; this.y = 0; this.vy = 0; this.shield = false; this.items = layItems(this.flight, (at) => this.cruise(at), this.rng, true);
+    const { s } = this;
+    mine.flew = true; this.share = this.progress; this.takeoff = s; this.flight = flightFrom(this.rail, s);
+    this.s = 0; this.x = this.lane * laneWidth; this.y = Math.max(0, this.y); this.vx = this.vy = 0; this.shield = false; this.items = laySky(this.flight.length, this.rng);
   }
 }

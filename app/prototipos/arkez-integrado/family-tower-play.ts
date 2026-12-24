@@ -1,7 +1,7 @@
 // Simulación de los tres retos jugables. Pura: sin 3D ni pantalla, para poder probarla con jugadores automáticos.
 import { dangers, wants, vaultTarget, type Mode } from "./family-tower-data.ts";
 
-export type PlayKind = "rain" | "tunnel" | "boss" | "carts" | "climb" | "seller" | "belt" | "serve" | "storm";
+export type PlayKind = "rain" | "tunnel" | "boss" | "carts" | "climb" | "seller" | "belt" | "serve" | "plan";
 export type Thing = {
   id: number; kind: "coin" | "big" | "item" | "bolt" | "shot" | "block" | "step" | "ad" | "back" | "bottle" | "guest" | "drink" | "bill"; item?: string; urgent?: boolean;
   x: number; y: number; z: number; age: number; gone?: boolean;
@@ -11,14 +11,16 @@ export type Thing = {
   price?: number; pack?: number; sale?: boolean; level?: number; paid?: boolean;
   /** Cliente que no va a pagar. */
   trick?: string;
+  /** Segundos que lleva esperando en el mostrador. */
+  wait?: number;
 };
 export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" | "jump" | "land" | "throw" | "empty" | "hit" | "wave" | "win" | "away" | "spawn"
   | "list" | "stumble" | "bargain" | "dear" | "spring" | "pulse" | "deflect" | "lost"
-  | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "spill" | "sun"; x: number; y: number; z: number; amount?: number; item?: string };
+  | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "sun" | "gloom" | "pump" | "rush" | "grow" | "invest"; x: number; y: number; z: number; amount?: number; item?: string };
 export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number };
 
 export const prices = { big: 5, want: 3, fix: 1, late: 3, bolt: 2, shot: 1 };
-export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, seller: 30, belt: 26, serve: 28, storm: 28 };
+export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, seller: 30, belt: 26, serve: 28, plan: 28 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
@@ -38,7 +40,7 @@ export class Play {
   constructor(kind: PlayKind, opts: { vault: number; cost: number; mode: Mode; calm?: boolean; rng: () => number }) {
     this.kind = kind; this.opts = opts;
     this.vault = opts.vault; this.hp = opts.cost;
-    this.half = kind === "tunnel" || kind === "carts" ? 3.2 : kind === "climb" ? 4 : kind === "belt" ? 3.4 : 4.8;
+    this.half = kind === "tunnel" || kind === "carts" ? 3.2 : kind === "climb" ? 4 : kind === "belt" ? 3.4 : kind === "plan" ? 3.6 : 4.8;
     if (kind === "tunnel") this.layTunnel();
   }
 
@@ -96,7 +98,7 @@ export class Play {
     this.time += dt; this.cool = Math.max(0, this.cool - dt);
     if (this.dir) this.aim = clamp(this.x + this.dir * 1.6, -this.half, this.half);
     const before = this.x, reach = (this.half < 4 ? 12 : 11) * dt;
-    this.x += clamp((clamp(this.aim, -this.half, this.half) - this.x) * Math.min(1, dt * 14), -reach, reach);
+    this.x += clamp((clamp(this.goal(this.aim), -this.half, this.half) - this.x) * Math.min(1, dt * 14), -reach, reach);
     this.vx = (this.x - before) / Math.max(dt, 1e-4);
     this.fall(dt); this.run(dt);
     for (const t of this.things) if (!t.gone) { t.age += dt; if (t.from) this.flight(t); this.touch(t); }
@@ -106,6 +108,8 @@ export class Play {
     return out;
   }
 
+  /** Algunos retos ajustan al jugador a un carril, para que quede justo enfrente. */
+  protected goal(x: number) { return x; }
   protected fall(dt: number) {
     if (this.y > 0) { this.vy -= 22 * dt; this.y = Math.max(0, this.y + this.vy * dt); if (this.y === 0) this.say("land", { x: this.x, y: 0, z: 0 }); }
   }

@@ -1,7 +1,7 @@
-// Escenario de El Taller y piezas de la montaña rusa: sala, bandas, mostrador, tarima de la tormenta, clientes, barreras y alas.
-import { Group, PointLight } from "three";
+// Escenario de El Taller y piezas de la montaña rusa: sala, bandas, mostrador, frascos del plan, clientes, barreras y avión.
+import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, PointLight } from "three";
 import { glowMaterial, Kit, metalMaterial, type Obj } from "./family-tower-kit";
-import { belts, stampZ } from "./family-tower-workshop";
+import { belts, jars, stampZ } from "./family-tower-workshop";
 import { room } from "./family-tower-world";
 
 const ink = "#1d1410", wood = "#c98a4b", teal = "#2f8f93", red = "#e8604c", gold = "#ffcc33", cream = "#fff3d6";
@@ -11,6 +11,7 @@ function face(k: Kit, y: number, z: number, wide = 0.2) { for (const x of [-wide
 export function drawShop(k: Kit, id: string): boolean {
   if (id === "limonada") k.tube(0.4, 0.44, 0.9, 0, -0.15, 0, "#ffe14d", [0, 0, 0], 14).tube(0.17, 0.38, 0.34, 0, 0.46, 0, "#fff0a3", [0, 0, 0], 14).tube(0.17, 0.17, 0.2, 0, 0.72, 0, "#fff8d8", [0, 0, 0], 12).tube(0.455, 0.455, 0.4, 0, -0.15, 0, "#ffffff", [0, 0, 0], 14).soft(0.36, 0.26, 0.08, 0, -0.15, 0.44, "#f2b632", 0.1);
   else if (id === "rota") { k.tube(0.42, 0.44, 0.7, 0, -0.25, 0, "#8b97a3", [0, 0, 0.12], 12); for (const [x, y, a] of [[-0.24, 0.24, 0.5], [0.02, 0.36, -0.1], [0.26, 0.2, -0.6]]) k.soft(0.2, 0.44, 0.3, x, y, 0, "#b9c4cc", 0.04, [0, 0, a]); for (const a of [0.78, -0.78]) k.soft(0.14, 0.8, 0.1, 0, -0.2, 0.46, "#ff3f4f", 0.03, [0, 0, a]); k.soft(1.2, 0.08, 0.8, 0.1, -0.6, 0, "#a8c46a", 0.03); }
+  else if (id === "mejora") { k.tube(0.6, 0.6, 0.3, 0, 0.1, 0, gold, [Math.PI / 2, 0, 0], 16).tube(0.24, 0.24, 0.36, 0, 0.1, 0, "#62c457", [Math.PI / 2, 0, 0], 12); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; k.soft(0.28, 0.28, 0.28, Math.cos(a) * 0.68, 0.1 + Math.sin(a) * 0.68, 0, "#ffdf6b", 0.04, [0, 0, a]); } }
   else if (id === "tapa") k.tube(0.26, 0.3, 0.2, 0, 0.88, 0, "#2fb7b0", [0, 0, 0], 12).soft(0.16, 0.12, 0.16, 0, 1.02, 0, gold, 0.05);
   else if (id === "vaso") k.tube(0.42, 0.3, 0.86, 0, 0, 0, "#ffe14d", [0, 0, 0], 14).tube(0.44, 0.42, 0.14, 0, 0.44, 0, "#ffffff", [0, 0, 0], 14).soft(0.09, 0.7, 0.09, 0.12, 0.72, 0, red, 0.03, [0, 0, -0.2]).tube(0.26, 0.26, 0.08, -0.34, 0.5, 0.1, "#b6e04a", [1.2, 0, 0], 12);
   else if (id === "arriendo") k.soft(1.2, 0.8, 1, 0, -0.2, 0, cream, 0.06).soft(1, 0.24, 1.14, 0, 0.62, 0, red, 0.05).soft(1.4, 0.26, 1.2, 0, 0.34, 0, red, 0.06).soft(0.34, 0.54, 0.08, 0, -0.32, 0.5, teal, 0.04).soft(0.24, 0.24, 0.08, -0.38, -0.08, 0.5, gold, 0.03).soft(0.24, 0.24, 0.08, 0.38, -0.08, 0.5, gold, 0.03);
@@ -47,19 +48,23 @@ export function makeCounter(): Obj {
   for (const x of [-5.3, 5.3]) { k.soft(0.8, 0.9, 0.5, x, 1.3, -1.05, "#ffe14d", 0.14).soft(0.84, 0.14, 0.54, x, 1.8, -1.05, teal, 0.05); for (const y of [1.15, 1.45]) k.soft(0.3, 0.26, 0.1, x, y, -0.76, "#fff0a3", 0.1); }
   return k.build({ ink: true });
 }
-/** Tarima del taller en la tormenta: se inclina con el peso. El origen está en el piso. */
-export function makeRaft(): Obj {
-  const group = new Group(), k = new Kit(2);
-  for (let i = 0; i < 11; i++) k.soft(1.02, 0.3, 3.6, -5.2 + i * 1.04, -0.16, -0.3, i % 2 ? "#d99a56" : wood, 0.05);
-  k.soft(11.8, 0.3, 0.3, 0, -0.2, 1.6, teal, 0.08).soft(11.8, 0.3, 0.3, 0, -0.2, -2.2, teal, 0.08).soft(5, 0.5, 1.6, 0, -0.55, -0.3, "#8a5a34", 0.1).soft(2.4, 0.6, 1.2, 0, -1, -0.3, "#6d472f", 0.12);
-  // Puesto del negocio al fondo, con toldo.
-  k.soft(4.4, 1, 0.7, 0, 0.5, -1.7, teal, 0.08).soft(4.7, 0.14, 0.9, 0, 1.05, -1.7, cream, 0.05);
-  for (const x of [-2.1, 2.1]) k.soft(0.16, 3, 0.16, x, 1.5, -1.9, "#f7f0df", 0.04);
-  for (let i = 0; i < 8; i++) k.soft(0.62, 0.16, 1.3, -2.17 + i * 0.62, 3.05, -1.6, i % 2 ? cream : red, 0.05, [0.22, 0, 0]);
-  k.soft(0.6, 0.56, 0.4, -1.3, 1.4, -1.7, gold, 0.06).tube(0.24, 0.28, 0.7, 0.6, 1.44, -1.7, "#ffe14d", [0, 0, 0], 12).tube(0.24, 0.28, 0.7, 1.2, 1.44, -1.7, "#ffe14d", [0, 0, 0], 12);
-  for (const x of [-5.6, 5.6]) k.soft(0.2, 1.1, 0.2, x, 0.5, 1.3, red, 0.05).soft(0.4, 0.4, 0.4, x, 1.2, 1.3, gold, 0.14);
+/** Los tres frascos del plan, la canaleta que sigue al jugador y su tarima. El dinero se apila adentro. */
+export function makeJars(): { group: Obj; spout: Obj; arrow: Obj } {
+  const group = new Group(), k = new Kit(2), glass = new MeshStandardMaterial({ color: "#dff7ff", transparent: true, opacity: 0.24, roughness: 0.1, depthWrite: false }), tint = [red, "#2fb7b0", "#62c457"];
+  k.soft(10.4, 0.5, 6.4, 0, -0.25, 0, wood, 0.12).soft(5.6, 0.06, 1.5, 0, 0.03, 2.3, teal, 0.02).soft(10.8, 0.18, 6.8, 0, -0.44, 0, "#8a5a34", 0.06);
+  jars.forEach((j, i) => {
+    k.tube(1.22, 1.32, 0.3, j.x, 0.15, -1.6, tint[i], [0, 0, 0], 24).tube(1.2, 1.2, 0.16, j.x, 3.2, -1.6, tint[i], [0, 0, 0], 24).tube(0.98, 0.98, 0.2, j.x, 3.22, -1.6, ink, [0, 0, 0], 24);
+    const body = new Mesh(new CylinderGeometry(1.1, 1.1, 2.9, 24, 1, true), glass); body.position.set(j.x, 1.7, -1.6); body.renderOrder = 3; group.add(body);
+  });
+  // Tubos que llevan el ahorro y la inversión al frasco de las cuentas.
+  for (const [x, y] of [[-1.45, 0.46], [1.45, 0.46]]) k.tube(0.16, 0.16, 1.1, x, y, -0.9, gold, [0, 0, Math.PI / 2], 12);
+  // Riel de la canaleta.
+  k.soft(8.4, 0.16, 0.16, 0, 6.2, -1.6, "#f7f0df", 0.05); for (const x of [-4.2, 4.2]) k.soft(0.22, 6.8, 0.22, x, 2.9, -1.9, "#f7f0df", 0.06);
   group.add(k.build({ ink: true }));
-  return group;
+  const spout = new Group(); spout.add(new Kit(2).tube(0.62, 0.34, 0.8, 0, 5.9, -1.6, gold, [0, 0, 0], 16).tube(0.7, 0.7, 0.16, 0, 6.36, -1.6, red, [0, 0, 0], 16).build({ ink: true, receive: false }));
+  const arrow = new Group(); arrow.add(new Kit(2).soft(0.34, 0.6, 0.24, 0, 0.5, 0, "#8dffcf", 0.05).tube(0.55, 0.02, 0.6, 0, 0, 0, "#8dffcf", [0, 0, 0], 4).build({ ink: true, receive: false }));
+  group.add(spout, arrow);
+  return { group, spout, arrow };
 }
 
 /** Sala del taller: mismas medidas que el sótano y el mercado, así comparte cámara y luces. */
@@ -103,11 +108,29 @@ export function makeWorkshop(): { group: Obj; lights: Obj[]; gears: Obj[]; roof:
 export const padGeometry = (): Obj => new Kit(1).soft(0.84, 0.44, 0.24, 0, 0.06, 0, "#8a6ff0", 0.14).soft(0.28, 0.4, 0.24, -0.32, -0.14, 0, "#8a6ff0", 0.1, [0, 0, -0.35]).soft(0.28, 0.4, 0.24, 0.32, -0.14, 0, "#8a6ff0", 0.1, [0, 0, 0.35]).box(0.24, 0.08, 0.3, -0.22, 0.1, 0, cream).box(0.08, 0.24, 0.3, -0.22, 0.1, 0, cream).box(0.1, 0.1, 0.3, 0.16, 0.05, 0, gold).box(0.1, 0.1, 0.3, 0.3, 0.16, 0, "#ff7a6b").build().geometry;
 /** Barrera de obra para saltar. */
 export const barrierGeometry = (): Obj => { const k = new Kit(1).soft(1, 0.3, 0.2, 0, 0.62, 0, "#ffffff", 0.05).soft(1, 0.16, 0.18, 0, 0.3, 0, red, 0.04); for (const x of [-0.34, 0, 0.34]) k.box(0.16, 0.31, 0.22, x, 0.62, 0, red, [0, 0, 0.35]); for (const x of [-0.4, 0.4]) k.box(0.1, 0.7, 0.4, x, 0.35, 0, ink).soft(0.2, 0.2, 0.2, x, 0.9, 0, gold, 0.08); return k.build().geometry; };
-/** Alas y hélice que le salen a cada vagón al volar. */
-export function makeWings(): Obj {
-  const wings = new Group(), k = new Kit(2);
-  for (const s of [-1, 1]) k.soft(1.3, 0.12, 0.8, s * 1.05, 0.62, 0, "#62c457", 0.05, [0, s * 0.2, s * 0.16]).soft(0.4, 0.14, 0.7, s * 1.6, 0.72, -0.06, "#d7ff8a", 0.05, [0, s * 0.2, s * 0.16]);
-  k.soft(0.12, 0.7, 0.5, 0, 1.4, -0.7, "#62c457", 0.05); wings.add(k.build({ ink: true, receive: false }));
-  const prop = new Group(); prop.name = "prop"; prop.position.set(0, 0.6, 1.02); prop.add(new Kit(2).soft(1.2, 0.14, 0.06, 0, 0, 0, cream, 0.02).soft(0.2, 0.2, 0.2, 0, 0, 0.04, gold, 0.08).build({ ink: true, receive: false })); wings.add(prop);
-  return wings;
+/** El tren se vuelve un avión descapotable: nariz y alas adelante, cola y propulsor atrás; cada vagón es un tramo del fuselaje. */
+export function makePlane(index: number, total: number, color: string, trim: string): Obj {
+  const plane = new Group(), k = new Kit(2), first = index === 0, last = index === total - 1, white = "#fffaf0";
+  // Fuselaje: baja y cubre las ruedas; entre vagones va un cuello que los une.
+  k.soft(1.24, 0.6, 1.76, 0, 0.3, 0, white, 0.2).soft(1.3, 0.14, 1.8, 0, 0.56, 0, color, 0.05);
+  if (!last) k.soft(0.86, 0.5, 0.6, 0, 0.34, -1, trim, 0.14);
+  if (first) {
+    k.tube(0.6, 0.4, 0.7, 0, 0.42, 1.14, color, [Math.PI / 2, 0, 0], 16).tube(0.4, 0.12, 0.5, 0, 0.42, 1.7, white, [Math.PI / 2, 0, 0], 16).soft(0.16, 0.16, 0.2, 0, 0.42, 1.98, gold, 0.06);
+    k.soft(0.96, 0.44, 0.07, 0, 0.98, 0.76, "#aee9f7", 0.03, [-0.5, 0, 0]);
+  }
+  if (index === Math.floor((total - 1) / 2)) for (const s of [-1, 1]) {
+    k.soft(2.5, 0.14, 1.1, s * 1.75, 0.34, 0, color, 0.05, [0, s * 0.2, s * 0.07]).soft(1.1, 0.16, 0.8, s * 2.6, 0.41, -0.2, white, 0.05, [0, s * 0.2, s * 0.07]).soft(0.14, 0.62, 0.8, s * 3.1, 0.68, -0.34, trim, 0.05, [0, 0, -s * 0.18]);
+    k.tube(0.2, 0.2, 0.8, s * 1.7, 0.1, 0.1, "#9aa6ba", [Math.PI / 2, 0, 0], 12);
+  } else for (const s of [-1, 1]) k.soft(0.6, 0.12, 0.6, s * 0.86, 0.32, 0, trim, 0.04, [0, s * 0.2, 0]);
+  if (last) {
+    k.soft(0.14, 1.1, 0.8, 0, 1.42, -1.02, color, 0.05, [-0.35, 0, 0]).soft(0.16, 0.3, 0.6, 0, 1.92, -1.24, white, 0.05, [-0.35, 0, 0]);
+    for (const s of [-1, 1]) k.soft(1, 0.12, 0.6, s * 0.8, 0.72, -1.06, color, 0.04, [0, s * 0.24, 0]);
+    k.tube(0.44, 0.5, 0.8, 0, 0.42, -1.2, "#50616e", [-Math.PI / 2, 0, 0], 18).tube(0.54, 0.54, 0.18, 0, 0.42, -1.62, gold, [Math.PI / 2, 0, 0], 18);
+    const flame = new Group(); flame.name = "flame"; flame.position.set(0, 0.42, -1.7);
+    flame.add(new Kit().tube(0.4, 0.04, 1.5, 0, 0, -0.75, "#3aa0ff", [-Math.PI / 2, 0, 0], 14).tube(0.25, 0.02, 0.9, 0, 0, -0.46, "#d9f6ff", [-Math.PI / 2, 0, 0], 12).build({ material: glowMaterial, cast: false })); plane.add(flame);
+  }
+  plane.add(k.build({ ink: true, receive: false }));
+  return plane;
 }
+/** Aro de interés: pasar por dentro suma monedas. */
+export const ringGeometry = (): Obj => { const k = new Kit(1); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; k.soft(0.42, 0.9, 0.42, Math.cos(a) * 2, Math.sin(a) * 2, 0, i % 2 ? gold : "#fff3a6", 0.1, [0, 0, a]); } return k.build().geometry; };

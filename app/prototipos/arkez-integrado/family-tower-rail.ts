@@ -2,7 +2,7 @@
 import { CatmullRomCurve3, Group, Matrix4, Mesh, TubeGeometry, Vector3 } from "three";
 import { Kit, metalMaterial, type Obj } from "./family-tower-kit.ts";
 
-export const laneWidth = 1.05;
+export const laneWidth = 1.45;
 const SAMPLES = 640;
 const g = 9.8;
 

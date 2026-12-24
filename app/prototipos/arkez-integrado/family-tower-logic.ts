@@ -51,7 +51,7 @@ export function finishPlay(tower: Tower, result: PlayResult, rng: Rng = Math.ran
     p.till = short ? goalOf(2) : money; if (short) p.reopened = true;
     if (kind === "belt") p.steady = !result.skipped && result.wrong.length < 3 && result.fixed > result.missed.length * 2;
     if (kind === "serve") p.served = !result.skipped && (result.sold ?? 0) > result.missed.length * 3;
-    if (kind === "storm") p.paid = result.skipped ? null : result.won && result.missed.length < 3;
+    if (kind === "plan") p.paid = result.skipped ? null : result.won && result.missed.length < 3;
   } else if (next.floor) {
     p.purse = short ? goalOf(1) : money; p.cravings += result.treats; if (short) p.returned = true;
     if (kind === "carts") p.listed = !result.skipped && result.missed.length === 0;
