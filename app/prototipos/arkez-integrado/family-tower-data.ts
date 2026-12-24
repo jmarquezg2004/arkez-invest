@@ -6,26 +6,33 @@ export type Station = "vault" | "treat" | "work";
 
 const T = (es: string, en: string): Text => ({ es, en });
 
-/** Cada semana entran $20, $10 pagan los gastos fijos y quedan 2 monedas de $5 para decidir. */
-export const income = 20;
+/** Cada semana entran $25, $10 pagan los gastos fijos y quedan 3 monedas de $5 para decidir. */
+export const income = 25;
 export const weeklyCost = 10;
 export const coinValue = 5;
 export const coinsPerWeek = (income - weeklyCost) / coinValue;
-export const cushionWeeks = 3;
-export const vaultTarget = weeklyCost * cushionWeeks;
+/** El piso dura exactamente 3 semanas. Cada una trae algo distinto. */
+export const weeks = 3;
+export const vaultTarget = weeklyCost * weeks;
+export const weekPlan: readonly { icon: string; name: Text }[] = [
+  { icon: "🪙", name: T("Guarda", "Save") },
+  { icon: "🧠", name: T("Reto", "Challenge") },
+  { icon: "☔", name: T("Sorpresa", "Surprise") },
+];
 
-export type Hair = "corto" | "coleta" | "rizos" | "gorro" | "mono" | "cresta";
-export type Avatar = {
-  id: string; name: Text; skin: string; hair: string; style: Hair; top: string; bottom: string; accent: string; glasses?: boolean;
-};
-/** El apodo viene con el muñeco: así ningún niño escribe su nombre real. */
+export type Species = "zorro" | "panda" | "conejo" | "tigre" | "rana" | "pinguino" | "gato" | "dino";
+/** Avatares animales a propósito: cada niño escoge por gusto, sin tonos de piel ni rasgos de personas. */
+export type Avatar = { id: Species; name: string; kind: Text; fur: string; light: string; detail: string; top: string; bottom: string; accent: string };
+/** El nombre viene con el avatar: así ningún niño escribe el suyo. El orden es el de los retratos en torre-avatares.webp. */
 export const avatars: readonly Avatar[] = [
-  { id: "cometa", name: T("Cometa", "Comet"), skin: "#c98a5e", hair: "#2b1a14", style: "cresta", top: "#d9483b", bottom: "#27424f", accent: "#f2b632" },
-  { id: "nube", name: T("Nube", "Cloud"), skin: "#f1c7a3", hair: "#c9762f", style: "coleta", top: "#2f8f93", bottom: "#f3e3c3", accent: "#e8604c" },
-  { id: "chispa", name: T("Chispa", "Spark"), skin: "#7d4a2f", hair: "#1c1210", style: "rizos", top: "#f2b632", bottom: "#4b3f8f", accent: "#2f8f93", glasses: true },
-  { id: "menta", name: T("Menta", "Mint"), skin: "#e3ab7f", hair: "#3a2419", style: "gorro", top: "#5fae7b", bottom: "#6b3b2a", accent: "#f7f0df" },
-  { id: "trueno", name: T("Trueno", "Thunder"), skin: "#a5683f", hair: "#20140f", style: "corto", top: "#4b3f8f", bottom: "#c98a16", accent: "#f7f0df", glasses: true },
-  { id: "coral", name: T("Coral", "Coral"), skin: "#f4d2b5", hair: "#5a2230", style: "mono", top: "#f08a6b", bottom: "#1f6f78", accent: "#f2b632" },
+  { id: "zorro", name: "Tizo", kind: T("Zorro", "Fox"), fur: "#f07c2e", light: "#fff3e0", detail: "#5a2a18", top: "#fff3d6", bottom: "#2f64a8", accent: "#f2b632" },
+  { id: "panda", name: "Bambú", kind: T("Panda", "Panda"), fur: "#fbf7ee", light: "#ffffff", detail: "#2b2f36", top: "#7edb9f", bottom: "#1f7a4d", accent: "#f2b632" },
+  { id: "conejo", name: "Lila", kind: T("Conejo", "Bunny"), fur: "#c3a8ee", light: "#ffffff", detail: "#f59bb0", top: "#ffd766", bottom: "#e8604c", accent: "#fff3d6" },
+  { id: "tigre", name: "Roco", kind: T("Tigre", "Tiger"), fur: "#fbb32c", light: "#fff3e0", detail: "#3a2a22", top: "#d9483b", bottom: "#27424f", accent: "#fff3d6" },
+  { id: "rana", name: "Nilo", kind: T("Rana", "Frog"), fur: "#62c457", light: "#dff5ae", detail: "#f59bb0", top: "#ff8a5c", bottom: "#4b3f8f", accent: "#ffd766" },
+  { id: "pinguino", name: "Pipo", kind: T("Pingüino", "Penguin"), fur: "#2f64a8", light: "#ffffff", detail: "#f7a02c", top: "#e8604c", bottom: "#f2b632", accent: "#fff3d6" },
+  { id: "gato", name: "Kira", kind: T("Gato", "Cat"), fur: "#9aa6ba", light: "#fbf7ee", detail: "#f59bb0", top: "#ee5f9f", bottom: "#4b3f8f", accent: "#ffd766" },
+  { id: "dino", name: "Tino", kind: T("Dino", "Dino"), fur: "#28aaa2", light: "#d9f5d3", detail: "#f2b632", top: "#8467dd", bottom: "#27424f", accent: "#ff7a6b" },
 ];
 
 export const goals: readonly { id: string; name: Text; icon: string }[] = [
@@ -36,7 +43,7 @@ export const goals: readonly { id: string; name: Text; icon: string }[] = [
   { id: "futuro", name: T("Mi futuro", "My future"), icon: "🌳" },
 ];
 
-/** Reto del taller: ¿esto se paga con la bóveda? */
+/** Reto de la semana 2: ¿esto se paga con la bóveda? */
 export type Quiz = { id: string; teens?: boolean; ask: Text; emergency: boolean; why: Text };
 export const quizzes: readonly Quiz[] = [
   { id: "nevera", ask: T("Se dañó la nevera y la comida se va a perder.", "The fridge broke and the food will spoil."), emergency: true,
@@ -73,11 +80,12 @@ export const surprises: readonly Surprise[] = [
     talk: T("¿Qué suscripciones pagamos y no usamos?", "Which subscriptions do we pay for but not use?") },
 ];
 
-export type Badge = "colchon" | "sorpresa" | "cabeza" | "medida";
+export type Badge = "colchon" | "sorpresa" | "cabeza" | "medida" | "rescate";
 export const badges: Record<Badge, { icon: string; name: Text; text: Text }> = {
-  colchon: { icon: "🛡️", name: T("Colchón listo", "Cushion ready"), text: T("3 semanas de gastos guardadas", "3 weeks of expenses saved") },
-  sorpresa: { icon: "☔", name: T("A prueba de sorpresas", "Surprise-proof"), text: T("La bóveda pagó cada imprevisto", "The vault covered every surprise") },
-  cabeza: { icon: "🧠", name: T("Cabeza fría", "Cool head"), text: T("2 o más retos del taller sin fallar", "2 or more workshop challenges, no mistakes") },
+  colchon: { icon: "🛡️", name: T("Colchón listo", "Cushion ready"), text: T("Llenó la bóveda sin ayuda extra", "Filled the vault with no extra help") },
+  sorpresa: { icon: "☔", name: T("A prueba de sorpresas", "Surprise-proof"), text: T("La bóveda pagó el imprevisto completo", "The vault covered the whole surprise") },
+  cabeza: { icon: "🧠", name: T("Cabeza fría", "Cool head"), text: T("Supo reconocer una emergencia", "Knew what counts as an emergency") },
+  rescate: { icon: "🧸", name: T("Rescate a tiempo", "Just in time"), text: T("Vendió juguetes para completar la bóveda", "Sold toys to finish filling the vault") },
   medida: { icon: "🍦", name: T("Gusto con medida", "Treats in moderation"), text: T("Un antojo y la meta cumplida", "One treat and the goal still met") },
 };
 

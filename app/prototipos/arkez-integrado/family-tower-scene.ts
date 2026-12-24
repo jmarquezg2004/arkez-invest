@@ -103,7 +103,7 @@ export class TowerScene {
 
     this.world = buildWorld();
     this.scene.add(this.world.group);
-    this.isa = this.actor(makeDoll(isaLook, true));
+    this.isa = this.actor(makeDoll(isaLook));
     this.isa.root.position.set(1.9, room.floor + 0.02, -2.4);
     this.isa.root.rotation.y = -0.15;
 
@@ -201,7 +201,7 @@ export class TowerScene {
     if (!hit) return;
     const p = hit.point;
     // Tocar una estación la usa; tocar el piso solo camina.
-    const zone: Station | null = p.z < -2.8 && p.x > -4.4 && p.x < 0.5 ? "vault" : Math.abs(p.x - 4.3) < 1.4 && p.z < 0.6 && p.z > -1.8 ? "treat" : Math.abs(p.x + 5.1) < 1.5 && p.z < 0.9 && p.z > -1 ? "work" : null;
+    const zone: Station | null = p.z < -2.8 && p.x > -4.4 && p.x < 0.5 ? "vault" : Math.abs(p.x - 4.3) < 1.4 && p.z < 0.6 && p.z > -1.8 ? "treat" : null;
     if (zone) this.opts.onStation(zone);
     else if (p.y < room.floor + 0.3) this.walk(p.x, p.z);
   }
@@ -246,7 +246,9 @@ export class TowerScene {
     if (old) { old.arrive?.(); old.arrive = null; old.target = V(s.x, 0, s.z); old.face = -0.7; }
     this.walk(0, 1.4, 0);
   }
-  setVault(amount: number) { this.world.vault.setCoins(amount); }
+  private vaultTurn = 0;
+  /** Muestra la bóveda del jugador en turno y descarta monedas que aún volaban hacia la anterior. */
+  setVault(amount: number) { this.vaultTurn += 1; this.world.vault.setCoins(amount); }
 
   private walk(x: number, z: number, face: number | null = null): Promise<void> {
     const a = this.cast[this.active];
@@ -276,17 +278,17 @@ export class TowerScene {
   /** Moneda del bolsillo a la repisa; la puerta de la bóveda da un pequeño golpe. */
   saved(before: number, after: number) {
     const a = this.cast[this.active]; if (!a) return;
-    const from = a.root.position.clone().add(V(0, 1.5, 0));
+    const from = a.root.position.clone().add(V(0, 1.5, 0)), turn = ++this.vaultTurn;
     for (let i = before; i < after; i++) {
       const [x, y, z] = vaultCoinAt(i % 30);
-      this.toss(from, V(x, y, z), (i - before) * 0.07, () => { this.setVault(i + 1); this.sound.coin(i - before); });
+      this.toss(from, V(x, y, z), (i - before) * 0.045, () => { if (turn === this.vaultTurn) this.world.vault.setCoins(i + 1); this.sound.coin(Math.min(12, i - before)); });
     }
     const door = this.world.vault.door;
     this.tween(0.9, (k) => { door.rotation.y = -1.95 + Math.sin(k * Math.PI * 2) * 0.12 * (1 - k); });
   }
   payday(coins: number) {
     const a = this.cast[this.active]; if (!a) return;
-    for (let i = 0; i < coins; i++) this.toss(V((i - 0.5) * 1.2, room.floor + 4.6, 1.4), V(0, room.floor + 1.2, 1.4), 0.35 + i * 0.16, () => this.sound.coin(i));
+    for (let i = 0; i < coins; i++) this.toss(V((i - (coins - 1) / 2) * 1.2, room.floor + 4.6, 1.4), V(0, room.floor + 1.2, 1.4), 0.35 + i * 0.16, () => this.sound.coin(i));
   }
   treat() {
     const a = this.cast[this.active]; if (!a) return;
@@ -330,7 +332,7 @@ export class TowerScene {
     this.view = "ride"; this.snap = true;
     const cars = this.cast.map((a, i) => {
       const look = avatars.find((v) => v.id === this.party[i]) ?? avatars[0];
-      const car = makeCar(look.top, look.accent); this.scene.add(car);
+      const car = makeCar(look.bottom, look.accent); this.scene.add(car);
       a.target = null; a.root.position.set(0, 0.2, -0.1); a.root.rotation.set(0, 0, 0); a.legL.rotation.x = a.legR.rotation.x = -1.35; a.shadow.visible = false;
       car.add(a.root);
       return { car, lane: 0 };

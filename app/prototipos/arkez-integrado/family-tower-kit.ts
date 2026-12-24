@@ -72,64 +72,73 @@ function joint(parent: Obj, x: number, y: number, z: number, kit: Kit) {
   return group;
 }
 
-export type Look = Omit<Avatar, "id" | "name">;
-/** Muñeco de bloques propio de Arkez: cabeza grande, overol de color y contorno de tinta. Mira hacia +z. */
-export function makeDoll(look: Look, isa = false): Doll {
+export type Look = Omit<Avatar, "id" | "name" | "kind"> & { id: Avatar["id"] | "buho" };
+/** Avatar animal de bloques, propio de Arkez: overol, mochila y contorno de tinta. Mira hacia +z. */
+export function makeDoll(look: Look): Doll {
   const root = new Group(), body = new Group();
   root.add(body);
-  const { skin, hair, top, bottom, accent } = look;
+  const { id, fur, light, detail, top, bottom, accent } = look, ink = "#1d1410", owl = id === "buho";
 
   const torso = new Kit(2).soft(0.62, 0.6, 0.38, 0, 0.75, 0, top, 0.1);
-  if (isa) torso.soft(0.2, 0.56, 0.06, 0, 0.77, 0.18, "#fffaf0", 0.03).soft(0.1, 0.58, 0.08, -0.15, 0.76, 0.19, "#642036", 0.03).soft(0.1, 0.58, 0.08, 0.15, 0.76, 0.19, "#642036", 0.03);
+  if (owl) torso.soft(0.2, 0.56, 0.06, 0, 0.77, 0.18, "#fffaf0", 0.03).soft(0.1, 0.58, 0.08, -0.15, 0.76, 0.19, "#642036", 0.03).soft(0.1, 0.58, 0.08, 0.15, 0.76, 0.19, "#642036", 0.03);
   else torso.soft(0.44, 0.34, 0.05, 0, 0.62, 0.19, bottom, 0.03).soft(0.08, 0.34, 0.05, -0.17, 0.88, 0.185, bottom, 0.02).soft(0.08, 0.34, 0.05, 0.17, 0.88, 0.185, bottom, 0.02)
     .soft(0.09, 0.09, 0.05, -0.17, 0.77, 0.215, accent, 0.03).soft(0.09, 0.09, 0.05, 0.17, 0.77, 0.215, accent, 0.03)
     .soft(0.64, 0.12, 0.4, 0, 0.5, 0, bottom, 0.05).soft(0.4, 0.42, 0.18, 0, 0.78, -0.26, accent, 0.07);
+  // Cola, por debajo de la mochila.
+  if (id === "zorro") torso.soft(0.24, 0.24, 0.46, 0, 0.5, -0.4, fur, 0.1, [0.5, 0, 0]).soft(0.2, 0.2, 0.22, 0, 0.66, -0.64, light, 0.08, [0.5, 0, 0]);
+  if (id === "tigre" || id === "gato") torso.soft(0.11, 0.11, 0.44, 0.1, 0.46, -0.36, fur, 0.05, [0.4, 0, 0]).soft(0.12, 0.34, 0.12, 0.1, 0.68, -0.56, id === "tigre" ? detail : fur, 0.05);
+  if (id === "conejo" || id === "panda") torso.soft(0.24, 0.24, 0.2, 0, 0.46, -0.27, id === "panda" ? detail : light, 0.1);
+  if (id === "dino") torso.soft(0.32, 0.26, 0.4, 0, 0.42, -0.32, fur, 0.1, [-0.2, 0, 0]).soft(0.2, 0.17, 0.32, 0, 0.36, -0.6, fur, 0.07);
   body.add(torso.build({ ink: true, receive: false }));
 
-  const face = new Kit(2).soft(0.86, 0.76, 0.74, 0, 0.38, 0, skin, 0.17)
-    .soft(0.1, 0.17, 0.1, -0.45, 0.34, 0, skin, 0.04).soft(0.1, 0.17, 0.1, 0.45, 0.34, 0, skin, 0.04)
-    .soft(0.09, 0.07, 0.07, 0, 0.3, 0.38, skin, 0.03);
-  const eyes = new Kit(2);
-  const h = (w: number, t: number, d: number, x: number, y: number, z: number, r = 0.08) => face.soft(w, t, d, x, y, z, hair, r);
-  h(0.92, 0.24, 0.8, 0, 0.71, -0.03, 0.1);
-  h(0.92, 0.5, 0.2, 0, 0.5, -0.33, 0.08);
-  if (look.style === "corto") { h(0.5, 0.16, 0.14, -0.18, 0.66, 0.36); h(0.3, 0.12, 0.12, 0.24, 0.68, 0.36); h(0.4, 0.14, 0.4, 0.1, 0.87, 0.05); }
-  if (look.style === "cresta") for (let i = 0; i < 5; i++) h(0.2, 0.26 - Math.abs(i - 1.5) * 0.04, 0.2, 0, 0.92, 0.3 - i * 0.16, 0.06);
-  if (look.style === "coleta") { h(0.6, 0.15, 0.14, 0.1, 0.67, 0.36); h(0.24, 0.24, 0.24, 0, 0.74, -0.52); h(0.2, 0.46, 0.2, 0, 0.48, -0.6); face.soft(0.28, 0.08, 0.1, 0, 0.7, -0.45, accent, 0.03); }
-  if (look.style === "mono") { h(0.7, 0.14, 0.14, -0.06, 0.68, 0.36); h(0.38, 0.32, 0.38, 0, 0.98, -0.08, 0.12); face.soft(0.42, 0.08, 0.42, 0, 0.85, -0.08, accent, 0.03); }
-  if (look.style === "rizos") {
-    for (const [x, y, z, s] of [[-0.42, 0.72, 0.18, 0.28], [-0.2, 0.86, 0.26, 0.3], [0.08, 0.9, 0.26, 0.3], [0.34, 0.82, 0.2, 0.3], [0.46, 0.62, 0.06, 0.26], [-0.48, 0.52, -0.02, 0.27],
-      [-0.3, 0.94, -0.06, 0.32], [0.04, 1.0, -0.06, 0.34], [0.34, 0.92, -0.12, 0.3], [-0.46, 0.68, -0.24, 0.3], [0.48, 0.66, -0.24, 0.3], [0, 0.84, -0.38, 0.34], [0.46, 0.4, -0.22, 0.26], [-0.46, 0.36, -0.22, 0.26]]) h(s, s, s, x, y, z, 0.1);
-    if (isa) for (const [x, y, z, s] of [[-0.44, 0.16, -0.24, 0.26], [0.44, 0.18, -0.24, 0.26], [-0.2, 0.18, -0.4, 0.28], [0.2, 0.16, -0.4, 0.28]]) h(s, s, s, x, y, z, 0.1);
+  const face = new Kit(2).soft(0.88, 0.8, 0.76, 0, 0.4, 0, fur, 0.18), eyes = new Kit(2);
+  // z = cuánto sobresale el hocico; mouth = altura de la boca.
+  let eyeX = 0.2, eyeY = 0.45, eyeZ = 0.375, mouthY = 0.13, mouthZ = 0.47, lid = fur;
+  const nose = (color: string, y = 0.3, z = 0.5, w = 0.14) => eyes.soft(w, 0.09, 0.07, 0, y, z, color, 0.03);
+  const muzzle = (w = 0.44, t = 0.28, y = 0.2) => face.soft(w, t, 0.2, 0, y, 0.37, light, 0.09);
+  const whiskers = () => { for (const x of [-1, 1]) for (const [y, turn] of [[0.24, 0.12], [0.16, -0.12]]) eyes.soft(0.2, 0.025, 0.025, x * 0.36, y, 0.42, ink, 0.01, [0, 0, x * turn]); };
+  /** Oreja en punta hecha de tres bloques. */
+  const pointed = (outer: string, inner: string, tip = outer) => { for (const x of [-0.29, 0.29]) face.soft(0.32, 0.2, 0.18, x, 0.84, 0, outer, 0.05).soft(0.24, 0.18, 0.16, x * 1.05, 0.98, 0, outer, 0.05).soft(0.14, 0.16, 0.14, x * 1.1, 1.11, 0, tip, 0.04).soft(0.14, 0.18, 0.05, x * 1.03, 0.92, 0.085, inner, 0.02); };
+  const round = (outer: string, inner: string) => { for (const x of [-0.35, 0.35]) face.soft(0.32, 0.32, 0.18, x, 0.83, 0, outer, 0.08).soft(0.17, 0.17, 0.05, x, 0.84, 0.09, inner, 0.02); };
+
+  if (id === "zorro") { pointed(fur, detail, detail); for (const x of [-0.3, 0.3]) face.soft(0.26, 0.3, 0.08, x, 0.2, 0.345, light, 0.03); face.soft(0.3, 0.24, 0.3, 0, 0.2, 0.42, light, 0.08); nose(ink, 0.31, 0.57); mouthZ = 0.57; mouthY = 0.15; }
+  if (id === "panda") { round(detail, "#4a505a"); for (const x of [-1, 1]) face.soft(0.27, 0.32, 0.05, x * 0.21, 0.44, 0.375, detail, 0.02, [0, 0, x * -0.25]); muzzle(0.36, 0.24, 0.18); nose(ink, 0.26); eyeZ = 0.405; lid = detail; }
+  if (id === "conejo") { for (const x of [-0.2, 0.2]) face.soft(0.22, 0.62, 0.16, x, 1.04, -0.02, fur, 0.08, [0, 0, x * -0.5]).soft(0.11, 0.44, 0.05, x, 1.04, 0.065, detail, 0.02, [0, 0, x * -0.5]); muzzle(0.4, 0.24, 0.19); nose(detail, 0.28); eyes.soft(0.11, 0.09, 0.03, 0, 0.115, 0.475, "#ffffff", 0.01); mouthY = 0.17; }
+  if (id === "tigre") { round(fur, light); muzzle(); nose("#e8604c"); whiskers();
+    for (const [x, y, w] of [[0, 0.79, 0.09], [-0.17, 0.77, 0.07], [0.17, 0.77, 0.07]]) face.soft(w, 0.12, 0.5, x, y, 0.13, detail, 0.03);
+    for (const x of [-0.43, 0.43]) for (const y of [0.24, 0.42, 0.58]) face.soft(0.06, 0.07, 0.34, x, y, 0.06, detail, 0.02); }
+  if (id === "rana") { for (const x of [-0.25, 0.25]) face.soft(0.34, 0.34, 0.34, x, 0.84, 0.16, fur, 0.13).soft(0.25, 0.25, 0.05, x, 0.86, 0.325, "#ffffff", 0.02); face.soft(0.8, 0.3, 0.1, 0, 0.18, 0.345, light, 0.05); for (const x of [-0.3, 0.3]) eyes.soft(0.13, 0.08, 0.04, x, 0.4, 0.385, detail, 0.02); eyeX = 0.25; eyeY = 0.86; eyeZ = 0.355; mouthY = 0.24; mouthZ = 0.4; }
+  if (id === "pinguino") { for (const x of [-0.18, 0.18]) face.soft(0.38, 0.44, 0.06, x, 0.42, 0.365, light, 0.02); face.soft(0.6, 0.3, 0.06, 0, 0.2, 0.365, light, 0.02).soft(0.26, 0.13, 0.22, 0, 0.26, 0.45, detail, 0.05); for (const [x, y, v] of [[0, 0.9, 0], [-0.1, 0.87, 0.5], [0.1, 0.87, -0.5]]) face.soft(0.09, 0.24, 0.09, x, y, 0, fur, 0.03, [0, 0, v]); eyeZ = 0.4; lid = light; mouthY = -1; }
+  if (id === "gato") { pointed(fur, detail); muzzle(0.38, 0.24, 0.19); nose(detail, 0.28); whiskers(); for (const x of [-0.14, 0, 0.14]) face.soft(0.07, 0.1, 0.4, x, 0.785, 0.16, "#6d7890", 0.03); }
+  if (id === "dino") { for (let i = 0; i < 4; i++) face.soft(0.16, 0.36 - i * 0.03, 0.2, 0, 0.9 - i * 0.12, 0.2 - i * 0.19, detail, 0.05, [-0.35 - i * 0.2, 0, 0]); for (const x of [-0.3, 0.3]) face.soft(0.16, 0.24, 0.16, x, 0.86, 0.16, light, 0.05, [0, 0, x * -0.9]); face.soft(0.62, 0.32, 0.32, 0, 0.19, 0.4, fur, 0.1).soft(0.5, 0.1, 0.05, 0, 0.09, 0.56, light, 0.02); for (const x of [-0.12, 0.12]) eyes.soft(0.06, 0.05, 0.03, x, 0.3, 0.565, ink, 0.02); for (const x of [-0.17, 0.17]) eyes.soft(0.07, 0.08, 0.03, x, 0.1, 0.59, "#ffffff", 0.01); eyeY = 0.52; mouthY = 0.17; mouthZ = 0.565; }
+  if (owl) {
+    for (const x of [-0.3, 0.3]) face.soft(0.2, 0.3, 0.18, x, 0.88, 0, fur, 0.06, [0, 0, x * -1.1]);
+    for (const x of [-0.2, 0.2]) face.soft(0.4, 0.42, 0.06, x, 0.42, 0.365, light, 0.02);
+    face.soft(0.15, 0.2, 0.16, 0, 0.26, 0.43, detail, 0.05).soft(0.3, 0.1, 0.4, 0, 0.78, 0.16, "#6b4a96", 0.04);
+    for (const x of [-0.2, 0.2]) eyes.soft(0.34, 0.05, 0.05, x, 0.6, 0.44, "#2f3f66", 0.02).soft(0.34, 0.05, 0.05, x, 0.3, 0.44, "#2f3f66", 0.02).soft(0.05, 0.34, 0.05, x - 0.155, 0.45, 0.44, "#2f3f66", 0.02).soft(0.05, 0.34, 0.05, x + 0.155, 0.45, 0.44, "#2f3f66", 0.02);
+    eyeZ = 0.4; lid = light; mouthY = -1;
   }
-  if (look.style === "gorro") face.soft(0.96, 0.3, 0.86, 0, 0.78, 0, top, 0.12).soft(0.99, 0.13, 0.89, 0, 0.64, 0, accent, 0.05).soft(0.2, 0.2, 0.2, 0, 1.0, 0, accent, 0.08);
-  if (look.glasses) {
-    const frame = isa ? "#2f3f66" : "#1d1410";
-    for (const x of [-0.2, 0.2]) eyes.soft(0.32, 0.045, 0.05, x, 0.5, 0.415, frame, 0.02).soft(0.32, 0.045, 0.05, x, 0.235, 0.415, frame, 0.02).soft(0.045, 0.3, 0.05, x - 0.145, 0.365, 0.415, frame, 0.02).soft(0.045, 0.3, 0.05, x + 0.145, 0.365, 0.415, frame, 0.02);
-    eyes.soft(0.1, 0.045, 0.05, 0, 0.42, 0.415, frame, 0.02);
-  }
-  if (isa) for (const x of [-0.48, 0.48]) face.soft(0.05, 0.14, 0.12, x, 0.2, 0.03, "#f2b632", 0.02);
   const head = joint(body, 0, 1.05, 0, face);
-  for (const x of [-0.2, 0.2]) {
-    eyes.soft(0.12, 0.17, 0.05, x, 0.37, 0.365, "#1d1410", 0.05).soft(0.05, 0.05, 0.03, x + 0.025, 0.41, 0.39, "#ffffff", 0.015)
-      .soft(0.17, 0.045, 0.04, x, look.glasses ? 0.57 : 0.545, 0.37, hair, 0.015, [0, 0, x * 0.5]);
-    eyes.soft(0.13, 0.07, 0.03, x * 1.5, 0.2, 0.362, "#e88a74", 0.03);
-  }
-  eyes.soft(0.2, 0.05, 0.04, 0, 0.14, 0.365, "#7a2333", 0.02).soft(0.05, 0.05, 0.04, -0.11, 0.165, 0.365, "#7a2333", 0.02).soft(0.05, 0.05, 0.04, 0.11, 0.165, 0.365, "#7a2333", 0.02);
+  for (const x of [-eyeX, eyeX]) eyes.soft(0.14, 0.19, 0.05, x, eyeY, eyeZ, id === "panda" ? "#fffaf0" : ink, 0.02).soft(0.06, 0.06, 0.03, x + 0.03, eyeY + 0.045, eyeZ + 0.026, "#ffffff", 0.01);
+  if (id === "panda") for (const x of [-eyeX, eyeX]) eyes.soft(0.1, 0.14, 0.03, x, eyeY - 0.01, eyeZ + 0.024, ink, 0.01);
+  // El pico hace de boca en las aves.
+  if (mouthY > 0) { const w = id === "rana" ? 0.4 : 0.14; eyes.soft(w, 0.04, 0.03, 0, mouthY, mouthZ, ink, 0.01); for (const x of [-1, 1]) eyes.soft(0.04, 0.07, 0.03, x * (w / 2 + 0.01), mouthY + 0.02, mouthZ, ink, 0.01); }
   head.add(eyes.build({ cast: false, receive: false }));
-  const lids = new Kit(2).soft(0.15, 0.2, 0.05, -0.2, 0.37, 0.378, skin, 0.04).soft(0.15, 0.2, 0.05, 0.2, 0.37, 0.378, skin, 0.04).build({ cast: false, receive: false });
+  const lids = new Kit(2).soft(0.17, 0.22, 0.05, -eyeX, eyeY, eyeZ + 0.03, lid, 0.02).soft(0.17, 0.22, 0.05, eyeX, eyeY, eyeZ + 0.03, lid, 0.02).build({ cast: false, receive: false });
   lids.visible = false;
   head.add(lids);
 
-  const arm = () => new Kit(2).soft(0.2, 0.34, 0.22, 0, -0.13, 0, top, 0.07).soft(0.18, 0.24, 0.2, 0, -0.38, 0.01, skin, 0.07);
-  const leg = () => new Kit(2).soft(0.25, 0.36, 0.27, 0, -0.16, 0, isa ? "#2b3440" : bottom, 0.06).soft(0.27, 0.16, 0.37, 0, -0.38, 0.04, isa ? "#7a2333" : accent, 0.06);
+  const paw = id === "panda" ? detail : fur, shoe = id === "pinguino" ? detail : owl ? "#f2b632" : accent;
+  const arm = () => new Kit(2).soft(0.2, 0.34, 0.22, 0, -0.13, 0, top, 0.07).soft(0.18, 0.24, 0.2, 0, -0.38, 0.01, paw, 0.07);
+  const leg = () => new Kit(2).soft(0.25, 0.36, 0.27, 0, -0.16, 0, bottom, 0.06).soft(0.27, 0.16, 0.37, 0, -0.38, 0.04, shoe, 0.06);
   return {
     root, body, head, lids,
     armL: joint(body, -0.42, 0.98, 0, arm()), armR: joint(body, 0.42, 0.98, 0, arm()),
     legL: joint(body, -0.16, 0.46, 0, leg()), legR: joint(body, 0.16, 0.46, 0, leg()),
   };
 }
-export const isaLook: Look = { skin: "#d89a6a", hair: "#3b211b", style: "rizos", top: "#8c2f45", bottom: "#2b3440", accent: "#f2b632", glasses: true };
+/** Isa, la guía: una búha con gafas y chaqueta. */
+export const isaLook: Look = { id: "buho", fur: "#8d68bd", light: "#fbeccb", detail: "#f2b632", top: "#8c2f45", bottom: "#2b3440", accent: "#f2b632" };
 
 /** Moneda gruesa de bloque, con cara en relieve. */
 export function coinGeometry(): Obj {

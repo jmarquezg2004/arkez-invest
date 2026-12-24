@@ -50,10 +50,13 @@
 .tw-ride-pads button { pointer-events:auto; width:4.4rem; height:4.4rem; font-size:1.5rem; border-radius:50%; }
 .tw-ride-pads button.tw-skip { width:auto; height:auto; font-size:.95rem; border-radius:2rem; }
 
-.tw-dot { display:inline-block; flex:none; width:1.15rem; height:1.15rem; border-radius:.3rem; border:2px solid var(--tw-ink); vertical-align:-.2rem; }
+.tw-face { display:inline-block; flex:none; width:1.6rem; height:1.6rem; border-radius:.45rem; border:2px solid var(--tw-ink); background-size:800% 100%; vertical-align:-.45rem; }
 .tw-turn { display:flex; align-items:center; gap:.7rem; }
-.tw-turn .tw-dot { width:2.4rem; height:2.4rem; border-radius:.55rem; }
-.tw-pocket { margin-left:auto; font-size:1.5rem; letter-spacing:.05em; }
+.tw-weeks { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; }
+.tw-weeks li { display:grid; padding-top:.35rem; border-top:5px solid #d9c7a2; font-weight:700; font-size:.92rem; color:#66584b; }
+.tw-weeks li small { font-weight:500; font-size:.8rem; }
+.tw-weeks li[data-past] { border-color:var(--tw-teal); }
+.tw-weeks li[data-on] { border-color:var(--tw-gold); color:var(--tw-ink); }
 .tw-shelves > p { display:flex; justify-content:space-between; font-variant-numeric:tabular-nums; }
 .tw-shelves > div { display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; margin-top:.35rem; }
 .tw-shelves > div > span { position:relative; display:grid; place-items:center; height:2.1rem; border:2px solid var(--tw-ink); border-radius:.4rem; background:#e3e9e8; overflow:hidden; }
@@ -94,3 +97,21 @@
 @media (prefers-reduced-motion:reduce) { .tw-shelves i { transition:none; } }
 /* Con el juego abierto se guarda el botón de Isa: tapa los controles y un niño no debe acabar en un chat. */
 body:has(.tw-stage) .isa-launch { display:none; }
+
+/* Galería de avatares */
+.tw-faces { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; }
+.tw-faces label { position:relative; cursor:pointer; }
+.tw-faces input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:inherit; }
+.tw-faces label > span { display:grid; grid-template-columns:minmax(0,1fr); height:100%; align-content:start; padding:.3rem .2rem .4rem; border:2px solid transparent; border-radius:.9rem; line-height:1.15; text-align:center; }
+.tw-faces .tw-face { width:100%; height:auto; min-width:0; aspect-ratio:1; border-radius:.7rem; margin-bottom:.3rem; }
+.tw-faces small, .tw-who small { font-size:.78rem; font-weight:500; color:#66584b; overflow-wrap:anywhere; }
+.tw-faces input:checked + span { border-color:var(--tw-ink); background:var(--tw-gold); }
+.tw-faces input:checked + span small { color:var(--tw-ink); }
+.tw-faces input:focus-visible + span { outline:3px solid var(--tw-teal); outline-offset:2px; }
+.tw-faces input:disabled + span .tw-face { opacity:.35; }
+.tw-faces label:has(input:disabled) { cursor:not-allowed; }
+.tw-who button { gap:.4rem; text-align:left; }
+.tw-who button > span { display:grid; line-height:1.15; }
+.tw-who { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.tw-who button { justify-content:flex-start; }
+.tw-turn .tw-face { width:3.4rem; height:3.4rem; border-radius:.8rem; }
