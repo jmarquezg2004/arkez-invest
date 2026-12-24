@@ -8,7 +8,9 @@ import { blockMaterial, Kit, type Obj } from "./family-tower-kit";
 import { playTime, type Play, type PlayEvent, type PlayKind, type PlayResult, type Thing } from "./family-tower-play";
 import { magic, MarketPlay, steps } from "./family-tower-market";
 import { BankPlay } from "./family-tower-bank";
-import { LookoutPlay, makePlay, nests } from "./family-tower-lookout";
+import { LookoutPlay, nests } from "./family-tower-lookout";
+import { GardenPlay, makePlay, span } from "./family-tower-garden";
+import { GardenShow } from "./family-tower-garden-stage";
 import { LookoutShow } from "./family-tower-lookout-stage";
 import { BankShow, drawBank, type Pen } from "./family-tower-bank-stage";
 import { belts, jars, shop, WorkPlay } from "./family-tower-workshop";
@@ -17,7 +19,7 @@ import { drawProduct, makeCart, makeMagicBox, makeShelf, makeTheatre } from "./f
 import type { Actor, Sound } from "./family-tower-scene";
 import { room, type VaultRoom } from "./family-tower-world";
 
-export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number; act3?: MarketPlay["act3"]; years?: number; paid?: number; trips?: number; now?: boolean; capped?: number; round?: number; safe?: number; held?: number; docked?: number; repelled?: number };
+export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number; act3?: MarketPlay["act3"]; years?: number; paid?: number; trips?: number; now?: boolean; capped?: number; round?: number; safe?: number; held?: number; docked?: number; repelled?: number; big?: number; monthly?: number; months?: number; price?: number; seeds?: number; planted?: number };
 export type Shot = { eye: Obj; look: Obj; up: Obj; fov: number; speed: number };
 export type ArcadeSetup = { kind: PlayKind; vault: number; cost: number; mode: Mode; title: string; sale: string; label(id: string): string };
 
@@ -94,7 +96,7 @@ export class Arcade {
   private flying: { from: Obj; t: number; time: number; coin: boolean; mesh?: Obj; to?(): Obj; end(): void }[] = [];
   private shown = new Map<number, Obj>(); private models = new Map<string, Obj>(); private words = new Map<string, Obj>(); private marks: Obj[] = [];
   private portal: Obj; private storm: Beast; private stageSet: Obj = null; private boxes: { box: Obj; lid: Obj; item: string }[] = []; private beast: Beast; private cart: Obj; private goods: Obj; private carried = 0; private rig: { group: Obj; heads: Obj[] } | null = null; private hits = [0, 0, 0]; private counter: Obj = null; private jars: ReturnType<typeof makeJars> | null = null; private signs: (Obj | null)[] = [null, null, null, null]; private signText = ["", "", "", ""]; private yaw = 0; private gloom = 0; readonly bank: Obj = V(-1.9, room.floor + 1.8, -4.6); private board: Obj; private parade: Obj[] = []; private done: ((r: PlayResult) => void) | null = null;
-  private bankShow: BankShow | null = null; private viewShow: LookoutShow | null = null; private pen: Pen | null = null;
+  private bankShow: BankShow | null = null; private viewShow: LookoutShow | null = null; private gardenShow: GardenShow | null = null; private pen: Pen | null = null;
   private beastSize = 0; private beastHurt = 0; private told = 0; private spare = new Group(); private matrix = new Matrix4(); private quat = new Quaternion(); private tint = new Color(); private savedFog: Obj = null; private beat = 0; private count = 0;
 
   constructor(private scene: Obj, private vault: VaultRoom, private sound: Sound, private reduced: boolean, coinShape: Obj, coinPaint: Obj, private onInfo: (i: PlayInfo) => void) {
@@ -165,7 +167,7 @@ export class Arcade {
 
   /** Dos retos corren por una vía; los demás pasan en la sala, salvo la escalada. */
   private get track() { return this.setup.kind === "tunnel" || this.setup.kind === "carts"; }
-  private get air() { return ["climb", "serve", "plan", "stack", "swing", "guard", "magic", "spread", "surf", "beam"].includes(this.setup.kind); }
+  private get air() { return ["climb", "serve", "plan", "stack", "swing", "guard", "magic", "spread", "surf", "beam", "water", "bridge", "field"].includes(this.setup.kind); }
   /** En la fábrica y en el plan el avatar se para un paso atrás para no tapar lo que mira. */
   private get back() { return this.setup.kind === "belt" ? 1.1 : this.setup.kind === "plan" || this.setup.kind === "magic" ? 2.4 : 0; }
   private get hall() { return !this.track && !this.air; }
@@ -184,7 +186,7 @@ export class Arcade {
     while (this.cart.children.length > 1) this.cart.remove(this.cart.children[1]); this.carried = 0;
     this.tube.visible = tunnel; this.dashes.visible = setup.kind === "tunnel"; this.streaks.visible = this.track;
     this.tube.count = tunnel ? RINGS * SIDES : 0;
-    if (tunnel) { this.savedFog = this.scene.fog; const back = { carts: "#ffb58a", climb: "#2b7f9c", serve: "#8adbe6", plan: "#9fe3ee", stack: "#ffb27d", swing: "#ff9d7a", guard: "#141b3d", spread: "#ffc48a", surf: "#9fe3ee", beam: "#16234a", magic: "#2a1038" }[setup.kind as string] ?? "#1b1440"; this.scene.fog = ["stack", "swing", "guard", "magic", "spread", "surf", "beam"].includes(setup.kind) ? new Fog(back, 34, 100) : setup.kind === "climb" ? new Fog(back, 13, 34) : new Fog(back, setup.kind === "serve" || setup.kind === "plan" ? 26 : 34, setup.kind === "serve" || setup.kind === "plan" ? 90 : 118); this.scene.background = new Color(back); }
+    if (tunnel) { this.savedFog = this.scene.fog; const back = { carts: "#ffb58a", climb: "#2b7f9c", serve: "#8adbe6", plan: "#9fe3ee", stack: "#ffb27d", swing: "#ff9d7a", guard: "#141b3d", spread: "#ffc48a", surf: "#9fe3ee", beam: "#16234a", water: "#bfe9e4", bridge: "#ffc9b8", field: "#aee0ef", magic: "#2a1038" }[setup.kind as string] ?? "#1b1440"; this.scene.fog = ["stack", "swing", "guard", "magic", "spread", "surf", "beam", "water", "bridge", "field"].includes(setup.kind) ? new Fog(back, 34, 100) : setup.kind === "climb" ? new Fog(back, 13, 34) : new Fog(back, setup.kind === "serve" || setup.kind === "plan" ? 26 : 34, setup.kind === "serve" || setup.kind === "plan" ? 90 : 118); this.scene.background = new Color(back); }
     // Desfile de antojos: productos girando por la sala durante la lluvia.
     if (setup.kind === "rain") this.parade = wants.filter((w) => setup.mode === "teens" || !w.teens).flatMap((w) => [w.id, w.id]).map((id) => { const m = this.model(id); this.root.add(m); return m; });
     // Escalón de salida de la montaña de precios.
@@ -195,12 +197,13 @@ export class Arcade {
     if (setup.kind === "belt" && !this.rig) { this.rig = makeBelts(); this.rig.group.position.set(0, GROUND, Z); this.root.add(this.rig.group); }
     if (setup.kind === "serve" && !this.counter) { this.counter = makeCounter(); this.counter.position.set(0, SKY, 0); this.root.add(this.counter); }
     if (setup.kind === "plan" && !this.jars) { this.jars = makeJars(); this.jars.group.position.set(0, SKY, 0); this.root.add(this.jars.group); }
-    if (this.play instanceof BankPlay || this.play instanceof LookoutPlay) {
+    if (this.play instanceof BankPlay || this.play instanceof LookoutPlay || this.play instanceof GardenPlay) {
       const self = this; this.pen ??= { sky: SKY, still: this.reduced, get clock() { return self.clock; }, blocks: this.tube, goods: this.goods, coins: this.coins, bright: this.dashes, one: this.spare, tint: this.tint, scene: this.scene, sign: (...a) => this.sign(...a), label: (id) => this.setup.label(id), burst: (...a) => this.burst(...a) };
       this.goods.count = this.dashes.count = 0; this.dashes.visible = true;
     }
     if (this.play instanceof BankPlay) { if (!this.bankShow) { this.bankShow = new BankShow(); this.root.add(this.bankShow.root); } this.bankShow.start(this.play); } else if (this.bankShow) this.bankShow.root.visible = false;
     if (this.play instanceof LookoutPlay) { if (!this.viewShow) { this.viewShow = new LookoutShow(); this.root.add(this.viewShow.root); } this.viewShow.start(this.play); } else if (this.viewShow) this.viewShow.root.visible = false;
+    if (this.play instanceof GardenPlay) { if (!this.gardenShow) { this.gardenShow = new GardenShow(); this.root.add(this.gardenShow.root); } this.gardenShow.start(this.play); } else if (this.gardenShow) this.gardenShow.root.visible = false;
     if (["tunnel", "belt", "magic"].includes(setup.kind)) { for (let i = 0; i < 90; i++) this.dashes.setColorAt(i, this.tint.set(["#5ff0e0", "#ffd766", "#5ff0e0"][i % 3])); this.dashes.instanceColor.needsUpdate = true; }
     if (this.rig) this.rig.group.visible = setup.kind === "belt"; if (this.counter) this.counter.visible = setup.kind === "serve"; if (this.jars) this.jars.group.visible = setup.kind === "plan"; this.gloom = 0;
     if (setup.kind === "belt") this.dashes.visible = true; if (setup.kind === "plan") this.streaks.visible = true;
@@ -224,7 +227,7 @@ export class Arcade {
 
   /** Venta de juguetes: vuelan a la bóveda y se vuelven monedas. */
   toys(from: number, to: number, bags = false) {
-    this.open(); for (const m of [this.rig?.group, this.counter, this.jars?.group, this.bankShow?.root, this.viewShow?.root, this.stageSet]) if (m) m.visible = false; this.setup = { ...this.setup, kind: "rain" };
+    this.open(); for (const m of [this.rig?.group, this.counter, this.jars?.group, this.bankShow?.root, this.viewShow?.root, this.gardenShow?.root, this.stageSet]) if (m) m.visible = false; this.setup = { ...this.setup, kind: "rain" };
     const ids = wants.filter((w) => !w.teens).map((w) => w.id);
     for (let i = 0; i < 8; i++) { const mesh = this.model(bags ? "saco" : ids[i % ids.length]); mesh.visible = false; this.root.add(mesh); this.flying.push({ from: this.spot(i % 2 ? 6 : -6, 1 + (i % 3), 2), t: -i * 0.16, time: 0.8, coin: false, mesh, end: () => { const at = this.bank.clone(); this.burst(at, 16, party, 5); this.wave(at, "#f2b632", 2.4); this.sound.coin(i); this.vault.setCoins(Math.round(mix(from, to, (i + 1) / 8) / 2)); } }); }
   }
@@ -245,15 +248,15 @@ export class Arcade {
       if (play.done) { this.stage = "out"; this.t = 0; this.sound.good(); this.sound.whoosh(); }
     } else this.leave(play, hero);
     if (!this.play) return;
-    this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play as MarketPlay); if (play.kind === "belt") this.factory(play, dt); if (play.kind === "serve") this.fair(); if (play.kind === "plan") this.garden(play as WorkPlay, dt); if (play.kind === "magic") this.theatre(play as MarketPlay, dt); if (play instanceof BankPlay) this.bankShow!.draw(play, this.pen!, dt); if (play instanceof LookoutPlay) this.viewShow!.draw(play, this.pen!, dt); if (play.kind === "boss") this.monster(play, dt);
+    this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play as MarketPlay); if (play.kind === "belt") this.factory(play, dt); if (play.kind === "serve") this.fair(); if (play.kind === "plan") this.garden(play as WorkPlay, dt); if (play.kind === "magic") this.theatre(play as MarketPlay, dt); if (play instanceof BankPlay) this.bankShow!.draw(play, this.pen!, dt); if (play instanceof LookoutPlay) this.viewShow!.draw(play, this.pen!, dt); if (play instanceof GardenPlay) this.gardenShow!.draw(play, this.pen!, dt); if (play.kind === "boss") this.monster(play, dt);
     if (play.kind === "rain") this.parade.forEach((m, i) => { const a = this.clock * 0.7 + (i / this.parade.length) * Math.PI * 2; m.position.set(Math.cos(a) * 5.4, room.floor + 3.5 + Math.sin(this.clock * 2 + i) * 0.25, -1.6 + Math.sin(a) * 1.8); m.rotation.set(0, this.clock * 1.6 + i, Math.sin(this.clock * 2 + i) * 0.2); m.scale.setScalar(0.42 * pop(this.t * 1.2 - i * 0.1 + (this.stage === "in" ? 0 : 9))); });
-    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: play.kind === "spread" ? playTime.spread * ((play as LookoutPlay).act4 === "fill" ? (play as LookoutPlay).left / ((play as LookoutPlay).round ? nests.think : nests.first) : 1) : play instanceof MarketPlay && play.kind !== "carts" ? playTime[play.kind] * (play.kind === "climb" ? play.hop ? 1 : play.left / steps.think : play.act3 === "pick" ? play.left / magic.think : 1) : Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.kind === "magic" ? play.round + 1 : play.level, levels: play.kind === "magic" ? magic.rounds : play.levels, act3: play.act3 }), ...(play.kind === "belt" && { capped: play.fixed }), ...(play instanceof BankPlay && { years: play.years, paid: play.at, trips: play.trips, now: ["suelta", "salta"].includes(play.cue) }), ...(play instanceof LookoutPlay && { round: play.round + 1, safe: play.fixed, held: play.held, docked: play.docked, repelled: play.repelled, now: ["lanza", "fuera"].includes(play.cue) }) }); }
+    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: play.kind === "bridge" ? playTime.bridge * ((play as GardenPlay).act5 === "choose" ? (play as GardenPlay).left / span.think : 1) : play.kind === "spread" ? playTime.spread * ((play as LookoutPlay).act4 === "fill" ? (play as LookoutPlay).left / ((play as LookoutPlay).round ? nests.think : nests.first) : 1) : play instanceof MarketPlay && play.kind !== "carts" ? playTime[play.kind] * (play.kind === "climb" ? play.hop ? 1 : play.left / steps.think : play.act3 === "pick" ? play.left / magic.think : 1) : Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.kind === "magic" ? play.round + 1 : play.level, levels: play.kind === "magic" ? magic.rounds : play.levels, act3: play.act3 }), ...(play.kind === "belt" && { capped: play.fixed, now: (play as WorkPlay).ready }), ...(play instanceof BankPlay && { years: play.years, paid: play.at, trips: play.trips, now: ["suelta", "salta"].includes(play.cue) }), ...(play instanceof LookoutPlay && { round: play.round + 1, safe: play.fixed, held: play.held, docked: play.docked, repelled: play.repelled, now: ["lanza", "fuera"].includes(play.cue) }), ...(play instanceof GardenPlay && { round: play.round + 1, levels: span.rounds, big: play.ripe, monthly: play.plank, months: play.months, price: play.price, seeds: play.seeds, planted: play.planted, now: ["riega", "pon"].includes(play.cue) }) }); }
   }
 
   // Entrada: un portal escupe al avatar, cae con onda expansiva y cuenta 3, 2, 1.
   private enter(play: Play, hero: Actor, dt: number) {
     const k = this.t / INTRO, fall = clamp((this.t - 0.35) / 0.75), tunnel = this.track;
-    if (this.air) { play.y = 0; this.pose(play, hero, 0); hero.root.position.y += this.reduced ? 0 : (1 - fall * fall) * 7; hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); if (fall >= 1 && this.beat === 0) { this.beat = 1; const at = play instanceof BankPlay || play instanceof LookoutPlay ? hero.root.position.clone() : this.spot(0, 0.1, 0); this.burst(at, 40, party, 8); this.wave(at, "#f2b632", 5, true); this.shake = 0.6; this.sound.boom(); } }
+    if (this.air) { play.y = 0; this.pose(play, hero, 0); hero.root.position.y += this.reduced ? 0 : (1 - fall * fall) * 7; hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); if (fall >= 1 && this.beat === 0) { this.beat = 1; const at = play instanceof BankPlay || play instanceof LookoutPlay || play instanceof GardenPlay ? hero.root.position.clone() : this.spot(0, 0.1, 0); this.burst(at, 40, party, 8); this.wave(at, "#f2b632", 5, true); this.shake = 0.6; this.sound.boom(); } }
     else if (tunnel) { play.s += 9 * dt * clamp(this.t); this.pose(play, hero, dt); hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); }
     else {
       hero.root.position.set(0, GROUND + (this.reduced ? 0 : (1 - fall * fall) * 4.2), Z + this.back); hero.root.rotation.set(0, (this.reduced ? 1 : ease(fall)) * Math.PI * (play.kind === "boss" ? 5 : 4) , 0);
@@ -275,7 +278,7 @@ export class Arcade {
 
   // Salida: el avatar gira y se lo traga el portal.
   private leave(play: Play, hero: Actor) {
-    const k = clamp(this.t / OUTRO), deep = this.track ? play.s : 0, high = play.kind === "climb" ? play.y : play.kind === "stack" ? (play as BankPlay).lift : play.kind === "swing" ? (play as BankPlay).py - 1.75 : play.kind === "surf" ? this.viewShow!.rise(play as LookoutPlay) : 0, wide = play.kind === "swing" ? (play as BankPlay).px : play.x, at = this.spot(wide, 1.1 + high, deep);
+    const k = clamp(this.t / OUTRO), deep = this.track ? play.s : 0, high = play.kind === "climb" ? play.y : play.kind === "stack" ? (play as BankPlay).lift : play.kind === "swing" ? (play as BankPlay).py - 1.75 : play.kind === "surf" ? this.viewShow!.rise(play as LookoutPlay) : 0, wide = play.kind === "swing" ? (play as BankPlay).px : play.x, at = this.spot(wide, 1.1 + high, play instanceof GardenPlay && play.kind === "field" ? play.pz : deep);
     if (!this.portal.visible) { this.portal.visible = true; this.burst(at, 60, party, 9); this.wave(at, "#f2b632", 6); this.shown.forEach((m) => m.removeFromParent()); this.shown.clear(); play.things.length = 0; }
     this.place(this.portal, wide, 1.1 + high, this.track ? play.s + 1.4 : -1);
     this.portal.children.forEach((r: Obj, i: number) => { r.rotation.z = this.clock * (i % 2 ? 6 : -5); r.scale.setScalar(Math.max(0.001, pop(k * 2.4 - i * 0.1) * 1.25)); });
@@ -312,6 +315,7 @@ export class Arcade {
     }
     if (play instanceof BankPlay) { this.bankShow!.pose(play, hero, this.pen!, this.punch); return; }
     if (play instanceof LookoutPlay) { this.viewShow!.pose(play, hero, this.pen!, this.punch); return; }
+    if (play instanceof GardenPlay) { this.gardenShow!.pose(play, hero, this.pen!); return; }
     // Al jefe se le da la espalda a la cámara; en la lluvia corre de lado.
     const face = play.kind === "boss" && play.stage === 0 || play.kind === "belt" || play.kind === "serve" || play.kind === "plan" || play.kind === "magic" ? Math.PI : Math.sign(play.vx) * run * 1.25, turn = Math.atan2(Math.sin(face - this.yaw), Math.cos(face - this.yaw));
     this.yaw += turn * (dt ? Math.min(1, dt * 14) : 1); this.place(hero.root, play.x, play.y, this.back); hero.root.rotateY(this.yaw);
@@ -399,6 +403,17 @@ export class Arcade {
     else if (e.type === "shoo") { this.say(`${this.setup.label("erahonesto")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", this.spot(e.x * 0.7, 3.4, e.z)); s.bad(); }
     else if (e.type === "scammed") { this.burst(at, 50, ["#e8322c", "#1d1410", "#ffd766"], 10, 0.26); this.wave(at, "#ff6b5e", 5); this.say(`${this.setup.label("estafado")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", this.spot(e.x * 0.7, 3, e.z)); this.shake = 0.9; s.boom(); s.bad(); }
     else if (e.type === "lost") { this.burst(at, 10, ["#a9d8ff"], 4, 0.16); s.note(240, 0, 0.3, "sine", 0.05); }
+    else if (e.type === "splash") { this.gardenShow!.pour(); s.note(700, 0, 0.1, "sine", 0.07); s.note(520, 0.06, 0.14, "sine", 0.06); }
+    else if (e.type === "sprout") { this.burst(at, 22, ["#86c66b", "#ffd766", "#ffffff"], 6, 0.18); this.wave(at, "#8dffcf", 3); if (play.kind === "water") this.say(this.setup.label("creceelarbol"), "#b6ff9a", at); s.note(520, 0, 0.14, "triangle", 0.07); s.note(780, 0.08, 0.16, "triangle", 0.06); }
+    else if (e.type === "ripe") { this.burst(at, 28, ["#e8604c", "#ffd766", "#ffffff"], 8, 0.2); this.wave(at, "#ffd766", 3.4); this.say(`+$${e.amount}`, "#ffd766", at); this.punch = 0.4; s.coin(Math.min(14, play.combo)); }
+    else if (e.type === "wither") { this.burst(at, 18, ["#b98d62", "#8a5a34"], 5, 0.18); this.say(`${this.setup.label("seseco")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", at); s.bad(); }
+    else if (e.type === "dial") s.note(360 + (play as GardenPlay).plank * 50, 0, 0.08, "square", 0.05);
+    else if (e.type === "plank") { this.burst(at, 12, ["#d9a05b", "#fff3d6"], 5, 0.16); this.shake = 0.25; s.note(140, 0, 0.12, "square", 0.08); s.coin(3); }
+    else if (e.type === "meet") { this.burst(at, 90, party, 12, 0.26); this.wave(at, "#8dffcf", 7); this.say(`${this.setup.label("justo")} +$${e.amount}`, "#8dffcf", V(0, SKY + 2.4, 1)); this.punch = 0.8; s.good(); s.coin(9); }
+    else if (e.type === "over") { this.burst(at, 40, ["#ffd766", "#8dffcf"], 9, 0.22); this.wave(at, "#ffd766", 5); this.say(`${this.setup.label("sobro")} +$${e.amount}`, "#ffe58a", V(0, SKY + 2.4, 1)); s.good(); }
+    else if (e.type === "short") { this.burst(at, 30, ["#ffffff", "#ffeadf"], 7, 0.24); this.say(`${this.setup.label("falto")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", V(0, SKY + 2.4, 1)); this.shake = 0.5; s.bad(); }
+    else if (e.type === "plant") { this.burst(at, 40, ["#8a5a34", "#86c66b", "#ffd766"], 8, 0.2); this.wave(at, "#8dffcf", 4, true); this.say(this.setup.label("sembraste"), "#8dffcf", at); s.go(); }
+    else if (e.type === "goat") { this.burst(at, 40, ["#fffaf0", "#e8604c", "#ffd766"], 9, 0.22); this.say(`${this.setup.label("antojo")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", at); this.shake = 0.8; s.boom(); s.bad(); }
     else if (e.type === "win") { this.slow = 1; this.shake = 1; this.burst(at, 130, [...party, "#6a5bc0"], 14, 0.34); this.wave(at, "#ffcc33", 9); this.wave(at, "#ffffff", 6); s.boom(); s.good(); }
     else if (e.type === "away") { this.shake = 0.8; s.roar(); }
   }
@@ -408,7 +423,7 @@ export class Arcade {
     let coins = 0, mark = 0;
     const put = (o: Obj, size: number) => { o.scale.setScalar(size); o.updateMatrix(); if (coins < 140) this.coins.setMatrixAt(coins++, o.matrix); };
     const seen = new Set<number>();
-    for (const t of play instanceof BankPlay || play instanceof LookoutPlay ? [] : play.things) {
+    for (const t of play instanceof BankPlay || play instanceof LookoutPlay || play instanceof GardenPlay ? [] : play.things) {
       const far = this.track ? t.z - play.s : 0;
       if (play instanceof MarketPlay && t.kind === "step" && (t.level! > play.level + 1 || t.y < play.y - 9)) continue;
       if (far > 100 || far < -8) continue;
@@ -524,6 +539,8 @@ export class Arcade {
     one.scale.setScalar(1); this.dashes.count = n; this.dashes.instanceMatrix.needsUpdate = true;
     const mine = belts.reduce((a, b) => Math.abs(b - play.x) < Math.abs(a - play.x) ? b : a);
     this.rig!.heads.forEach((head, i) => { this.hits[i] = Math.max(0, this.hits[i] - dt * 5); head.position.y = 2.4 - Math.sin(Math.min(1, this.hits[i]) * Math.PI) * 0.75 + (belts[i] === mine ? Math.sin(this.clock * 8) * 0.05 : 0.15); head.scale.setScalar(belts[i] === mine ? 1.15 : 0.85); });
+    // Las primeras botellas llevan el aviso de la tecla justo encima.
+    const now = play.fixed < 5 && (play as WorkPlay).ready; this.sign(0, now ? this.setup.label("tapa") : "", "#8dffcf", mine, GROUND - SKY + 2.2, Z - 0.6, 0.5 + Math.abs(Math.sin(this.clock * 9)) * 0.06);
     if (!this.reduced && Math.random() < dt * 14) this.burst(V((Math.random() - 0.5) * 7, room.floor + 2.5, -4.4), 2, ["#ffffff", "#d7f4ff"], 1.6, 0.3, -0.3);
   }
 
@@ -677,6 +694,7 @@ export class Arcade {
   mood(): { day: number; color: Obj } | null {
     if (this.play instanceof BankPlay) { const day = this.bankShow!.day(this.play); return day < 0.99 ? { day, color: this.tint.set("#ffd9a0") } : null; }
     if (this.play instanceof LookoutPlay) return { day: this.viewShow!.day(this.play), color: this.tint.set("#ffd9a0") };
+    if (this.play instanceof GardenPlay) return null;
     if (!this.play || !this.hall) return null;
     if (this.setup.kind === "belt") return { day: 0.72, color: this.tint.set("#ffd08a") };
     const boss = this.setup.kind !== "rain", gold = boss ? this.play.stage === 1 && this.play.won : this.play.stage === 2;
@@ -687,7 +705,7 @@ export class Arcade {
   shot(aspect: number): Shot {
     const play = this.play!, tall = aspect < 1, inn = this.stage === "in" ? clamp(this.t / (INTRO * 0.8)) : 1, k = this.reduced ? 1 : ease(inn), kick = this.reduced ? 0 : this.shake * this.shake * 0.3, jolt = (n: number) => Math.sin(this.clock * (53 + n * 17)) * kick;
     let shot: Shot;
-    if (play instanceof BankPlay) shot = this.bankShow!.shot(play, tall, k, SKY); if (play instanceof LookoutPlay) shot = this.viewShow!.shot(play, tall, k, SKY);
+    if (play instanceof BankPlay) shot = this.bankShow!.shot(play, tall, k, SKY); else if (play instanceof LookoutPlay) shot = this.viewShow!.shot(play, tall, k, SKY); else if (play instanceof GardenPlay) shot = this.gardenShow!.shot(play, tall, k, SKY);
     else if (play.kind === "belt") {
       shot = { eye: V(mix(-3, play.x, k), GROUND + mix(2, 4.85, k), Z + mix(-2, tall ? 6 : 4.5, k)), look: V(play.x, GROUND + (tall ? 0.2 : 0.5), Z - 1.8), up: V(0, 1, 0), fov: tall ? 78 : 60, speed: 7 };
     } else if (play.kind === "serve") {

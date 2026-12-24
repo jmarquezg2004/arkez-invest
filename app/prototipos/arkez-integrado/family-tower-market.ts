@@ -5,7 +5,7 @@ import { Play, prices, type PlayKind, type Thing } from "./family-tower-play.ts"
 
 export const market = { list: 6, food: 2, want: 3, jar: 1, corner: 2, gap: 3.9, saves: 6, fooled: 3 };
 /** Montaña de precios: escalones, separación a los lados, segundos para pensar cada uno y lo que dura el salto. */
-export const steps = { count: 8, wide: 2.3, think: 9, hop: 0.75, helped: 2 };
+export const steps = { count: 8, wide: 2.3, think: 4, hop: 0.75, helped: 2 };
 /** Magia de precios: puestos de las cajas, rondas y qué tan atrás están. */
 export const magic = { spots: [-2.7, 0, 2.7], rounds: 4, z: -3, arc: 1.5, think: 8 };
 export type Box = { spot: number; x: number; z: number; from: number; to: number; item: string; price: number; best: boolean; lid: number; open: boolean };

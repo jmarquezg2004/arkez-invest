@@ -152,6 +152,7 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw-count { justify-content:flex-start; padding-top:max(17vh,6rem); background:none; }
 .tw-count .tw-title { animation:tw-away .3s 1.05s forwards; }
 .tw-count p { max-width:30rem; padding:.45rem 1rem; font-weight:700; color:var(--tw-ink); background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:1.4rem; }
+.tw-count .tw-keys li { padding:.35rem 1rem .35rem .4rem; font-size:1.1rem; color:var(--tw-ink); background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:1.4rem; }
 .tw-count > div { position:relative; height:9rem; width:100%; }
 .tw-count b, .tw-go { position:absolute; inset:0; font-size:8rem; line-height:1; font-weight:900; color:#fff; -webkit-text-stroke:.6rem var(--tw-ink); paint-order:stroke fill; opacity:0; animation:tw-beat .45s 1.2s both; }
 .tw-count b:nth-child(2) { animation-delay:1.65s; }
@@ -233,8 +234,12 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw-ride-pads > div { display:grid; justify-items:center; gap:.5rem; }
 .tw .tw-ride-pads button { touch-action:none; }
 .tw .tw-ride-pads button.tw-jump { width:auto; min-width:7.5rem; height:4.4rem; padding:0 1.3rem; font-size:1.35rem; border-width:3px; border-radius:3rem; background:var(--tw-gold); }
-.tw-ride-pads .tw-cross { display:grid; grid-template:repeat(3,3.3rem) / repeat(3,3.3rem); gap:.15rem; }
-.tw .tw-ride-pads .tw-cross button { width:3.3rem; height:3.3rem; padding:0; font-size:1.25rem; user-select:none; -webkit-user-select:none; }
-.tw .tw-ride-pads .tw-cross button:active { background:var(--tw-gold); transform:scale(.93); }
+.tw-cross { display:grid; grid-template:repeat(3,3.3rem) / repeat(3,3.3rem); gap:.15rem; }
+.tw .tw-cross button { width:3.3rem; height:3.3rem; padding:0; font-size:1.25rem; user-select:none; -webkit-user-select:none; }
+.tw .tw-cross button:active { background:var(--tw-gold); transform:scale(.93); }
 .tw .tw-ride-pads .tw-jump:active { transform:scale(.93); }
 @media (prefers-reduced-motion:reduce) { .tw-ride-now b { animation:none; } }
+
+/* Lo ganado en el viaje, en grande y aparte. */
+.tw .tw-results > li > .tw-trip { flex-wrap:wrap; gap:.3rem; margin-top:.4rem; padding:.35rem .8rem; font-weight:600; color:var(--tw-ink); background:var(--tw-gold); border:2px solid var(--tw-ink); border-radius:1rem; }
+.tw-trip b { font-size:1.15em; }

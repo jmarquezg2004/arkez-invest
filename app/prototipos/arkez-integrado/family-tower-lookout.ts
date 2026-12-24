@@ -8,6 +8,8 @@ import { clamp, Play, type PlayKind, type PlayResult, type Thing } from "./famil
 export const nests = { spots: [-2.7, 0, 2.7], rounds: 3, eggs: 6, pay: 2, first: 12, think: 9.5, high: 3.3 };
 /** Ola del mercado: segundos, monedas del camino, premio por aguantar la caída y lo que cuesta soltarse. */
 export const wave = { time: 28, coin: 1, held: 2, fall: 2, need: 0.12, slow: 4.4, pace: 6.3 };
+/** Tabla: media tabla, medio centro verde, empuje al comienzo y después, y velocidad del avatar. */
+export const plank = { half: 2.7, green: 1, soft: 1.1, hard: 1.9, walk: 4.6 };
 /** Faro: carriles del mar, dónde aparecen y dónde atracan los barcos, y lo que vale cada decisión. */
 export const sea = { lanes: [-4, 0, 4], from: -22, dock: -3.4, boats: 10, good: 3, bad: 2, scam: 3, shoo: 1, read: 0.35 };
 
@@ -73,28 +75,33 @@ export class LookoutPlay extends Play {
   private part(s: number) { let i = 1; while (i < this.knots.length - 1 && this.knots[i].s < s) i++; return [this.knots[i - 1], this.knots[i]] as const; }
   height(s: number) { const [a, b] = this.part(Math.max(0, s)), k = clamp((s - a.s) / (b.s - a.s), 0, 1); return a.y + (b.y - a.y) * (1 - Math.cos(k * Math.PI)) / 2; }
   slope(s: number) { return (this.height(s + 0.2) - this.height(s - 0.2)) / 0.4; }
-  /** Hacia dónde hay que inclinarse: 1 en la subida, −1 en la caída. */
+  /** Hacia dónde va el mercado: 1 en la subida, −1 en la caída. */
   get need() { const g = this.slope(this.far); return g > wave.need ? 1 : g < -wave.need ? -1 : 0; }
+  private side = 0; private kick = 0;
   private surf(dt: number) {
     if (this.stage === 1) { this.far += dt * 3; if (this.time >= this.over) this.done = true; return; }
-    const { need } = this, teens = this.opts.mode === "teens", was = this.far;
+    const { need } = this, teens = this.opts.mode === "teens", was = this.far, { half, soft, hard, walk } = plank;
     this.far += dt * (this.far < 34 ? wave.slow : wave.pace) * (teens && this.far > 34 ? 1.08 : 1);
-    this.stun = Math.max(0, this.stun - dt);
-    if (this.stun > 0) this.wobble = 0;
+    this.stun = Math.max(0, this.stun - dt); this.kick = Math.max(0, this.kick - dt);
+    if (this.stun > 0) { this.wobble = 0; this.x = this.vx = 0; }
     else {
-      // Con la tecla correcta se recupera el equilibrio; sin ella, o al revés, se pierde.
-      const rate = need && this.dir !== need ? (teens ? 0.95 : 0.78) * (this.dir ? 1.4 : 1) : -1.8;
-      this.wobble = clamp(this.wobble + rate * dt, 0, 1);
+      // La ola empuja hacia la punta de abajo; las flechas mueven al avatar al instante y siempre le ganan.
+      const push = -clamp(this.slope(this.far) / 0.28, -1, 1) * (this.far < 34 ? soft : hard) * (teens ? 1.2 : 1), go = this.dir || (this.kick ? this.side : 0);
+      this.vx = go * walk + push; const to = this.x + this.vx * dt; this.x = clamp(to, -half, half);
+      // Solo se cae quien se deja llevar hasta la punta: primero se tambalea y todavía puede volver.
+      this.wobble = clamp(this.wobble + (Math.abs(to) >= half && Math.sign(push) === Math.sign(to) && go !== -Math.sign(to) ? 1.6 : -3) * dt, 0, 1);
       if (this.wobble >= 1) {
         this.wobble = 0; this.stun = 1.2; this.falls += 1; this.combo = 0; this.clean = false; this.wrong.push(need < 0 ? "panico" : "ola");
-        this.say("wipeout", { x: 0, y: 0, z: 0 }, this.lose(wave.fall));
+        this.say("wipeout", { x: this.x, y: 0, z: 0 }, this.lose(wave.fall)); this.x = 0;
       }
     }
     // Quien aguanta toda la caída recibe el premio al empezar la subida.
     if (need < 0 && !this.dropping) { this.dropping = true; this.clean = this.stun === 0; }
-    if (need > 0 && this.dropping) { this.dropping = false; if (this.clean) { this.held += 1; this.combo += 1; this.say("held", { x: 0, y: 1.6, z: 0 }, this.gain(wave.held)); } }
-    for (let c = this.coins; coinAt(c) <= this.far; c++) { this.coins = c + 1; if (coinAt(c) > was - 1 && !this.stun && this.wobble < 0.6) { this.combo += 1; this.fixed += 1; this.say("coin", { x: 0, y: 1, z: 0 }, this.gain(wave.coin)); } }
-    if (this.time >= wave.time - 1.6) { this.stage = 1; this.over = this.time + 1.6; this.won = this.held >= 3 && this.falls < 3; this.say("win", { x: 0, y: 1.6, z: 0 }); }
+    // Aguantar es no dejarse arrastrar hasta la punta.
+    if (Math.abs(this.x) >= plank.half - 0.05) this.clean = false;
+    if (need > 0 && this.dropping) { this.dropping = false; if (this.clean && Math.abs(this.x) < plank.half * 0.75) { this.held += 1; this.combo += 1; this.say("held", { x: 0, y: 1.6, z: 0 }, this.gain(wave.held)); } }
+    for (let c = this.coins; coinAt(c) <= this.far; c++) { this.coins = c + 1; if (coinAt(c) > was - 1 && !this.stun && Math.abs(this.x) <= plank.green) { this.combo += 1; this.fixed += 1; this.say("coin", { x: 0, y: 1, z: 0 }, this.gain(wave.coin)); } }
+    if (this.time >= wave.time - 1.6) { this.stage = 1; this.over = this.time + 1.6; this.won = this.held >= 3 && this.falls < 2; this.say("win", { x: 0, y: 1.6, z: 0 }); }
   }
   /** Primera moneda que todavía no pasa. */
   get coin() { return this.coins; }
@@ -133,14 +140,14 @@ export class LookoutPlay extends Play {
   }
 
   /** Rótulo que dice qué hacer en este instante. */
-  get cue(): "reparte" | "lanza" | "tormenta" | "caida" | "subida" | "fuera" | "bueno" | "alumbra" | "" {
+  get cue(): "reparte" | "lanza" | "tormenta" | "caida" | "subida" | "centro" | "fuera" | "bueno" | "alumbra" | "" {
     if (this.done || this.stage) return "";
     if (this.kind === "spread") return this.act4 === "storm" ? "tormenta" : this.act4 === "fill" && this.hand ? this.load.some((n) => n > 1) && this.load.some((n) => !n) ? "reparte" : "lanza" : "";
-    if (this.kind === "surf") return this.need < 0 ? "caida" : this.need > 0 ? "subida" : "";
+    if (this.kind === "surf") return this.stun ? "" : this.x > plank.green * 0.8 ? "caida" : this.x < -plank.green * 0.8 ? "subida" : "centro";
     const t = this.target; if (t && this.read(t)) return t.level! > 4 ? "" : t.urgent ? "fuera" : "bueno";
     return this.things.some((b) => !b.paid && b.level! < 5 && !this.read(b) && b !== t) ? "alumbra" : "";
   }
-  override nudge(side: number) { if (this.kind === "beam" && !this.done) { const to = clamp(this.lane + Math.sign(side), 0, 2); if (to !== this.lane) { this.lane = to; this.say("turn", { x: sea.lanes[to], y: 1, z: 0 }); } } }
+  override nudge(side: number) { if (this.kind === "surf") { this.side = Math.sign(side); this.kick = 0.16; } if (this.kind === "beam" && !this.done) { const to = clamp(this.lane + Math.sign(side), 0, 2); if (to !== this.lane) { this.lane = to; this.say("turn", { x: sea.lanes[to], y: 1, z: 0 }); } } }
   override act() { if (this.done) return; if (this.kind === "spread") this.toss(); else if (this.kind === "beam") this.horn(); }
   override result(): PlayResult { return { ...super.result(), sold: this.kind === "spread" ? this.tidy : this.kind === "surf" ? this.held : this.repelled }; }
 }

@@ -51,6 +51,8 @@ export class WorkPlay extends Play {
     }
     if (this.time >= 26) this.done = true;
   }
+  /** Botella buena justo bajo el sello del jugador: es el momento de oprimir ▼. */
+  get ready() { const x = near(belts, this.x); return this.kind === "belt" && this.things.some((b) => b.kind === "bottle" && b.item === "limonada" && !b.paid && !b.gone && b.x === x && Math.abs(b.z - stampZ) < 0.8); }
   private stamp() {
     if (this.rest > 0) return; this.rest = 0.22;
     const x = near(belts, this.x), at = { x, y: 1, z: stampZ }, t = this.things.filter((b) => b.kind === "bottle" && !b.paid && !b.gone && b.x === x && Math.abs(b.z - stampZ) < 1).sort((a, b) => Math.abs(a.z - stampZ) - Math.abs(b.z - stampZ))[0];

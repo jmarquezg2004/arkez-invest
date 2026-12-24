@@ -4,7 +4,7 @@ import { type Frame, laneWidth, Rail, Track } from "./family-tower-rail.ts";
 export type Loot = "coin" | "ice" | "game";
 export type RideItem = { s: number; lane: number; high: number; kind: Loot | "block" | "green" | "ring"; taken?: boolean };
 export type RideScore = { coins: number; treats: number; games: number; flew?: boolean };
-export type RideEvent = { type: Loot | "ring" | "loop" | "crash" | "shield" | "green" | "land" | "jump" | "touch" | "park"; s: number };
+export type RideEvent = { type: Loot | "ring" | "loop" | "crash" | "shield" | "green" | "land" | "jump" | "touch" | "park"; s: number; amount?: number };
 export const carGap = 1.95;
 const lanes = [-1, 0, 1];
 
@@ -128,7 +128,7 @@ export class Ride {
         if (this.y > 0.55) continue;
         for (const other of this.items) if (other.kind === "block" && other.s === item.s) other.taken = true;
         if (this.shield) { this.shield = false; this.log.push({ type: "shield", s: item.s }); continue; }
-        this.v *= 0.4; this.turbo = 0; this.streak = 0; mine.coins = Math.max(0, mine.coins - 2); this.log.push({ type: "crash", s: item.s }); continue;
+        this.v *= 0.4; this.turbo = 0; this.streak = 0; { const amount = Math.min(2, mine.coins); mine.coins -= amount; this.log.push({ type: "crash", s: item.s, amount }); } continue;
       }
       if (!this.flight && Math.abs(item.high - this.y) > 1.1) continue;
       item.taken = true; this.log.push({ type: item.kind, s: item.s });

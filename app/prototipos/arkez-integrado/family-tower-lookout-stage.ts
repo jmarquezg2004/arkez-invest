@@ -1,6 +1,6 @@
 // Lo que se ve en El Mirador: terraza, canastas en globos sobre la ciudad, la ola del mercado y el faro contra estafas.
 import { AdditiveBlending, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PointLight, RingGeometry, Vector3 } from "three";
-import { coinAt, LookoutPlay, nests, sea } from "./family-tower-lookout";
+import { coinAt, LookoutPlay, nests, sea, plank } from "./family-tower-lookout";
 import { glowMaterial, Kit, metalMaterial, type Doll, type Obj } from "./family-tower-kit";
 import type { Pen } from "./family-tower-bank-stage";
 import { room } from "./family-tower-world";
@@ -65,7 +65,7 @@ export class LookoutShow {
     this.bolt = new Kit().box(0.3, 1.1, 0.12, 0.16, -0.9, 0.1, "#ffe14d", [0, 0, -0.4]).box(0.7, 0.24, 0.12, 0, -1.4, 0.1, "#ffe14d").box(0.26, 1.2, 0.12, -0.16, -2, 0.1, "#ffe14d", [0, 0, -0.4]).build({ material: glowMaterial, cast: false }); this.cloud.add(this.bolt); this.deck.add(this.cloud);
 
     // Tabla de surf.
-    const s = new Kit(2).soft(2.5, 0.16, 0.74, 0, 0, 0, "#fff3d6", 0.08).soft(2.2, 0.19, 0.2, 0, 0, 0, red, 0.06).soft(0.5, 0.2, 0.62, 0.95, 0.01, 0, gold, 0.07).box(0.3, 0.4, 0.06, -0.95, -0.22, 0, ink, [0, 0, 0.3]); this.board.add(s.build({ ink: true }));
+    const s = new Kit(2).soft(plank.half * 2 + 0.9, 0.2, 1.3, 0, 0, 0, "#fff3d6", 0.09); for (const e of [-1, 1]) s.soft(0.8, 0.24, 1.14, e * plank.half, 0.01, 0, red, 0.08).soft(0.5, 0.22, 1.2, e * (plank.half - 0.8), 0.01, 0, gold, 0.07); s.soft(plank.green * 2, 0.26, 1.34, 0, 0.01, 0, "#3fd07f", 0.08); this.board.add(s.build({ ink: true }));
 
     // Puerto: faro con balcón y tres muelles.
     const p = new Kit(2); [0, 1, 2, 3].forEach((i) => p.tube(1.5 - i * 0.12, 1.62 - i * 0.12, 1.5, 0, -4.7 + i * 1.5, 3.4, i % 2 ? cream : red, [0, 0, 0], 24)); p.tube(1.95, 1.7, 0.3, 0, 1.36, 3.4, "#27424f", [0, 0, 0], 28);
@@ -88,6 +88,11 @@ export class LookoutShow {
   }
   /** Altura del avatar en la ola, medida desde la cámara. */
   rise(play: LookoutPlay) { return play.height(play.far) * tall - this.base; }
+  /** La tabla flota sobre la ola: apoya las dos puntas y nunca se hunde en la cresta. */
+  private float(play: LookoutPlay) {
+    const at = (x: number) => play.height(play.far + x) * tall, w = plank.half, g = Math.atan((at(w) - at(-w)) / (2 * w)); let y = -99;
+    for (let x = -w; x <= w; x += 0.45) y = Math.max(y, at(x) - x * Math.tan(g)); return { g, y: y - this.base };
+  }
   horn() { this.honk = 1; }
   strike() { this.flash = 1; }
 
@@ -97,10 +102,10 @@ export class LookoutShow {
       const run = Math.min(1, Math.abs(play.vx) / 4), step = Math.sin(c * 15) * run * 0.8; r.position.set(play.x, Y + Math.abs(step) * 0.08, 0.5); r.rotation.set(0, Math.sign(play.vx) * run * 0.8, 0);
       hero.legL.rotation.x = step; hero.legR.rotation.x = -step; const hide = play.act4 === "storm"; hero.armL.rotation.set(punch > 0.2 ? -2.9 : hide ? -2.4 : play.hand ? -1.2 : -step, 0, hide ? -0.6 : 0.2); hero.armR.rotation.set(punch > 0.2 ? -2.9 : hide ? -2.4 : play.hand ? -1.2 : step, 0, hide ? 0.6 : -0.2); if (hide && !still) hero.body.rotation.z = Math.sin(c * 24) * 0.04;
     } else if (play.kind === "surf") {
-      const g = Math.atan(play.slope(play.far) * tall), y = this.rise(play), wet = play.stun > 0, lean = wet ? 0 : -play.dir * 0.2 + (still ? 0 : Math.sin(c * 17) * play.wobble * 0.42), jump = play.stage ? Math.abs(Math.sin(c * 5)) * 0.9 : 0;
+      const { g, y } = this.float(play), wet = play.stun > 0, lean = wet ? 0 : -Math.sign(play.x) * play.wobble * 0.5 + (still ? 0 : Math.sin(c * 17) * play.wobble * 0.3), run = play.dir ? Math.sin(c * 16) * 0.8 : 0, jump = play.stage ? Math.abs(Math.sin(c * 5)) * 0.9 : 0;
       this.board.position.set(0, Y + y + 0.16 + (wet ? 0.1 : 0), 0); this.board.rotation.set(wet && !still ? Math.sin(c * 4) * 0.5 : 0, 0, g);
-      r.position.set(-Math.sin(g) * 0.2, Y + y + (wet ? -0.55 + Math.sin(c * 6) * 0.12 : 0.25) + jump, wet ? 0.9 : 0); r.rotation.set(0, wet ? 0 : 0.75, 0); hero.body.rotation.z = lean + g * 0.5;
-      hero.legL.rotation.x = wet ? 0 : 0.35; hero.legR.rotation.x = wet ? 0 : -0.35; hero.armL.rotation.set(wet || play.stage ? -2.9 : -1.5, 0, -0.5 - play.wobble); hero.armR.rotation.set(wet || play.stage ? -2.9 : -1.2 + play.wobble, 0, 0.6 + play.wobble);
+      r.position.set(play.x * Math.cos(g) - Math.sin(g) * 0.12, Y + y + play.x * Math.sin(g) + (wet ? -0.55 + Math.sin(c * 6) * 0.12 : 0.27) + jump, wet ? 1.5 : 0); r.rotation.set(0, wet ? 0 : play.dir * 1.2 || 0.2, 0); hero.body.rotation.z = lean;
+      hero.legL.rotation.x = wet ? 0 : run; hero.legR.rotation.x = wet ? 0 : -run; hero.armL.rotation.set(wet || play.stage ? -2.9 : -1.5, 0, -0.5 - play.wobble); hero.armR.rotation.set(wet || play.stage ? -2.9 : -1.2 + play.wobble, 0, 0.6 + play.wobble);
     } else {
       r.position.set(0.35, Y + 1.5, 3.3); r.rotation.set(0, Math.PI - Math.atan2(play.light, 14) * 1.6 - 0.35, 0); hero.armL.rotation.set(-1.35, 0, 0.2); hero.armR.rotation.set(this.honk > 0.1 ? -2.9 : -1.35, 0, -0.2); hero.body.position.y = this.honk * 0.12;
     }
@@ -150,10 +155,10 @@ export class LookoutShow {
     for (let i = 0; i < 44; i++) { const s = (first + i) * w, x = s - far, y = at(s), up = play.slope(s) > 0.03, down = play.slope(s) < -0.03, g = Math.atan(play.slope(s) * tall); put(x, y - 7.1, 0, w * 0.86, 14, 3, up ? "#2f9fb0" : down ? "#e8806a" : "#5fb9c4"); put(x, y - 0.02, 0, w * 1.12, 0.2, 3.1, up ? "#a6ffd9" : down ? "#ffd0b8" : "#ffffff", g); if (i % 2) put(x, y - 0.35 - (i % 3) * 0.5, 1.52, 0.3, 0.12, 0.06, "#ffffff", g); }
     this.city(put, -9 - this.base * 0.12, -16, far); for (let i = 0; i < 10; i++) { const x = (((i * 6.9 - far * 0.3) % 56) + 56) % 56 - 28, y = 5 + (i % 4) * 2; put(x, y, -24, 3.8, 0.9, 2, "#ffffff"); put(x + 0.5, y + 0.6, -24, 2.2, 0.8, 1.8, "#fff3e6"); } end();
     let n = pen.coins.count; for (let i = play.coin; coinAt(i) < far + 24 && n < 140; i++) { const s = coinAt(i); one.position.set(s - far, sky + at(s) + 1.15 + (still ? 0 : Math.sin(c * 3 + i) * 0.08), 0); one.rotation.set(0, c * 2.4 + i, 0); one.scale.setScalar(1.7); one.updateMatrix(); pen.coins.setMatrixAt(n++, one.matrix); } one.scale.setScalar(1); one.rotation.set(0, 0, 0); pen.coins.count = n; pen.coins.instanceMatrix.needsUpdate = true; pen.goods.count = 0; pen.goods.instanceMatrix.needsUpdate = true;
-    const y = this.rise(play); if (!play.stage && !still) pen.burst(V(-1.1, sky + y + 0.15, (Math.random() - 0.5) * 0.8), play.stun > 0 ? 3 : 1, ["#ffffff", "#bff3ff"], play.stun > 0 ? 4 : 2.4, 0.18, 0.5);
-    const wrong = play.need !== 0 && play.dir !== play.need; pen.sign(0, play.cue ? pen.label(play.cue) : "", play.cue === "caida" ? wrong ? "#ff9a8a" : "#ffd0b8" : wrong ? "#ffe58a" : mint, 0, y + 3.35, 0.6, wrong ? 0.72 + (still ? 0 : Math.abs(Math.sin(c * 7)) * 0.06) : 0.58);
-    // Barra de equilibrio sobre la tabla: si se llena, al agua.
-    let b = 0; for (let i = 0; i < 8; i++) { if (i / 8 >= play.wobble) break; one.position.set(-0.84 + i * 0.24, sky + y - 0.45, 1.75); one.rotation.set(0, 0, 0); one.scale.set(2.6, 2.6, 0.06); one.updateMatrix(); pen.bright.setMatrixAt(b, one.matrix); pen.bright.setColorAt(b++, pen.tint.set(i < 4 ? "#ffe14d" : "#ff5a4a")); } pen.bright.count = b; pen.bright.instanceMatrix.needsUpdate = true; if (pen.bright.instanceColor) pen.bright.instanceColor.needsUpdate = true; one.scale.setScalar(1);
+    const { y, g: tilt } = this.float(play); if (!play.stage && !still) pen.burst(V(-plank.half, sky + y - plank.half * Math.sin(tilt) + 0.1, (Math.random() - 0.5) * 0.8), play.stun > 0 ? 3 : 1, ["#ffffff", "#bff3ff"], play.stun > 0 ? 4 : 2.4, 0.18, 0.5);
+    const off = play.cue === "caida" || play.cue === "subida"; pen.sign(0, play.cue ? pen.label(play.cue) : "", off ? "#ffe14d" : mint, 0, y + 3.5, 0.6, off ? 0.74 + (still ? 0 : Math.abs(Math.sin(c * 7)) * 0.08) : 0.56);
+    // Barra de equilibrio en la punta: si se llena, al agua.
+    let b = 0; for (let i = 0; i < 8; i++) { if (i / 8 >= play.wobble) break; one.position.set(play.x - 0.84 + i * 0.24, sky + y + play.x * Math.sin(tilt) - 0.45, 1.75); one.rotation.set(0, 0, 0); one.scale.set(2.6, 2.6, 0.06); one.updateMatrix(); pen.bright.setMatrixAt(b, one.matrix); pen.bright.setColorAt(b++, pen.tint.set(i < 4 ? "#ffe14d" : "#ff5a4a")); } pen.bright.count = b; pen.bright.instanceMatrix.needsUpdate = true; if (pen.bright.instanceColor) pen.bright.instanceColor.needsUpdate = true; one.scale.setScalar(1);
     pen.scene.background.copy(this.hue.set("#9fe3ee")); pen.scene.fog.color.copy(pen.scene.background);
   }
 
@@ -181,7 +186,7 @@ export class LookoutShow {
   /** Cámara de cada reto; k va de 0 a 1 durante la entrada. */
   shot(play: LookoutPlay, narrow: boolean, k: number, sky: number) {
     if (play.kind === "spread") return { eye: V((1 - k) * 9 + play.x * 0.12, sky + mix(9, 3.7, k), mix(6, narrow ? 16.6 : 10.2, k)), look: V(play.x * 0.12, sky + (narrow ? 3 : 2.9), -0.8), up: V(0, 1, 0), fov: narrow ? 54 : 52, speed: 5 };
-    if (play.kind === "surf") { const y = sky + this.rise(play) * 0.45; return { eye: V(mix(-6, narrow ? 1.2 : 2.6, k), y + mix(7, 3.1, k), mix(5, narrow ? 14.5 : 11, k)), look: V(narrow ? 1 : 2.4, y + 1.1, 0), up: V(0, 1, 0), fov: 56, speed: 5 }; }
+    if (play.kind === "surf") { const y = sky + this.rise(play) * 0.45; return { eye: V(mix(-6, narrow ? 0 : 1.2, k), y + mix(7, 3.1, k), mix(5, narrow ? 16 : 10.6, k)), look: V(narrow ? 0 : 1, y + 1.1, 0), up: V(0, 1, 0), fov: 56, speed: 5 }; }
     return { eye: V((1 - k) * 8, sky + mix(11, narrow ? 8.6 : 6.9, k), mix(8, narrow ? 14.5 : 10.4, k)), look: V(0, sky + 0.9, -5), up: V(0, 1, 0), fov: narrow ? 58 : 54, speed: 5 };
   }
   /** El faro trabaja de noche; la tormenta oscurece un poco. */

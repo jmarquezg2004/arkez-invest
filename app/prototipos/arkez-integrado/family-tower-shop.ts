@@ -141,9 +141,8 @@ export function makeRunway(floor: string): Obj {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 6; i++) k.box(2.2, 0.05, 0.62, s * 12, -0.02, 1.2 + i * 1.3, "#fffaf0");
     for (let i = 0; i < 4; i++) k.box(0.42, 0.05, 7.4, s * (7.4 + i * 0.84), -0.02, 4.25, i % 2 ? "#fffaf0" : red);
-    k.tube(0.24, 0.24, 9.4, s * 6.4, -2.2, 3.4, red, [1.05, 0, 0], 12);
-    // Manga de viento en cada punta.
-    k.box(0.12, 2.6, 0.12, s * 13, 1.2, 0.4, "#fffaf0"); for (let i = 0; i < 4; i++) k.tube(0.3 - i * 0.05, 0.34 - i * 0.05, 0.4, s * 13 + 0.3 + i * 0.4, 2.4 - i * 0.05, 0.4, i % 2 ? "#fffaf0" : "#ff8a3c", [0, 0, 1.57], 12);
+    // Soportes por debajo de la losa: nada sobresale de la pista, así las alas pasan libres.
+    k.tube(0.24, 0.24, 7, s * 6.4, -2.5, 3, red, [1.05, 0, 0], 12);
   }
   for (let i = 0; i < 14; i++) for (const z of [0.1, 8.4]) g.soft(0.34, 0.26, 0.34, -13 + i * 2, 0.12, z, "#8dffcf", 0.06);
   group.add(k.build({ ink: true }), g.build({ material: glowMaterial, cast: false })); const name = board(floor, 5.2, 1.3); name.position.set(0, 0.02, 7); name.rotation.x = -Math.PI / 2; group.add(name); return group;
@@ -158,7 +157,7 @@ function board(text: string, w: number, h: number): Obj {
 export type Station = { group: Obj; lamps: Obj[]; pad: Obj };
 /** Estación de llegada: andén unido al balcón, vía recta con luces de frenado y un tope con resortes. dir = hacia dónde llega el tren; 0,0,0 es el piso del balcón. */
 export function makeStation(floor: string, dir: number): Station {
-  const k = new Kit(2), m = new Kit(2), g = new Kit(), group = new Group(), z = stop.z, pad = new Group(), end = dir * (stop.end + 0.85);
+  const k = new Kit(2), m = new Kit(2), group = new Group(), z = stop.z, pad = new Group(), end = dir * (stop.end + 0.85);
   // Losa bajo la vía, con soportes a la fachada.
   k.soft(17.4, 0.5, 5.2, 0, -0.27, z, "#6b7683", 0.1).soft(17.6, 0.3, 0.3, 0, -0.12, z + 2.6, red, 0.08);
   for (const x of [-7.6, -2.6, 2.6, 7.6]) k.tube(0.2, 0.2, 7.2, x, -2.3, z - 2.1, red, [1.05, 0, 0], 12);
@@ -169,14 +168,12 @@ export function makeStation(floor: string, dir: number): Station {
   for (const [side, r, c] of [[-2.17, 0.1, red], [2.17, 0.1, red], [-0.72, 0.05, "#ffd9a0"], [0.72, 0.05, "#ffd9a0"]] as const) m.tube(r, r, 16.6, 0, 0.3, z + side, c, [0, 0, Math.PI / 2], 10);
   // Tope: muro rayado con dos resortes y almohadilla que se hunde al llegar.
   for (let i = 0; i < 6; i++) k.box(0.5, 1.7, 0.72, end + dir * 0.75, 0.95, z - 1.8 + i * 0.72, i % 2 ? "#fffaf0" : red); k.soft(0.7, 0.24, 4.6, end + dir * 0.75, 1.9, z, gold, 0.06);
-  const cushion = new Kit(2).soft(0.34, 1, 3.4, 0, 0, 0, ink, 0.12); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) cushion.tube(0.24, 0.24, 0.08, dir * (0.24 + i * 0.13), 0, s, "#d5dde2", [0, 0, Math.PI / 2], 14); pad.position.set(end, 0.9, z); pad.add(cushion.build({ ink: true }));
-  // Letrero sobre dos postes, en el andén del fondo: no tapa a nadie.
-  for (const x of [-8.1, 8.1]) k.box(0.24, 4.6, 0.24, x, 2.3, z - 2.6, "#27424f"); k.soft(16.6, 0.24, 0.3, 0, 4.6, z - 2.6, "#27424f", 0.06); for (const x of [-2.4, 2.4]) k.box(0.1, 1.1, 0.1, x * 0.8, 4.1, z - 2.6, "#27424f");
-  const name = board(floor, 4.7, 1.1); name.position.set(0, 3.15, z - 2.55);
-  for (let i = 0; i < 9; i++) g.soft(0.24, 0.2, 0.2, -7.6 + i * 1.9, 4.42, z - 2.4, "#fff1c4", 0.05);
+  const cushion = new Kit(2).soft(0.34, 1, 3.4, 0, 0, 0, "#37a87d", 0.12); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) cushion.tube(0.24, 0.24, 0.08, dir * (0.24 + i * 0.13), 0, s, "#d5dde2", [0, 0, Math.PI / 2], 14); pad.position.set(end, 0.9, z); pad.add(cushion.build({ ink: true }));
+  // Letrero colgado del borde de la losa: sin postes, nada se cruza con el tren.
+  const name = board(floor, 5.6, 1.3); name.position.set(0, -1, z + 2.8);
   // Luces de frenado al borde de la vía: cambian de rojo a verde al pasar el tren.
   const lamps = Array.from({ length: 9 }, (_, i) => { const lamp = new Mesh(new BoxGeometry(0.34, 0.24, 0.2), new MeshBasicMaterial({ color: "#ff4f3f", toneMapped: false })); lamp.position.set(dir * (-7.6 + i * 1.8), 0.1, z + 2.7); group.add(lamp); return lamp; });
-  group.add(k.build({ ink: true }), m.build({ material: metalMaterial }), g.build({ material: glowMaterial, cast: false }), pad, name); return { group, lamps, pad };
+  group.add(k.build({ ink: true }), m.build({ material: metalMaterial }), pad, name); return { group, lamps, pad };
 }
 /** Aro de interés: pasar por dentro suma monedas. */
 export const ringGeometry = (): Obj => { const k = new Kit(1); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; k.soft(0.42, 0.9, 0.42, Math.cos(a) * 2, Math.sin(a) * 2, 0, i % 2 ? gold : "#fff3a6", 0.1, [0, 0, a]); } return k.build().geometry; };

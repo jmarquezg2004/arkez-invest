@@ -13,23 +13,28 @@ export type Player = {
   account: number; tall: boolean; punctual: boolean; safe: boolean | null; waited: boolean;
   /** Mirador: cartera, huevos bien repartidos, caídas aguantadas, estafas reconocidas y si necesitó más tiempo. */
   folio: number; spread: boolean; cool: boolean; alert: boolean | null; regrown: boolean;
+  /** Huerta: cosecha, árboles bien regados, puentes con plan, semillas sembradas y si la familia ayudó a completar. */
+  crop: number; watered: boolean; planned: boolean; sown: boolean | null; helped: boolean;
   right: boolean | null; covered: boolean | null; rescued: boolean; stars: number; railCoins: number; railTreats: number; railGames: number; flights: number;
+  /** Monedas del último viaje: las ganadas menos las perdidas en choques. */
+  trip: number;
 };
-export type Tower = { version: 9; floor: number; mode: Mode; players: Player[]; turn: number; week: number; phase: "play" | "ready" | "ride" | "arrived"; used: string[]; surprise: string | null };
+export type Tower = { version: 10; floor: number; mode: Mode; players: Player[]; turn: number; week: number; phase: "play" | "ready" | "ride" | "arrived"; used: string[]; surprise: string | null };
 const freshMarket = { purse: 0, cravings: 0, listed: false, compared: false, firm: null, returned: false };
 const freshShop = { till: 0, steady: false, served: false, paid: null, reopened: false };
 const freshBank = { account: 0, tall: false, punctual: false, safe: null, waited: false };
 const freshView = { folio: 0, spread: false, cool: false, alert: null, regrown: false };
+const freshGarden = { crop: 0, watered: false, planned: false, sown: null, helped: false };
 const freshStars = { stars: 0 };
-const fresh = [{}, freshMarket, freshShop, freshBank, freshView];
-const freshRail = { railCoins: 0, railTreats: 0, railGames: 0, flights: 0 };
+const fresh = [{}, freshMarket, freshShop, freshBank, freshView, freshGarden];
+const freshRail = { railCoins: 0, railTreats: 0, railGames: 0, flights: 0, trip: 0 };
 export type Rng = () => number;
 
 export function newTower(mode: Mode, picks: readonly { avatar: string; goal: string }[]): Tower {
   if (picks.length < 1 || picks.length > 4) throw new RangeError("De 1 a 4 jugadores");
   return {
-    version: 9, floor: 0, mode, turn: 0, week: 1, phase: "play", used: [], surprise: null,
-    players: picks.map(({ avatar, goal }) => ({ avatar, goal, vault: 0, treats: 0, ...freshMarket, ...freshShop, ...freshBank, ...freshView, right: null, covered: null, rescued: false, ...freshStars, ...freshRail })),
+    version: 10, floor: 0, mode, turn: 0, week: 1, phase: "play", used: [], surprise: null,
+    players: picks.map(({ avatar, goal }) => ({ avatar, goal, vault: 0, treats: 0, ...freshMarket, ...freshShop, ...freshBank, ...freshView, ...freshGarden, right: null, covered: null, rescued: false, ...freshStars, ...freshRail })),
   };
 }
 /** Entra directo a un piso y a un reto, sin jugar lo anterior: sirve para los enlaces de cada piso. Con «ride», deja lista la salida al piso siguiente. */
@@ -41,7 +46,7 @@ export function towerAt(mode: Mode, picks: readonly { avatar: string; goal: stri
 }
 export const kindOf = (tower: Tower) => plans[tower.floor][tower.week - 1].kind;
 /** Dinero en juego en este piso: bóveda, billetera del mercado, caja del taller, cuenta del banco o cartera del mirador. */
-const pocket = ["vault", "purse", "till", "account", "folio"] as const;
+const pocket = ["vault", "purse", "till", "account", "folio", "crop"] as const;
 export const moneyOf = (tower: Tower, player: Player) => player[pocket[tower.floor]];
 export const goalOf = (floor: number) => wallets[floor]?.goal ?? vaultTarget;
 /** Del último piso alcanzado al siguiente, si ya existe. Lo ganado antes queda intacto: cada piso usa otro dinero. */
@@ -69,7 +74,12 @@ export function finishPlay(tower: Tower, result: PlayResult, rng: Rng = Math.ran
   const next = structuredClone(tower), p = next.players[next.turn], kind = kindOf(next);
   const money = Math.max(0, Math.round(result.vault)), short = next.week === weeks && money < goalOf(next.floor);
   p.stars += starsOf(kind, result);
-  if (next.floor === 4) {
+  if (next.floor === 5) {
+    p.crop = short ? goalOf(5) : money; if (short) p.helped = true;
+    if (kind === "water") p.watered = result.won;
+    if (kind === "bridge") p.planned = result.won;
+    if (kind === "field") p.sown = result.skipped ? null : result.won;
+  } else if (next.floor === 4) {
     p.folio = short ? goalOf(4) : money; if (short) p.regrown = true;
     if (kind === "spread") p.spread = result.won;
     if (kind === "surf") p.cool = result.won;
@@ -104,18 +114,29 @@ export const startRide = (tower: Tower): Tower => tower.phase === "ready" ? { ..
 export function finishRide(tower: Tower, rail: readonly { coins: number; treats: number; games?: number; flew?: boolean }[]): Tower {
   if (tower.phase !== "ride") return tower;
   const next = structuredClone(tower);
-  next.players.forEach((p, i) => { p.railCoins += rail[i]?.coins ?? 0; p.railTreats += rail[i]?.treats ?? 0; p.railGames += rail[i]?.games ?? 0; p.flights += rail[i]?.flew ? 1 : 0; });
+  next.players.forEach((p, i) => { p.trip = rail[i]?.coins ?? 0; p.railCoins += rail[i]?.coins ?? 0; p.railTreats += rail[i]?.treats ?? 0; p.railGames += rail[i]?.games ?? 0; p.flights += rail[i]?.flew ? 1 : 0; });
   next.phase = "arrived";
   return next;
 }
 
+/** Todo lo que la familia dejó en cada piso, más las monedas de los viajes: el patrimonio de la torre. */
+export const wealthOf = (p: Player) => pocket.reduce((sum, key) => sum + p[key], 0) + p.railCoins;
+
 /** 1 = caída corta; 0 = caída honda. Baja si ganó el jefe del piso o hizo falta ayuda al final. */
 export function calmness(tower: Tower): number {
-  const f = tower.floor, rough = tower.players.reduce((sum, p) => sum + ([p.covered, p.firm, p.paid, p.safe, p.alert][f] === false ? 0.5 : 0) + ([p.rescued, p.returned, p.reopened, p.waited, p.regrown][f] ? 0.5 : 0), 0) / tower.players.length;
+  const f = tower.floor, rough = tower.players.reduce((sum, p) => sum + ([p.covered, p.firm, p.paid, p.safe, p.alert, p.sown][f] === false ? 0.5 : 0) + ([p.rescued, p.returned, p.reopened, p.waited, p.regrown, p.helped][f] ? 0.5 : 0), 0) / tower.players.length;
   return Math.max(0, 1 - rough);
 }
 
 export function badgesOf(p: Player, floor = 0): Badge[] {
+  if (floor === 5) {
+    const won: Badge[] = ["constructor"];
+    if (!p.helped) won.push("abundancia");
+    if (p.watered) won.push("riego");
+    if (p.planned) won.push("puente");
+    if (p.sown) won.push("semilla");
+    return won;
+  }
   if (floor === 4) {
     const won: Badge[] = [p.regrown ? "repone" : "cosecha"];
     if (p.spread) won.push("canastas");
@@ -156,14 +177,14 @@ export function restore(raw: string | null): Tower | null {
   try {
     const t = JSON.parse(raw ?? "null") as Tower | null;
     // Las partidas de cuando la torre tenía menos pisos siguen sirviendo.
-    if (t && [3, 4, 5, 6, 7, 8].includes(t.version as number) && Array.isArray(t.players)) {
-      const before = t.version as number; t.version = 9; t.floor ??= 0; t.players = t.players.map((p) => ({ ...freshMarket, ...freshShop, ...freshBank, ...freshView, ...freshStars, ...freshRail, ...p }));
+    if (t && [3, 4, 5, 6, 7, 8, 9].includes(t.version as number) && Array.isArray(t.players)) {
+      const before = t.version as number; t.version = 10; t.floor ??= 0; t.players = t.players.map((p) => ({ ...freshMarket, ...freshShop, ...freshBank, ...freshView, ...freshGarden, ...freshStars, ...freshRail, ...p }));
       // El mercado ahora cuenta lo ahorrado, no lo gastado: quien iba a mitad de ese piso lo empieza de nuevo.
       if (before < 8 && t.floor === 1 && t.phase === "play") { t.week = 1; t.turn = 0; t.surprise = null; t.players = t.players.map((p) => ({ ...p, ...freshMarket, ...freshStars })); }
     }
-    if (!t || t.version !== 9 || !plans[t.floor] || !Array.isArray(t.players) || t.players.length < 1 || t.players.length > 4 || !t.players[t.turn]) return null;
+    if (!t || t.version !== 10 || !plans[t.floor] || !Array.isArray(t.players) || t.players.length < 1 || t.players.length > 4 || !t.players[t.turn]) return null;
     if (!["play", "ready", "ride", "arrived"].includes(t.phase) || !Array.isArray(t.used) || !Number.isInteger(t.week) || t.week < 1 || t.week > weeks) return null;
-    if (!t.players.every((p) => avatars.some((a) => a.id === p.avatar) && goals.some((g) => g.id === p.goal) && [p.vault, p.treats, p.railCoins, p.railTreats, p.purse, p.cravings, p.till, p.account, p.folio, p.stars, p.railGames, p.flights].every(Number.isFinite))) return null;
+    if (!t.players.every((p) => avatars.some((a) => a.id === p.avatar) && goals.some((g) => g.id === p.goal) && [p.vault, p.treats, p.railCoins, p.railTreats, p.purse, p.cravings, p.till, p.account, p.folio, p.crop, p.trip, p.stars, p.railGames, p.flights].every(Number.isFinite))) return null;
     if (t.phase === "play" && kindOf(t) === "boss" && !surpriseOf(t)) return null;
     return t.phase === "ride" ? { ...t, phase: "ready" } : t;
   } catch { return null; }
