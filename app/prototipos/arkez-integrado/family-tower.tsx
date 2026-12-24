@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "./language";
-import { avatars, badges, dangers, floors, goals, groceries, marketWants, plans, purseGoal, purseStart, vaultTarget, wants, weeklyCost, weeks, type Mode, type Text } from "./family-tower-data";
+import { avatars, badges, bills, dangers, floors, goals, groceries, marketWants, plans, slips, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Mode, type Text } from "./family-tower-data";
 import { badgesOf, calmness, canClimb, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, restore, startRide, surpriseOf, type Tower } from "./family-tower-logic";
 import type { PlayInfo, RideInfo, TowerScene } from "./family-tower-scene";
 import { playTime } from "./family-tower-play";
@@ -14,7 +14,24 @@ const T = (es: string, en: string): Text => ({ es, en });
 const nameOf = (id: string) => avatars.find((a) => a.id === id)!.name;
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const calmMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const items = [...dangers, ...wants, ...groceries, ...marketWants];
+const items = [...dangers, ...wants, ...groceries, ...marketWants, ...bills, ...tricks, ...slips];
+/** Textos que cambian según el piso: sótano, mercado y taller. */
+const enter = [null, T("Entrar al mercado", "Enter the market"), T("Entrar al taller", "Enter the workshop")];
+const openText = [
+  [T("El colchón está firme: la primera caída será corta.", "Your cushion is solid: the first drop will be short."), T("A alguna bóveda le faltó dinero: la primera caída será más honda.", "One of the vaults came up short: the first drop will be deeper.")],
+  [T("Compraron con cabeza: la caída desde la azotea será corta.", "Smart shopping: the drop from the rooftop will be short."), T("A alguien se le fue el dinero: la caída desde la azotea será más honda.", "Someone overspent: the drop from the rooftop will be deeper.")],
+  [T("El negocio aguantó el mal mes: la caída será corta.", "The business made it through the bad month: the drop will be short."), T("La tormenta pegó duro: la caída será más honda.", "The storm hit hard: the drop will be deeper.")],
+];
+const shortText = [
+  (n: number) => T(`Faltaron $${n}: vendes juguetes que ya no usas y completas la bóveda.`, `You were $${n} short: you sell toys you no longer use and fill the vault.`),
+  (n: number) => T(`Faltaron $${n}: devuelves compras que no necesitabas y así sobra para tu meta.`, `You were $${n} short: you return things you didn't need, so there's money left for your goal.`),
+  (n: number) => T(`Faltaron $${n}: vendes lo que sobró del taller y vuelves a abrir con lo justo.`, `You were $${n} short: you sell the workshop's leftovers and reopen with just enough.`),
+];
+const talk = [
+  T("Si mañana faltara un ingreso en casa, ¿cuántas semanas alcanzaría lo guardado?", "If an income stopped tomorrow, how many weeks would your savings last?"),
+  T("¿Qué compramos la última vez que no estaba en la lista?", "What did we buy last time that wasn't on the list?"),
+  T("Si abriéramos un negocio, ¿cuánto costaría hacer cada producto y a cuánto lo venderíamos?", "If we opened a business, how much would each product cost to make and what would we charge?"),
+];
 type Pick = { avatar: string; goal: string };
 /** Lo que pasó en el reto recién jugado; se muestra unos segundos y sigue solo. */
 type Outcome = { floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number };
@@ -119,7 +136,7 @@ export function FamilyTower() {
     }); });
     if (id !== run.current || !result) return;
     const { vault: after, missed, wrong, won, skipped } = result as Parameters<typeof finishPlay>[1], next = finishPlay(before, result);
-    const target = goalOf(before.floor), short = before.week === weeks ? Math.max(0, target - after) : 0, slip = missed[0] ?? wrong[0];
+    const target = goalOf(before.floor), short = before.week === weeks ? Math.max(0, target - after) : 0, slip = before.floor === 2 ? wrong[0] ?? missed[0] : missed[0] ?? wrong[0];
     const lesson = skipped ? null : kind === "boss" ? (won ? surprise!.talk : T("Con más ahorro, el próximo imprevisto asusta menos.", "With more savings, the next surprise is less scary."))
       : kind === "carts" && missed.length ? T(`Faltó ${missed.length === 1 ? "1 producto" : `${missed.length} productos`}: a última hora costaron el doble.`, `${missed.length === 1 ? "1 item was" : `${missed.length} items were`} missing: buying last minute cost double.`)
       : kind === "climb" && !won ? T("Lo que faltó se compró con prisa, y con prisa se paga más.", "The rest was bought in a rush, and rushing costs more.")
@@ -130,6 +147,9 @@ export function FamilyTower() {
       boss: won ? T("¡Imprevisto vencido!", "Surprise defeated!") : T("Se escapó", "It got away"),
       carts: missed.length ? T("¡Cerró la caja!", "Checkout closed!") : T("¡Lista completa!", "List complete!"),
       climb: won ? T("¡Llegaste a la cima!", "You reached the top!") : T("¡Se acabó el tiempo!", "Time's up!"),
+      belt: wrong.length + missed.length < 4 ? T("¡Pedido listo!", "Order ready!") : T("¡Se paró la fábrica!", "The factory stopped!"),
+      serve: missed.length > 3 ? T("¡Se fue la gente!", "The crowd left!") : T("¡Fila atendida!", "Line served!"),
+      storm: won ? T("¡Salió el sol!", "The sun is out!") : T("¡Se inundó la caja!", "The till is empty!"),
       seller: won ? T("¡No, gracias!", "No, thanks!") : T("Se fue a buscar a otro", "Off to find someone else"),
     }[kind];
     setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, title });
@@ -152,7 +172,7 @@ export function FamilyTower() {
     <div className="tw-cover" ref={cover}>
       <img src={poster.src} width={1600} height={900} alt={t(T("Avatares animales de bloques frente a la Torre del Ahorro, con la bóveda en el sótano y una montaña rusa en la fachada", "Block animal avatars in front of Savings Tower, with the vault in the basement and a roller coaster on the facade"))} />
       <div className="tw-cover-card">
-        <p className="tw-kicker">{t(T("Adelanto · 2 pisos, 6 retos y 2 montañas rusas", "Preview · 2 floors, 6 challenges and 2 roller coasters"))}</p>
+        <p className="tw-kicker">{t(T("Adelanto · 3 pisos, 9 retos y 3 montañas rusas", "Preview · 3 floors, 9 challenges and 3 roller coasters"))}</p>
         <h3>{t(T("Atrapa. Esquiva. Vence al Imprevisto.", "Catch. Dodge. Beat the Unexpected."))}</h3>
         <div className="tw-row">
           {saved && <button type="button" className="tw-main" onClick={() => void open(saved)}>{t(T("Seguir la partida", "Resume game"))}</button>}
@@ -186,8 +206,8 @@ export function FamilyTower() {
           {!info?.live ? <div className="tw-count"><Title text={t(plan.name)} /><p>{t(how!)}</p><div aria-hidden="true"><b>3</b><b>2</b><b>1</b></div></div> : <p className="tw-go" aria-hidden="true">{t(T("¡YA!", "GO!"))}</p>}
           <div className="tw-hud-pads">
             <button type="button" className="tw-skip" onClick={() => scene.current?.skipPlay()}>{t(T("Saltar reto", "Skip challenge"))}</button>
-            <button type="button" className="tw-act" aria-label={t(plan.kind === "boss" ? T("Lanzar moneda", "Throw a coin") : plan.kind === "seller" ? T("No, gracias", "No, thanks") : T("Saltar", "Jump"))}
-              onPointerDown={(e) => { e.preventDefault(); scene.current?.act(); scene.current?.fire(true); }} onPointerUp={() => scene.current?.fire(false)} onPointerLeave={() => scene.current?.fire(false)} onClick={(e) => { if (e.detail === 0) scene.current?.act(); }}>{plan.kind === "boss" ? "🪙" : plan.kind === "seller" ? "✋" : "⤴"}</button>
+            <button type="button" className="tw-act" aria-label={t(plan.kind === "boss" ? T("Lanzar moneda", "Throw a coin") : plan.kind === "seller" ? T("No, gracias", "No, thanks") : plan.kind === "belt" ? T("Sellar", "Stamp") : plan.kind === "serve" ? T("Despachar", "Serve") : plan.kind === "storm" ? T("Pagar", "Pay") : T("Saltar", "Jump"))}
+              onPointerDown={(e) => { e.preventDefault(); scene.current?.act(); scene.current?.fire(true); }} onPointerUp={() => scene.current?.fire(false)} onPointerLeave={() => scene.current?.fire(false)} onClick={(e) => { if (e.detail === 0) scene.current?.act(); }}>{plan.kind === "boss" ? "🪙" : plan.kind === "seller" ? "✋" : plan.kind === "belt" ? "🔨" : plan.kind === "serve" ? "🥤" : plan.kind === "storm" ? "💵" : "⤴"}</button>
           </div>
         </div>}
 
@@ -195,7 +215,7 @@ export function FamilyTower() {
           <Title text={t(outcome.title)} focus />
           <p className="tw-gain" data-down={(outcome.gain < 0 && !outcome.floor) || undefined}>{outcome.gain < 0 ? "−" : "+"}${Math.abs(outcome.gain)}</p>
           <div className="tw-over-line"><Face id={outcome.avatar} /><Meter floor={outcome.floor} money={outcome.short ? goalOf(outcome.floor) : outcome.vault} t={t} /></div>
-          {outcome.short > 0 && <p className="tw-note">{outcome.floor ? "↩️" : "🧸"} {t(outcome.floor ? T(`Faltaron $${outcome.short}: devuelves compras que no necesitabas y así sobra para tu meta.`, `You were $${outcome.short} short: you return things you didn't need, so there's money left for your goal.`) : T(`Faltaron $${outcome.short}: vendes juguetes que ya no usas y completas la bóveda.`, `You were $${outcome.short} short: you sell toys you no longer use and fill the vault.`))}</p>}
+          {outcome.short > 0 && <p className="tw-note">{["🧸", "↩️", "🏷️"][outcome.floor]} {t(shortText[outcome.floor](outcome.short))}</p>}
           {outcome.lesson && !outcome.short && <p className="tw-note">{t(outcome.lesson)}</p>}
         </div>}
 
@@ -203,7 +223,8 @@ export function FamilyTower() {
           <p className="tw-tag"><Face id={player.avatar} /> {t(game.players.length > 1 ? T(`Te toca, ${nameOf(player.avatar)}`, `Your turn, ${nameOf(player.avatar)}`) : T(`Vamos, ${nameOf(player.avatar)}`, `Let's go, ${nameOf(player.avatar)}`))} · {t(T(`Reto ${game.week} de ${weeks}`, `Challenge ${game.week} of ${weeks}`))}</p>
           <Title text={t(plan.name)} />
           {surprise && <p className="tw-tag tw-gold">{surprise.icon} {t(surprise.title)} · ${surprise.cost}</p>}
-          {game.floor === 1 && game.week === 1 && <p className="tw-tag tw-gold">👛 {t(T(`$${purseStart} para la compra · que sobren $${purseGoal}`, `$${purseStart} to shop · keep $${purseGoal}`))}</p>}
+          {game.floor === 1 && game.week === 1 && <p className="tw-tag tw-gold">👛 {t(T(`$${wallets[1].start} para la compra · que sobren $${wallets[1].goal}`, `$${wallets[1].start} to shop · keep $${wallets[1].goal}`))}</p>}
+          {game.floor === 2 && game.week === 1 && <p className="tw-tag tw-gold">🧰 {t(T(`$${wallets[2].start} para abrir · recupéralos al final`, `$${wallets[2].start} to open · earn it back`))}</p>}
           <p className="tw-how">{t(how!)}</p>
           <button type="button" className="tw-main tw-big" data-focus disabled={loading} onClick={() => void play()}>{t(T("¡Jugar!", "Play!"))}</button>
           <p className="tw-hint">{t(plan.hint)}</p>
@@ -212,17 +233,20 @@ export function FamilyTower() {
         {game?.phase === "ready" && !outcome && <div className="tw-over">
           <p className="tw-tag">{t(floors[floor].name)}</p>
           <Title text={t(T("¡Piso abierto!", "Floor unlocked!"))} />
-          <p className="tw-how">{t(calmness(game) > 0.7 ? (floor ? T("Compraron con cabeza: la caída desde la azotea será corta.", "Smart shopping: the drop from the rooftop will be short.") : T("El colchón está firme: la primera caída será corta.", "Your cushion is solid: the first drop will be short.")) : floor ? T("A alguien se le fue el dinero: la caída desde la azotea será más honda.", "Someone overspent: the drop from the rooftop will be deeper.") : T("A alguna bóveda le faltó dinero: la primera caída será más honda.", "One of the vaults came up short: the first drop will be deeper."))}</p>
+          <p className="tw-how">{t(openText[floor][calmness(game) > 0.7 ? 0 : 1])}</p>
           <button type="button" className="tw-main tw-big" data-focus onClick={() => void board()}>{t(calmRide ? T("Subir en ascensor", "Take the elevator") : T("Subir a la montaña rusa", "Board the roller coaster"))}</button>
           <label className="tw-check"><input type="checkbox" checked={calmRide} onChange={(e) => setCalmRide(e.target.checked)} /> {t(T("Prefiero el ascensor tranquilo", "I prefer the calm elevator"))}</label>
         </div>}
 
         {riding && ride && <div className="tw-ride">
-          <div className="tw-ride-top"><b>{t(T("Conduce", "Driving"))}: {nameOf(game.players[ride.driver].avatar)}</b><span>🪙 {ride.coins}</span><span>🍦 {ride.treats}</span></div>
+          <div className="tw-ride-top"><b>{t(T("Conduce", "Driving"))}: {nameOf(game.players[ride.driver].avatar)}</b><span>🪙 {ride.coins}</span><span>🍦 {ride.treats}</span><span>🎮 {ride.games}</span></div>
           <div className="tw-ride-bar"><i style={{ width: `${ride.progress * 100}%` }} /></div>
+          <div className="tw-ride-now">{ride.flying && <b>🪽 {t(T("¡A volar!", "Flying!"))}</b>}{ride.shield && <b>🛡️ {t(T("Escudo", "Shield"))}</b>}{ride.turbo && <b>⚡ {t(T("Turbo", "Boost"))}</b>}</div>
+          {ride.early && !ride.flying && <ul className="tw-ride-tip"><li>🪙 {t(T("suma", "adds up"))}</li><li>🍦 {t(T("turbo", "boost"))}</li><li>🎮 {t(T("escudo", "shield"))}</li><li>🟢 {t(T("¡vuela!", "fly!"))}</li><li>🚧 {t(T("salta", "jump"))}</li></ul>}
           <div className="tw-ride-pads">
             <button type="button" aria-label={t(T("Carril izquierdo", "Left lane"))} onClick={() => scene.current?.steer(-1)}>◀</button>
-            <button type="button" className="tw-skip" onClick={() => scene.current?.skipRide()}>{t(T("Saltar", "Skip"))}</button>
+            <div><button type="button" className="tw-jump" onPointerDown={(e) => { e.preventDefault(); scene.current?.jump(); }} onClick={(e) => { if (e.detail === 0) scene.current?.jump(); }}>{t(ride.flying ? T("¡Gira!", "Spin!") : T("¡Salta!", "Jump!"))}</button>
+            <button type="button" className="tw-skip" onClick={() => scene.current?.skipRide()}>{t(T("Omitir viaje", "Skip ride"))}</button></div>
             <button type="button" aria-label={t(T("Carril derecho", "Right lane"))} onClick={() => scene.current?.steer(1)}>▶</button>
           </div>
         </div>}
@@ -250,8 +274,9 @@ function Title({ text, focus }: { text: string; focus?: boolean }) {
 
 /** Bóveda con sus 3 semanas de gastos, o billetera con la marca de lo que debe sobrar. */
 function Meter({ floor, money, t }: { floor: number; money: number; t: (x: Text) => string }) {
-  if (floor) return <div className="tw-meter tw-purse" role="img" aria-label={t(T(`Billetera: $${money}. Deben sobrar $${purseGoal}`, `Wallet: $${money}. Keep $${purseGoal}`))}>
-    <span aria-hidden="true">👛</span><div><span data-low={money < purseGoal || undefined}><i style={{ transform: `scaleX(${Math.min(1, money / purseStart)})` }} /></span><em style={{ left: `${(purseGoal / purseStart) * 100}%` }} /></div>
+  const wallet = wallets[floor];
+  if (wallet) return <div className="tw-meter tw-purse" role="img" aria-label={t(floor === 1 ? T(`Billetera: $${money}. Deben sobrar $${wallet.goal}`, `Wallet: $${money}. Keep $${wallet.goal}`) : T(`Caja del negocio: $${money}. Al final deben quedar $${wallet.goal}`, `Business till: $${money}. End with $${wallet.goal}`))}>
+    <span aria-hidden="true">{wallet.icon}</span><div><span data-low={money < wallet.goal || undefined}><i style={{ transform: `scaleX(${Math.min(1, money / wallet.top)})` }} /></span><em style={{ left: `${(wallet.goal / wallet.top) * 100}%` }} /></div>
     <b key={money}>${money}</b>
   </div>;
   return <div className="tw-meter" role="img" aria-label={t(T(`Bóveda: $${money} de $${vaultTarget}`, `Vault: $${money} of $${vaultTarget}`))}>
@@ -303,11 +328,11 @@ function Arrived({ game, t, onRestart, onNext }: { game: Tower; t: (x: Text) => 
     <p className="tw-kicker">{t(next.name)}</p>
     <h3 tabIndex={-1} data-focus>{t(T(`¡Piso ${floor + 1} alcanzado!`, `You made it to floor ${floor + 1}!`))}</h3>
     <ul className="tw-results">{game.players.map((p) => { const goal = goals.find((g) => g.id === p.goal)!; return <li key={p.avatar}>
-      <p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b> <span>{floor ? <>{goal.icon} {t(T("Para tu meta", "For your goal"))} ${p.purse}</> : <>{t(T("Bóveda", "Vault"))} ${p.vault}</>} · 🪙 {p.railCoins}</span></p>
+      <p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b> <span>{floor === 2 ? <>🧰 {t(T("Caja", "Till"))} ${p.till}</> : floor ? <>{goal.icon} {t(T("Para tu meta", "For your goal"))} ${p.purse}</> : <>{t(T("Bóveda", "Vault"))} ${p.vault}</>} · 🪙 {p.railCoins}{p.flights ? " · 🪽" : ""}</span></p>
       <ul>{badgesOf(p, floor).map((id) => <li key={id}><span aria-hidden="true">{badges[id].icon}</span> <b>{t(badges[id].name)}.</b> {t(badges[id].text)}.</li>)}</ul>
     </li>; })}</ul>
-    <p className="tw-talk">💬 {t(floor ? T("¿Qué compramos la última vez que no estaba en la lista?", "What did we buy last time that wasn't on the list?") : T("Si mañana faltara un ingreso en casa, ¿cuántas semanas alcanzaría lo guardado?", "If an income stopped tomorrow, how many weeks would your savings last?"))}</p>
-    {more ? <button type="button" className="tw-main" onClick={onNext}>{t(T("Entrar al mercado", "Enter the market"))}</button>
+    <p className="tw-talk">💬 {t(talk[floor])}</p>
+    {more ? <button type="button" className="tw-main" onClick={onNext}>{t(enter[floor + 1]!)}</button>
       : <p><b>{t(T("Aquí termina el adelanto.", "This is the end of the preview."))}</b> {t(T("Los demás pisos están en construcción.", "The other floors are under construction."))}</p>}
     <ol className="tw-floors" reversed>{[...floors].reverse().map((f, i) => { const at = floors.length - 1 - i; return <li key={f.id} data-on={at <= floor || undefined}>{t(f.name)} <span>{at <= floor ? "✓" : f.ready ? t(T("Sigue", "Up next")) : t(T("En construcción", "Under construction"))}</span></li>; })}</ol>
     <button type="button" className={more ? "tw-soft" : "tw-main"} onClick={onRestart}>{t(more ? T("Empezar de nuevo", "Start over") : T("Jugar otra vez", "Play again"))}</button>

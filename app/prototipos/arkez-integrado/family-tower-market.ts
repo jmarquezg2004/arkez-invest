@@ -168,5 +168,5 @@ export class MarketPlay extends Play {
     return { vault: Math.max(0, this.opts.vault - cost), treats: 0, missed: [], wrong: [], fixed: 0, won: false, skipped: true };
   }
 }
-/** Un reto de cualquier piso. */
+/** Un reto del sótano o del mercado. */
 export const makePlay = (kind: PlayKind, opts: ConstructorParameters<typeof Play>[1]): Play | MarketPlay => ["carts", "climb", "seller"].includes(kind) ? new MarketPlay(kind, opts) : new Play(kind, opts);

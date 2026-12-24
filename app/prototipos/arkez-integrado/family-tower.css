@@ -182,3 +182,14 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 @keyframes tw-fade { 0%,100% { opacity:0; } 25%,75% { opacity:1; } }
 
 .tw-ride-top { flex-wrap:wrap; max-width:calc(100% - 6.6rem); }
+
+/* Montaña rusa: salto, ayudas y estado del tren. */
+.tw-ride-now { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.5rem; }
+.tw-ride-now b { padding:.25rem .8rem; background:#8dff7a; border:2px solid var(--tw-ink); border-radius:2rem; animation:tw-slam .4s cubic-bezier(.2,1.6,.4,1); }
+.tw-ride-tip { display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem; margin:.7rem auto 0; padding:0; list-style:none; max-width:26rem; }
+.tw-ride-tip li { padding:.3rem .7rem; font-weight:700; background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:2rem; }
+.tw-ride-pads > div { display:grid; justify-items:center; gap:.5rem; }
+.tw .tw-ride-pads button { touch-action:none; }
+.tw .tw-ride-pads button.tw-jump { width:auto; min-width:7.5rem; height:4.4rem; padding:0 1.3rem; font-size:1.35rem; border-width:3px; border-radius:3rem; background:var(--tw-gold); }
+.tw .tw-ride-pads .tw-jump:active { transform:scale(.93); }
+@media (prefers-reduced-motion:reduce) { .tw-ride-now b { animation:none; } }

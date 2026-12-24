@@ -1,21 +1,24 @@
 // Simulación de los tres retos jugables. Pura: sin 3D ni pantalla, para poder probarla con jugadores automáticos.
 import { dangers, wants, vaultTarget, type Mode } from "./family-tower-data.ts";
 
-export type PlayKind = "rain" | "tunnel" | "boss" | "carts" | "climb" | "seller";
+export type PlayKind = "rain" | "tunnel" | "boss" | "carts" | "climb" | "seller" | "belt" | "serve" | "storm";
 export type Thing = {
-  id: number; kind: "coin" | "big" | "item" | "bolt" | "shot" | "block" | "step" | "ad" | "back"; item?: string; urgent?: boolean;
+  id: number; kind: "coin" | "big" | "item" | "bolt" | "shot" | "block" | "step" | "ad" | "back" | "bottle" | "guest" | "drink" | "bill"; item?: string; urgent?: boolean;
   x: number; y: number; z: number; age: number; gone?: boolean;
   /** Vuelo: de dónde sale, dónde cae y cuánto tarda. */
   from?: [number, number, number]; to?: number; fly?: number; arc?: number;
   /** Estantes de la escalada: precio por unidad, unidades por paquete y cartel de oferta. */
   price?: number; pack?: number; sale?: boolean; level?: number; paid?: boolean;
+  /** Cliente que no va a pagar. */
+  trick?: string;
 };
 export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" | "jump" | "land" | "throw" | "empty" | "hit" | "wave" | "win" | "away" | "spawn"
-  | "list" | "stumble" | "bargain" | "dear" | "spring" | "pulse" | "deflect" | "lost"; x: number; y: number; z: number; amount?: number; item?: string };
-export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean };
+  | "list" | "stumble" | "bargain" | "dear" | "spring" | "pulse" | "deflect" | "lost"
+  | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "spill" | "sun"; x: number; y: number; z: number; amount?: number; item?: string };
+export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number };
 
 export const prices = { big: 5, want: 3, fix: 1, late: 3, bolt: 2, shot: 1 };
-export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, seller: 30 };
+export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, seller: 30, belt: 26, serve: 28, storm: 28 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
@@ -35,7 +38,7 @@ export class Play {
   constructor(kind: PlayKind, opts: { vault: number; cost: number; mode: Mode; calm?: boolean; rng: () => number }) {
     this.kind = kind; this.opts = opts;
     this.vault = opts.vault; this.hp = opts.cost;
-    this.half = kind === "tunnel" || kind === "carts" ? 3.2 : kind === "climb" ? 4 : 4.8;
+    this.half = kind === "tunnel" || kind === "carts" ? 3.2 : kind === "climb" ? 4 : kind === "belt" ? 3.4 : 4.8;
     if (kind === "tunnel") this.layTunnel();
   }
 

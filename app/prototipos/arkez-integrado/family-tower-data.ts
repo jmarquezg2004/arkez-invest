@@ -10,7 +10,7 @@ export const weeklyCost = 20;
 export const weeks = 3;
 export const vaultTarget = weeklyCost * weeks;
 /** Un reto jugable por semana. */
-export type Challenge = { kind: "rain" | "tunnel" | "boss" | "carts" | "climb" | "seller"; name: Text; how: Text; teens?: Text; hint: Text };
+export type Challenge = { kind: "rain" | "tunnel" | "boss" | "carts" | "climb" | "seller" | "belt" | "serve" | "storm"; name: Text; how: Text; teens?: Text; hint: Text };
 export const weekPlan: readonly Challenge[] = [
   { kind: "rain", name: T("Lluvia de monedas", "Coin storm"), how: T("Atrapa monedas para la bóveda. Cada antojo que toques te cuesta $3.", "Catch coins for the vault. Every craving you touch costs $3."),
     hint: T("Muévete: desliza, ratón o flechas · Salta: toca o espacio", "Move: drag, mouse or arrows · Jump: tap or space") },
@@ -32,7 +32,21 @@ export const marketPlan: readonly Challenge[] = [
   { kind: "seller", name: T("Don Ofertón", "Mr. Megadeal"), how: T("Di «No, gracias» y devuélvele sus ofertas. Las verdes sí sirven: atrápalas.", "Say “No, thanks” and send his offers back. The green ones do help: catch them."),
     hint: T("Muévete: desliza, ratón o flechas · No, gracias: toca o espacio", "Move: drag, mouse or arrows · No, thanks: tap or space") },
 ];
-export const plans = [weekPlan, marketPlan] as const;
+
+/** Piso 2: lo que cuesta abrir el negocio. Al final del mal mes debe quedar al menos eso en la caja. */
+export const shopStart = 20;
+export const shopGoal = 20;
+export const shopPlan: readonly Challenge[] = [
+  { kind: "belt", name: T("Fábrica de limonada", "Lemonade factory"), how: T("Sella cada botella cuando cruce la luz. Deja pasar las rotas: dañan el pedido.", "Stamp each bottle as it crosses the light. Let the broken ones go: they ruin the order."),
+    hint: T("Cambia de banda: desliza, ratón o flechas · Sella: toca o espacio", "Switch belts: drag, mouse or arrows · Stamp: tap or space") },
+  { kind: "serve", name: T("Hora pico", "Rush hour"), how: T("Cada vaso te cuesta $1 y se vende a $3. No despaches a quien no va a pagar.", "Each cup costs you $1 and sells for $3. Don't serve anyone who won't pay."),
+    hint: T("Muévete: desliza, ratón o flechas · Despacha: toca o espacio", "Move: drag, mouse or arrows · Serve: tap or space") },
+  { kind: "storm", name: T("El mal mes", "The bad month"), how: T("Las cuentas pesan. Párate al lado y págalas antes de que el taller se incline.", "Bills are heavy. Stand next to them and pay before the workshop tips over."),
+    hint: T("Haz contrapeso: desliza, ratón o flechas · Paga: toca o espacio", "Balance: drag, mouse or arrows · Pay: tap or space") },
+];
+export const plans = [weekPlan, marketPlan, shopPlan] as const;
+/** Billetera del mercado y caja del taller: con cuánto se empieza, cuánto debe quedar y hasta dónde llega la barra. */
+export const wallets = [null, { icon: "👛", start: purseStart, goal: purseGoal, top: purseStart }, { icon: "🧰", start: shopStart, goal: shopGoal, top: 80 }] as const;
 
 export type Species = "zorro" | "panda" | "conejo" | "tigre" | "rana" | "pinguino" | "gato" | "dino";
 /** Avatares animales a propósito: cada niño escoge por gusto, sin tonos de piel ni rasgos de personas. */
@@ -94,6 +108,30 @@ export const marketWants: readonly Item[] = [
   { id: "premio", teens: true, name: T("¡Ganaste un premio!", "You won a prize!"), why: T("Si te piden pagar para recibir un premio, es señal de estafa.", "Being asked to pay to get a prize is a sign of a scam.") },
 ];
 
+/** El Taller: cuentas del mal mes, clientes y excusas para no pagar. */
+export const bills: readonly Item[] = [
+  { id: "arriendo", name: T("Arriendo", "Rent"), why: T("El arriendo llega cada mes, aunque vendas poco.", "Rent comes every month, even when sales are slow.") },
+  { id: "luz", name: T("Luz", "Power"), why: T("Pagar la luz a tiempo sale más barato que pagarla con recargo.", "Paying the power bill on time is cheaper than paying it late.") },
+  { id: "repuesto", name: T("Repuesto", "Spare part"), why: T("Las máquinas se dañan: guarda una parte de cada venta.", "Machines break: set aside part of every sale.") },
+  { id: "limones", name: T("Limones", "Lemons"), why: T("Los materiales se pagan antes de vender: por eso hace falta caja.", "You pay for supplies before you sell: that's why you need cash.") },
+  { id: "comision", teens: true, name: T("Comisión por cobrar", "Payment fee"), why: T("Recibir pagos con tarjeta suele costar una comisión: cuéntala en el precio.", "Taking card payments usually has a fee: include it in your price.") },
+  { id: "impuesto", teens: true, name: T("Impuestos", "Taxes"), why: T("Los impuestos se apartan de cada venta, no al final.", "Set taxes aside with every sale, not at the end.") },
+];
+export const guests = ["pollito", "oso", "cerdito", "hipo"] as const;
+export const tricks: readonly Item[] = [
+  { id: "luego", name: T("Te pago luego", "I'll pay later"), why: T("Fiar sin acordar una fecha puede dejarte sin caja.", "Giving credit with no agreed date can leave you without cash.") },
+  { id: "gratis", name: T("¿Me lo regalas?", "Is it free?"), why: T("Regalar un vaso también cuesta: tú pagaste los materiales.", "Giving a cup away costs money too: you paid for the supplies.") },
+  { id: "comprobante", teens: true, name: T("Mira mi comprobante", "See my receipt"), why: T("Un comprobante se puede falsificar: revisa que el dinero haya llegado.", "A receipt can be faked: check that the money actually arrived.") },
+  { id: "cuotas", teens: true, name: T("Te pago en 12 cuotas", "12 installments, OK?"), why: T("Vender a cuotas es prestar: sin un acuerdo claro puedes quedarte sin caja.", "Selling in installments is lending: without a clear agreement you can run out of cash.") },
+  { id: "fama", teens: true, name: T("Te pago con fama", "Paid in exposure"), why: T("La fama no paga el arriendo: tu trabajo tiene precio.", "Exposure doesn't pay the rent: your work has a price.") },
+];
+/** Errores del taller que no son un objeto con nombre. */
+export const slips: readonly Item[] = [
+  { id: "rota", name: T("Botella rota", "Broken bottle"), why: T("Vender algo dañado sale caro: pierdes el material y la confianza.", "Selling something broken is costly: you lose the material and the trust.") },
+  { id: "limonada", name: T("Limonada", "Lemonade"), why: T("Lo que no se sella a tiempo no se puede vender.", "What isn't sealed in time can't be sold.") },
+  { id: "cliente", name: T("Cliente", "Customer"), why: T("Un cliente que espera demasiado compra en otra parte.", "A customer who waits too long buys somewhere else.") },
+];
+
 export type Surprise = { id: string; teens?: boolean; icon: string; title: Text; cost: number; talk: Text };
 export const surprises: readonly Surprise[] = [
   { id: "bici", icon: "🚲", title: T("Se pinchó la bici", "Your bike got a flat"), cost: 12,
@@ -108,8 +146,13 @@ export const surprises: readonly Surprise[] = [
     talk: T("¿Qué suscripciones pagamos y no usamos?", "Which subscriptions do we pay for but not use?") },
 ];
 
-export type Badge = "comprador" | "lista" | "comparar" | "firme" | "devolver" | "colchon" | "sorpresa" | "cabeza" | "medida" | "rescate";
+export type Badge = "emprendedor" | "sello" | "clientes" | "tormenta" | "liquidar" | "comprador" | "lista" | "comparar" | "firme" | "devolver" | "colchon" | "sorpresa" | "cabeza" | "medida" | "rescate";
 export const badges: Record<Badge, { icon: string; name: Text; text: Text }> = {
+  emprendedor: { icon: "🚀", name: T("Emprendedor", "Entrepreneur"), text: T("Abrió un negocio y aguantó el mal mes", "Opened a business and made it through the bad month") },
+  sello: { icon: "🍋", name: T("Buena mano", "Steady hand"), text: T("Selló el pedido casi sin dañar botellas", "Sealed the order with hardly any broken bottles") },
+  clientes: { icon: "😀", name: T("Clientes felices", "Happy customers"), text: T("Atendió casi toda la fila", "Served nearly the whole line") },
+  tormenta: { icon: "⛈️", name: T("Cuentas al día", "Bills up to date"), text: T("Pagó a tiempo y no debió casi nada", "Paid on time and owed almost nothing") },
+  liquidar: { icon: "🏷️", name: T("Nuevo comienzo", "Fresh start"), text: T("Vendió lo que sobraba y volvió a abrir", "Sold leftover stock and opened again") },
   comprador: { icon: "👁️", name: T("Ojo de comprador", "Shopper's eye"), text: T("Hizo la compra y le sobró para su meta", "Did the shopping with money left for the goal") },
   lista: { icon: "📝", name: T("Lista en mano", "List in hand"), text: T("Compró toda la lista en la primera vuelta", "Bought the whole list in one run") },
   comparar: { icon: "🔎", name: T("Compara y gana", "Compare and win"), text: T("Llegó a la cima con casi todos los precios bajos", "Reached the top with nearly all the low prices") },
@@ -125,7 +168,7 @@ export const badges: Record<Badge, { icon: string; name: Text; text: Text }> = {
 export const floors: readonly { id: string; name: Text; ready?: boolean }[] = [
   { id: "boveda", name: T("Sótano · La Bóveda", "Basement · The Vault"), ready: true },
   { id: "mercado", name: T("Piso 1 · El Mercado", "Floor 1 · The Market"), ready: true },
-  { id: "taller", name: T("Piso 2 · El Taller", "Floor 2 · The Workshop") },
+  { id: "taller", name: T("Piso 2 · El Taller", "Floor 2 · The Workshop"), ready: true },
   { id: "banco", name: T("Piso 3 · El Banco", "Floor 3 · The Bank") },
   { id: "mirador", name: T("Piso 4 · El Mirador", "Floor 4 · The Lookout") },
   { id: "huerta", name: T("Azotea · La Huerta", "Rooftop · The Garden") },
