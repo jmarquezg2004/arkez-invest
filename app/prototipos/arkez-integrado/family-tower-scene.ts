@@ -9,6 +9,7 @@ import { Arcade, type ArcadeSetup, type PlayInfo } from "./family-tower-arcade";
 import { coinGeometry, isaLook, Kit, makeDoll, metalMaterial, treatGeometry, blockMaterial, type Doll, type Obj } from "./family-tower-kit";
 import { buildWorld, room } from "./family-tower-world";
 import { makeMarket } from "./family-tower-stage";
+import { makeBank } from "./family-tower-bank-stage";
 import { laneWidth, makeCar, Rail } from "./family-tower-rail";
 import { Bubbles } from "./family-tower-bubbles";
 import { carGap, loopSize, Ride, type RideEvent, type RideScore } from "./family-tower-ride";
@@ -92,14 +93,14 @@ export type Actor = Doll & { shadow: Obj; phase: number; cheer: number; blink: n
 
 export class TowerScene {
   readonly sound = new Sound();
-  private renderer: Obj; private scene: Obj = new Scene(); private camera: Obj = new PerspectiveCamera(42, 1, 0.1, 220);
+  private renderer: Obj; private scene: Obj = new Scene(); private camera: Obj = new PerspectiveCamera(42, 1, 0.1, 320);
   private world: ReturnType<typeof buildWorld>;
   private sun: Obj; private isa: Actor; private cast: Actor[] = []; private party: string[] = []; private active = 0;
   private view: View = "setup"; private look = V(0, 2, 0); private pointer = new Vector2(); private snap = true;
   private tweens: Tween[] = []; private keys = new Set<string>(); private arcade: Arcade;
   private frame = 0; private last = 0; private clock = 0; private width = 1; private height = 1; private visible = true;
   private slow = 0; private quality = 0; private ratio: number;
-  private rail: Rail | null = null; private railParts: { group: Obj; front: Obj } | null = null; private calm = -1; private leg = 0; private floor = 0; private halls: ({ group: Obj; lights: Obj[]; gears?: Obj[]; roof?: Obj } | null)[] = [null, null, null];
+  private rail: Rail | null = null; private railParts: { group: Obj; front: Obj } | null = null; private calm = -1; private leg = 0; private floor = 0; private halls: ({ group: Obj; lights: Obj[]; gears?: Obj[]; roof?: Obj } | null)[] = [null, null, null, null];
   private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number } = null;
   private gameItems: Obj; private blockItems: Obj; private greenItems: Obj; private ringItems: Obj;
   /** Burbujas del propulsor: flotan y revientan una por una. */
@@ -279,8 +280,8 @@ export class TowerScene {
   /** 0 = sótano, 1 = mercado, 2 = taller. Cada sala se construye la primera vez que se entra. */
   setFloor(floor: number) {
     this.floor = floor;
-    if (floor && !this.halls[floor]) { this.halls[floor] = floor === 1 ? makeMarket() : makeWorkshop(); this.scene.add(this.halls[floor]!.group); }
-    this.arcade.bank.set(floor === 2 ? -2.4 : -1.9, room.floor + (floor === 2 ? 3.4 : 1.8), -4.6);
+    if (floor && !this.halls[floor]) { this.halls[floor] = [makeMarket, makeWorkshop, makeBank][floor - 1](); this.scene.add(this.halls[floor]!.group); }
+    this.arcade.bank.set([-1.9, -1.9, -2.4, -3.4][floor], room.floor + [1.8, 1.8, 3.4, 2.2][floor], -4.6);
     this.arrange();
   }
   private arrange() {
@@ -304,7 +305,7 @@ export class TowerScene {
     return this.arcade.start(setup, this.cast, this.active).then((result) => { this.view = "room"; this.snap = true; this.arrange(); const a = this.cast[this.active]; if (a) a.cheer = 1.6; return result; });
   }
   skipPlay() { this.arcade.skip(); }
-  toys(from: number, to: number) { this.arcade.toys(from, to); }
+  toys(from: number, to: number) { this.arcade.toys(from, to, this.floor === 3); }
   celebrate() {
     this.cast.forEach((a) => { a.cheer = 2.4; }); this.isa.cheer = 2.4; this.sound.good();
     if (this.opts.reduced) return;
@@ -315,7 +316,8 @@ export class TowerScene {
 
   // ---------- Montaña rusa ----------
   private setRail(calm: number) {
-    if (this.calm === calm && this.leg === this.floor) return;
+    // La vía se esconde al llegar a un piso: hay que volver a mostrarla si se repite la misma subida.
+    if (this.calm === calm && this.leg === this.floor) { this.railParts!.group.visible = true; return; }
     if (this.railParts) this.free(this.railParts.group);
     this.calm = calm; this.leg = this.floor; this.rail = new Rail(calm, this.leg); this.railParts = this.rail.build();
     this.scene.add(this.railParts.group);
@@ -355,7 +357,7 @@ export class TowerScene {
     ride.done(ride.run.score);
   }
   private elevator(result: RideScore[]): Promise<RideScore[]> {
-    this.view = "lift"; this.snap = true; this.arrange();
+    this.view = "lift"; this.snap = true; this.arrange(); if (this.railParts) this.railParts.group.visible = false;
     const n = this.cast.length;
     this.cast.forEach((a, i) => { a.root.scale.setScalar(0.92); a.root.rotation.set(0, 0, 0); a.root.position.set(-10 + ((i % 2) - (n > 1 ? 0.5 : 0)) * 1, 0, 7.9 - (i >> 1) * 0.9); });
     const place = (k: number) => {

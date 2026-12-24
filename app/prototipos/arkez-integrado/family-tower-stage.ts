@@ -1,7 +1,6 @@
-// Escenario y criatura de El Mercado: sala con puestos, productos en bloques, carrito y Don Ofertón.
+// Escenario y criatura de El Mercado: sala con puestos, productos en bloques, carrito y teatro de la magia.
 import { Group, PointLight } from "three";
 import { glowMaterial, Kit, metalMaterial, type Obj } from "./family-tower-kit";
-import type { Beast } from "./family-tower-arcade";
 import { room } from "./family-tower-world";
 
 const ink = "#1d1410";
@@ -42,22 +41,33 @@ export function makeCart(): Obj {
   return k.build({ ink: true, receive: false });
 }
 
-/** Don Ofertón: caja registradora viva con sombrero de feria, megáfonos por brazos y sonrisa enorme. */
-export function makeSeller(): Beast {
-  const root = new Group(), body = new Group(); root.add(body);
-  const k = new Kit(2).soft(2.9, 2, 1.5, 0, 0, 0, "#e8322c", 0.3).soft(3.3, 0.7, 1.9, 0, -1.15, 0, "#ffcc33", 0.16).soft(2.4, 0.16, 1.92, 0, -1.15, 0.06, ink, 0.04);
-  for (let i = 0; i < 5; i++) k.soft(0.36, 0.24, 0.12, -0.96 + i * 0.48, -0.94, 0.94, ["#5ff0e0", "#ff8fc0", "#fff3d6", "#62c457", "#ff8a3c"][i], 0.05);
-  k.soft(2.5, 0.2, 2.1, 0, 1.08, 0, ink, 0.08).soft(1.7, 0.9, 1.4, 0, 1.56, 0, "#8a2fd0", 0.14).soft(1.74, 0.26, 1.44, 0, 1.28, 0, "#ffcc33", 0.05);
-  k.soft(1.9, 0.62, 0.16, 0, -0.42, 0.76, ink, 0.14).soft(1.7, 0.2, 0.14, 0, -0.24, 0.82, "#ffffff", 0.04).soft(1.5, 0.16, 0.14, 0, -0.62, 0.82, "#ffffff", 0.04).soft(0.3, 0.2, 0.16, 0.5, -0.24, 0.84, "#ffcc33", 0.03);
-  for (const x of [-0.6, 0.6]) k.soft(0.8, 0.74, 0.18, x, 0.42, 0.74, "#ffffff", 0.2).soft(0.86, 0.18, 0.2, x, 0.9, 0.82, ink, 0.06, [0, 0, x > 0 ? 0.28 : -0.28]);
-  for (const x of [-1, 1]) k.soft(0.7, 0.16, 0.14, x * 0.36, -0.02, 0.84, ink, 0.05, [0, 0, x * 0.3]);
-  body.add(k.build({ ink: true, receive: false }));
-  const eyes = [-0.62, 0.62].map((x) => { const eye = new Group(); eye.position.set(x, 0.4, 0.88); eye.add(new Kit(2).soft(0.3, 0.36, 0.1, 0, 0, 0, "#2fa84f", 0.08).soft(0.1, 0.24, 0.05, 0, 0, 0.05, ink, 0.02).build({ cast: false })); body.add(eye); return eye; });
-  // Bombillos de feria alrededor.
-  const puffs = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2, bulb = new Group(); bulb.position.set(Math.cos(a) * 1.75, Math.sin(a) * 1.35, -0.35); bulb.add(new Kit(2).soft(0.42, 0.42, 0.42, 0, 0, 0, i % 2 ? "#ffcc33" : "#ff8fc0", 0.18).build({ ink: true, receive: false })); body.add(bulb); return bulb; });
-  const arms = [-1, 1].map((x) => { const arm = new Group(); arm.position.set(x * 2.15, -0.3, 0.3); arm.add(new Kit(2).tube(0.6, 0.22, 0.8, 0, 0, 0.36, "#fff3d6", [Math.PI / 2, 0, 0], 14).tube(0.44, 0.44, 0.1, 0, 0, 0.78, ink, [Math.PI / 2, 0, 0], 14).soft(0.5, 0.5, 0.5, 0, 0, -0.14, "#8a2fd0", 0.16).build({ ink: true, receive: false })); body.add(arm); return arm; });
-  return { root, body, eyes, arms, puffs };
+/** Caja de la magia: base abierta por delante, tapa aparte y sombrero de mago arriba. */
+export function makeMagicBox(): { box: Obj; lid: Obj } {
+  const box = new Group(), lid = new Group(), k = new Kit(2).soft(1.86, 0.2, 1.24, 0, 0.1, 0, "#ffcc33", 0.06).soft(1.66, 0.12, 1.06, 0, 0.24, 0, "#8a2fd0", 0.04);
+  box.add(k.build({ ink: true }));
+  const l = new Kit(2).soft(1.76, 1.5, 1.14, 0, 0.75, 0, "#8a2fd0", 0.12).soft(1.82, 0.2, 1.2, 0, 0.18, 0, "#ffcc33", 0.05).soft(1.82, 0.2, 1.2, 0, 1.36, 0, "#ffcc33", 0.05);
+  // Moño arriba: las tres cajas son idénticas a propósito.
+  for (const x of [-0.3, 0.3]) l.soft(0.56, 0.3, 0.3, x, 1.68, 0, "#ff5f9f", 0.1, [0, 0, x > 0 ? 0.4 : -0.4]); l.soft(0.24, 0.24, 0.32, 0, 1.6, 0, "#ff8fc0", 0.08);
+  for (const [x, y] of [[-0.55, 1], [0.5, 0.55], [0.6, 1.1], [-0.6, 0.5]]) l.soft(0.2, 0.2, 0.06, x, y, 0.57, "#ffd766", 0.05, [0, 0, 0.78]);
+  lid.add(l.build({ ink: true })); box.add(lid); return { box, lid };
 }
+/** Teatro: tarima, mesa larga, telones y luces de borde. */
+export function makeTheatre(): Obj {
+  const k = new Kit(2), g = new Kit(), red = "#c2263f", deep = "#8f1a31", gold = "#ffcc33";
+  for (let i = 0; i < 12; i++) k.box(1.6, 0.4, 7.4, -8.8 + i * 1.6, -0.2, -1.2, i % 2 ? "#c98a4b" : "#b8763a");
+  k.soft(19.4, 0.7, 0.5, 0, -0.45, 2.6, red, 0.08).soft(19.6, 0.16, 0.6, 0, -0.06, 2.6, gold, 0.05);
+  k.soft(8.8, 0.7, 4.7, 0, 0.35, magicTable, "#3b2a7a", 0.1).soft(9, 0.14, 4.9, 0, 0.74, magicTable, gold, 0.05);
+  // Telón de fondo en pliegues y laterales recogidos.
+  for (let i = 0; i < 26; i++) k.tube(0.48, 0.48, 9, -11.2 + i * 0.9, 4, -6.6 - (i % 2) * 0.25, i % 2 ? red : deep, [0, 0, 0], 12);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.tube(0.42, 0.62, 9, s * (6.5 + i * 0.75), 4, -2.6 + i * 0.5, i % 2 ? red : "#d93a52", [0, 0, 0], 12);
+  for (let i = 0; i < 15; i++) k.soft(1.4, 1.2, 0.5, -9.8 + i * 1.4, 7.6 - Math.abs(Math.sin(i * 0.9)) * 0.3, -2.2, i % 2 ? red : "#d93a52", 0.2);
+  for (let i = 0; i < 15; i++) g.soft(0.34, 0.34, 0.3, -9.1 + i * 1.3, 0.08, 2.95, "#fff1c4", 0.1);
+  // Platea: alfombra y filas de butacas delante de la tarima.
+  k.box(24, 0.3, 16, 0, -3.2, 10.6, "#4a1636").box(2.2, 0.06, 16, 0, -3.02, 10.6, "#ffcc33");
+  for (let row = 0; row < 5; row++) for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const x = s * (1.9 + i * 1.35), z = 4.6 + row * 2.1; k.soft(1.15, 1.3, 0.34, x, -2.2, z, row % 2 ? "#8a2fd0" : "#a83fe0", 0.14).soft(1.05, 0.3, 0.9, x, -2.6, z - 0.5, "#6a1fb0", 0.1).soft(0.7, 0.12, 0.38, x, -1.66, z, "#ffcc33", 0.05); }
+  const group = new Group(); group.add(k.build({ ink: true }), g.build({ material: glowMaterial, cast: false })); return group;
+}
+const magicTable = -3;
 
 /** Sala del mercado: mismas medidas que el sótano, así comparte cámara, luces y jefe. */
 export function makeMarket(): { group: Obj; lights: Obj[] } {

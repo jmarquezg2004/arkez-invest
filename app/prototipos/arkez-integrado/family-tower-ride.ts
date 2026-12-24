@@ -8,8 +8,10 @@ export type RideEvent = { type: Loot | "ring" | "loop" | "crash" | "shield" | "g
 export const carGap = 1.95;
 const lanes = [-1, 0, 1];
 
-/** Hasta dónde se puede mover el avión, en metros, a los lados y arriba o abajo. */
-export const sky = { x: 4.6, y: 3.2 };
+/** Hasta dónde se puede mover el avión, en metros: arriba o abajo, hacia el edificio y hacia afuera (más lejos cuando ya va por encima de la ciudad). */
+export const sky = { y: 3.2, near: 1.6, over: 5, out: 5, far: 12 };
+/** Media envergadura: ninguna ala puede tocar la torre. */
+export const wing = 3.3;
 export const loopSize = 3;
 
 /** En la vía: filas de tres para escoger una, barreras para saltar y dos oportunidades de volar, con segundo y medio entre filas. */
@@ -31,15 +33,18 @@ export function layItems(rail: Rail, rng: () => number): RideItem[] {
   }
   return list;
 }
-/** En el aire: estelas de monedas que suben y bajan, aros de interés y artículos repartidos por el cielo. Aquí lane y high son metros. */
-export function laySky(length: number, rng: () => number): RideItem[] {
+/** En el aire: estelas de monedas que suben y bajan, aros de interés y artículos repartidos por el cielo. Aquí lane y high son metros; «out» dice hacia qué lado queda el cielo abierto. */
+export function laySky(length: number, rng: () => number, out = 1, reach: (s: number) => number = () => 5): RideItem[] {
   const list: RideItem[] = [];
   let x = 0, y = 0;
-  for (let s = 20, n = 0; s < length - 34; n++) {
-    const nx = (x > 0 ? -1 : 1) * (1 + rng() * 2.4), ny = (y > 0 ? -1 : 1) * (0.6 + rng() * 1.6);
-    if (n % 2 === 0) { for (let i = 0; i < 5; i++) { const k = i / 4; list.push({ s: s + i * 3, lane: x + (nx - x) * k, high: y + (ny - y) * k, kind: "coin" }); } s += 20; }
-    else { list.push({ s, lane: nx, high: ny, kind: "ring" }, { s: s + 6, lane: -nx, high: ny * 0.4, kind: n % 4 === 1 ? "ice" : "game" }); s += 17; }
-    x = nx; y = ny;
+  for (let s = 20, n = 0; s < length - 40; n++) {
+    // Un tramo lleva lejos de la torre y el siguiente devuelve.
+    const nx = out * (n % 2 ? 0.4 + rng() * 0.45 : -0.1 + rng() * 0.3) * reach(s + 14), ny = (y > 0 ? -1 : 1) * (0.6 + rng() * 1.6);
+    for (let i = 0; i < 5; i++) { const k = i / 4; list.push({ s: s + i * 3.4, lane: x + (nx - x) * k, high: y + (ny - y) * k, kind: "coin" }); }
+    s += 21;
+    // El aro queda al final de la estela: al cruzarlo, el avión da la voltereta solo. El premio espera a la salida.
+    if (s < length - 48) { list.push({ s, lane: nx, high: ny, kind: "ring" }, { s: s + 17, lane: nx * 0.5, high: ny * 0.4, kind: n % 2 ? "ice" : "game" }); s += 22; }
+    x = nx * 0.5; y = ny * 0.4;
   }
   return list;
 }
@@ -47,16 +52,17 @@ export function laySky(length: number, rng: () => number): RideItem[] {
 /** Vuelo: despega de la vía, da cerca de dos vueltas al edificio por encima de la azotea y aterriza en el balcón del piso siguiente. */
 export function flightFrom(rail: Rail, s: number): Track {
   const { p, t } = rail.at(s), end = rail.at(rail.length).p, turn = Math.sign(p.x * t.z - p.z * t.x) || 1;
-  const from = Math.atan2(p.z, p.x), r0 = Math.hypot(p.x, p.z), tau = Math.PI * 2, wide = 16, soft = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
+  const from = Math.atan2(p.z, p.x), r0 = Math.hypot(p.x, p.z), tau = Math.PI * 2, wide = 18, soft = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
   let sweep = (Math.PI / 2 - turn * 0.66 - from) * turn; while (sweep < tau * 1.6) sweep += tau;
-  const n = Math.ceil(sweep / 0.4), top = Math.max(rail.crestY, end.y + 9) + 3, points: [number, number, number][] = [[p.x, p.y, p.z], [p.x + t.x * 3, p.y + t.y * 2.7, p.z + t.z * 3], [p.x + t.x * 7, p.y + t.y * 4 + 0.7, p.z + t.z * 7]];
+  const n = Math.ceil(sweep / 0.4), top = Math.max(rail.crestY + 3, end.y + 12, 30), points: [number, number, number][] = [[p.x, p.y, p.z], [p.x + t.x * 3, p.y + t.y * 2.7, p.z + t.z * 3], [p.x + t.x * 7, p.y + t.y * 4 + 0.7, p.z + t.z * 7]];
   for (let i = 1; i <= n; i++) {
     const a = (i / n) * sweep, left = sweep - a;
     if (a < 0.85) continue;
-    const r = (r0 + (wide - r0) * soft(a / 2)) - (wide - 11.4) * soft(1 - left / 0.75), y = p.y + (top - p.y) * soft(a / (sweep * 0.55)) - (top - end.y - 1.2) * soft(1 - left / (sweep * 0.42));
+    const r = (r0 + (wide - r0) * soft(a / 2)) - (wide - 16) * soft(1 - left / 0.75), y = p.y + (top - p.y) * soft(a / (sweep * 0.55)) - (top - end.y - 1.2) * soft(1 - left / (sweep * 0.42));
     points.push([Math.cos(from + turn * a) * r, y, Math.sin(from + turn * a) * r]);
   }
-  points.push([turn * 3.4, end.y + 0.3, 8.9], [-turn * 0.6, end.y, 8.6], [-turn * 4, end.y, 8.6]);
+  // Aterriza paralelo al balcón, con sitio de sobra para las alas.
+  points.push([turn * 4.6, end.y + 0.3, 12.2], [-turn * 0.4, end.y, 12.1], [-turn * 5, end.y, 12.1]);
   return new Track(points, 0.8);
 }
 
@@ -64,9 +70,11 @@ export class Ride {
   s: number; v = 0; lane = 0; aim = 0; y = 0; vy = 0; done = false; turbo = 0; shield = false; streak = 0; flight: Track | null = null;
   /** Palanca del avión: -1 a 1 a los lados y arriba o abajo. */
   readonly stick = { x: 0, y: 0 };
-  x = 0; vx = 0; roll = 0; loop = 0; spin = 1;
+  x = 0; vx = 0; roll = 0; loop = 0; spin = 1; private stunts = 0;
+  /** Hacia dónde queda afuera: 1 si es a la derecha del avión. */
+  out = 1;
   items: RideItem[]; readonly score: RideScore[];
-  readonly rail: Rail; private readonly rng: () => number; private takeoff = 0; private share = 0; private out: RideEvent[] = [];
+  readonly rail: Rail; private readonly rng: () => number; private takeoff = 0; private share = 0; private log: RideEvent[] = [];
   constructor(rail: Rail, players: number, rng: () => number) {
     this.rail = rail; this.rng = rng; this.s = 1 + (players - 1) * carGap; this.items = layItems(rail, rng);
     this.score = Array.from({ length: players }, () => ({ coins: 0, treats: 0, games: 0 }));
@@ -83,16 +91,22 @@ export class Ride {
   room(s: number) { return this.flight ? Math.max(0, Math.min(1, s / 14, (this.flight.length - 12 - s) / 24)) : 0; }
 
   steer(direction: number) { if (!this.flight) this.aim = Math.max(-1, Math.min(1, this.aim + direction)); }
-  /** En la vía salta. En el aire: vuelta completa hacia arriba, o giro de costado si va virando. */
+  /** Límites a los lados en este punto: hacia la torre poco; hacia afuera, mucho más cuando ya va alto. */
+  sides(s: number): [number, number] {
+    if (!this.flight) return [0, 0];
+    const free = this.room(s), high = Math.max(0, Math.min(1, (this.flight.at(s).p.y - 22) / 6)), above = Math.max(0, Math.min(1, (this.flight.at(s).p.y - 28) / 2)), near = (sky.near + (sky.over - sky.near) * above) * free * Math.max(0, Math.min(1, (s - 14) / 22)), far = (sky.out + (sky.far - sky.out) * high) * free;
+    return this.out > 0 ? [-near, far] : [-far, near];
+  }
+  /** Al cruzar un aro: vuelta completa hacia arriba y, en el siguiente, giro de costado. */
+  private stunt() {
+    if (this.roll > 0 || this.loop > 0) return;
+    if (this.stunts++ % 2) { this.roll = 1; this.spin = this.vx < 0 ? -1 : 1; this.log.push({ type: "roll", s: this.s }); } else { this.loop = 1; this.log.push({ type: "loop", s: this.s }); }
+  }
+  /** Salta en la vía. En el aire no hace falta: las piruetas salen solas en los aros. */
   jump() {
-    if (this.done) return;
-    if (this.flight) {
-      if (this.roll > 0 || this.loop > 0 || this.room(this.s) < 1) return;
-      if (Math.abs(this.stick.x) > 0.3) { this.roll = 1; this.spin = Math.sign(this.stick.x); this.out.push({ type: "roll", s: this.s }); } else { this.loop = 1; this.out.push({ type: "loop", s: this.s }); }
-      return;
-    }
+    if (this.done || this.flight) return;
     if (this.y > 0) return;
-    this.vy = 7.6; this.y = 0.01; this.out.push({ type: "jump", s: this.s });
+    this.vy = 7.6; this.y = 0.01; this.log.push({ type: "jump", s: this.s });
   }
   step(dt: number): RideEvent[] {
     if (this.done) return [];
@@ -102,7 +116,7 @@ export class Ride {
     const before = this.s; this.s = Math.min(track.length, this.s + this.v * dt);
     if (this.flight) this.pilot(dt); else {
       this.lane += (this.aim - this.lane) * Math.min(1, dt * 9);
-      if (this.y > 0) { this.vy -= 18 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.out.push({ type: "land", s: this.s }); } }
+      if (this.y > 0) { this.vy -= 18 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; this.log.push({ type: "land", s: this.s }); } }
     }
     const mine = this.score[this.driver];
     for (const item of this.items) {
@@ -111,33 +125,35 @@ export class Ride {
       if (item.kind === "block") {
         if (this.y > 0.55) continue;
         for (const other of this.items) if (other.kind === "block" && other.s === item.s) other.taken = true;
-        if (this.shield) { this.shield = false; this.out.push({ type: "shield", s: item.s }); continue; }
-        this.v *= 0.4; this.turbo = 0; this.streak = 0; mine.coins = Math.max(0, mine.coins - 2); this.out.push({ type: "crash", s: item.s }); continue;
+        if (this.shield) { this.shield = false; this.log.push({ type: "shield", s: item.s }); continue; }
+        this.v *= 0.4; this.turbo = 0; this.streak = 0; mine.coins = Math.max(0, mine.coins - 2); this.log.push({ type: "crash", s: item.s }); continue;
       }
       if (!this.flight && Math.abs(item.high - this.y) > 1.1) continue;
-      item.taken = true; this.out.push({ type: item.kind, s: item.s });
+      item.taken = true; this.log.push({ type: item.kind, s: item.s });
       if (item.kind === "coin") { mine.coins += 1; this.streak = Math.min(12, this.streak + 1); }
-      else if (item.kind === "ring") { mine.coins += 3; this.streak = Math.min(12, this.streak + 3); }
+      else if (item.kind === "ring") { mine.coins += 3; this.streak = Math.min(12, this.streak + 3); this.stunt(); }
       else if (item.kind === "ice") { mine.treats += 1; this.turbo = 1.8; this.streak = 0; }
       else if (item.kind === "game") { mine.games += 1; this.shield = !this.flight; this.streak = 0; }
       else { this.fly(mine); break; }
     }
     if (this.s >= this.track.length - 1.3) this.done = true;
-    const out = this.out; this.out = [];
+    const out = this.log; this.log = [];
     return out;
   }
   /** Vuelo libre: la palanca da velocidad y el avión se inclina; cerca del aterrizaje vuelve solo al centro. */
   private pilot(dt: number) {
-    const free = this.room(this.s), limit = { x: sky.x * free, y: sky.y * free }, k = Math.min(1, dt * 4.5), wasX = this.x, wasY = this.y;
-    this.vx += (this.stick.x * 8.5 - this.vx) * k; this.vy += (this.stick.y * 6.5 - this.vy) * k;
-    this.x = Math.max(-limit.x, Math.min(limit.x, this.x + this.vx * dt)); this.y = Math.max(-limit.y, Math.min(limit.y, this.y + this.vy * dt));
-    if (Math.abs(this.x) >= limit.x) this.vx = (this.x - wasX) / Math.max(dt, 1e-3) * 0.5;
-    if (Math.abs(this.y) >= limit.y) this.vy = (this.y - wasY) / Math.max(dt, 1e-3) * 0.5;
+    const free = this.room(this.s), [left, right] = this.sides(this.s), high = sky.y * free, k = Math.min(1, dt * 4.5), wasX = this.x, wasY = this.y;
+    this.vx += (this.stick.x * 11 - this.vx) * k; this.vy += (this.stick.y * 6.5 - this.vy) * k;
+    this.x = Math.max(left, Math.min(right, this.x + this.vx * dt)); this.y = Math.max(-high, Math.min(high, this.y + this.vy * dt));
+    if (this.x <= left || this.x >= right) this.vx = (this.x - wasX) / Math.max(dt, 1e-3) * 0.5;
+    if (Math.abs(this.y) >= high) this.vy = (this.y - wasY) / Math.max(dt, 1e-3) * 0.5;
   }
   private cruise(s: number) { return Math.min(this.loop ? 8 : 15, Math.sqrt(11 * Math.max(0, this.flight!.length - 1 - s)) + 0.8); }
   private fly(mine: RideScore) {
     const { s } = this;
     mine.flew = true; this.share = this.progress; this.takeoff = s; this.flight = flightFrom(this.rail, s);
-    this.s = 0; this.x = this.lane * laneWidth; this.y = Math.max(0, this.y); this.vx = this.vy = 0; this.shield = false; this.items = laySky(this.flight.length, this.rng);
+    this.s = 0; this.x = this.lane * laneWidth; this.y = Math.max(0, this.y); this.vx = this.vy = 0; this.shield = false; 
+    const mid = this.flight.at(this.flight.length / 2); this.out = mid.right.x * mid.p.x + mid.right.z * mid.p.z > 0 ? 1 : -1;
+    this.items = laySky(this.flight.length, this.rng, this.out, (at) => Math.max(...this.sides(at).map(Math.abs)));
   }
 }

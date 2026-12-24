@@ -15,14 +15,16 @@ function spiral(cx: number, cz: number, dir: number, y0: number, y1: number, tur
   return Array.from({ length: n + 1 }, (_, i) => { const k = i / n, r = 5.7 + 4.8 * (1 - k) ** 1.4, a = Math.PI / 2 + dir * k * turns * Math.PI * 2; return [cx + Math.cos(a) * r, y0 + (y1 - y0) * k, cz + Math.sin(a) * r] as const; });
 }
 /** Sale hacia un lado, sube por encima de la azotea, cae y remata con una espiral sobre la plaza. */
-const highRoute = (low: number): Point[] => [[-3.5, 0.8, 9.4], [-9, 1, 9.8], [-14.6, 2.2, 10], [-18.8, 4.6, 6.4], [-19.8, 8, -0.5], [-18, 12.6, -8.5], [-12, 17.4, -14], [-3, 21.8, -15.6], [6, 25, -14.4], [13.4, 26.6, -9.6],
-  [17.8, 25.2, -2.6], [20, (25.2 + low) / 2, 4.4], [20.4, low, 13], [18.4, low * 0.7 + 3.4, 21.5], [12.6, low * 0.35 + 10, 28], [5, low * 0.1 + 15, 30.6], ...spiral(-3.6, 20.4, 1, 17.4, 7.6), [1.5, 6, 9.6], [5.4, 5.35, 8.6]];
+const highRoute = (low: number, swirl = 17.4, turns = 2.5): Point[] => [[-3.5, 0.8, 9.4], [-9, 1, 9.8], [-14.6, 2.2, 10], [-18.8, 4.6, 6.4], [-19.8, 8, -0.5], [-18, 12.6, -8.5], [-12, 17.4, -14], [-3, 21.8, -15.6], [6, 25, -14.4], [13.4, 26.6, -9.6],
+  [17.8, 25.2, -2.6], [20, (25.2 + low) / 2, 4.4], [20.4, low, 13], [18.4, low * 0.7 + 3.4, 21.5], [12.6, low * 0.35 + 10, swirl + 10.6], [5, low * 0.1 + 15, swirl + 13.2], ...spiral(-3.6, 20.4, 1, swirl, 7.6, turns), [1.5, 6, 9.6], [5.4, 5.35, 8.6]];
 /** Trazado de cada subida. low = altura al final de la caída. */
 const routes = [
   (low: number): Point[] => [[4.5, -4.3, 12], [10, -4.3, 12.2], [15.6, -3.4, 13], [19.8, -0.9, 11.2], [21, 2, 6], [19.8, 5.4, -1.5], [15.8, 9.8, -10], [8, 13.4, -14.6], [-1, 16.6, -15.2], [-9.5, 18.2, -13.4],
     [-15, 17.6, -7], [-18, (17.6 + low) / 2 + 0.5, 0], [-19, low, 9], [-17.4, low * 0.7 + 3, 18], [-12, low * 0.35 + 8, 26], [-4.4, low * 0.1 + 12, 30.2], ...spiral(4, 20.4, -1, 14, 3.4), [-1.6, 1.6, 9.6], [-5.4, 0.75, 8.6]],
   highRoute,
   (low: number): Point[] => highRoute(low - 4.6).map(([x, y, z]) => [-x, y + 4.6, z] as const),
+  // La última es la más alta y remata con una vuelta más.
+  (low: number): Point[] => highRoute(low - 2, 21, 3.5).map(([x, y, z]) => [x, y + 9.2, z] as const),
 ];
 
 /** Camino suave con peralte: sirve para la vía y para el vuelo. */

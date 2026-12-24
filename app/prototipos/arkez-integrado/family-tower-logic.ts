@@ -9,29 +9,33 @@ export type Player = {
   purse: number; cravings: number; listed: boolean; compared: boolean; firm: boolean | null; returned: boolean;
   /** Taller: caja del negocio, buen pulso, clientes atendidos, cuentas al día y si tuvo que liquidar. */
   till: number; steady: boolean; served: boolean; paid: boolean | null; reopened: boolean;
+  /** Banco: cuenta, torre casi sin recortes, cuotas en la fecha, clave a salvo y si tuvo que esperar otro plazo. */
+  account: number; tall: boolean; punctual: boolean; safe: boolean | null; waited: boolean;
   right: boolean | null; covered: boolean | null; rescued: boolean; railCoins: number; railTreats: number; railGames: number; flights: number;
 };
-export type Tower = { version: 5; floor: number; mode: Mode; players: Player[]; turn: number; week: number; phase: "play" | "ready" | "ride" | "arrived"; used: string[]; surprise: string | null };
+export type Tower = { version: 6; floor: number; mode: Mode; players: Player[]; turn: number; week: number; phase: "play" | "ready" | "ride" | "arrived"; used: string[]; surprise: string | null };
 const freshMarket = { purse: 0, cravings: 0, listed: false, compared: false, firm: null, returned: false };
 const freshShop = { till: 0, steady: false, served: false, paid: null, reopened: false };
+const freshBank = { account: 0, tall: false, punctual: false, safe: null, waited: false };
+const fresh = [{}, freshMarket, freshShop, freshBank];
 const freshRail = { railCoins: 0, railTreats: 0, railGames: 0, flights: 0 };
 export type Rng = () => number;
 
 export function newTower(mode: Mode, picks: readonly { avatar: string; goal: string }[]): Tower {
   if (picks.length < 1 || picks.length > 4) throw new RangeError("De 1 a 4 jugadores");
   return {
-    version: 5, floor: 0, mode, turn: 0, week: 1, phase: "play", used: [], surprise: null,
-    players: picks.map(({ avatar, goal }) => ({ avatar, goal, vault: 0, treats: 0, ...freshMarket, ...freshShop, right: null, covered: null, rescued: false, ...freshRail })),
+    version: 6, floor: 0, mode, turn: 0, week: 1, phase: "play", used: [], surprise: null,
+    players: picks.map(({ avatar, goal }) => ({ avatar, goal, vault: 0, treats: 0, ...freshMarket, ...freshShop, ...freshBank, right: null, covered: null, rescued: false, ...freshRail })),
   };
 }
 export const kindOf = (tower: Tower) => plans[tower.floor][tower.week - 1].kind;
-/** Dinero en juego en este piso: bóveda, billetera del mercado o caja del taller. */
-const pocket = ["vault", "purse", "till"] as const;
+/** Dinero en juego en este piso: bóveda, billetera del mercado, caja del taller o cuenta del banco. */
+const pocket = ["vault", "purse", "till", "account"] as const;
 export const moneyOf = (tower: Tower, player: Player) => player[pocket[tower.floor]];
 export const goalOf = (floor: number) => wallets[floor]?.goal ?? vaultTarget;
 /** Del último piso alcanzado al siguiente, si ya existe. Lo ganado antes queda intacto: cada piso usa otro dinero. */
 export const canClimb = (tower: Tower) => tower.phase === "arrived" && tower.floor + 1 < plans.length;
-export const nextFloor = (tower: Tower): Tower => canClimb(tower) ? { ...structuredClone(tower), floor: tower.floor + 1, week: 1, turn: 0, phase: "play", surprise: null, players: tower.players.map((p) => ({ ...p, ...(tower.floor ? freshShop : freshMarket), [pocket[tower.floor + 1]]: wallets[tower.floor + 1]!.start })) } : tower;
+export const nextFloor = (tower: Tower): Tower => canClimb(tower) ? { ...structuredClone(tower), floor: tower.floor + 1, week: 1, turn: 0, phase: "play", surprise: null, players: tower.players.map((p) => ({ ...p, ...fresh[tower.floor + 1], [pocket[tower.floor + 1]]: wallets[tower.floor + 1]!.start })) } : tower;
 export const surpriseOf = (tower: Tower) => surprises.find((s) => s.id === tower.surprise) ?? null;
 
 /** Saca una sorpresa sin repetir hasta agotar el mazo. */
@@ -47,7 +51,12 @@ export function finishPlay(tower: Tower, result: PlayResult, rng: Rng = Math.ran
   if (tower.phase !== "play") return tower;
   const next = structuredClone(tower), p = next.players[next.turn], kind = kindOf(next);
   const money = Math.max(0, Math.round(result.vault)), short = next.week === weeks && money < goalOf(next.floor);
-  if (next.floor === 2) {
+  if (next.floor === 3) {
+    p.account = short ? goalOf(3) : money; if (short) p.waited = true;
+    if (kind === "stack") p.tall = !result.skipped && !result.wrong.length && (result.sold ?? 0) >= result.missed.length * 2 && result.fixed > 7;
+    if (kind === "swing") p.punctual = !result.skipped && (result.sold ?? 0) >= 8 && result.wrong.length + result.missed.length < 3;
+    if (kind === "guard") p.safe = result.skipped ? null : result.won;
+  } else if (next.floor === 2) {
     p.till = short ? goalOf(2) : money; if (short) p.reopened = true;
     if (kind === "belt") p.steady = !result.skipped && result.wrong.length < 3 && result.fixed > result.missed.length * 2;
     if (kind === "serve") p.served = !result.skipped && (result.sold ?? 0) > result.missed.length * 3;
@@ -56,7 +65,7 @@ export function finishPlay(tower: Tower, result: PlayResult, rng: Rng = Math.ran
     p.purse = short ? goalOf(1) : money; p.cravings += result.treats; if (short) p.returned = true;
     if (kind === "carts") p.listed = !result.skipped && result.missed.length === 0;
     if (kind === "climb") p.compared = result.won && result.wrong.length < 3;
-    if (kind === "seller") p.firm = result.skipped ? null : result.won;
+    if (kind === "magic") p.firm = result.skipped ? null : result.won;
   } else { p.vault = short ? vaultTarget : money; p.treats += result.treats; if (short) p.rescued = true; }
   if (kind === "tunnel") p.right = !result.skipped && result.missed.length === 0 && result.fixed > 0;
   if (kind === "boss") p.covered = result.skipped ? null : result.won;
@@ -79,11 +88,18 @@ export function finishRide(tower: Tower, rail: readonly { coins: number; treats:
 
 /** 1 = caída corta; 0 = caída honda. Baja si ganó el jefe del piso o hizo falta ayuda al final. */
 export function calmness(tower: Tower): number {
-  const f = tower.floor, rough = tower.players.reduce((sum, p) => sum + ([p.covered, p.firm, p.paid][f] === false ? 0.5 : 0) + ([p.rescued, p.returned, p.reopened][f] ? 0.5 : 0), 0) / tower.players.length;
+  const f = tower.floor, rough = tower.players.reduce((sum, p) => sum + ([p.covered, p.firm, p.paid, p.safe][f] === false ? 0.5 : 0) + ([p.rescued, p.returned, p.reopened, p.waited][f] ? 0.5 : 0), 0) / tower.players.length;
   return Math.max(0, 1 - rough);
 }
 
 export function badgesOf(p: Player, floor = 0): Badge[] {
+  if (floor === 3) {
+    const won: Badge[] = [p.waited ? "plazo" : "paciencia"];
+    if (p.tall) won.push("interes");
+    if (p.punctual) won.push("puntual");
+    if (p.safe) won.push("clave");
+    return won;
+  }
   if (floor === 2) {
     const won: Badge[] = [p.reopened ? "liquidar" : "emprendedor"];
     if (p.steady) won.push("sello");
@@ -110,10 +126,10 @@ export function restore(raw: string | null): Tower | null {
   try {
     const t = JSON.parse(raw ?? "null") as Tower | null;
     // Las partidas de cuando la torre tenía menos pisos siguen sirviendo.
-    if (t && [3, 4].includes(t.version as number) && Array.isArray(t.players)) { t.version = 5; t.floor ??= 0; t.players = t.players.map((p) => ({ ...freshMarket, ...freshShop, ...freshRail, ...p })); }
-    if (!t || t.version !== 5 || !plans[t.floor] || !Array.isArray(t.players) || t.players.length < 1 || t.players.length > 4 || !t.players[t.turn]) return null;
+    if (t && [3, 4, 5].includes(t.version as number) && Array.isArray(t.players)) { t.version = 6; t.floor ??= 0; t.players = t.players.map((p) => ({ ...freshMarket, ...freshShop, ...freshBank, ...freshRail, ...p })); }
+    if (!t || t.version !== 6 || !plans[t.floor] || !Array.isArray(t.players) || t.players.length < 1 || t.players.length > 4 || !t.players[t.turn]) return null;
     if (!["play", "ready", "ride", "arrived"].includes(t.phase) || !Array.isArray(t.used) || !Number.isInteger(t.week) || t.week < 1 || t.week > weeks) return null;
-    if (!t.players.every((p) => avatars.some((a) => a.id === p.avatar) && goals.some((g) => g.id === p.goal) && [p.vault, p.treats, p.railCoins, p.railTreats, p.purse, p.cravings, p.till, p.railGames, p.flights].every(Number.isFinite))) return null;
+    if (!t.players.every((p) => avatars.some((a) => a.id === p.avatar) && goals.some((g) => g.id === p.goal) && [p.vault, p.treats, p.railCoins, p.railTreats, p.purse, p.cravings, p.till, p.account, p.railGames, p.flights].every(Number.isFinite))) return null;
     if (t.phase === "play" && kindOf(t) === "boss" && !surpriseOf(t)) return null;
     return t.phase === "ride" ? { ...t, phase: "ready" } : t;
   } catch { return null; }
