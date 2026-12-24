@@ -7,39 +7,42 @@ import { IsaAssistant } from "./isa";
 import { learnHref } from "./routes";
 import { aiChainPath, aiMapPath, base, foundationsPath, consultPath, monitorPath, researchCheckoutPath, previewHref, researchAccountPath, visualStoriesPath } from "./routes";
 
-type MenuLink = { label: string; href: string; note?: string };
+type MenuLink = { label: string; href: string; note?: string; level?: 1 | 2 | 3 };
+// Nivel de cada destino: 1 principiante, 2 intermedio, 3 avanzado. Se muestra con puntos y una leyenda al pie del menú.
+const levelName = { 1: "Principiante", 2: "Intermedio", 3: "Avanzado" } as const;
+const levelDots = (level: 1 | 2 | 3) => "●".repeat(level) + "○".repeat(3 - level);
 type MenuGroup = { label: string; href: string; sections: { title: string; links: MenuLink[] }[] };
 
 // Cada destino aparece una sola vez en el menú. Orden: aprender, explorar, usar herramientas, profundizar, planes; Recursos al final.
 const menu: (MenuGroup | MenuLink)[] = [
   { label: "Aprende", href: learnHref("inicio"), sections: [{ title: "Ruta por nivel", links: [
-    { label: "1. Empieza aquí", href: learnHref("inicio"), note: "Diagnóstico y ruta en 7 pasos" },
-    { label: "2. Bases financieras", href: foundationsPath, note: "Ahorro, riesgo, costos y plazos" },
-    { label: "3. Formas de invertir", href: learnHref("mapa"), note: "25 opciones, de la cuenta remunerada al capital privado" },
-    { label: "4. Visual Stories", href: visualStoriesPath, note: "Historias ilustradas por tema" },
+    { label: "1. Empieza aquí", level: 1, href: learnHref("inicio"), note: "Diagnóstico y ruta en 7 pasos" },
+    { label: "2. Bases financieras", level: 1, href: foundationsPath, note: "Ahorro, riesgo, costos y plazos" },
+    { label: "3. Formas de invertir", level: 1, href: learnHref("mapa"), note: "25 opciones, de la cuenta remunerada al capital privado" },
+    { label: "4. Visual Stories", level: 1, href: visualStoriesPath, note: "Historias ilustradas por tema" },
   ] }, { title: "En familia", links: [
-    { label: "La Ciudad del Ahorro", href: learnHref("familia"), note: "Juego de mesa para jugar con tus hijos" },
+    { label: "La Ciudad del Ahorro", level: 1, href: learnHref("familia"), note: "Juego de mesa para jugar con tus hijos" },
   ] }] },
   { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
-    { label: "Catálogo de empresas", href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
-    { label: "Unboxing de empresas", href: learnHref("unboxing"), note: "Una empresa en Visual Story: la primera gratis, luego 5 créditos" },
-    { label: "Cadena de valor de la IA", href: aiChainPath, note: "De la energía a los chips y la nube" },
-    { label: "Mapa de relaciones de IA", href: aiMapPath, note: "Quién le compra y le vende a quién" },
-    { label: "Actualidad", href: base + newsLink.href, note: "Noticias con su fuente original" },
+    { label: "Catálogo de empresas", level: 2, href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
+    { label: "Unboxing de empresas", level: 1, href: learnHref("unboxing"), note: "Una empresa en Visual Story: la primera gratis, luego 5 créditos" },
+    { label: "Cadena de valor de la IA", level: 2, href: aiChainPath, note: "De la energía a los chips y la nube" },
+    { label: "Mapa de relaciones de IA", level: 2, href: aiMapPath, note: "Quién le compra y le vende a quién" },
+    { label: "Actualidad", level: 1, href: base + newsLink.href, note: "Noticias con su fuente original" },
   ] }] },
   { label: "Herramientas", href: base + toolsLink.href, sections: [{ title: "Para usar", links: [
-    { label: "Calculadora de retiro", href: learnHref("calculadoras"), note: "Tu número para vivir de inversiones" },
-    { label: "Calculadoras y simuladores", href: base + toolsLink.href },
-    { label: "Radar Arkez", href: learnHref("radar"), note: "Tasas, rotación y laboratorio de backtesting" },
-    { label: "Radar de comercio", href: learnHref("comercio"), note: "Quién compra y quién vende cada producto" },
-    { label: "Monitor y FX", href: monitorPath },
-    { label: "Plataformas", href: learnHref("plataformas"), note: "Te explicamos la plataforma que uses" },
+    { label: "Calculadora de retiro", level: 1, href: learnHref("calculadoras"), note: "Tu número para vivir de inversiones" },
+    { label: "Calculadoras y simuladores", level: 2, href: base + toolsLink.href },
+    { label: "Radar Arkez", level: 3, href: learnHref("radar"), note: "Tasas, rotación y laboratorio de backtesting" },
+    { label: "Radar de comercio", level: 2, href: learnHref("comercio"), note: "Quién compra y quién vende cada producto" },
+    { label: "Monitor y FX", level: 1, href: monitorPath },
+    { label: "Plataformas", level: 1, href: learnHref("plataformas"), note: "Te explicamos la plataforma que uses" },
   ] }] },
   { label: "Research", href: base + "/research/", sections: [{ title: "A fondo, con créditos", links: [
-    { label: "Qué incluye Research", href: base + "/research/", note: "Informes, modelos y análisis a pedido" },
-    { label: "Método de due diligence", href: learnHref("dd"), note: "La checklist que usamos" },
-    { label: "Ejemplo: Nubank", href: learnHref("nubank"), note: "Un informe completo, gratis" },
-    { label: "Consultoría a medida", href: consultPath, note: "Para personas y empresas: cuéntanos tu caso" },
+    { label: "Qué incluye Research", level: 2, href: base + "/research/", note: "Informes, modelos y análisis a pedido" },
+    { label: "Método de due diligence", level: 3, href: learnHref("dd"), note: "La checklist que usamos" },
+    { label: "Ejemplo: Nubank", level: 3, href: learnHref("nubank"), note: "Un informe completo, gratis" },
+    { label: "Consultoría a medida", level: 2, href: consultPath, note: "Para personas y empresas: cuéntanos tu caso" },
   ] }] },
   { label: "Planes", href: learnHref("planes") },
   { label: "Nosotros", href: base + "/nosotros/", sections: [{ title: "Arkez Invest", links: [
@@ -83,8 +86,11 @@ function Nav({ label, mobile = false }: { label: string; mobile?: boolean }) {
       <summary>{group.label}<ArrowDownRight size={14} /></summary>
       <div className="ai-preview-menu" data-columns={group.sections.length}>
         {group.sections.map(({ title, links }) => <div key={title}><p className="ai-menu-title">{title}</p>
-          {links.map(({ label: name, href, note }) => <a key={href} href={href}><span>{name}</span>{note && <small>{note}</small>}</a>)}
+          {links.map(({ label: name, href, note, level }) => <a key={href} href={href}><span className="ai-menu-name">{name}{level && <i className={`ai-level ai-level-${level}`} title={levelName[level]}><b aria-hidden="true">{levelDots(level)}</b><span className="sr-only">{levelName[level]}</span></i>}</span>{note && <small>{note}</small>}</a>)}
         </div>)}
+        {group.sections.some(({ links }) => links.some((link) => link.level)) && <p className="ai-level-key">
+          {([1, 2, 3] as const).map((level) => <i key={level} className={`ai-level ai-level-${level}`}><b aria-hidden="true">{levelDots(level)}</b>{levelName[level]}</i>)}
+        </p>}
       </div>
     </details> : <a key={group.href} href={group.href}>{group.label}</a>)}
   </nav>;
