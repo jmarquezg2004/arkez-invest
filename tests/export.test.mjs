@@ -429,9 +429,9 @@ test("el radar de comercio trae población e impuesto al consumo de cada comprad
   }
 });
 
-test("cada página del sitio integrado tiene un título propio en la pestaña", () => {
+test("cada página del sitio integrado tiene título y descripción propios", () => {
   const root = new URL("prototipos/arkez-integrado/", output);
-  const titles = new Map();
+  const titles = new Map(), descriptions = new Map();
   for (const entry of readdirSync(root, { recursive: true })) {
     if (!String(entry).endsWith("index.html")) continue;
     const html = readFileSync(new URL(String(entry).split(sep).join("/"), root), "utf8");
@@ -439,6 +439,10 @@ test("cada página del sitio integrado tiene un título propio en la pestaña", 
     assert.ok(!/Vista previa del sitio completo/.test(title), entry);
     assert.ok(!titles.has(title), `${entry} repite el título de ${titles.get(title)}: ${title}`);
     titles.set(title, entry);
+    const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "";
+    assert.ok(description.length >= 40, `${entry} sin descripción propia`);
+    assert.ok(!descriptions.has(description), `${entry} repite la descripción de ${descriptions.get(description)}`);
+    descriptions.set(description, entry);
   }
   assert.ok(titles.size > 40);
 });

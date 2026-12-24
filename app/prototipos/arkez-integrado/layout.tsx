@@ -15,6 +15,7 @@ import { IntegratedShell } from "./shell";
 
 export const metadata: Metadata = {
   title: { default: "Entiende tu dinero, decide con criterio", template: "%s · Arkez Invest" },
+  description: "Educación financiera clara para invertir con criterio: Visual Stories de empresas, calculadoras, radar de sectores y guías paso a paso.",
   robots: { index: false, follow: false },
 };
 

@@ -5,7 +5,7 @@ import { ArtImage } from "@/arkez-visual-engine/components/art";
 import type { Art } from "@/arkez-visual-engine/catalog";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { pageTitles } from "../page-titles";
+import { pageDescriptions, pageTitles } from "../page-titles";
 import { pages } from "@/lib/content";
 import { ContentPage } from "@/components/content-page";
 import { CommercialPages } from "@/components/commercial-pages";
@@ -56,8 +56,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ ruta: string[] }> }): Promise<Metadata> {
   const { ruta } = await params;
-  const title = pageTitles[`/${ruta.join("/")}/`];
-  return title ? { title } : {};
+  const path = `/${ruta.join("/")}/`;
+  const title = pageTitles[path], description = pageDescriptions[path];
+  return { ...(title && { title }), ...(description && { description, openGraph: { title: `${title} · Arkez Invest`, description } }) };
 }
 
 export default async function Page({ params }: { params: Promise<{ ruta: string[] }> }) {
