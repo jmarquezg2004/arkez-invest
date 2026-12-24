@@ -72,6 +72,10 @@ export function TradeRadar() {
   }, []);
   const product = list.find((p) => p.id === productId) ?? list[0];
   const rows: Row[] = product ? product[side] : [];
+  // Orden de la tabla: por valor total o por habitante (entre los mismos 12 países).
+  const [order, setOrder] = useState<"total" | "persona">("total");
+  const per = (r: Row) => { const pop = countryInfo[r.iso]?.population?.value; return pop ? r.value / pop : 0; };
+  const listed = order === "total" ? rows : [...rows].sort((a, b) => per(b) - per(a));
   const byIso = useMemo(() => new Map<string, Row & { rank: number }>(rows.map((r, i) => [r.iso, { ...r, rank: i + 1 }])), [rows]);
   const max = rows[0]?.value ?? 1;
   const name = (iso: string) => countries[iso]?.[es ? "es" : "en"] ?? iso;
@@ -180,16 +184,21 @@ export function TradeRadar() {
       </div>
       <div className="tr-board">
         <h3>{side === "buyers" ? (es ? "Los que más compran" : "Top buyers") : (es ? "Los que más venden" : "Top sellers")}</h3>
+        <div className="tr-order" role="group" aria-label={es ? "Ordenar" : "Sort"}>
+          <button type="button" aria-pressed={order === "total"} onClick={() => setOrder("total")}>{es ? "Total" : "Total"}</button>
+          <button type="button" aria-pressed={order === "persona"} onClick={() => setOrder("persona")}>{es ? "Por habitante" : "Per person"}</button>
+        </div>
         <ol>
-          {rows.map((r, i) => <li key={r.iso}>
+          {listed.map((r, i) => <li key={r.iso}>
             <button type="button" aria-pressed={shown === r.iso} className={latam.has(r.iso) ? "tr-latam" : undefined}
               onMouseEnter={() => setHover(r.iso)} onMouseLeave={() => setHover(undefined)} onClick={() => setPinned(r.iso)}>
               <span className="tr-rank">{i + 1}</span><span className="tr-name">{name(r.iso)}</span>
-              <b>{money(r.value)}{r.estimated && <sup title={es ? "Estimado" : "Estimated"}>*</sup>}</b>
+              <b>{order === "total" ? money(r.value) : per(r) >= 100 ? `US$ ${fmt(per(r), 0)}` : `US$ ${fmt(per(r), 2)}`}{r.estimated && <sup title={es ? "Estimado" : "Estimated"}>*</sup>}</b>
               <em className={r.growth === null ? "" : r.growth >= 0 ? "tr-up" : "tr-down"}>{r.growth === null ? "—" : `${r.growth > 0 ? "+" : ""}${fmt(r.growth, 0)} %`}</em>
             </button>
           </li>)}
         </ol>
+        {order === "persona" && <p className="tr-note">{es ? "Dólares por habitante entre los 12 mayores por valor total. Los puertos de paso (Hong Kong, Singapur, Países Bajos) salen altos porque mucho de lo que compran lo reexportan." : "US dollars per person among the 12 largest by total value. Transit hubs (Hong Kong, Singapore, the Netherlands) rank high because they re-export much of what they buy."}</p>}
         <p className="tr-note">{es ? `Valor en dólares de ${data.year} y cambio frente a ${data.base}; el cambio incluye la variación de precios, no solo de volumen. En dorado, Latinoamérica. * Estimado: el país no reporta a la ONU.` : `US dollar value in ${data.year} and change versus ${data.base}; the change includes price moves, not only volume. Latin America in gold. * Estimated: the country does not report to the UN.`}</p>
       </div>
     </div>

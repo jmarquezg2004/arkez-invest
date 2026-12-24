@@ -123,3 +123,6 @@
 }
 .tr-card .tr-landed { margin-top:.3rem; padding-top:.35rem; border-top:1px solid #d8ccb6; } .tr-card .tr-landed dt { color:#14110f; font-weight:700; } .tr-card .tr-landed dd { color:#7a2333; }
 .tr-card { width:min(20rem, 86vw); }
+.tr-order { display:inline-flex; gap:2px; margin:0 0 .6rem; padding:3px; background:#13263b; border-radius:999px; }
+.tr-order button { white-space:nowrap; padding:.35rem .8rem; border:0; border-radius:999px; background:transparent; color:#c9d6e2; font:600 .82rem/1 inherit; cursor:pointer; }
+.tr-order button[aria-pressed=true] { background:#fbf4e6; color:#14110f; }
