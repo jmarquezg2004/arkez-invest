@@ -105,7 +105,7 @@ async function tariff(iso3, lines) {
   for (const line of lines) if (tariffCache.has(`${iso3}:${line}`)) return tariffCache.get(`${iso3}:${line}`);
   if (witsFailures >= 3) return undefined;
   for (const line of lines) for (const y of [2024, 2023, 2022, 2021]) {
-    const xml = await get(`https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/${code}/partner/000/product/${line}/year/${y}/datatype/reported`, "text", 1, 15_000);
+    const xml = await get(`https://wits.worldbank.org/API/V1/SDMX/V21/datasource/TRN/reporter/${String(code).padStart(3, "0")}/partner/000/product/${line}/year/${y}/datatype/reported`, "text", 1, 15_000);
     if (xml === null) { if (++witsFailures >= 3) { console.error("WITS no responde: aranceles pendientes"); return undefined; } continue; }
     witsFailures = 0;
     await sleep(500);
