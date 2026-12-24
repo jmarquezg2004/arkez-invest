@@ -270,6 +270,141 @@ const stories: Record<string, CompanyStoryData> = {
       takeaway: "Apple makes money when it sells the device and can keep earning while you use it.",
     },
   },
+  "NASDAQ:WMT": {
+    source: "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+    es: {
+      title: "¿Cómo gana dinero Walmart?",
+      prompts: ["¿Qué vende Walmart?", "¿Y si pido desde el celular?", "¿Por qué pagar por entrar?", "¿Gana con algo más que productos?"],
+      captions: [
+        "Walmart vende alimentos y artículos para el hogar en tiendas grandes. Gana poco en cada producto, así que necesita vender mucho volumen.",
+        "También vende por internet: el cliente pide en la app y recoge en la tienda o recibe el pedido en casa.",
+        "Sam's Club es su club de compras al por mayor. Los socios pagan una cuota de membresía por comprar ahí.",
+        "Walmart también cobra a marcas por publicidad en sus tiendas y su web, y a vendedores externos por usar su mercado en línea.",
+      ],
+      watch: ["Ventas en tiendas comparables", "Crecimiento del comercio en línea", "Publicidad y membresías"],
+      takeaway: "Walmart gana vendiendo mucho con márgenes bajos. Membresías, publicidad y su mercado en línea suman ingresos a ese volumen.",
+    },
+    en: {
+      title: "How does Walmart make money?",
+      prompts: ["What does Walmart sell?", "What if I order on my phone?", "Why pay to get in?", "Does it earn from more than products?"],
+      captions: [
+        "Walmart sells groceries and household goods in large stores. It earns little on each item, so it needs high volume.",
+        "It also sells online: customers order in the app and pick up at the store or get home delivery.",
+        "Sam's Club is its warehouse club. Members pay a membership fee to shop there.",
+        "Walmart also charges brands for advertising in its stores and website, and outside sellers for using its online marketplace.",
+      ],
+      watch: ["Comparable store sales", "E-commerce growth", "Advertising and memberships"],
+      takeaway: "Walmart makes money by selling a lot at thin margins. Memberships, advertising and its marketplace add revenue on top of that volume.",
+    },
+  },
+  "NASDAQ:MSFT": {
+    source: "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+    es: {
+      title: "¿Cómo gana dinero Microsoft?",
+      prompts: ["¿Qué uso de Microsoft en el trabajo?", "¿Qué es la nube?", "¿Y los videojuegos?", "¿Qué cambia con la IA?"],
+      captions: [
+        "Microsoft cobra a empresas y personas por programas de oficina, correo y videollamadas, casi siempre como suscripción mensual o anual.",
+        "Con Azure alquila capacidad de cómputo y almacenamiento en sus centros de datos. El cliente paga según lo que consume.",
+        "También vende Windows, computadoras Surface, consolas Xbox, videojuegos y publicidad en sus buscadores.",
+        "Más uso de IA puede aumentar el consumo de su nube, pero exige gastar mucho en centros de datos antes de cobrar.",
+      ],
+      watch: ["Crecimiento de Azure", "Suscripciones de oficina", "Gasto en centros de datos"],
+      takeaway: "Microsoft gana sobre todo con suscripciones y con el alquiler de su nube. La IA puede sumar consumo a cambio de inversiones grandes.",
+    },
+    en: {
+      title: "How does Microsoft make money?",
+      prompts: ["What Microsoft do I use at work?", "What is the cloud?", "What about video games?", "What changes with AI?"],
+      captions: [
+        "Microsoft charges businesses and people for office software, email and video calls, usually as a monthly or annual subscription.",
+        "Through Azure it rents computing and storage in its data centers. Customers pay for what they use.",
+        "It also sells Windows, Surface computers, Xbox consoles, video games and search advertising.",
+        "More AI use can increase cloud consumption, but it requires heavy spending on data centers before revenue arrives.",
+      ],
+      watch: ["Azure growth", "Office subscriptions", "Data center spending"],
+      takeaway: "Microsoft earns mainly from subscriptions and renting out its cloud. AI can add usage in exchange for large investments.",
+    },
+  },
+  "NYSE:TT": {
+    source: "https://www.sec.gov/Archives/edgar/data/1466258/000162828026005731/tt-20251231.htm",
+    es: {
+      title: "¿Cómo gana dinero Trane Technologies?",
+      prompts: ["¿Qué hay en este techo?", "¿Por qué este camión va frío?", "¿Gana después de instalar?", "¿Qué impulsa los pedidos?"],
+      captions: [
+        "Trane Technologies fabrica equipos de calefacción, ventilación y aire acondicionado para edificios, fábricas, centros de datos y hogares, con la marca Trane.",
+        "Con la marca Thermo King vende equipos que mantienen fríos los camiones y contenedores que transportan alimentos y medicinas.",
+        "Después de la venta cobra por mantenimiento, repuestos, controles y alquiler de equipos. Esos ingresos tienden a repetirse.",
+        "Edificios que quieren gastar menos energía y nuevos centros de datos pueden pedir más equipos. La construcción y el transporte también cambian con la economía.",
+      ],
+      watch: ["Pedidos y cartera pendiente", "Ingresos por servicios", "Demanda de centros de datos"],
+      takeaway: "Trane Technologies vende equipos para controlar la temperatura y sigue cobrando por mantenerlos funcionando.",
+    },
+    en: {
+      title: "How does Trane Technologies make money?",
+      prompts: ["What’s on this roof?", "Why is this truck cold?", "Does it earn after installation?", "What drives orders?"],
+      captions: [
+        "Trane Technologies makes heating, ventilation and air conditioning equipment for buildings, factories, data centers and homes under the Trane brand.",
+        "Under the Thermo King brand it sells units that keep trucks and containers cold while they carry food and medicine.",
+        "After the sale it charges for maintenance, parts, controls and equipment rental. That revenue tends to repeat.",
+        "Buildings that want to use less energy and new data centers can order more equipment. Construction and freight also move with the economy.",
+      ],
+      watch: ["Orders and backlog", "Services revenue", "Data center demand"],
+      takeaway: "Trane Technologies sells equipment that controls temperature and keeps earning by keeping it running.",
+    },
+  },
+  "NASDAQ:AMZN": {
+    source: "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000004/amzn-20251231.htm",
+    es: {
+      title: "¿Cómo gana dinero Amazon?",
+      prompts: ["¡Llegó mi pedido!", "¿Y si el vendedor no es Amazon?", "¿Qué es AWS?", "¿Qué más cobra?"],
+      captions: [
+        "Amazon vende productos en su tienda en línea y los entrega a domicilio en Norteamérica y otros países.",
+        "Muchos productos son de vendedores externos. Amazon les cobra comisiones y por guardar y enviar sus pedidos.",
+        "AWS alquila servidores, almacenamiento y herramientas de IA a empresas. El cliente paga según lo que consume.",
+        "También cobra por publicidad dentro de su tienda y por suscripciones como Prime, que incluye envíos y video.",
+      ],
+      watch: ["Crecimiento de AWS", "Ingresos por publicidad", "Costo de entregas"],
+      takeaway: "Amazon gana con su tienda, con lo que cobra a otros vendedores, con su nube AWS y con publicidad.",
+    },
+    en: {
+      title: "How does Amazon make money?",
+      prompts: ["My order arrived!", "What if the seller isn’t Amazon?", "What is AWS?", "What else does it charge for?"],
+      captions: [
+        "Amazon sells products in its online store and delivers them to homes in North America and other countries.",
+        "Many products come from outside sellers. Amazon charges them fees and for storing and shipping their orders.",
+        "AWS rents servers, storage and AI tools to businesses. Customers pay for what they use.",
+        "It also charges for advertising inside its store and for subscriptions such as Prime, which includes shipping and video.",
+      ],
+      watch: ["AWS growth", "Advertising revenue", "Delivery costs"],
+      takeaway: "Amazon earns from its store, from fees it charges other sellers, from its AWS cloud and from advertising.",
+    },
+  },
+  "NASDAQ:GOOGL": {
+    source: "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm",
+    es: {
+      title: "¿Cómo gana dinero Alphabet (Google)?",
+      prompts: ["¿Quién paga mi búsqueda?", "¿Y los videos que veo?", "¿Qué alquila Google Cloud?", "¿Qué puede cambiar?"],
+      captions: [
+        "Buscar en Google es gratis. Los anunciantes pagan para aparecer en los resultados cuando alguien busca lo que venden.",
+        "YouTube muestra anuncios en los videos y cobra suscripciones sin anuncios. También vende aplicaciones, suscripciones y equipos.",
+        "Google Cloud alquila servidores, herramientas de IA y aplicaciones de trabajo a empresas, por consumo o por suscripción.",
+        "Si las personas buscan respuestas en asistentes de IA de otras empresas, podría cambiar dónde se gasta la publicidad.",
+      ],
+      watch: ["Ingresos por publicidad", "Crecimiento de Google Cloud", "Competencia en IA"],
+      takeaway: "Alphabet gana sobre todo con publicidad en Google y YouTube. Google Cloud es su segundo negocio.",
+    },
+    en: {
+      title: "How does Alphabet (Google) make money?",
+      prompts: ["Who pays for my search?", "What about the videos I watch?", "What does Google Cloud rent?", "What could change?"],
+      captions: [
+        "Searching on Google is free. Advertisers pay to appear in results when someone looks for what they sell.",
+        "YouTube shows ads in videos and charges for ad-free subscriptions. Google also sells apps, subscriptions and devices.",
+        "Google Cloud rents servers, AI tools and work apps to businesses, by usage or by subscription.",
+        "If people look for answers in other companies’ AI assistants, where advertising money goes could change.",
+      ],
+      watch: ["Advertising revenue", "Google Cloud growth", "AI competition"],
+      takeaway: "Alphabet earns mostly from advertising on Google and YouTube. Google Cloud is its second business.",
+    },
+  },
   "AMEX:SPY": {
     source: "https://www.ssga.com/us/en/intermediary/etfs/spdr-s-p-500-etf-trust-spy",
     es: {

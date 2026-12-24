@@ -15,10 +15,16 @@ import spy from "./spy-story.webp";
 import tgls from "./tgls-story.webp";
 import bb from "./bb-story.webp";
 import spcx from "./spcx-story.webp";
+import wmt from "./wmt-story.webp";
+import msft from "./msft-story.webp";
+import tt from "./tt-story.webp";
+import amzn from "./amzn-story.webp";
+import googl from "./googl-story.webp";
 
 const artwork: Record<string, StaticImageData> = {
   "NASDAQ:INTC": intc, "NASDAQ:NVDA": nvda, "NASDAQ:MU": mu,
   "NYSE:KO": ko, "NYSE:BB": bb, "NASDAQ:SPCX": spcx, "NYSE:TGLS": tgls, "NASDAQ:ODD": odd, "NASDAQ:TTD": ttd, "NYSE:KSS": kss, "NYSE:NU": nu, "NASDAQ:AAPL": aapl, "AMEX:SPY": spy,
+  "NASDAQ:WMT": wmt, "NASDAQ:MSFT": msft, "NYSE:TT": tt, "NASDAQ:AMZN": amzn, "NASDAQ:GOOGL": googl,
 };
 
 export type GeneratedCompanyStory = CompanyStoryData & { image?: string; artStyle?: string; exchange?: string };

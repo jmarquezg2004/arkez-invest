@@ -30,7 +30,7 @@ const tgls: Issuer = {
   filings: [{ form: "10-Q", date: "2026-11-09", href: "https://www.sec.gov/Archives/edgar/data/1534675/000149315226050739/form10-q.htm" }],
 };
 const verifiedIssuers: Record<string, Issuer> = { KSS: kss, TGLS: tgls };
-const companyExchanges: Record<string, string> = { KO: "NYSE", INTC: "NASDAQ", NVDA: "NASDAQ", MU: "NASDAQ", BB: "NYSE", SPCX: "NASDAQ", TGLS: "NYSE", KSS: "NYSE", AAPL: "NASDAQ", TTD: "NASDAQ", NU: "NYSE", JPM: "NYSE", XOM: "NYSE", WMT: "NASDAQ", LLY: "NYSE", SPY: "NYSEARCA" };
+const companyExchanges: Record<string, string> = { KO: "NYSE", INTC: "NASDAQ", NVDA: "NASDAQ", MU: "NASDAQ", BB: "NYSE", SPCX: "NASDAQ", TGLS: "NYSE", KSS: "NYSE", AAPL: "NASDAQ", TTD: "NASDAQ", NU: "NYSE", JPM: "NYSE", XOM: "NYSE", WMT: "NASDAQ", MSFT: "NASDAQ", TT: "NYSE", AMZN: "NASDAQ", GOOGL: "NASDAQ", LLY: "NYSE", SPY: "NYSEARCA" };
 
 function IssuerDetails({ issuer }: { issuer: Issuer }) {
   return <div className="ai-market-issuer">
