@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { flows, sectors } from "./radar-lab";
 import { RadarAsOf, useRadar } from "./radar-client";
 
@@ -25,6 +25,9 @@ const groupOf = (v: number) => v > 1.5 ? 0 : v < -1.5 ? 2 : 1;
 export function SectorFlow() {
   const [weeks, setWeeks] = useState<number>(13);
   const [focus, setFocus] = useState<string>();
+  // Prueba de estilos visuales: ?grafica=1..5 (temporal, mientras se elige uno).
+  const [look, setLook] = useState(1);
+  useEffect(() => { const n = Number(new URLSearchParams(location.search).get("grafica")); if (n >= 1 && n <= 5) setLook(n); }, []);
   const { end } = useRadar();
   const relative = (at: number) => {
     const spy = flows(at, weeks, [["SPY", "S&P 500"]])[0]?.change ?? 0;
@@ -32,25 +35,25 @@ export function SectorFlow() {
   };
   const before = relative(end - weeks), now = relative(end);
   const list = sectors.filter(([id]) => id in now && id in before)
-    .map(([id, name]) => ({ id, name, before: before[id], rel: now[id], w: weight[id] ?? 2, from: groupOf(before[id]), to: groupOf(now[id]) }));
+    .map(([id, name, color]) => ({ id, name, color, before: before[id], rel: now[id], w: weight[id] ?? 2, from: groupOf(before[id]), to: groupOf(now[id]) }));
   const total = list.reduce((a, s) => a + s.w, 0) || 1;
   const fmt = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1).replace(".", ",")} pp`;
   const pct = (n: number) => `${Math.round(n / total * 100)} %`;
   const tone = (s: (typeof list)[number]) => s.to < s.from ? "sf-up" : s.to > s.from ? "sf-down" : "sf-flat";
 
   // Geometría: dos columnas de nodos con 18 px entre grupos; la altura es proporcional al peso.
-  const top = 70, usable = 420, gap = 22, xa = 300, xb = 660, nodeW = 14;
-  const k = (usable - gap * 2) / total;
+  const top = 78, usable = 560, gap = 34, pad = 5, xa = 300, xb = 660, nodeW = look === 4 ? 18 : look === 5 ? 4 : 12;
+  const k = (usable - gap * 2 - pad * (list.length - 3)) / total;
   const layout = (key: "from" | "to", value: "before" | "rel") => {
     const nodes: { y: number; h: number; w: number }[] = [];
     const slot: Record<string, number> = {};
     let y = top;
     for (const g of groups) {
       const members = list.filter((s) => s[key] === g.id).sort((a, b) => b[value] - a[value]);
-      const h = members.reduce((a, s) => a + s.w * k, 0);
+      const h = members.reduce((a, s) => a + s.w * k, 0) + pad * Math.max(0, members.length - 1);
       nodes.push({ y, h, w: members.reduce((a, s) => a + s.w, 0) });
       let inner = y;
-      for (const s of members) { slot[s.id] = inner; inner += s.w * k; }
+      for (const s of members) { slot[s.id] = inner; inner += s.w * k + pad; }
       y += h + gap;
     }
     return { nodes, slot };
@@ -68,8 +71,8 @@ export function SectorFlow() {
     groups.forEach((g, i) => {
       const members = list.filter((s) => s[key] === g.id).sort((a, b) => side.slot[a.id] - side.slot[b.id]);
       if (!members.length) { heads.push(NaN); return; }
-      last = Math.max(side.nodes[i].y - 2, last + 22); heads.push(last);
-      for (const s of members) { last = Math.max(side.slot[s.id] + s.w * k / 2 + 5, last + 19); out[s.id] = last; }
+      last = Math.max(side.nodes[i].y - 4, last + 36); heads.push(last);
+      for (const s of members) { last = Math.max(side.slot[s.id] + s.w * k / 2 + 5, last + 27); out[s.id] = last; }
     });
     return { out, heads };
   };
@@ -94,10 +97,15 @@ export function SectorFlow() {
     </div>
     <p className="sf-finding">{sentences.map((t) => <span key={t}>{t} </span>)}</p>
     <div className="sf-body">
-      <svg className="sf-svg sk" viewBox={`0 0 960 ${height}`} role="img" aria-label={label} onMouseLeave={() => setFocus(undefined)}>
+      <svg className={`sf-svg sk sk-s${look}`} viewBox={`0 0 960 ${height}`} role="img" aria-label={label} onMouseLeave={() => setFocus(undefined)}>
         <defs>
           {list.map((s) => {
-            const c = { "sf-up": ["#2f8f86", "#7fd1b9"], "sf-down": ["#e9be6b", "#ff8a7a"], "sf-flat": ["#4d6683", "#6c8098"] }[tone(s)];
+            const t = tone(s);
+            const c = look === 1 ? { "sf-up": ["#1f6f73", "#1f6f73"], "sf-down": ["#b5452f", "#b5452f"], "sf-flat": ["#cfc4b1", "#cfc4b1"] }[t]
+              : look === 2 ? { "sf-up": ["#00a98f", "#7cffd4"], "sf-down": ["#ff5a3c", "#ffb38a"], "sf-flat": ["#22324a", "#33476a"] }[t]
+              : look === 3 ? [s.color, s.color]
+              : look === 4 ? { "sf-up": ["#2f9e8f", "#2f9e8f"], "sf-down": ["#e4715f", "#e4715f"], "sf-flat": ["#e8dcc3", "#e8dcc3"] }[t]
+              : { "sf-up": ["#0a8f6a", "#0a8f6a"], "sf-down": ["#d6452f", "#d6452f"], "sf-flat": ["#e4e4e4", "#e4e4e4"] }[t];
             return <linearGradient key={s.id} id={`sk-${s.id}`} x1="0" x2="1"><stop offset="0" stopColor={c[0]} /><stop offset="1" stopColor={c[1]} /></linearGradient>;
           })}
         </defs>
@@ -109,7 +117,7 @@ export function SectorFlow() {
           <rect x={i ? xb : xa} y={n.y} width={nodeW} height={n.h} rx="3" />
           <text x={i ? xb + nodeW + 10 : xa - 10} y={(i ? sb : sa).heads[g]} textAnchor={i ? "start" : "end"} className="sk-group">{groups[g].name} · {pct(n.w)}</text>
         </g>))}
-        {list.map((s) => <g key={s.id} className={`${tone(s)}${dim(s.id)}`} onMouseEnter={() => setFocus(s.id)}>
+        {list.map((s) => <g key={s.id} className={`${tone(s)}${dim(s.id)}`} style={{ "--c": s.color } as React.CSSProperties} onMouseEnter={() => setFocus(s.id)}>
           <text x={xa - 10} y={labelA[s.id]} textAnchor="end" className="sf-name">{s.name} <tspan className="sf-small">{fmt(s.before)}</tspan></text>
           <text x={xb + nodeW + 10} y={labelB[s.id]} className="sf-name">{s.name} <tspan className="sf-small">{fmt(s.rel)}</tspan></text>
         </g>)}

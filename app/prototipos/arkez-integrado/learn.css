@@ -485,3 +485,33 @@
 .sk-g0 .sk-group { fill:#7fd1b9; } .sk-g2 .sk-group { fill:#ff9a8a; }
 .sf-mobile small { display:block; font-size:.75rem; color:#5c534b; }
 .rx-example { margin:1rem 0 .6rem; padding:.6rem .85rem; border-left:4px solid #e9be6b; background:#fbf4e6; font-size:.95rem; }
+/* Sankey: 5 estilos de prueba */
+.sk .sf-name { font:600 15px system-ui,sans-serif; }
+.sk .sf-small { font:600 12.5px ui-monospace,monospace; }
+.sk-s1 { background:#fbf4e6; border:1px solid #d8ccb6; }
+.sk-s1 .sf-head { fill:#7a2333; } .sk-s1 .sf-name { fill:#14110f; font:600 16px var(--ed-display),Georgia,serif; } .sk-s1 .sf-small { fill:#5c534b; }
+.sk-s1 .sk-ribbon { opacity:.82; } .sk-s1 .sk-ribbon.sf-flat { opacity:.7; }
+.sk-s1 .sk-node rect, .sk-s1 .sk-g0 rect, .sk-s1 .sk-g1 rect, .sk-s1 .sk-g2 rect { fill:#14110f; }
+.sk-s1 .sk-group, .sk-s1 .sk-g0 .sk-group, .sk-s1 .sk-g2 .sk-group { fill:#14110f; }
+.sk-s1 .sf-up .sf-name { fill:#1f6f73; } .sk-s1 .sf-down .sf-name { fill:#b5452f; }
+.sk-s2 { background:radial-gradient(circle at 50% 30%, #0e1c33, #05070d 75%); }
+.sk-s2 .sk-ribbon { opacity:.9; mix-blend-mode:screen; } .sk-s2 .sk-ribbon.sf-flat { opacity:.55; }
+.sk-s2 .sk-ribbon.sf-up { filter:drop-shadow(0 0 6px #00e0b8aa); } .sk-s2 .sk-ribbon.sf-down { filter:drop-shadow(0 0 6px #ff6b4aaa); }
+.sk-s2 .sf-name { fill:#e6eefc; font:500 14px ui-monospace,monospace; } .sk-s2 .sf-small { fill:#7f93b5; }
+.sk-s2 .sk-g0 rect { fill:#00e0b8; } .sk-s2 .sk-g1 rect { fill:#ffd166; } .sk-s2 .sk-g2 rect { fill:#ff5a3c; }
+.sk-s3 { background:#0d1b2a; } .sk-s3 .sk-ribbon, .sk-s3 .sk-ribbon.sf-flat { opacity:.72; }
+.sk-s3 .sf-name { fill:#fbf4e6; } .sk-s3 .sf-small { fill:#9fb1c5; }
+.sk-s3 g:not(.sk-node) > .sf-name { fill:color-mix(in srgb, var(--c) 45%, #fbf4e6); }
+.sk-s3 .sk-node rect { fill:#fbf4e6 !important; }
+.sk-s4 { background:#fbf4e6; border:3px solid #14110f; box-shadow:8px 8px 0 #7a2333; border-radius:0; }
+.sk-s4 .sk-ribbon { stroke:#14110f; stroke-width:1.6; opacity:1; } .sk-s4 .sk-ribbon.sf-flat { opacity:1; }
+.sk-s4 .sf-head { fill:#7a2333; } .sk-s4 .sf-name { fill:#14110f; font:800 16px var(--ed-display),Georgia,serif; } .sk-s4 .sf-small { fill:#14110f; font-weight:700; }
+.sk-s4 .sk-node rect { stroke:#14110f; stroke-width:2.5; } .sk-s4 .sk-g0 rect { fill:#2f9e8f; } .sk-s4 .sk-g1 rect { fill:#e9be6b; } .sk-s4 .sk-g2 rect { fill:#e4715f; }
+.sk-s4 .sk-group, .sk-s4 .sk-g0 .sk-group, .sk-s4 .sk-g2 .sk-group { fill:#14110f; font-weight:800; }
+.sk-s5 { background:#fff; border:1px solid #e3e3e3; }
+.sk-s5 .sk-ribbon { opacity:.9; } .sk-s5 .sk-ribbon.sf-flat { opacity:1; }
+.sk-s5 .sf-head, .sk-s5 .sk-group, .sk-s5 .sk-g0 .sk-group, .sk-s5 .sk-g2 .sk-group { fill:#6b6b6b; }
+.sk-s5 .sf-name { fill:#9a9a9a; font:500 15px system-ui,sans-serif; } .sk-s5 .sf-small { fill:#b0b0b0; }
+.sk-s5 .sf-up .sf-name { fill:#0a8f6a; font-weight:800; } .sk-s5 .sf-down .sf-name { fill:#d6452f; font-weight:800; }
+.sk-s5 .sf-up .sf-small { fill:#0a8f6a; } .sk-s5 .sf-down .sf-small { fill:#d6452f; }
+.sk-s5 .sk-node rect { fill:#1a1a1a !important; }
