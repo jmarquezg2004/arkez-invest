@@ -111,6 +111,23 @@ async function researchGoogle(request, env) {
 const researchSubscriptionCredits = { basico: 200, plus: 600 };
 const researchStoryCredits = 3;
 
+// Preguntas a Isa que le quedan hoy a la cuenta. Debe coincidir con isaDailyTokens de preview-isa.mjs (lo comprueba una prueba).
+const researchIsaDailyTokens = { free: 40_000, member: 400_000 };
+const researchIsaQuestionTokens = 1_800;
+const researchIsaMemberPlans = ["basico", "plus", "taller"];
+async function researchIsaSummary(db, accountId, payments, now = Date.now()) {
+  const member = payments.some(({ plan, created_at }) => researchIsaMemberPlans.includes(plan) && created_at > now - 31 * 86_400_000);
+  const day = new Date(now).toISOString().slice(0, 10);
+  // La tabla la crea Isa con su primera pregunta: si aún no existe, la cuenta no ha usado nada hoy.
+  let row = null;
+  try { row = await db.prepare("SELECT tokens FROM isa_usage WHERE day = ? AND who = ?").bind(day, "u:" + accountId).first(); } catch { row = null; }
+  const limit = researchIsaDailyTokens[member ? "member" : "free"];
+  const used = Number(row?.tokens ?? 0);
+  const midnight = new Date(now); midnight.setUTCHours(24, 0, 0, 0);
+  return { tier: member ? "member" : "free", questions: Math.floor(limit / researchIsaQuestionTokens),
+    left: Math.max(0, Math.floor((limit - used) / researchIsaQuestionTokens)), resets: midnight.getTime() };
+}
+
 async function researchAccount(request, env) {
   if (!researchAuthConfig(env)) return researchReply(503, { error: "accounts-unavailable" });
   if (request.method === "GET") {
@@ -127,7 +144,8 @@ async function researchAccount(request, env) {
     const subscription = payments.some(({ plan }) => plan === "basico" || plan === "plus")
       ? await researchSubscriptionSummary(env, user).catch(() => null) : null;
     const wallet = await researchCreditSummary(env, user.id);
-    return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments, subscription, wallet,
+    const isa = await researchIsaSummary(db, user.id, payments).catch(() => null);
+    return researchReply(200, { email: user.email, stories: stories.map(({ ticker }) => ticker), payments, subscription, wallet, isa,
       remaining: Math.floor(wallet.available / researchStoryCredits),
       guideSent: Boolean(lead?.guide_sent_at), marketingConsent: lead?.marketing_consent === 1 });
   }

@@ -13,7 +13,8 @@ type Subscription = { plan: "basico" | "plus"; status: "active" | "paused" | "pa
 type Order = { id: string; item: CreditItem; credits: number; details: string; status: "pending" | "delivered" | "refunded"; created_at: number };
 type Wallet = { available: number; freeLeft: number; freeMonthly: number; paid: number; granted: number; renews: number;
   usage: Partial<Record<CreditItem, { count: number; credits: number }>>; movements: { at: number; delta: number; kind: string; item: CreditItem }[]; orders: Order[] };
-type Account = { email: string; remaining: number; wallet?: Wallet; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
+type Isa = { tier: "free" | "member"; questions: number; left: number; resets: number };
+type Account = { email: string; remaining: number; isa?: Isa | null; wallet?: Wallet; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
 
 const copy = {
   es: {
@@ -41,6 +42,7 @@ const copy = {
     left: "Visual Stories disponibles", used: "usadas", of: "de", creditsNote: (n: number) => `${n} créditos acumulados · 3 créditos por Visual Story`,
     includes: "Incluye", upgrade: "Pasar a Plus", subscribe: "Ver planes", unknown: "No pudimos leer el estado en Stripe ahora. Tus pagos y créditos están abajo.",
     history: "Historial",
+    isaTitle: "Preguntas a Isa hoy", isaOf: "de", isaResets: "Se renuevan a las", isaAfter: "Después, cada pregunta usa 1 crédito.", isaNone: "Hoy ya usaste tus preguntas incluidas.",
     balance: "Créditos disponibles", freePart: (n: number, m: number) => `${n} de ${m} gratis este mes`, paidPart: (n: number) => `${n} pagados, se acumulan`,
     renews: "Los gratis se renuevan el", menu: "A pedido, con créditos", menuNote: "Lo que se produce para ti. Primero se usan los créditos gratis del mes.",
     colItem: "Qué pides", colCost: "Costo", colUsed: "Usados este mes", colLeft: "Te alcanza para",
@@ -75,6 +77,7 @@ const copy = {
     left: "Visual Stories available", used: "used", of: "of", creditsNote: (n: number) => `${n} accumulated credits · 3 credits per Visual Story`,
     includes: "Includes", upgrade: "Upgrade to Plus", subscribe: "See plans", unknown: "We couldn’t read your status from Stripe right now. Payments and credits are below.",
     history: "History",
+    isaTitle: "Questions to Isa today", isaOf: "of", isaResets: "They reset at", isaAfter: "After that, each question uses 1 credit.", isaNone: "You’ve used today’s included questions.",
     balance: "Credits available", freePart: (n: number, m: number) => `${n} of ${m} free this month`, paidPart: (n: number) => `${n} paid, they roll over`,
     renews: "Free credits renew on", menu: "On request, with credits", menuNote: "Things produced for you. Free monthly credits are used first.",
     colItem: "What you order", colCost: "Cost", colUsed: "Used this month", colLeft: "You can get",
@@ -155,6 +158,14 @@ function PlanDashboard({ account, locale, busy, onPortal }: { account: Account; 
         {wallet.paid > 0 && <p className="acd-small"><span className="acd-key acd-key-paid" />{text.paidPart(wallet.paid)}</p>}
         <p className="acd-small">{text.renews} {date(wallet.renews)}</p>
       </>}
+      {account.isa && <div className="acd-isa">
+        <p className="acd-kicker">{text.isaTitle}</p>
+        <p className="acd-isa-count"><strong>{account.isa.left}</strong> {text.isaOf} {account.isa.questions}</p>
+        <div className="acd-meter" role="img" aria-label={`${text.isaTitle}: ${account.isa.left} ${text.isaOf} ${account.isa.questions}`}>
+          <i style={{ width: `${account.isa.left / Math.max(1, account.isa.questions) * 100}%` }} />
+        </div>
+        <p className="acd-small">{account.isa.left === 0 ? text.isaNone + " " : ""}{text.isaResets} {new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(account.isa.resets)}. {text.isaAfter}</p>
+      </div>}
     </article>
     {(plan || !paid) && <article className="acd-features">
       <p className="acd-kicker">{text.includes}</p>

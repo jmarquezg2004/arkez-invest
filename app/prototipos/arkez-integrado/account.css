@@ -83,3 +83,7 @@
 /* Resumen de la cuenta: flechas en la misma línea y salida discreta */
 .ai-checkout-summary a { display:inline-flex; align-items:center; gap:.3rem; }
 .ai-checkout-summary > .nx-button { justify-self:start; padding-inline:1.4rem; background:transparent; color:#f4cd80; border-color:#f4cd80; box-shadow:none; }
+.acd-isa { margin-top:1.1rem; padding-top:1rem; border-top:1px dashed #b9ab92; display:grid; gap:.45rem; }
+.acd-isa .acd-meter i { background:#1f6f73; }
+.acd-isa-count { margin:0; font-size:1rem; }
+.acd-isa-count strong { font-size:2rem; line-height:1; color:#1f6f73; }
