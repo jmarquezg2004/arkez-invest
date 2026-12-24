@@ -66,6 +66,11 @@ export function StraitsRadar() {
   const [hover, setHover] = useState<string>();
   const [pinned, setPinned] = useState<string>();
   useEffect(() => {
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") setPinned(undefined); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
+  useEffect(() => {
     if (data[view]) return;
     let live = true;
     fetch(`/api/radar/estrechos?vista=${view}`).then((r) => r.ok ? r.json() : Promise.reject(r.status))
@@ -103,7 +108,9 @@ export function StraitsRadar() {
     const top2 = [...types].sort((a, b) => usual[b] - usual[a]).filter((t) => usual[t] > 0).slice(0, 2);
     const related = [...new Set(top2.flatMap((t) => typeInfo[t].products))].slice(0, 4);
     const series = shown.months; const peak = Math.max(...series.map((m) => m.total), 1);
-    return <div className="st-card" style={{ left: `clamp(min(10rem, 44vw), ${left}%, calc(100% - min(10rem, 44vw)))`, top: `${top}%`, transform: top < 45 ? "translate(-50%, 18px)" : undefined }} role="status">
+    const isPinned = !hover && pinned === shown.id;
+    return <div className={`st-card${isPinned ? " st-pinned" : ""}`} style={{ left: `clamp(min(10rem, 44vw), ${left}%, calc(100% - min(10rem, 44vw)))`, top: `${top}%`, transform: top < 45 ? "translate(-50%, 18px)" : undefined }} role="status">
+      {isPinned && <button type="button" className="st-close" aria-label={es ? "Cerrar" : "Close"} onClick={() => setPinned(undefined)}>×</button>}
       <strong>{placeName(shown)}</strong>{view === "puertos" && <span className="st-country">{countryName(shown)}</span>}
       <p className="st-big"><b>{fmt(shown.now.total, 1)}</b> {es ? "barcos al día" : "ships a day"} {c !== null && <em className={tone(shown)}>{pct(c)} {es ? `vs. hace un año (${fmt(shown.yearAgo!.total, 1)})` : `vs. a year ago (${fmt(shown.yearAgo!.total, 1)})`}</em>}</p>
       <ul className="st-types">
@@ -130,7 +137,7 @@ export function StraitsRadar() {
         ? <>Del {date(payload.from)} al {date(payload.latest, true)}, {drop && <>por <b>{via(drop)}</b> {view === "puertos" ? "llegaron" : "pasaron"} <b>{fmt(drop.now.total, 1)} barcos al día</b>, {pct(changeOf(drop)!)} frente al mismo periodo de hace un año</>}{rise && changeOf(rise)! > 0 && <>; el que más sube es <b>{via(rise)}</b> ({pct(changeOf(rise)!)})</>}.</>
         : <>From {date(payload.from)} to {date(payload.latest, true)}, {drop && <><b>{via(drop)}</b> saw <b>{fmt(drop.now.total, 1)} ships a day</b>, {pct(changeOf(drop)!)} versus the same period a year ago</>}{rise && changeOf(rise)! > 0 && <>; the biggest rise is <b>{via(rise)}</b> ({pct(changeOf(rise)!)})</>}.</>}</p>
       <div className="tr-body">
-        <div className="tr-map st-map" onMouseLeave={() => setHover(undefined)}>
+        <div className="tr-map st-map" onMouseLeave={() => setHover(undefined)} onClick={(e) => { const t = e.target as Element; if (t.tagName === "svg" || t.classList.contains("tr-land")) setPinned(undefined); }}>
           <svg viewBox={`${fx} ${fy} ${fw} ${fh}`} role="group" aria-label={es ? "Mapa de barcos por día" : "Map of ships per day"}>
             {Object.entries(countries).map(([iso, c]) => <path key={iso} d={c.d} className="tr-land" />)}
             {places.map((p) => {
@@ -138,7 +145,7 @@ export function StraitsRadar() {
               const size = (view === "puertos" ? 1.5 : 4) + (view === "puertos" ? 5 : 14) * Math.sqrt(p.now.total / max);
               return <g key={p.id} className={`st-dot ${tone(p)}${shown?.id === p.id ? " st-on" : ""}`} tabIndex={0} role="button"
                 aria-label={`${placeName(p)}: ${fmt(p.now.total, 1)} ${es ? "barcos al día" : "ships a day"}`}
-                onMouseEnter={() => setHover(p.id)} onFocus={() => setHover(p.id)} onBlur={() => setHover(undefined)} onClick={() => setPinned(p.id)}>
+                onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(undefined)} onFocus={() => setHover(p.id)} onBlur={() => setHover(undefined)} onClick={() => setPinned((v) => v === p.id ? undefined : p.id)}>
                 <circle className="tr-hitarea" cx={x} cy={y} r={Math.max(size, view === "puertos" ? 4 : 12)} />
                 <circle className="tr-ring" cx={x} cy={y} r={size * 1.7} />
                 <circle className="tr-core" cx={x} cy={y} r={size} />
@@ -152,7 +159,7 @@ export function StraitsRadar() {
           <h3>{es ? "Barcos al día · últimos 7 días" : "Ships a day · last 7 days"}</h3>
           <ol className="st-list">
             {places.map((p, i) => { const c = changeOf(p); return <li key={p.id}>
-              <button type="button" aria-pressed={shown?.id === p.id} onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(undefined)} onClick={() => setPinned(p.id)}>
+              <button type="button" aria-pressed={shown?.id === p.id} onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(undefined)} onClick={() => setPinned((v) => v === p.id ? undefined : p.id)}>
                 <span className="tr-rank">{i + 1}</span><span className="tr-name">{placeName(p)}{view === "puertos" && <small> · {countryName(p)}</small>}</span>
                 <b>{fmt(p.now.total, 1)}</b><em className={c === null ? "" : c >= 0 ? "tr-up" : "tr-down"}>{c === null ? "—" : pct(c)}</em>
               </button>

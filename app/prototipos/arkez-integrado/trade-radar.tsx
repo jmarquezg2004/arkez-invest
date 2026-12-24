@@ -41,13 +41,19 @@ export function TradeRadar() {
   const [side, setSide] = useState<"buyers" | "sellers">("buyers");
   const [hover, setHover] = useState<string>();
   const [pinned, setPinned] = useState<string>();
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") setPinned(undefined); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
   const product = list.find((p) => p.id === productId) ?? list[0];
   const rows: Row[] = product ? product[side] : [];
   const byIso = useMemo(() => new Map<string, Row & { rank: number }>(rows.map((r, i) => [r.iso, { ...r, rank: i + 1 }])), [rows]);
   const max = rows[0]?.value ?? 1;
   const name = (iso: string) => countries[iso]?.[es ? "es" : "en"] ?? iso;
   const fmt = (v: number, d = 0) => v.toLocaleString(es ? "es-CO" : "en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  const money = (v: number) => v >= 1e9 ? `US$ ${fmt(v / 1e9, 1)} ${es ? "mil M" : "B"}` : `US$ ${fmt(v / 1e6, 0)} M`;
+  const money = (v: number) => v >= 1e12 ? `US$ ${fmt(v / 1e12, 2)} ${es ? "bill." : "T"}` : v >= 1e9 ? `US$ ${fmt(v / 1e9, 1)} ${es ? "mil M" : "B"}` : `US$ ${fmt(v / 1e6, 0)} M`;
+  const listMax = Math.max(...list.map((p) => p.importTotal), 1);
   if (!product) return null;
   const top3 = rows.slice(0, 3).reduce((s, r) => s + r.share, 0);
   const fastest = rows.filter((r) => r.growth !== null).sort((a, b) => (b.growth ?? 0) - (a.growth ?? 0))[0];
@@ -76,9 +82,12 @@ export function TradeRadar() {
       <button type="button" aria-pressed={group === "mundo"} onClick={() => { setGroup("mundo"); setPinned(undefined); }}>{es ? "Lo que más se comercia en el mundo" : "Most traded in the world"}</button>
       <button type="button" aria-pressed={group === "latam"} onClick={() => { setGroup("latam"); setPinned(undefined); }}>{es ? "Donde compite Latinoamérica" : "Where Latin America competes"}</button>
     </div>
-    <div className="tr-products" role="group" aria-label={es ? "Producto" : "Product"}>
-      {list.map((p) => <button key={p.id} type="button" aria-pressed={p.id === product.id} onClick={() => { setProductId(p.id); setPinned(undefined); }}>
-        <span aria-hidden="true">{p.icon}</span>{es ? p.es : p.en}
+    <div className="tr-index" role="group" aria-label={es ? "Producto" : "Product"}>
+      {list.map((p, i) => <button key={p.id} type="button" aria-pressed={p.id === product.id} onClick={() => { setProductId(p.id); setPinned(undefined); }}>
+        <span className="tr-ix-top"><span className="tr-ix-n">{String(i + 1).padStart(2, "0")}</span><span className="tr-ix-hs">{es ? "SA" : "HS"} {p.hs}</span></span>
+        <span className="tr-ix-name">{es ? p.es : p.en}</span>
+        <span className="tr-ix-val">{money(p.importTotal)}</span>
+        <span className="tr-ix-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, p.importTotal / listMax * 100)}%` }} /></span>
       </button>)}
     </div>
     <div className="tr-side" role="group" aria-label={es ? "Qué ver" : "What to show"}>
@@ -89,20 +98,20 @@ export function TradeRadar() {
       ? <>{side === "buyers" ? "El mundo importó" : "El mundo exportó"} <b>{money(side === "buyers" ? product.importTotal : product.exportTotal)}</b> en {(es ? product.es : product.en).toLowerCase()} en {data.year}. Los 3 primeros {side === "buyers" ? "compran" : "venden"} el <b>{fmt(top3, 0)} %</b>.{fastest && <> El que más creció desde {data.base}: <b>{name(fastest.iso)}</b> ({fastest.growth! > 0 ? "+" : ""}{fmt(fastest.growth!, 0)} %).</>}</>
       : <>The world {side === "buyers" ? "imported" : "exported"} <b>{money(side === "buyers" ? product.importTotal : product.exportTotal)}</b> of {product.en.toLowerCase()} in {data.year}. The top 3 {side === "buyers" ? "buy" : "sell"} <b>{fmt(top3, 0)}%</b>.{fastest && <> Fastest growth since {data.base}: <b>{name(fastest.iso)}</b> ({fastest.growth! > 0 ? "+" : ""}{fmt(fastest.growth!, 0)}%).</>}</>}</p>
     <div className="tr-body">
-      <div className="tr-map" onMouseLeave={() => setHover(undefined)}>
+      <div className="tr-map" onMouseLeave={() => setHover(undefined)} onClick={(e) => { if ((e.target as Element).tagName === "svg") setPinned(undefined); }}>
         <svg viewBox="0 0 1000 500" role="group" aria-label={es ? `Mapa: quién ${side === "buyers" ? "compra" : "vende"} ${product.es.toLowerCase()}` : `Map: who ${side === "buyers" ? "buys" : "sells"} ${product.en.toLowerCase()}`}>
           {Object.entries(countries).map(([iso, c]) => {
             const r = byIso.get(iso);
             const level = r ? 0.25 + 0.75 * Math.sqrt(r.value / max) : 0;
             return <path key={iso} d={c.d} className={`tr-land${r ? " tr-hit" : ""}${shown === iso ? " tr-on" : ""}`} style={r ? { fillOpacity: level } : undefined}
-              onMouseEnter={() => setHover(iso)} onClick={() => setPinned(iso)} />;
+              onMouseEnter={() => setHover(iso)} onMouseLeave={() => setHover(undefined)} onClick={() => setPinned((v) => v === iso ? undefined : iso)} />;
           })}
           {rows.map((r, i) => {
             const c = countries[r.iso]; if (!c) return null;
             const size = 4 + 14 * Math.sqrt(r.value / max);
             return <g key={r.iso} className={`tr-dot${latam.has(r.iso) ? " tr-latam" : ""}`} tabIndex={0} role="button"
               aria-label={`${i + 1}. ${name(r.iso)}: ${money(r.value)}, ${fmt(r.share, 1)} %`}
-              onMouseEnter={() => setHover(r.iso)} onFocus={() => setHover(r.iso)} onBlur={() => setHover(undefined)} onClick={() => setPinned(r.iso)}>
+              onMouseEnter={() => setHover(r.iso)} onMouseLeave={() => setHover(undefined)} onFocus={() => setHover(r.iso)} onBlur={() => setHover(undefined)} onClick={() => setPinned((v) => v === r.iso ? undefined : r.iso)}>
               <circle className="tr-hitarea" cx={c.at[0]} cy={c.at[1]} r={Math.max(size, 14)} />
               <circle className="tr-ring" cx={c.at[0]} cy={c.at[1]} r={size * 1.6} />
               <circle className="tr-core" cx={c.at[0]} cy={c.at[1]} r={size} />
