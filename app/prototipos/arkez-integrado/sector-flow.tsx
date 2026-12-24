@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { flows, radar, sectors } from "./radar-lab";
 import { RadarAsOf, useRadar } from "./radar-client";
+import { useLanguage } from "./language";
 
 // Rotación de sectores como diagrama de Sankey: cada sector es una cinta que va del grupo en que estaba
 // (líder, en línea o rezagado frente al S&P 500) al grupo en que está ahora. El grosor de la cinta es el
@@ -20,6 +21,8 @@ const groups = [
   { id: 1, name: "En línea", color: "#e8b54d", ink: "#97691a" },
   { id: 2, name: "Rezagados", color: "#ea7a66", ink: "#b1402d" },
 ] as const;
+const sectorEn: Record<string, string> = { "Tecnología": "Technology", "Financiero": "Financials", "Energía": "Energy", "Salud": "Health care", "Industria": "Industrials",
+  "Consumo discrecional": "Consumer discretionary", "Consumo básico": "Consumer staples", "Servicios públicos": "Utilities", "Materiales": "Materials", "Inmobiliario": "Real estate", "Comunicaciones": "Communication services" };
 const groupOf = (v: number) => v > 1.5 ? 0 : v < -1.5 ? 2 : 1;
 const shortDate = (iso?: string) => iso ? new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso)).replace(".", "") : "";
 
@@ -27,6 +30,8 @@ export function SectorFlow() {
   const [weeks, setWeeks] = useState<number>(13);
   const [focus, setFocus] = useState<string>();
   const { end } = useRadar();
+  const { locale } = useLanguage();
+  const en = locale === "en";
   const relative = (at: number) => {
     const spy = flows(at, weeks, [["SPY", "S&P 500"]])[0]?.change ?? 0;
     return Object.fromEntries(flows(at, weeks, sectors).map((s) => [s.id, s.change - spy]));
@@ -82,12 +87,12 @@ export function SectorFlow() {
 
   const up = list.filter((s) => tone(s) === "sf-up"), down = list.filter((s) => tone(s) === "sf-down");
   const sum = (xs: Row[]) => xs.reduce((a, s) => a + s.w, 0);
-  const names = (xs: Row[]) => xs.map((s) => s.name).join(", ");
+  const names = (xs: Row[]) => xs.map((s) => en ? sectorEn[s.name] ?? s.name : s.name).join(", ");
   const sentences = [
-    up.length ? `Subieron de grupo ${names(up)}: cerca del ${pct(sum(up))} del S&P 500.` : "",
-    down.length ? `Bajaron de grupo ${names(down)}: cerca del ${pct(sum(down))} del S&P 500.` : "",
+    up.length ? (en ? `Moved up a group: ${names(up)}, about ${pct(sum(up))} of the S&P 500.` : `Subieron de grupo ${names(up)}: cerca del ${pct(sum(up))} del S&P 500.`) : "",
+    down.length ? (en ? `Moved down a group: ${names(down)}, about ${pct(sum(down))} of the S&P 500.` : `Bajaron de grupo ${names(down)}: cerca del ${pct(sum(down))} del S&P 500.`) : "",
   ].filter(Boolean);
-  if (!sentences.length) sentences.push("Ningún sector cambió de grupo entre los dos periodos.");
+  if (!sentences.length) sentences.push(en ? "No sector changed group between the two periods." : "Ningún sector cambió de grupo entre los dos periodos.");
   const label = sentences.join(" ");
   const dim = (id: string) => focus && focus !== id ? " sk-dim" : focus === id ? " sk-on" : "";
   const badgeW = (v: number) => fmt(v).length * 6.9 + 14;
@@ -117,7 +122,7 @@ export function SectorFlow() {
           <filter id="sk-shadow" x="-60%" y="-10%" width="220%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#14110f" floodOpacity=".18" /></filter>
           <filter id="sk-card-shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#14110f" floodOpacity=".22" /></filter>
         </defs>
-        {([[xa, `Hace ${weeks} semanas`, periodA], [xb, `Últimas ${weeks} semanas`, periodB]] as const).map(([x, title, period]) => <g key={title}>
+        {([[xa, en ? `${weeks} weeks ago` : `Hace ${weeks} semanas`, periodA], [xb, en ? `Last ${weeks} weeks` : `Últimas ${weeks} semanas`, periodB]] as const).map(([x, title, period]) => <g key={title}>
           <text x={x + nodeW / 2} y="34" textAnchor="middle" className="sk-col">{title}</text>
           <text x={x + nodeW / 2} y="56" textAnchor="middle" className="sk-period">{period}</text>
         </g>)}
