@@ -1,6 +1,7 @@
 import { Hero } from "./learn";
 import { TradeRadar } from "./trade-radar";
 import { StraitsRadar } from "./straits-radar";
+import { TradeScenarios } from "./trade-scenarios";
 import { consultPath } from "./routes";
 import heroArt from "./illustrations/barcos.webp";
 import "./trade-radar.css";
@@ -9,13 +10,20 @@ export function TradePage() {
   return <main className="lx rx">
     <Hero kicker="Herramientas · Radar de comercio" title={<>¿A quién le <em>vendes</em> y a quién le <em>compras</em>?</>} image={heroArt}
       lead="Elige un producto y mira en el mapa qué países lo compran y lo venden en el mundo, cuánto creció cada uno desde 2019 y qué arancel general cobra quien compra. Para exportadores, importadores y emprendedores que buscan dónde está la oportunidad.">
-      <div className="lx-hero-actions"><a className="lx-btn" href="#radar">Abrir el radar</a><a className="lx-btn lx-btn-ghost" href="#estrechos">Barcos por estrecho</a><a className="lx-btn lx-btn-ghost" href="#como-leer">Cómo leerlo</a></div>
+      <div className="lx-hero-actions"><a className="lx-btn" href="#radar">Abrir el radar</a><a className="lx-btn lx-btn-ghost" href="#escenarios">Escenarios</a><a className="lx-btn lx-btn-ghost" href="#estrechos">Barcos por estrecho</a><a className="lx-btn lx-btn-ghost" href="#como-leer">Cómo leerlo</a></div>
     </Hero>
 
     <section className="lx-band tr-band" id="radar"><div className="container-shell">
       <p className="lx-kicker">Datos oficiales 2025 · 26 productos</p>
       <h2>Radar de comercio mundial</h2>
       <TradeRadar />
+    </div></section>
+
+    <section className="lx-band tr-band ts-band" id="escenarios"><div className="container-shell">
+      <p className="lx-kicker">Escenarios · ¿Y si…?</p>
+      <h2>¿Qué pasa si sube un arancel?</h2>
+      <p className="st-lede">Elige un producto, un país comprador y un cambio: arancel, moneda o flete. Arkez calcula cuánto se encarece el producto al llegar con los datos oficiales del radar, e Isa te lo explica en palabras.</p>
+      <TradeScenarios />
     </div></section>
 
     <section className="lx-band tr-band st-band" id="estrechos"><div className="container-shell">
