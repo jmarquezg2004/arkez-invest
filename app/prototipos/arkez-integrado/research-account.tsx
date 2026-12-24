@@ -17,7 +17,7 @@ type Account = { email: string; remaining: number; wallet?: Wallet; subscription
 
 const copy = {
   es: {
-    title: "Mi cuenta", intro: "Consulta tus Visual Stories y revisa los pagos asociados a tu cuenta.",
+    title: "Mi cuenta", intro: "Tu plan, tus créditos, tus pedidos y tus pagos en un solo lugar.",
     unavailable: "El registro aún no está habilitado en esta vista de prueba.", loading: "Cargando tu cuenta…",
     google: "Continuar con Google", instructions: "Entra o crea tu cuenta con Google. No guardamos tu contraseña.",
     loginError: "No pudimos completar el acceso con Google. Intenta de nuevo.",
@@ -51,7 +51,7 @@ const copy = {
     kinds: { spend: "Gasto", refund: "Devolución", adjust: "Ajuste" }, statuses: { pending: "En preparación", delivered: "Entregado", refunded: "Créditos devueltos" },
   },
   en: {
-    title: "My account", intro: "Open your Visual Stories and review payments linked to your account.",
+    title: "My account", intro: "Your plan, credits, orders and payments in one place.",
     unavailable: "Account registration is not enabled in this preview yet.", loading: "Loading your account…",
     google: "Continue with Google", instructions: "Sign in or create your account with Google. We never store your password.",
     loginError: "We couldn’t complete the Google sign-in. Please try again.",

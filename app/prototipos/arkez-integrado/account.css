@@ -79,3 +79,7 @@
   .acd-table tr.acd-form-row { display:block; } .acd-form-row td { display:block; }
 }
 .acd .sr-only, .acd-menu .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* Resumen de la cuenta: flechas en la misma línea y salida discreta */
+.ai-checkout-summary a { display:inline-flex; align-items:center; gap:.3rem; }
+.ai-checkout-summary > .nx-button { justify-self:start; padding-inline:1.4rem; background:transparent; color:#f4cd80; border-color:#f4cd80; box-shadow:none; }
