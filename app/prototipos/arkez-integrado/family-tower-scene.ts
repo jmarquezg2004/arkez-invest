@@ -1,7 +1,7 @@
 // Motor 3D de La Torre del Ahorro. Solo se descarga al tocar «Jugar»; las reglas viven en family-tower-logic.ts.
 import {
   ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+  MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { avatars } from "./family-tower-data";
@@ -10,10 +10,11 @@ import { coinGeometry, isaLook, Kit, makeDoll, metalMaterial, treatGeometry, blo
 import { buildWorld, room } from "./family-tower-world";
 import { makeMarket } from "./family-tower-stage";
 import { makeBank } from "./family-tower-bank-stage";
-import { laneWidth, makeCar, Rail } from "./family-tower-rail";
+import { makeLookout } from "./family-tower-lookout-stage";
+import { laneWidth, makeCar, Rail, stop } from "./family-tower-rail";
 import { Bubbles } from "./family-tower-bubbles";
 import { carGap, loopSize, Ride, type RideEvent, type RideScore } from "./family-tower-ride";
-import { barrierGeometry, makePlane, makeRunway, makeWorkshop, padGeometry, ringGeometry } from "./family-tower-shop";
+import { barrierGeometry, makePlane, makeRunway, makeStation, makeWorkshop, padGeometry, ringGeometry, type Station } from "./family-tower-shop";
 
 export type { PlayInfo } from "./family-tower-arcade";
 export type RideInfo = { progress: number; driver: number; coins: number; treats: number; games: number; shield: boolean; turbo: boolean; flying: boolean; early: boolean; fresh: boolean };
@@ -23,11 +24,15 @@ export type SceneOptions = {
   onRide(info: RideInfo): void;
   /** Rótulo de los aros: «interés». */
   gain: string;
+  /** Letrero de la estación de cada piso. */
+  signs: readonly string[];
 };
 type View = "setup" | "room" | "play" | "ride" | "lift" | "arrived";
 type Tween = { t: number; time: number; step(k: number): void; end?(): void };
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+const mix2 = (a: number, b: number, k: number) => a + (b - a) * k;
+const clamp01 = (k: number) => Math.max(0, Math.min(1, k));
 const smooth = (k: number) => k * k * (3 - 2 * k);
 /** Fila de espera, a la derecha y mirando la sala. */
 const seat = (i: number, n: number) => ({ x: 5.2 - (n - 1 - i) * 1.05, z: 3.5 + (i % 2) * 0.35 });
@@ -89,6 +94,8 @@ export class Sound {
   close() { void this.ctx?.close().catch(() => {}); this.ctx = null; }
 }
 
+/** Chispas de las ruedas al frenar. */
+const arcadeSpark = (arcade: Arcade, at: Obj) => arcade.burst(at, 2, ["#ffd766", "#ff8a3c", "#ffffff"], 5, 0.1, 0.8);
 export type Actor = Doll & { shadow: Obj; phase: number; cheer: number; blink: number };
 
 export class TowerScene {
@@ -101,7 +108,9 @@ export class TowerScene {
   private frame = 0; private last = 0; private clock = 0; private width = 1; private height = 1; private visible = true;
   private slow = 0; private quality = 0; private ratio: number;
   private rail: Rail | null = null; private railParts: { group: Obj; front: Obj } | null = null; private calm = -1; private leg = 0; private floor = 0; private halls: ({ group: Obj; lights: Obj[]; gears?: Obj[]; roof?: Obj } | null)[] = [null, null, null, null];
-  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number; off: null | ({ p: Obj; q: Obj } | null)[]; runway: Obj | null } = null;
+  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number; off: null | ({ p: Obj; q: Obj } | null)[] } = null;
+  /** Donde se llega: estación del tren o pista del avión. Se queda puesta mientras se mira el piso nuevo. */
+  private station: Station | null = null; private runway: Obj | null = null; private docked = -1; private curtain = [new Plane(new Vector3(0, -1, 0), 99), new Plane(new Vector3(0, 0, -1), 99)];
   private gameItems: Obj; private blockItems: Obj; private greenItems: Obj; private ringItems: Obj;
   /** Burbujas del propulsor: flotan y revientan una por una. */
   private bubbles: Bubbles;
@@ -112,7 +121,7 @@ export class TowerScene {
   private observers: { disconnect(): void }[] = []; private abort = new AbortController();
 
   constructor(private canvas: HTMLCanvasElement, private opts: SceneOptions) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); this.renderer.localClippingEnabled = true;
     this.ratio = Math.min(devicePixelRatio || 1, innerWidth < 800 ? 1.75 : 2);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.toneMapping = ACESFilmicToneMapping;
@@ -162,8 +171,8 @@ export class TowerScene {
 
     // Ascensor simple: reemplaza a la montaña rusa con movimiento reducido.
     const shaft = new Kit();
-    for (const x of [-1.2, 1.2]) for (const z of [-1, 1]) shaft.box(0.16, 19.2, 0.16, -10 + x, 4.4, 7.6 + z, "#f7f0df");
-    shaft.box(2.7, 0.3, 2.3, -10, 14.1, 7.6, "#2f8f93").box(5.4, 0.3, 1.5, -6.6, 9.18, 7.1, "#c9a06a").box(5.4, 0.3, 1.5, -6.6, 4.58, 7.1, "#c9a06a").box(5.4, 0.3, 1.5, -6.6, -0.02, 7.1, "#c9a06a");
+    for (const x of [-1.2, 1.2]) for (const z of [-1, 1]) shaft.box(0.16, 26.8, 0.16, -10 + x, 8.2, 7.6 + z, "#f7f0df");
+    shaft.box(2.7, 0.3, 2.3, -10, 21.7, 7.6, "#2f8f93"); for (let i = 0; i < 5; i++) shaft.box(5.4, 0.3, 1.5, -6.6, i * 4.6 - 0.02, 7.1, "#c9a06a");
     const cabin = new Kit().box(2.2, 0.16, 1.9, 0, 0, 0, "#f2b632").box(2.2, 0.16, 1.9, 0, 2.7, 0, "#d9483b");
     for (const x of [-1, 1]) cabin.box(0.1, 2.6, 0.1, x, 1.35, 0.85, "#d9483b").box(0.1, 2.6, 0.1, x, 1.35, -0.85, "#d9483b");
     this.lift = new Group(); this.lift.add(cabin.build({ ink: true })); this.lift.position.set(-10, room.floor + 0.16, 7.6);
@@ -229,7 +238,10 @@ export class TowerScene {
       this.drag = { x: 0, y: 0 };
       if (this.view === "ride" && this.ride?.run.flight) { if (quick) this.jump(); }
       else if (this.view === "ride") { if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) this.steer(Math.sign(dx)); else this.jump(); }
-      else if (this.view === "play" && e.pointerType !== "mouse" && quick) this.arcade.act();
+      else if (this.view === "play" && e.pointerType !== "mouse") {
+        // Escalones: tocar o deslizar hacia un lado salta a ese lado.
+        const box = canvas.getBoundingClientRect(); this.arcade.nudge(quick ? Math.sign(e.clientX - box.left - box.width / 2) || 1 : Math.sign(dx)); if (quick) this.arcade.act();
+      }
     }, { signal });
     canvas.addEventListener("pointercancel", () => { down = null; this.drag = { x: 0, y: 0 }; this.fire(false); }, { signal });
     const side: Record<string, number> = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }, jump = ["ArrowUp", "w", "W", "ArrowDown", "s", "S"], tall: Record<string, number> = { ArrowUp: 1, w: 1, W: 1, ArrowDown: -1, s: -1, S: -1 };
@@ -241,7 +253,7 @@ export class TowerScene {
       if (this.view === "ride" && (side[e.key] || jump.includes(e.key))) { e.preventDefault(); if (!e.repeat) { if (side[e.key]) this.steer(side[e.key]); else this.jump(); } return; }
       if (this.view !== "play" || (!side[e.key] && !jump.includes(e.key))) return;
       e.preventDefault(); if (e.repeat) return;
-      this.keys.add(e.key); if (jump.includes(e.key)) { this.arcade.act(); this.fire(true); }
+      this.keys.add(e.key); if (side[e.key] && !e.repeat) this.arcade.nudge(side[e.key]); if (jump.includes(e.key)) { this.arcade.act(); this.fire(true); }
     }, { signal });
     addEventListener("keyup", (e) => { this.keys.delete(e.key); if (jump.includes(e.key)) this.fire(false); }, { signal });
     addEventListener("blur", () => { this.keys.clear(); this.fire(false); }, { signal });
@@ -255,7 +267,7 @@ export class TowerScene {
   /** Botones de dirección del avión: se mantienen oprimidos. */
   lever(x: number, y: number) { this.pad = { x, y }; if (x || y) this.sound.wake(); }
   /** Flechas de la pantalla: se mantienen oprimidas. */
-  walk(dir: number) { this.walking = dir; if (dir) this.sound.wake(); }
+  walk(dir: number) { this.walking = dir; if (dir) { this.sound.wake(); this.arcade.nudge(dir); } }
   private walking = 0;
   fire(on: boolean) { if (this.arcade.play) this.arcade.play.firing = on; }
   act() { this.arcade.act(); }
@@ -285,11 +297,12 @@ export class TowerScene {
   /** 0 = sótano, 1 = mercado, 2 = taller. Cada sala se construye la primera vez que se entra. */
   setFloor(floor: number) {
     this.floor = floor;
-    if (floor && !this.halls[floor]) { this.halls[floor] = [makeMarket, makeWorkshop, makeBank][floor - 1](); this.scene.add(this.halls[floor]!.group); }
-    this.arcade.bank.set([-1.9, -1.9, -2.4, -3.4][floor], room.floor + [1.8, 1.8, 3.4, 2.2][floor], -4.6);
+    if (floor && !this.halls[floor]) { this.halls[floor] = [makeMarket, makeWorkshop, makeBank, makeLookout][floor - 1](); this.scene.add(this.halls[floor]!.group); }
+    this.arcade.bank.set([-1.9, -1.9, -2.4, -3.4, 0.2][floor], room.floor + [1.8, 1.8, 3.4, 2.2, 2.7][floor], -4.6);
     this.arrange();
   }
   private arrange() {
+    if (this.view === "arrived") { if (!this.runway) this.dock(); } else if (this.view !== "ride" && this.view !== "lift") this.undock(); else if (this.view === "ride") this.undock();
     const n = this.cast.length, inside = this.floor > 0 && (this.view === "room" || this.view === "play");
     // La segunda vía pasa junto al ascensor: en el tren no se dibuja.
     this.shaft.visible = this.lift.visible = this.view !== "ride";
@@ -325,6 +338,8 @@ export class TowerScene {
     if (this.calm === calm && this.leg === this.floor) { this.railParts!.group.visible = true; return; }
     if (this.railParts) this.free(this.railParts.group);
     this.calm = calm; this.leg = this.floor; this.rail = new Rail(calm, this.leg); this.railParts = this.rail.build();
+    // La vía se puede recortar: al llegar se abre como un telón y deja ver la estación completa.
+    this.railParts.group.traverse((o: Obj) => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = this.curtain; } });
     this.scene.add(this.railParts.group);
   }
   startRide(calm: number, elevator: boolean): Promise<RideScore[]> {
@@ -341,7 +356,7 @@ export class TowerScene {
       return { car };
     });
     this.arcade.open();
-    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random), cars, done, told: 0, begun: this.clock, path: [], jolt: 0, gone: false, flown: 0, off: null, runway: null }; this.lever(0, 0); });
+    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random), cars, done, told: 0, begun: this.clock, path: [], jolt: 0, gone: false, flown: 0, off: null }; this.dock(); this.lever(0, 0); });
   }
   steer(direction: number) {
     if (!this.ride) return;
@@ -354,7 +369,6 @@ export class TowerScene {
     const ride = this.ride!, parked = ride.run.done; this.ride = null;
     this.sound.rush(0);
     this.cast.forEach((a) => this.scene.add(a.root));
-    if (ride.runway) this.free(ride.runway);
     const spots = ride.cars.map(({ car }) => car.position.clone()); ride.cars.forEach(({ car }) => this.free(car));
     for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems]) mesh.count = 0;
     this.bubbles.clear();
@@ -363,6 +377,13 @@ export class TowerScene {
     if (parked) for (const p of spots) this.arcade.burst(p.add(V(0, 0.6, 0)), 30, ["#cfefff", "#ffffff", "#ffd766"], 6, 0.3, 0.2);
     ride.done(ride.run.score);
   }
+  private get dir() { return this.floor % 2 ? 1 : -1; }
+  /** Pone la estación del piso al que se llega. */
+  private dock() {
+    if (this.docked === this.floor && this.station) return;
+    this.undock(); this.docked = this.floor; this.station = makeStation(this.opts.signs[this.floor + 1], this.dir); this.station.group.position.set(0, 0.45 + this.floor * 4.6, 0); this.scene.add(this.station.group);
+  }
+  private undock() { if (this.station) this.free(this.station.group); if (this.runway) this.free(this.runway); this.station = this.runway = null; this.docked = -1; }
   private elevator(result: RideScore[]): Promise<RideScore[]> {
     this.view = "lift"; this.snap = true; this.arrange(); if (this.railParts) this.railParts.group.visible = false;
     const n = this.cast.length;
@@ -391,8 +412,15 @@ export class TowerScene {
     if (run.flight && !flew) ride.cars.forEach((c, i) => { const look = avatars.find((v) => v.id === this.party[i]) ?? avatars[0]; c.plane = makePlane(i, cars.length, look.bottom, look.accent); c.plane.scale.setScalar(0.01); c.car.add(c.plane); });
     ride.jolt = Math.max(0, ride.jolt - dt * 2); if (run.flight) ride.flown += dt;
     // La pista sale de la fachada cuando el avión ya viene bajando.
-    if (run.flight && !ride.runway && run.s > run.flight.length - 95) { ride.runway = makeRunway(); ride.runway.position.set(0, run.flight.at(run.flight.length).p.y, 7.75); this.scene.add(ride.runway); }
-    if (ride.runway) ride.runway.scale.z = Math.max(0.01, smooth(Math.min(1, (run.s - run.flight!.length + 95) / 30)));
+    if (run.flight && !this.runway && run.s > run.flight.length - 110) { this.undock(); this.runway = makeRunway(this.opts.signs[this.floor + 1]); this.runway.position.set(0, run.flight.at(run.flight.length).p.y, 7.75); this.scene.add(this.runway); }
+    if (this.runway) this.runway.scale.z = Math.max(0.01, smooth(Math.min(1, (run.s - run.flight!.length + 110) / 30)));
+    // Frenada en la estación: chispas en las ruedas, luces que pasan a verde y el tope que cede.
+    const left = this.rail!.length - run.s;
+    if (this.station && !run.flight) {
+      const at = Math.abs(run.at(run.s).p.x + stop.end * this.dir); this.station.lamps.forEach((lamp, i) => lamp.material.color.set(left < 16 && (run.park || at > i * 1.8 - 0.6) ? "#5dff9a" : Math.sin(this.clock * 9 - i * 0.8) > 0 ? "#ff4f3f" : "#7a1f1a"));
+      if (left < 12 && !run.park && run.v > 1) for (const side of [-2.1, 2.1]) { const f = run.at(run.s - Math.random() * 2); arcadeSpark(this.arcade, f.p.clone().addScaledVector(f.right, side).addScaledVector(f.up, 0.1)); }
+      this.station.pad.scale.x = run.park ? 1 - Math.exp(-run.park * 3) * Math.abs(Math.cos(run.park * 9)) * 0.5 : 1;
+    }
     if (run.park) { this.arcade.wind((s) => run.at(s), run.s, 0); this.stepOff(dt); if (run.done) this.endRide(); return; }
     this.leadCar(cars[0].car, (run.lane - was) / Math.max(dt, 1e-3));
     // Los vagones de atrás pasan por donde pasó el primero: saltan, viran y dan la vuelta en el mismo punto.
@@ -498,12 +526,13 @@ export class TowerScene {
     play.dir = Math.sign(dir);
   }
 
+  private open(near: number) { const y = this.floor * 4.6; this.curtain[0].constant = near ? mix2(this.rail!.crestY + 2, y + 2.6, Math.min(1, near * 1.8)) : 99; this.curtain[1].constant = near ? mix2(34, 14.2, near) : 99; }
+  private landing(aspect: number) { const y = this.floor * 4.6, side = this.ride?.run.flight ? 1 : -this.dir; return { eye: V(5.5 * side, y + 5.4, 14 + 12 * Math.max(1, 1.15 / aspect)), look: V(0, y + 1.2, 9.4) }; }
   private stepCamera(dt: number) {
     const cam = this.camera, aspect = cam.aspect;
     let eye: Obj, look: Obj, fov = 40, speed = 4;
     if (this.view === "ride" && this.ride?.run.park) {
-      const y = this.floor * 4.6; cam.up.lerp(V(0, 1, 0), Math.min(1, dt * 4)).normalize();
-      eye = V(5.5, y + 6, 14 + 11 * Math.max(1, 1.05 / aspect)); look = V(0, y + 1, 9); fov = 46; speed = 2.6;
+      cam.up.lerp(V(0, 1, 0), Math.min(1, dt * 4)).normalize(); ({ eye, look } = this.landing(aspect)); fov = 46; speed = 2.6;
     } else if (this.view === "ride" && this.ride) {
       const { run, cars, jolt } = this.ride, tall = aspect < 1, fly = !!run.flight, side = fly ? run.x : run.lane * laneWidth, f = run.at(run.s - 1), back = run.at(run.s - (tall ? 7 : 5.8) - cars.length * 1.1 - (fly ? 2.4 : 0)), ahead = run.at(run.s + (tall ? 3.5 : 7)), shake = Math.sin(this.clock * 61) * jolt * jolt * 0.35;
       eye = back.p.clone().addScaledVector(back.up, (fly ? 2.6 : 3.3) + cars.length * 0.35 + run.y * (fly ? 0.62 : 0.4) + shake).addScaledVector(f.right, side * (fly ? 0.62 : 0.5) + shake);
@@ -513,6 +542,10 @@ export class TowerScene {
       const up = V(0, 1, 0).lerp(f.up, 0.45).addScaledVector(f.right, fly ? run.vx * 0.045 : 0).normalize();
       if (this.snap) cam.up.copy(up); else cam.up.lerp(up, Math.min(1, dt * 4)).normalize();
       fov = (aspect < 1 ? 74 : 60) + run.v * 0.7 + (run.turbo ? 7 : 0) + (run.loop ? 6 : 0); speed = 9;
+      // Al entrar a la estación o a la pista la cámara se abre a un lado: se ve sobre qué frena.
+      const near = smooth(clamp01((run.s - run.track.length + 24) / 15));
+      this.open(near);
+      if (near) { const wide = this.landing(aspect); eye.lerp(wide.eye, near); look.lerp(wide.look, near); cam.up.lerp(V(0, 1, 0), near).normalize(); fov += (46 - fov) * near; speed = 9 - near * 5; }
     } else if (this.view === "play" && this.arcade.play) {
       const shot = this.arcade.shot(aspect); ({ eye, look, fov, speed } = shot);
       if (this.snap) cam.up.copy(shot.up); else cam.up.lerp(shot.up, Math.min(1, dt * 5)).normalize();
@@ -534,7 +567,7 @@ export class TowerScene {
     cam.fov += (fov - cam.fov) * (this.snap ? 1 : Math.min(1, dt * 4));
     cam.updateProjectionMatrix(); cam.lookAt(this.look); this.snap = false;
     // Al llegar la vía se guarda: así no tapa a los avatares.
-    if (this.railParts) { this.railParts.front.visible = this.view === "ride"; if (this.view === "arrived") this.railParts.group.visible = false; }
+    if (this.railParts) { this.railParts.front.visible = this.view === "ride" && this.curtain[0].constant > 90; if (this.view === "arrived") this.railParts.group.visible = false; }
   }
 
   private stepLight(dt: number) {

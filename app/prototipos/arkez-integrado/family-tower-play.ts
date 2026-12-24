@@ -1,14 +1,14 @@
 // Simulación de los tres retos jugables. Pura: sin 3D ni pantalla, para poder probarla con jugadores automáticos.
 import { dangers, wants, type Mode } from "./family-tower-data.ts";
 
-export type PlayKind = "rain" | "tunnel" | "boss" | "carts" | "climb" | "magic" | "belt" | "serve" | "plan" | "stack" | "swing" | "guard";
+export type PlayKind = "rain" | "tunnel" | "boss" | "carts" | "climb" | "magic" | "belt" | "serve" | "plan" | "stack" | "swing" | "guard" | "spread" | "surf" | "beam";
 export type Thing = {
-  id: number; kind: "coin" | "big" | "item" | "bolt" | "shot" | "block" | "step" | "bottle" | "guest" | "drink" | "bill" | "chip"; item?: string; urgent?: boolean;
+  id: number; kind: "coin" | "big" | "item" | "bolt" | "shot" | "block" | "step" | "bottle" | "guest" | "drink" | "bill" | "chip" | "egg" | "boat"; item?: string; urgent?: boolean;
   x: number; y: number; z: number; age: number; gone?: boolean;
   /** Vuelo: de dónde sale, dónde cae y cuánto tarda. */
   from?: [number, number, number]; to?: number; fly?: number; arc?: number;
-  /** Estantes de la escalada: precio por unidad, unidades por paquete y cartel de oferta. */
-  price?: number; pack?: number; sale?: boolean; level?: number; paid?: boolean;
+  /** Escalones de precios: lo que cuesta y cartel de oferta. */
+  price?: number; sale?: boolean; level?: number; paid?: boolean;
   /** Cliente que no va a pagar. */
   trick?: string;
   /** Cliente que se va sin comprar. */
@@ -21,13 +21,14 @@ export type Thing = {
   wide?: number;
 };
 export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" | "jump" | "land" | "throw" | "empty" | "hit" | "wave" | "win" | "away" | "spawn"
-  | "list" | "stumble" | "bargain" | "dear" | "spring" | "peek" | "lids" | "swap" | "pickit" | "found" | "fooled"
-  | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "sun" | "gloom" | "pump" | "rush" | "grow" | "invest"
-  | "release" | "stack" | "slice" | "topple" | "year" | "ontime" | "tardy" | "fallen" | "grab" | "fee" | "debtfree" | "bag" | "deposit" | "interest" | "seen" | "dawn"; x: number; y: number; z: number; amount?: number; item?: string };
-export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number; interest?: number; earned?: number; lost?: number; invested?: number };
+  | "list" | "stumble" | "bargain" | "dear" | "peek" | "lids" | "swap" | "pickit" | "found" | "fooled"
+  | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "sun" | "gloom" | "pump" | "rush" | "grow"
+  | "release" | "stack" | "slice" | "topple" | "year" | "ontime" | "tardy" | "fallen" | "grab" | "fee" | "debtfree" | "bag" | "deposit" | "interest" | "seen" | "dawn"
+  | "toss" | "nest" | "cloud" | "strike" | "hatch" | "refill" | "wipeout" | "held" | "turn" | "horn" | "dock" | "lost" | "repel" | "shoo" | "scammed"; x: number; y: number; z: number; amount?: number; item?: string };
+export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number; interest?: number; earned?: number; lost?: number };
 
 export const prices = { big: 5, want: 3, fix: 2, late: 3, bolt: 2, shot: 1 };
-export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, magic: 35, belt: 26, serve: 28, plan: 28, stack: 26, swing: 28, guard: 28 };
+export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, magic: 36, belt: 26, serve: 28, plan: 28, stack: 26, swing: 28, guard: 28, spread: 44, surf: 28, beam: 38 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
@@ -40,8 +41,8 @@ export class Play {
   time = 0; s = 0; speed = 0; combo = 0; done = false; stage = 0;
   vault: number; hp: number; bossX = 0;
   treats = 0; fixed = 0; missed: string[] = []; wrong: string[] = []; won = false;
-  /** Cuentas del reto: lo ganado, lo perdido y lo invertido. Siempre cuadran con el dinero final. */
-  earned = 0; lost = 0; invested = 0;
+  /** Cuentas del reto: lo ganado y lo perdido. Siempre cuadran con el dinero final. */
+  earned = 0; lost = 0;
   private ids = 0; protected next = 0.3; private nextBolt = 1.6; private cool = 0; private gate = 0; protected over = 0; private out: PlayEvent[] = [];
 
   readonly kind: PlayKind;
@@ -49,7 +50,7 @@ export class Play {
   constructor(kind: PlayKind, opts: { vault: number; cost: number; mode: Mode; calm?: boolean; rng: () => number }) {
     this.kind = kind; this.opts = opts;
     this.vault = opts.vault; this.hp = opts.cost;
-    this.half = kind === "tunnel" || kind === "carts" ? 3.2 : kind === "climb" ? 4 : kind === "belt" ? 3.4 : kind === "plan" ? 3.6 : kind === "guard" ? 4.1 : kind === "magic" ? 3.2 : 4.8;
+    this.half = kind === "tunnel" || kind === "carts" ? 3.2 : kind === "climb" ? 4 : kind === "belt" ? 3.4 : kind === "plan" ? 3.6 : kind === "guard" ? 4.1 : kind === "magic" || kind === "spread" ? 3.2 : 4.8;
     if (kind === "tunnel") this.layTunnel();
   }
 
@@ -116,6 +117,8 @@ export class Play {
     return out;
   }
 
+  /** Una pulsación de ◀ o ▶, para los retos en los que cada toque es una decisión. */
+  nudge(_side: number) {}
   /** Algunos retos ajustan al jugador a un carril, para que quede justo enfrente. */
   protected goal(x: number) { return x; }
   protected fall(dt: number) {
@@ -208,7 +211,7 @@ export class Play {
     this.stage = 1;
   }
 
-  result(): PlayResult { return { vault: this.vault, treats: this.treats, missed: this.missed, wrong: this.wrong, fixed: this.fixed, won: this.won, earned: this.earned, lost: this.lost, invested: this.invested }; }
+  result(): PlayResult { return { vault: this.vault, treats: this.treats, missed: this.missed, wrong: this.wrong, fixed: this.fixed, won: this.won, earned: this.earned, lost: this.lost }; }
   /** Saltar un reto no suma ni resta. El piso igual se abre, así que nadie se queda atascado. */
-  skip(): PlayResult { return { vault: this.opts.vault, treats: 0, missed: [], wrong: [], fixed: 0, won: false, skipped: true, earned: 0, lost: 0, invested: 0 }; }
+  skip(): PlayResult { return { vault: this.opts.vault, treats: 0, missed: [], wrong: [], fixed: 0, won: false, skipped: true, earned: 0, lost: 0 }; }
 }

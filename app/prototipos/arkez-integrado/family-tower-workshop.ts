@@ -4,7 +4,7 @@ import { bills, guests, tricks } from "./family-tower-data.ts";
 import { makePlay as makeMarketPlay } from "./family-tower-market.ts";
 import { Play, type PlayKind, type PlayResult } from "./family-tower-play.ts";
 
-export const shop = { spoil: 2, price: 3, drink: 1, invest: 5, bill: 3, onTime: 2, late: 4 };
+export const shop = { seal: 2, spoil: 1, price: 3, drink: 1, bill: 3, onTime: 2, late: 4 };
 export const belts = [-2.6, 0, 2.6];
 export const lanes = [-3.9, -1.3, 1.3, 3.9];
 /** Dónde golpea el sello, delante del jugador. */
@@ -18,11 +18,11 @@ const near = (list: readonly number[], x: number) => list.reduce((a, b) => Math.
 
 export class WorkPlay extends Play {
   sold = 0;
-  /** Lo que paga cada botella: sube al invertir en la máquina. */
-  worth = 1;
   /** Dinero en cada frasco. */
   readonly level = [0, 0, 0];
-  private row = 0; private rest = 0; private lastX = 0; private bag: string[] = []; private offers = 0; private bank = 0;
+  private row = 0; private rest = 0; private lastX = 0; private bag: string[] = []; private bank = 0;
+
+  private cracked = false;
 
   constructor(kind: PlayKind, opts: ConstructorParameters<typeof Play>[1]) { super(kind, opts); this.next = 0.4; }
 
@@ -33,17 +33,16 @@ export class WorkPlay extends Play {
     if (this.kind === "belt") this.belt(dt); else if (this.kind === "serve") this.serve(dt); else this.plan(dt);
   }
 
-  // ---------- Fábrica de limonada: producir, y reinvertir para ganar más ----------
+  // ---------- Fábrica de limonada: cada botella buena que se tapa es ganancia ----------
   private belt(dt: number) {
     const { rng, mode, calm } = this.opts, teens = mode === "teens";
     this.speed = (calm ? 2.6 : teens ? 3.7 : 3) + Math.min(1.2, this.time * 0.05);
     while (this.next <= this.time && this.time < 23) {
       // Nunca dos veces seguidas en la misma banda, ni dos bandas lejanas de golpe.
       const options = belts.filter((b) => b !== this.lastX && Math.abs(b - this.lastX) < 3), x = this.pick(options.length ? options : belts); this.lastX = x;
-      // La mejora pasa hasta tres veces: cuesta hoy y paga en cada botella que sigue.
-      // Solo aparece cuando ya se ganó con qué pagarla.
-      const offer = this.worth === 1 && this.offers < 3 && this.time > 4 + this.offers * 5 && this.vault - this.opts.vault >= shop.invest; if (offer) this.offers += 1;
-      this.add({ kind: "bottle", item: offer ? "mejora" : this.row > 2 && rng() < (teens ? 0.32 : 0.25) ? "rota" : "limonada", x, y: 0.95, z: -5.9 }); this.row += 1;
+      // Nunca dos rotas seguidas.
+      const broken = this.row > 2 && !this.cracked && rng() < (teens ? 0.36 : 0.28); this.cracked = broken;
+      this.add({ kind: "bottle", item: broken ? "rota" : "limonada", x, y: 0.95, z: -5.9 }); this.row += 1;
       this.next += Math.max(teens ? 0.62 : 0.8, (teens ? 0.95 : 1.2) - this.time * 0.02);
     }
     for (const t of this.things) if (t.kind === "bottle") {
@@ -56,13 +55,9 @@ export class WorkPlay extends Play {
     if (this.rest > 0) return; this.rest = 0.22;
     const x = near(belts, this.x), at = { x, y: 1, z: stampZ }, t = this.things.filter((b) => b.kind === "bottle" && !b.paid && !b.gone && b.x === x && Math.abs(b.z - stampZ) < 1).sort((a, b) => Math.abs(a.z - stampZ) - Math.abs(b.z - stampZ))[0];
     if (!t) { this.combo = 0; this.say("whiff", at); return; }
-    if (t.item === "mejora") {
-      if (this.vault - this.opts.vault < shop.invest) { this.say("empty", at); return; }
-      t.gone = true; this.vault -= shop.invest; this.invested += shop.invest; this.worth = 2; this.say("invest", at, -shop.invest); return;
-    }
     if (t.item === "rota") { t.gone = true; this.combo = 0; this.wrong.push("rota"); this.say("spoil", at, this.lose(shop.spoil)); return; }
     t.paid = true; this.fixed += 1; this.combo += 1;
-    this.say("seal", at, this.gain(this.worth), Math.abs(t.z - stampZ) < 0.42 ? "perfect" : "ok");
+    this.say("seal", at, this.gain(shop.seal), Math.abs(t.z - stampZ) < 0.42 ? "perfect" : "ok");
   }
 
   // ---------- Hora pico: costo, precio y ganancia ----------

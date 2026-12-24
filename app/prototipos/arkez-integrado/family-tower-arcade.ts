@@ -6,8 +6,10 @@ import {
 import { wants, type Mode } from "./family-tower-data";
 import { blockMaterial, Kit, type Obj } from "./family-tower-kit";
 import { playTime, type Play, type PlayEvent, type PlayKind, type PlayResult, type Thing } from "./family-tower-play";
-import { magic, MarketPlay } from "./family-tower-market";
-import { BankPlay, makePlay } from "./family-tower-bank";
+import { magic, MarketPlay, steps } from "./family-tower-market";
+import { BankPlay } from "./family-tower-bank";
+import { LookoutPlay, makePlay, nests } from "./family-tower-lookout";
+import { LookoutShow } from "./family-tower-lookout-stage";
 import { BankShow, drawBank, type Pen } from "./family-tower-bank-stage";
 import { belts, jars, shop, WorkPlay } from "./family-tower-workshop";
 import { drawShop, makeBelts, makeCounter, makeJars } from "./family-tower-shop";
@@ -15,9 +17,9 @@ import { drawProduct, makeCart, makeMagicBox, makeShelf, makeTheatre } from "./f
 import type { Actor, Sound } from "./family-tower-scene";
 import { room, type VaultRoom } from "./family-tower-world";
 
-export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number; choose?: boolean; doubled?: boolean; years?: number; paid?: number; trips?: number; now?: boolean };
+export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number; act3?: MarketPlay["act3"]; years?: number; paid?: number; trips?: number; now?: boolean; capped?: number; round?: number; safe?: number; held?: number; docked?: number; repelled?: number };
 export type Shot = { eye: Obj; look: Obj; up: Obj; fov: number; speed: number };
-export type ArcadeSetup = { kind: PlayKind; vault: number; cost: number; mode: Mode; title: string; sale: string; pack(n: number, total: number): string; label(id: string): string };
+export type ArcadeSetup = { kind: PlayKind; vault: number; cost: number; mode: Mode; title: string; sale: string; label(id: string): string };
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 /** Lo que se lee en pantalla es siempre lo que de verdad cambió en la cuenta. */
@@ -92,7 +94,7 @@ export class Arcade {
   private flying: { from: Obj; t: number; time: number; coin: boolean; mesh?: Obj; to?(): Obj; end(): void }[] = [];
   private shown = new Map<number, Obj>(); private models = new Map<string, Obj>(); private words = new Map<string, Obj>(); private marks: Obj[] = [];
   private portal: Obj; private storm: Beast; private stageSet: Obj = null; private boxes: { box: Obj; lid: Obj; item: string }[] = []; private beast: Beast; private cart: Obj; private goods: Obj; private carried = 0; private rig: { group: Obj; heads: Obj[] } | null = null; private hits = [0, 0, 0]; private counter: Obj = null; private jars: ReturnType<typeof makeJars> | null = null; private signs: (Obj | null)[] = [null, null, null, null]; private signText = ["", "", "", ""]; private yaw = 0; private gloom = 0; readonly bank: Obj = V(-1.9, room.floor + 1.8, -4.6); private board: Obj; private parade: Obj[] = []; private done: ((r: PlayResult) => void) | null = null;
-  private bankShow: BankShow | null = null; private pen: Pen | null = null;
+  private bankShow: BankShow | null = null; private viewShow: LookoutShow | null = null; private pen: Pen | null = null;
   private beastSize = 0; private beastHurt = 0; private told = 0; private spare = new Group(); private matrix = new Matrix4(); private quat = new Quaternion(); private tint = new Color(); private savedFog: Obj = null; private beat = 0; private count = 0;
 
   constructor(private scene: Obj, private vault: VaultRoom, private sound: Sound, private reduced: boolean, coinShape: Obj, coinPaint: Obj, private onInfo: (i: PlayInfo) => void) {
@@ -163,7 +165,7 @@ export class Arcade {
 
   /** Dos retos corren por una vía; los demás pasan en la sala, salvo la escalada. */
   private get track() { return this.setup.kind === "tunnel" || this.setup.kind === "carts"; }
-  private get air() { return ["climb", "serve", "plan", "stack", "swing", "guard", "magic"].includes(this.setup.kind); }
+  private get air() { return ["climb", "serve", "plan", "stack", "swing", "guard", "magic", "spread", "surf", "beam"].includes(this.setup.kind); }
   /** En la fábrica y en el plan el avatar se para un paso atrás para no tapar lo que mira. */
   private get back() { return this.setup.kind === "belt" ? 1.1 : this.setup.kind === "plan" || this.setup.kind === "magic" ? 2.4 : 0; }
   private get hall() { return !this.track && !this.air; }
@@ -182,20 +184,23 @@ export class Arcade {
     while (this.cart.children.length > 1) this.cart.remove(this.cart.children[1]); this.carried = 0;
     this.tube.visible = tunnel; this.dashes.visible = setup.kind === "tunnel"; this.streaks.visible = this.track;
     this.tube.count = tunnel ? RINGS * SIDES : 0;
-    if (tunnel) { this.savedFog = this.scene.fog; const back = { carts: "#ffb58a", climb: "#2b7f9c", serve: "#8adbe6", plan: "#9fe3ee", stack: "#ffb27d", swing: "#ff9d7a", guard: "#141b3d", magic: "#2a1038" }[setup.kind as string] ?? "#1b1440"; this.scene.fog = ["stack", "swing", "guard", "magic"].includes(setup.kind) ? new Fog(back, 34, 100) : setup.kind === "climb" ? new Fog(back, 13, 34) : new Fog(back, setup.kind === "serve" || setup.kind === "plan" ? 26 : 34, setup.kind === "serve" || setup.kind === "plan" ? 90 : 118); this.scene.background = new Color(back); }
+    if (tunnel) { this.savedFog = this.scene.fog; const back = { carts: "#ffb58a", climb: "#2b7f9c", serve: "#8adbe6", plan: "#9fe3ee", stack: "#ffb27d", swing: "#ff9d7a", guard: "#141b3d", spread: "#ffc48a", surf: "#9fe3ee", beam: "#16234a", magic: "#2a1038" }[setup.kind as string] ?? "#1b1440"; this.scene.fog = ["stack", "swing", "guard", "magic", "spread", "surf", "beam"].includes(setup.kind) ? new Fog(back, 34, 100) : setup.kind === "climb" ? new Fog(back, 13, 34) : new Fog(back, setup.kind === "serve" || setup.kind === "plan" ? 26 : 34, setup.kind === "serve" || setup.kind === "plan" ? 90 : 118); this.scene.background = new Color(back); }
     // Desfile de antojos: productos girando por la sala durante la lluvia.
     if (setup.kind === "rain") this.parade = wants.filter((w) => setup.mode === "teens" || !w.teens).flatMap((w) => [w.id, w.id]).map((id) => { const m = this.model(id); this.root.add(m); return m; });
+    // Escalón de salida de la montaña de precios.
+    if (setup.kind === "climb") { const m = this.model("shelf"); m.position.set(0, SKY, 0); this.root.add(m); this.parade = [m]; }
     if (setup.kind === "magic" && !this.stageSet) { this.stageSet = makeTheatre(); this.stageSet.position.set(0, SKY, 0); this.boxes = magic.spots.map(() => { const b = { ...makeMagicBox(), item: "" }; this.stageSet.add(b.box); return b; }); this.root.add(this.stageSet); }
     if (this.stageSet) this.stageSet.visible = setup.kind === "magic";
     if (setup.kind === "boss") { const tag = this.word(setup.title, "#1d1410", "#ffcc33"); tag.name = "tag"; tag.scale.set(0.62 * tag.userData.wide, 0.62, 1); this.beast.root.add(tag); tag.position.set(0, 2.35, 0.4); }
     if (setup.kind === "belt" && !this.rig) { this.rig = makeBelts(); this.rig.group.position.set(0, GROUND, Z); this.root.add(this.rig.group); }
     if (setup.kind === "serve" && !this.counter) { this.counter = makeCounter(); this.counter.position.set(0, SKY, 0); this.root.add(this.counter); }
     if (setup.kind === "plan" && !this.jars) { this.jars = makeJars(); this.jars.group.position.set(0, SKY, 0); this.root.add(this.jars.group); }
-    if (this.play instanceof BankPlay) {
-      if (!this.bankShow) { this.bankShow = new BankShow(); this.root.add(this.bankShow.root); }
+    if (this.play instanceof BankPlay || this.play instanceof LookoutPlay) {
       const self = this; this.pen ??= { sky: SKY, still: this.reduced, get clock() { return self.clock; }, blocks: this.tube, goods: this.goods, coins: this.coins, bright: this.dashes, one: this.spare, tint: this.tint, scene: this.scene, sign: (...a) => this.sign(...a), label: (id) => this.setup.label(id), burst: (...a) => this.burst(...a) };
-      this.bankShow.start(this.play); this.goods.count = this.dashes.count = 0; this.dashes.visible = true;
-    } else if (this.bankShow) this.bankShow.root.visible = false;
+      this.goods.count = this.dashes.count = 0; this.dashes.visible = true;
+    }
+    if (this.play instanceof BankPlay) { if (!this.bankShow) { this.bankShow = new BankShow(); this.root.add(this.bankShow.root); } this.bankShow.start(this.play); } else if (this.bankShow) this.bankShow.root.visible = false;
+    if (this.play instanceof LookoutPlay) { if (!this.viewShow) { this.viewShow = new LookoutShow(); this.root.add(this.viewShow.root); } this.viewShow.start(this.play); } else if (this.viewShow) this.viewShow.root.visible = false;
     if (["tunnel", "belt", "magic"].includes(setup.kind)) { for (let i = 0; i < 90; i++) this.dashes.setColorAt(i, this.tint.set(["#5ff0e0", "#ffd766", "#5ff0e0"][i % 3])); this.dashes.instanceColor.needsUpdate = true; }
     if (this.rig) this.rig.group.visible = setup.kind === "belt"; if (this.counter) this.counter.visible = setup.kind === "serve"; if (this.jars) this.jars.group.visible = setup.kind === "plan"; this.gloom = 0;
     if (setup.kind === "belt") this.dashes.visible = true; if (setup.kind === "plan") this.streaks.visible = true;
@@ -203,6 +208,7 @@ export class Arcade {
     return new Promise((done) => { this.done = done; });
   }
   act() { if (this.stage === "live") this.play?.act(); }
+  nudge(side: number) { if (this.stage === "live") this.play?.nudge(side); }
   skip() { if (this.play && this.stage !== "out") this.close(this.play.skip()); }
   /** Corta sin resultado: el jugador salió o empezó otra partida. */
   stop() { if (this.play) this.close(null); }
@@ -218,7 +224,7 @@ export class Arcade {
 
   /** Venta de juguetes: vuelan a la bóveda y se vuelven monedas. */
   toys(from: number, to: number, bags = false) {
-    this.open(); for (const m of [this.rig?.group, this.counter, this.jars?.group, this.bankShow?.root, this.stageSet]) if (m) m.visible = false; this.setup = { ...this.setup, kind: "rain" };
+    this.open(); for (const m of [this.rig?.group, this.counter, this.jars?.group, this.bankShow?.root, this.viewShow?.root, this.stageSet]) if (m) m.visible = false; this.setup = { ...this.setup, kind: "rain" };
     const ids = wants.filter((w) => !w.teens).map((w) => w.id);
     for (let i = 0; i < 8; i++) { const mesh = this.model(bags ? "saco" : ids[i % ids.length]); mesh.visible = false; this.root.add(mesh); this.flying.push({ from: this.spot(i % 2 ? 6 : -6, 1 + (i % 3), 2), t: -i * 0.16, time: 0.8, coin: false, mesh, end: () => { const at = this.bank.clone(); this.burst(at, 16, party, 5); this.wave(at, "#f2b632", 2.4); this.sound.coin(i); this.vault.setCoins(Math.round(mix(from, to, (i + 1) / 8) / 2)); } }); }
   }
@@ -239,15 +245,15 @@ export class Arcade {
       if (play.done) { this.stage = "out"; this.t = 0; this.sound.good(); this.sound.whoosh(); }
     } else this.leave(play, hero);
     if (!this.play) return;
-    this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play); if (play.kind === "belt") this.factory(play, dt); if (play.kind === "serve") this.fair(); if (play.kind === "plan") this.garden(play as WorkPlay, dt); if (play.kind === "magic") this.theatre(play as MarketPlay, dt); if (play instanceof BankPlay) this.bankShow!.draw(play, this.pen!, dt); if (play.kind === "boss") this.monster(play, dt);
-    this.parade.forEach((m, i) => { const a = this.clock * 0.7 + (i / this.parade.length) * Math.PI * 2; m.position.set(Math.cos(a) * 5.4, room.floor + 3.5 + Math.sin(this.clock * 2 + i) * 0.25, -1.6 + Math.sin(a) * 1.8); m.rotation.set(0, this.clock * 1.6 + i, Math.sin(this.clock * 2 + i) * 0.2); m.scale.setScalar(0.42 * pop(this.t * 1.2 - i * 0.1 + (this.stage === "in" ? 0 : 9))); });
-    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.kind === "magic" ? play.round + 1 : play.level, levels: play.kind === "magic" ? magic.rounds : play.levels, choose: play.act3 === "pick" }), ...(play instanceof WorkPlay && { doubled: play.worth > 1 }), ...(play instanceof BankPlay && { years: play.years, paid: play.at, trips: play.trips, now: ["suelta", "salta"].includes(play.cue) }) }); }
+    this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play as MarketPlay); if (play.kind === "belt") this.factory(play, dt); if (play.kind === "serve") this.fair(); if (play.kind === "plan") this.garden(play as WorkPlay, dt); if (play.kind === "magic") this.theatre(play as MarketPlay, dt); if (play instanceof BankPlay) this.bankShow!.draw(play, this.pen!, dt); if (play instanceof LookoutPlay) this.viewShow!.draw(play, this.pen!, dt); if (play.kind === "boss") this.monster(play, dt);
+    if (play.kind === "rain") this.parade.forEach((m, i) => { const a = this.clock * 0.7 + (i / this.parade.length) * Math.PI * 2; m.position.set(Math.cos(a) * 5.4, room.floor + 3.5 + Math.sin(this.clock * 2 + i) * 0.25, -1.6 + Math.sin(a) * 1.8); m.rotation.set(0, this.clock * 1.6 + i, Math.sin(this.clock * 2 + i) * 0.2); m.scale.setScalar(0.42 * pop(this.t * 1.2 - i * 0.1 + (this.stage === "in" ? 0 : 9))); });
+    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: play.kind === "spread" ? playTime.spread * ((play as LookoutPlay).act4 === "fill" ? (play as LookoutPlay).left / ((play as LookoutPlay).round ? nests.think : nests.first) : 1) : play instanceof MarketPlay && play.kind !== "carts" ? playTime[play.kind] * (play.kind === "climb" ? play.hop ? 1 : play.left / steps.think : play.act3 === "pick" ? play.left / magic.think : 1) : Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.kind === "magic" ? play.round + 1 : play.level, levels: play.kind === "magic" ? magic.rounds : play.levels, act3: play.act3 }), ...(play.kind === "belt" && { capped: play.fixed }), ...(play instanceof BankPlay && { years: play.years, paid: play.at, trips: play.trips, now: ["suelta", "salta"].includes(play.cue) }), ...(play instanceof LookoutPlay && { round: play.round + 1, safe: play.fixed, held: play.held, docked: play.docked, repelled: play.repelled, now: ["lanza", "fuera"].includes(play.cue) }) }); }
   }
 
   // Entrada: un portal escupe al avatar, cae con onda expansiva y cuenta 3, 2, 1.
   private enter(play: Play, hero: Actor, dt: number) {
     const k = this.t / INTRO, fall = clamp((this.t - 0.35) / 0.75), tunnel = this.track;
-    if (this.air) { play.y = 0; this.pose(play, hero, 0); hero.root.position.y += this.reduced ? 0 : (1 - fall * fall) * 7; hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); if (fall >= 1 && this.beat === 0) { this.beat = 1; const at = play instanceof BankPlay ? hero.root.position.clone() : this.spot(0, 0.1, 0); this.burst(at, 40, party, 8); this.wave(at, "#f2b632", 5, true); this.shake = 0.6; this.sound.boom(); } }
+    if (this.air) { play.y = 0; this.pose(play, hero, 0); hero.root.position.y += this.reduced ? 0 : (1 - fall * fall) * 7; hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); if (fall >= 1 && this.beat === 0) { this.beat = 1; const at = play instanceof BankPlay || play instanceof LookoutPlay ? hero.root.position.clone() : this.spot(0, 0.1, 0); this.burst(at, 40, party, 8); this.wave(at, "#f2b632", 5, true); this.shake = 0.6; this.sound.boom(); } }
     else if (tunnel) { play.s += 9 * dt * clamp(this.t); this.pose(play, hero, dt); hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); }
     else {
       hero.root.position.set(0, GROUND + (this.reduced ? 0 : (1 - fall * fall) * 4.2), Z + this.back); hero.root.rotation.set(0, (this.reduced ? 1 : ease(fall)) * Math.PI * (play.kind === "boss" ? 5 : 4) , 0);
@@ -269,7 +275,7 @@ export class Arcade {
 
   // Salida: el avatar gira y se lo traga el portal.
   private leave(play: Play, hero: Actor) {
-    const k = clamp(this.t / OUTRO), deep = this.track ? play.s : 0, high = play.kind === "climb" ? play.y : play.kind === "stack" ? (play as BankPlay).lift : play.kind === "swing" ? (play as BankPlay).py - 1.75 : 0, wide = play.kind === "swing" ? (play as BankPlay).px : play.x, at = this.spot(wide, 1.1 + high, deep);
+    const k = clamp(this.t / OUTRO), deep = this.track ? play.s : 0, high = play.kind === "climb" ? play.y : play.kind === "stack" ? (play as BankPlay).lift : play.kind === "swing" ? (play as BankPlay).py - 1.75 : play.kind === "surf" ? this.viewShow!.rise(play as LookoutPlay) : 0, wide = play.kind === "swing" ? (play as BankPlay).px : play.x, at = this.spot(wide, 1.1 + high, deep);
     if (!this.portal.visible) { this.portal.visible = true; this.burst(at, 60, party, 9); this.wave(at, "#f2b632", 6); this.shown.forEach((m) => m.removeFromParent()); this.shown.clear(); play.things.length = 0; }
     this.place(this.portal, wide, 1.1 + high, this.track ? play.s + 1.4 : -1);
     this.portal.children.forEach((r: Obj, i: number) => { r.rotation.z = this.clock * (i % 2 ? 6 : -5); r.scale.setScalar(Math.max(0.001, pop(k * 2.4 - i * 0.1) * 1.25)); });
@@ -297,13 +303,15 @@ export class Arcade {
       return;
     }
     if (play.kind === "climb") {
-      const rise = play.vy > 0, squash = Math.max(0, 1 - Math.abs(play.vy - 13) / 2) * 0.22;
-      hero.root.position.set(play.x, SKY + play.y, 0); hero.root.rotation.set(0, Math.max(-0.9, Math.min(0.9, play.vx * 0.1)), -play.vx * 0.025); hero.root.scale.set(1 + squash, 1 - squash, 1 + squash);
-      hero.legL.rotation.x = rise ? 0.3 : -0.9; hero.legR.rotation.x = rise ? -0.3 : 0.7; hero.armL.rotation.set(rise ? -2.9 : -1.6, 0, -0.5); hero.armR.rotation.set(rise ? -2.9 : -1.6, 0, 0.5);
-      if (rise && Math.random() < dt * 40) this.burst(this.spot(play.x, play.y, 0), 1, party, 1.2, 0.16, 0);
+      // Espera de pie, de cara a los precios, y salta en arco al escalón escogido.
+      const { hop } = play as MarketPlay, rise = play.vy > 0, squash = hop ? 0 : this.punch * 0.18 + Math.sin(this.clock * 3) * 0.015, face = hop ? Math.sign(hop.x - play.x) * 1.1 : Math.sin(this.clock * 1.6) * 0.5;
+      hero.root.position.set(play.x, SKY + play.y, 0); hero.root.rotation.set(0, face, 0); hero.root.scale.set(1 + squash, 1 - squash, 1 + squash);
+      hero.legL.rotation.x = hop ? rise ? 0.3 : -0.9 : 0; hero.legR.rotation.x = hop ? rise ? -0.3 : 0.7 : 0; hero.armL.rotation.set(hop ? rise ? -2.9 : -1.6 : -0.2, 0, -0.4); hero.armR.rotation.set(hop ? rise ? -2.9 : -1.6 : -0.2, 0, 0.4);
+      if (hop && rise && Math.random() < dt * 40) this.burst(this.spot(play.x, play.y, 0), 1, party, 1.2, 0.16, 0);
       return;
     }
     if (play instanceof BankPlay) { this.bankShow!.pose(play, hero, this.pen!, this.punch); return; }
+    if (play instanceof LookoutPlay) { this.viewShow!.pose(play, hero, this.pen!, this.punch); return; }
     // Al jefe se le da la espalda a la cámara; en la lluvia corre de lado.
     const face = play.kind === "boss" && play.stage === 0 || play.kind === "belt" || play.kind === "serve" || play.kind === "plan" || play.kind === "magic" ? Math.PI : Math.sign(play.vx) * run * 1.25, turn = Math.atan2(Math.sin(face - this.yaw), Math.cos(face - this.yaw));
     this.yaw += turn * (dt ? Math.min(1, dt * 14) : 1); this.place(hero.root, play.x, play.y, this.back); hero.root.rotateY(this.yaw);
@@ -333,9 +341,8 @@ export class Arcade {
     else if (e.type === "wave") { this.shake = 0.8; this.punch = 1; s.boom(); for (const x of [-4.5, 0, 4.5]) this.burst(this.spot(x, 4, -2), 22, e.amount === 2 ? ["#ffd766", "#fff3d6"] : ["#ff8fc0", "#8a6ff0"], 8, 0.2); if (e.amount === 2) this.vault.door.rotation.y = -1.95; }
     else if (e.type === "list") { this.slow = 0.8; this.shake = 0.5; this.burst(at, 90, party, 13, 0.26); this.wave(at, "#8dffcf", 8); s.good(); s.whoosh(); }
     else if (e.type === "stumble") { this.say(cash(e.amount), "#ff8fa8", at); this.burst(at, 30, ["#c98a4b", "#ffd766", "#b8763a"], 9, 0.24); this.shake = 0.9; s.boom(); }
-    else if (e.type === "bargain") { this.say(cash(e.amount), "#8dffcf", this.spot(e.x, e.y + 1.4, 0.8)); this.burst(at, 24, ["#8dffcf", "#ffd766", "#ffffff"], 8, 0.18); this.wave(at, "#8dffcf", 3.4, true); s.coin(Math.min(14, play.combo + 2)); }
-    else if (e.type === "dear") { this.say(cash(e.amount), "#ff6b5e", this.spot(e.x, e.y + 1.4, 0.8)); this.burst(at, 24, ["#e8322c", "#fffaf0"], 7, 0.2); this.shake = 0.6; s.bad(); }
-    else if (e.type === "spring") { this.burst(at, 34, ["#5ff0e0", "#ffffff"], 10, 0.24); this.wave(at, "#5ff0e0", 4, true); s.whoosh(); }
+    else if (e.type === "bargain") { this.punch = 1; this.say(`${this.setup.label("ahorras")} +$${e.amount}`, "#8dffcf", this.spot(e.x * 0.5, e.y - 0.9, 1.8)); this.burst(at, 24, ["#8dffcf", "#ffd766", "#ffffff"], 8, 0.18); this.wave(at, "#8dffcf", 3.4, true); s.coin(Math.min(14, play.combo + 2)); }
+    else if (e.type === "dear") { this.say(`${this.setup.label("caro")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", this.spot(e.x * 0.4, e.y - 0.9, 1.8)); this.burst(at, 24, ["#e8322c", "#fffaf0"], 7, 0.2); this.shake = 0.6; s.bad(); }
     else if (e.type === "peek") { this.wave(at, "#ffd766", 6); this.punch = 0.5; s.good(); }
     else if (e.type === "lids") { for (const x of magic.spots) this.burst(this.spot(x, 2.6, magic.z), 16, ["#ffd766", "#ff5f9f", "#ffffff"], 6, 0.18); this.shake = 0.35; s.boom(); s.note(180, 0, 0.2, "square", 0.06); }
     else if (e.type === "swap") { this.burst(at, 8, ["#c79bff", "#ffd766"], 4, 0.14); s.whoosh(); s.note(300 + play.time * 9, 0, 0.12, "triangle", 0.07); }
@@ -356,7 +363,6 @@ export class Arcade {
     else if (e.type === "waste") { s.note(160, 0, 0.12, "square", 0.04); if (play.kind === "serve") this.say(cash(e.amount), "#ff8fa8", this.spot(e.x, 1.6, -5)); }
     else if (e.type === "paid") { this.burst(at, 34, ["#8dffcf", "#ffd766", "#ffffff"], 10, 0.22); this.wave(at, "#8dffcf", 4); this.say(cash(e.amount), "#8dffcf", at); this.slow = 0.08; s.good(); }
     else if (e.type === "late") { this.burst(at, 24, ["#e8322c", "#fffaf0"], 9, 0.22); this.say(cash(e.amount), "#ff6b5e", at); this.shake = 0.8; s.bad(); }
-    else if (e.type === "invest") { this.hits[belts.indexOf(e.x)] = 1; this.burst(at, 70, ["#ffd766", "#62c457", "#ffffff"], 12, 0.26); this.wave(at, "#62c457", 7); this.say(`−$${shop.invest} → ${this.setup.label("doble")}`, "#8dffcf", at); this.slow = 0.35; this.shake = 0.5; s.good(); s.whoosh(); }
     else if (e.type === "gloom") { this.shake = 0.8; this.say(this.setup.label("malmes"), "#ff8fa8", V(0, SKY + 4.4, 0)); this.slow = 0.4; s.roar(); }
     else if (e.type === "pump") { const to = this.spot(jars[0].x, 3.4, -1.6); this.burst(at, 10, ["#2fb7b0", "#ffd766"], 5, 0.18); this.burst(to, 12, ["#ffd766", "#ffffff"], 5, 0.18); this.say("✓", "#8dffcf", to); s.coin(6); }
     else if (e.type === "rush") { this.burst(at, 16, ["#ff6b5e", "#ffd766"], 6, 0.18); this.say(cash(e.amount), "#ff6b5e", at); s.note(200, 0, 0.18, "sawtooth", 0.05); }
@@ -378,6 +384,21 @@ export class Arcade {
     else if (e.type === "interest") { this.burst(at, 26, ["#ffd766", "#fff0a8"], 7, 0.18); this.say(`+$${e.amount} ${this.setup.label("intereses")}`, "#ffe58a", at); s.coin(10); }
     else if (e.type === "seen") { this.burst(at, 44, ["#e8322c", "#ffe06a", "#ffffff"], 10, 0.22); this.wave(at, "#ff6b5e", 5); this.say(this.setup.label("tevieron"), "#ff8fa8", at); this.shake = 0.9; this.slow = 0.2; s.boom(); s.bad(); }
     else if (e.type === "dawn") { this.slow = 0.5; this.shake = 0.5; this.burst(at, 120, ["#ffd766", "#fff0a8", "#8dffcf"], 14, 0.28); this.wave(at, "#ffd766", 10); s.good(); s.whoosh(); }
+    else if (e.type === "toss") { this.punch = 0.6; s.note(420 + play.combo * 40, 0, 0.12, "sine", 0.08); s.whoosh(); }
+    else if (e.type === "nest") { this.burst(at, 8, ["#fff6e0", "#f2b632"], 3, 0.14); s.note(660, 0, 0.09, "triangle", 0.07); }
+    else if (e.type === "cloud") { s.roar(); this.shake = 0.3; }
+    else if (e.type === "strike") { this.viewShow!.strike(); this.shake = 1; this.slow = 0.25; this.burst(at, 46, ["#ffe14d", "#fff6e0", "#ffffff"], 10, 0.24); this.wave(at, "#ffe14d", 6); s.boom(); if (Number(e.item) > 3) s.bad(); }
+    else if (e.type === "hatch") { this.burst(at, 34, ["#ffd766", "#8dffcf", "#fff6e0"], 9, 0.22); this.wave(at, "#8dffcf", 4); this.say(`${this.setup.label("asalvo")} +$${e.amount}`, "#8dffcf", at); s.good(); s.coin(8); }
+    else if (e.type === "refill") s.note(520, 0, 0.12, "triangle", 0.07);
+    else if (e.type === "wipeout") { const p = this.spot(0, this.viewShow!.rise(play as LookoutPlay) + 0.6, 0.4); this.burst(p, 70, ["#bff3ff", "#ffffff", "#2f9fb0"], 10, 0.3); this.wave(p, "#bff3ff", 5); this.say(`${this.setup.label("alagua")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", this.spot(0, 5.1, 1)); this.shake = 0.8; s.boom(); s.bad(); }
+    else if (e.type === "held") { const p = this.spot(0, this.viewShow!.rise(play as LookoutPlay) + 1.2, 0.4); this.burst(p, 50, ["#8dffcf", "#ffd766", "#ffffff"], 10, 0.24); this.wave(p, "#8dffcf", 5); this.say(`${this.setup.label("aguantaste")} +$${e.amount}`, "#8dffcf", this.spot(0, 5.1, 1)); this.punch = 0.6; s.good(); s.coin(9); }
+    else if (e.type === "turn") s.note(300, 0, 0.08, "square", 0.04);
+    else if (e.type === "horn") { this.viewShow!.horn(); this.punch = 0.6; s.note(150, 0, 0.5, "sawtooth", 0.08); s.note(112, 0.04, 0.5, "sawtooth", 0.07); }
+    else if (e.type === "dock") { this.burst(at, 40, ["#8dffcf", "#ffd766", "#ffffff"], 9, 0.22); this.wave(at, "#8dffcf", 4.4); this.say(`${this.setup.label("puerto")} +$${e.amount}`, "#8dffcf", at); s.good(); s.coin(8); }
+    else if (e.type === "repel") { this.burst(at, 50, ["#ff8a5a", "#ffd766", "#ffffff"], 11, 0.24); this.wave(at, "#ffd766", 5); this.say(`${this.setup.label("espantada")} +$${e.amount}`, "#ffe58a", this.spot(e.x * 0.7, 3.4, e.z)); this.shake = 0.4; s.good(); s.coin(6); }
+    else if (e.type === "shoo") { this.say(`${this.setup.label("erahonesto")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", this.spot(e.x * 0.7, 3.4, e.z)); s.bad(); }
+    else if (e.type === "scammed") { this.burst(at, 50, ["#e8322c", "#1d1410", "#ffd766"], 10, 0.26); this.wave(at, "#ff6b5e", 5); this.say(`${this.setup.label("estafado")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", this.spot(e.x * 0.7, 3, e.z)); this.shake = 0.9; s.boom(); s.bad(); }
+    else if (e.type === "lost") { this.burst(at, 10, ["#a9d8ff"], 4, 0.16); s.note(240, 0, 0.3, "sine", 0.05); }
     else if (e.type === "win") { this.slow = 1; this.shake = 1; this.burst(at, 130, [...party, "#6a5bc0"], 14, 0.34); this.wave(at, "#ffcc33", 9); this.wave(at, "#ffffff", 6); s.boom(); s.good(); }
     else if (e.type === "away") { this.shake = 0.8; s.roar(); }
   }
@@ -387,11 +408,11 @@ export class Arcade {
     let coins = 0, mark = 0;
     const put = (o: Obj, size: number) => { o.scale.setScalar(size); o.updateMatrix(); if (coins < 140) this.coins.setMatrixAt(coins++, o.matrix); };
     const seen = new Set<number>();
-    for (const t of play instanceof BankPlay ? [] : play.things) {
+    for (const t of play instanceof BankPlay || play instanceof LookoutPlay ? [] : play.things) {
       const far = this.track ? t.z - play.s : 0;
-      if (play.kind === "climb" && (t.y > play.y + 14 || t.y < play.y - 9)) continue;
+      if (play instanceof MarketPlay && t.kind === "step" && (t.level! > play.level + 1 || t.y < play.y - 9)) continue;
       if (far > 100 || far < -8) continue;
-      const born = this.track ? pop((100 - far) / 26) : play.kind === "climb" ? pop((play.y + 14 - t.y) / 5) : Math.min(1, 0.4 + t.age * 4), fade = t.fly && t.age - t.fly > 1.4 ? Math.abs(Math.sin(t.age * 14)) * 0.4 + 0.6 : 1;
+      const born = this.track ? pop((100 - far) / 26) : play.kind === "climb" ? 1 : Math.min(1, 0.4 + t.age * 4), fade = t.fly && t.age - t.fly > 1.4 ? Math.abs(Math.sin(t.age * 14)) * 0.4 + 0.6 : 1;
       if (t.kind === "coin" || t.kind === "big" || t.kind === "shot") { this.place(this.spare, t.x, t.y, t.z); this.spare.rotateY(this.clock * (t.kind === "shot" ? 16 : 4) + t.id); put(this.spare, (t.kind === "big" ? 2.7 + Math.sin(this.clock * 8) * 0.2 : t.kind === "shot" ? 1.5 : 1.35) * born * fade); if (t.kind === "big" && Math.random() < dt * 24) this.burst(this.spare.position, 1, ["#ffffff", "#ffd766"], 2, 0.12, 0); continue; }
       if (far < -1.5) continue;
       seen.add(t.id);
@@ -399,19 +420,19 @@ export class Arcade {
       if (!m) {
         m = new Group(); const body = this.model(t.kind === "step" ? "shelf" : t.kind === "block" ? "block" : t.kind === "bolt" ? "bolt" : t.item!); m.add(body);
         if (t.kind === "step") this.dress(m, t);
-        const note = t.kind === "guest" ? t.trick ? [this.setup.label(t.trick), "#ffffff", "#ff3f7f"] : [this.setup.label("paga"), "#1d1410", "#8dffcf"] : t.kind === "bill" ? [`${this.setup.label(t.item!)} $${t.price}`, "#1d1410", "#ffe58a"] : t.item === "mejora" ? [this.setup.label("mejora"), "#1d1410", "#b6ff9a"] : null;
-        if (note) { const tag = this.word(note[0], note[1], note[2]), size = t.kind === "guest" ? 0.62 : 0.56; tag.position.y = t.kind === "guest" ? 1.75 : 1.2; tag.scale.set(size * tag.userData.wide, size, 1); m.add(tag); }
+        const note = t.kind === "guest" ? t.trick ? [this.setup.label(t.trick), "#ffffff", "#ff3f7f"] : [this.setup.label("paga"), "#1d1410", "#8dffcf"] : t.kind === "bill" ? [`${this.setup.label(t.item!)} $${t.price}`, "#1d1410", "#ffe58a"] : t.item === "rota" ? [`✕ ${this.setup.label("rotabotella")}`, "#ffffff", "#e8322c"] : null;
+        if (note) { const tag = this.word(note[0], note[1], note[2]), size = t.kind === "guest" ? 0.62 : t.item === "rota" ? 0.8 : 0.56; tag.position.y = t.kind === "guest" ? 1.75 : 1.2; tag.scale.set(size * tag.userData.wide, size, 1); m.add(tag); }
         // En el túnel cada objeto lleva su nombre: a esa velocidad se decide leyendo o reconociendo la forma.
         if (this.track && t.item) { const tag = this.word(`${play.kind === "carts" && t.urgent ? "✓ " : ""}${this.setup.label(t.item)}`, "#1d1410", play.kind === "carts" && t.urgent ? "#8dffcf" : "#fffaf0"); tag.name = "tag"; tag.position.y = t.x === 0 ? 2.05 : 1.4; tag.scale.set(0.46 * tag.userData.wide, 0.46, 1); m.add(tag); }
         this.root.add(m); this.shown.set(t.id, m);
       }
       this.place(m, t.x, t.y + (this.track ? 0.25 + Math.sin(this.clock * 4 + t.id) * 0.12 : 0.2), t.z);
       const tag = m.getObjectByName("tag"); if (tag) tag.visible = far < 46;
-      if (t.kind === "step") { m.position.set(t.x, SKY + t.y + (t.paid ? 0 : Math.sin(this.clock * 2.2 + t.id) * 0.05), 0); m.scale.setScalar(Math.max(0.001, born)); m.children[1].rotation.y = Math.sin(this.clock * 1.6 + t.id) * 0.5; if (t.paid) for (const c of m.children) if (c.name === "price") c.visible = false; continue; }
+      if (t.kind === "step") { m.userData.t = (m.userData.t ?? 0) + dt; const grow = pop(m.userData.t * 1.9 - (t.x > 0 ? 0.12 : 0)); m.position.set(t.x, SKY + t.y + (t.paid ? 0 : Math.sin(this.clock * 2.2 + t.id) * 0.05), 0); m.scale.setScalar(Math.max(0.001, grow)); m.children[1].rotation.y = Math.sin(this.clock * 1.6 + t.id) * 0.5; if (t.paid) for (const c of m.children) if (c.name === "price") c.visible = false; continue; }
       if (t.kind === "block") { this.place(m, t.x, t.y, t.z); m.scale.setScalar(Math.max(0.001, born)); continue; }
       if (t.kind === "bottle") {
         if (t.paid && m.children.length < 2) m.add(this.model("tapa"));
-        this.place(m, t.x, t.y + 0.2, t.z); m.scale.setScalar((t.item === "mejora" ? 0.95 + Math.sin(this.clock * 9) * 0.07 : 0.72) * born * (t.paid ? 1.08 : 1)); m.rotation.z = Math.sin(this.clock * 9 + t.id) * (t.item === "rota" ? 0.14 : 0.04); continue;
+        this.place(m, t.x, t.y + 0.2, t.z); m.scale.setScalar((t.item === "rota" ? 0.66 : 0.78) * born * (t.paid ? 1.08 : 1)); m.rotation.z = t.item === "rota" ? 0.5 + Math.sin(this.clock * 9 + t.id) * 0.1 : Math.sin(this.clock * 9 + t.id) * 0.04; if (m.children[1]?.isSprite) m.children[1].material.rotation = 0; continue;
       }
       if (t.kind === "guest") {
         // Al caminar da saltitos; en el mostrador espera quieto, apenas respirando.
@@ -434,10 +455,10 @@ export class Arcade {
     this.coins.count = coins; this.coins.instanceMatrix.needsUpdate = true;
   }
 
-  /** Producto, precio y, a veces, un cartel de oferta que no siempre dice la verdad. */
+  /** Producto con su precio en grande y, a veces, un cartel de oferta que no siempre dice la verdad. */
   private dress(m: Obj, t: Thing) {
     const item = this.model(t.item!); item.position.set(0, 0.62, -0.5); item.scale.setScalar(0.85); m.add(item);
-    const price = this.word(t.pack! > 1 ? this.setup.pack(t.pack!, t.pack! * t.price!) : `$${t.price}`, "#1d1410", "#ffe58a"); price.name = "price"; price.position.set(0, -0.5, 1); price.scale.set(0.95 * price.userData.wide, 0.95, 1); m.add(price);
+    const price = this.word(`$${t.price}`, "#1d1410", "#ffe58a"); price.name = "price"; price.position.set(0, -0.62, 1); price.scale.set(1.45 * price.userData.wide, 1.45, 1); m.add(price);
     if (t.sale) { const sale = this.word(this.setup.sale, "#ffffff", "#ff3f7f"); sale.name = "price"; sale.position.set(0.7, 1.45, 0.6); sale.scale.set(0.55 * sale.userData.wide, 0.55, 1); m.add(sale); }
   }
 
@@ -473,7 +494,10 @@ export class Arcade {
   }
 
   // Pozo de estantes que gira alrededor de la escalada.
-  private well(play: Play) {
+  private well(play: MarketPlay) {
+    // En los dos primeros escalones un letrero señala cuál es el más bajo.
+    const cheap = play.level < steps.helped && !play.hop ? play.options.find((o) => o.urgent) : null;
+    this.sign(3, cheap ? `${cheap.x < 0 ? "◀" : "▶"} ${this.setup.label("este")}` : "", "#8dffcf", (cheap?.x ?? 0) * 0.72, (cheap?.y ?? 0) + 2.2 + Math.abs(Math.sin(this.clock * 4)) * 0.14, 0.9, 0.62);
     const step = 1.9, base = Math.floor(play.y / step) - 11, color = this.tint, one = this.spare;
     if (base !== this.tubeBase) {
       this.tubeBase = base;
@@ -605,9 +629,12 @@ export class Arcade {
       m.lid.position.y = 0.16 + b.lid * 2.5; m.lid.scale.setScalar(1 - b.lid * 0.42); m.lid.rotation.y = b.lid * Math.PI * 2 * (still ? 0 : 1); m.lid.position.z = -b.lid * 1.1;
       if (m.item !== b.item) { m.box.getObjectByName("item")?.removeFromParent(); const item = this.model(b.item); item.name = "item"; m.box.add(item); m.item = b.item; }
       const item = m.box.getObjectByName("item"); item.visible = b.lid > 0.08; item.position.set(0, 1.02, 0); item.scale.setScalar(0.95); item.rotation.y = Math.sin(c * 1.6 + i) * 0.5;
-      const best = play.act3 === "open" && b.best, text = shown ? b.pack > 1 ? this.setup.pack(b.pack, b.pack * b.price) : `$${b.price}` : this.setup.sale;
-      this.sign(i, text, shown ? best ? "#8dffcf" : "#ffe58a" : "#ff8fc0", b.x, shown ? 0.72 : 1.7 + (still ? 0 : Math.abs(Math.sin(c * 6 + i)) * 0.06), b.z + (shown ? 1.9 : 0.9), shown ? 0.62 : 0.4);
+      // La primera vez se señala cuál es; al abrirlas siempre se ve cuál era.
+      const best = b.best && (play.act3 === "open" || play.act3 === "peek" && !play.round), text = shown ? `$${b.price}` : "?";
+      this.sign(i, text, shown ? best ? "#8dffcf" : "#ffe58a" : "#ff8fc0", b.x, shown ? 0.8 : 1.7 + (still ? 0 : Math.abs(Math.sin(c * 6 + i)) * 0.06), b.z + (shown ? 1.9 : 0.9), shown ? 1.05 : 0.6);
+      if (best) this.sign(3, this.setup.label("este"), "#8dffcf", b.x * 0.8, 3.9 + (still ? 0 : Math.abs(Math.sin(c * 5)) * 0.15), b.z, 0.62);
     });
+    if (!play.boxes.some((b) => b.best) || play.act3 !== "open" && !(play.act3 === "peek" && !play.round)) this.sign(3, "", "", 0, 0, 0, 0);
     // Flecha de luces frente a la caja escogida.
     const pick = play.act3 === "pick"; for (let i = 0; i < 90; i++) { const a = i * 2.4, y = still ? (i % 12) * 0.7 + 1 : ((c * (0.5 + (i % 4) * 0.2) + i * 1.3) % 9) + 0.6; one.position.set(((i * 3.7) % 20) - 10, SKY + y, -4.4 + Math.sin(a) * 0.8); one.rotation.set(0, c + i, 0.78); one.scale.setScalar(0.13 + Math.sin(c * 3 + i) * 0.05); one.updateMatrix(); this.goods.setMatrixAt(g++, one.matrix); }
     this.goods.count = g; this.goods.instanceMatrix.needsUpdate = true;
@@ -649,6 +676,7 @@ export class Arcade {
   /** Luces de espectáculo: cuánto queda de luz de día y el color de los focos. */
   mood(): { day: number; color: Obj } | null {
     if (this.play instanceof BankPlay) { const day = this.bankShow!.day(this.play); return day < 0.99 ? { day, color: this.tint.set("#ffd9a0") } : null; }
+    if (this.play instanceof LookoutPlay) return { day: this.viewShow!.day(this.play), color: this.tint.set("#ffd9a0") };
     if (!this.play || !this.hall) return null;
     if (this.setup.kind === "belt") return { day: 0.72, color: this.tint.set("#ffd08a") };
     const boss = this.setup.kind !== "rain", gold = boss ? this.play.stage === 1 && this.play.won : this.play.stage === 2;
@@ -659,7 +687,7 @@ export class Arcade {
   shot(aspect: number): Shot {
     const play = this.play!, tall = aspect < 1, inn = this.stage === "in" ? clamp(this.t / (INTRO * 0.8)) : 1, k = this.reduced ? 1 : ease(inn), kick = this.reduced ? 0 : this.shake * this.shake * 0.3, jolt = (n: number) => Math.sin(this.clock * (53 + n * 17)) * kick;
     let shot: Shot;
-    if (play instanceof BankPlay) shot = this.bankShow!.shot(play, tall, k, SKY);
+    if (play instanceof BankPlay) shot = this.bankShow!.shot(play, tall, k, SKY); if (play instanceof LookoutPlay) shot = this.viewShow!.shot(play, tall, k, SKY);
     else if (play.kind === "belt") {
       shot = { eye: V(mix(-3, play.x, k), GROUND + mix(2, 4.85, k), Z + mix(-2, tall ? 6 : 4.5, k)), look: V(play.x, GROUND + (tall ? 0.2 : 0.5), Z - 1.8), up: V(0, 1, 0), fov: tall ? 78 : 60, speed: 7 };
     } else if (play.kind === "serve") {
@@ -669,8 +697,8 @@ export class Arcade {
     } else if (play.kind === "plan") {
       shot = { eye: V(play.x * 0.12 + (1 - k) * 8, SKY + mix(9, tall ? 6.2 : 5.4, k), mix(4, tall ? 17.5 : 9.4, k)), look: V(play.x * 0.12, SKY + (tall ? 1.3 : 2.3), -1.2), up: V(0, 1, 0), fov: tall ? 56 : 58, speed: 6 };
     } else if (play.kind === "climb") {
-      const y = SKY + Math.max(1.6, play.y * 0.35 + (play as MarketPlay).level * 2.9 * 0.65 + 1.9);
-      shot = { eye: V(play.x * (tall ? 0.1 : 0.3) + (1 - k) * 7, y + (1 - k) * 5, mix(6, tall ? 16.5 : 8.8, k)), look: V(play.x * (tall ? 0.1 : 0.25), y + 0.4, 0), up: V(0, 1, 0), fov: tall ? 62 : 60, speed: 6 };
+      const y = SKY + play.y + 2.5;
+      shot = { eye: V(play.x * (tall ? 0.1 : 0.2) + (1 - k) * 7, y + (1 - k) * 5, mix(6, tall ? 16.5 : 9.4, k)), look: V(play.x * (tall ? 0.1 : 0.2), y + 0.4, 0), up: V(0, 1, 0), fov: tall ? 62 : 60, speed: 6 };
     } else if (this.track) {
       const a = (1 - k) * Math.PI * 1.1, f = this.path.frame(play.s), back = tall ? 7.4 : 6.4;
       const local = (x: number, y: number, z: number) => { const g = this.path.frame(play.s + z); return g.p.clone().addScaledVector(g.right, x).addScaledVector(g.up, y - 2.4); };

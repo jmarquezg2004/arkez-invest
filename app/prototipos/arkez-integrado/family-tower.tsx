@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "./language";
-import { avatars, badges, bankWords, bills, dangers, floors, goals, groceries, marketWants, payments, plans, planWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Mode, type Text } from "./family-tower-data";
-import { badgesOf, calmness, canClimb, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, restore, starsOf, startRide, surpriseOf, type Tower } from "./family-tower-logic";
+import { avatars, boatsBad, boatsGood, gusts, viewWords, badges, bankWords, bills, dangers, floors, goals, groceries, marketWants, payments, plans, planWords, priceWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Mode, type Text } from "./family-tower-data";
+import { badgesOf, calmness, canClimb, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, restore, starsOf, startRide, surpriseOf, towerAt, type Tower } from "./family-tower-logic";
 import type { PlayInfo, RideInfo, TowerScene } from "./family-tower-scene";
+import { magic, steps } from "./family-tower-market";
 import { playTime } from "./family-tower-play";
 import poster from "./illustrations/torre-ahorro.webp";
 import faces from "./illustrations/torre-avatares.webp";
@@ -14,27 +15,34 @@ const T = (es: string, en: string): Text => ({ es, en });
 const nameOf = (id: string) => avatars.find((a) => a.id === id)!.name;
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const calmMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const items = [...dangers, ...wants, ...groceries, ...marketWants, ...bills, ...tricks, ...slips, ...planWords, ...spies, ...stumbles, ...bankWords];
+const items = [...dangers, ...wants, ...groceries, ...marketWants, ...bills, ...tricks, ...slips, ...planWords, ...spies, ...stumbles, ...bankWords, ...priceWords, ...boatsGood, ...boatsBad, ...viewWords];
 /** Textos que cambian según el piso: sótano, mercado, taller y banco. */
-const enter = [null, T("Entrar al mercado", "Enter the market"), T("Entrar al taller", "Enter the workshop"), T("Entrar al banco", "Enter the bank")];
+const enter = [null, T("Entrar al mercado", "Enter the market"), T("Entrar al taller", "Enter the workshop"), T("Entrar al banco", "Enter the bank"), T("Entrar al mirador", "Enter the lookout")];
 const openText = [
   [T("El colchón está firme: la primera caída será corta.", "Your cushion is solid: the first drop will be short."), T("A alguna bóveda le faltó dinero: la primera caída será más honda.", "One of the vaults came up short: the first drop will be deeper.")],
   [T("Compraron con cabeza: la caída desde la azotea será corta.", "Smart shopping: the drop from the rooftop will be short."), T("A alguien se le fue el dinero: la caída desde la azotea será más honda.", "Someone overspent: the drop from the rooftop will be deeper.")],
   [T("El negocio aguantó el mal mes: la caída será corta.", "The business made it through the bad month: the drop will be short."), T("El mal mes pegó duro: la caída será más honda.", "The bad month hit hard: the drop will be deeper.")],
   [T("Tu ahorro quedó a salvo y creció: la caída será corta.", "Your savings are safe and growing: the drop will be short."), T("A la cuenta le faltó tiempo o cuidado: la caída será más honda.", "The account needed more time or care: the drop will be deeper.")],
+  [T("Tu cartera aguantó la tormenta: la caída será corta.", "Your portfolio weathered the storm: the drop will be short."), T("La cartera sufrió: la caída será más honda.", "The portfolio took a hit: the drop will be deeper.")],
 ];
 const shortText = [
   (n: number) => T(`Para abrir el piso faltan $${n}: los consigues vendiendo juguetes que ya no usas.`, `You need $${n} more to open the floor: you get it by selling toys you no longer use.`),
   (n: number) => T(`Para abrir el piso faltan $${n}: los recuperas devolviendo compras que no necesitabas.`, `You need $${n} more to open the floor: you get it back by returning things you didn't need.`),
   (n: number) => T(`Para abrir el piso faltan $${n}: los consigues vendiendo lo que sobró del taller.`, `You need $${n} more to open the floor: you get it by selling the workshop's leftovers.`),
   (n: number) => T(`Para abrir el piso faltan $${n}: dejas el ahorro quieto otro plazo y los intereses lo completan.`, `You need $${n} more to open the floor: you leave your savings alone for another term and the interest makes up the rest.`),
+  (n: number) => T(`Para abrir el piso faltan $${n}: en este juego, los consigues dándole más tiempo a tu cartera.`, `You need $${n} more to open the floor: in this game, you get it by giving your portfolio more time.`),
 ];
+/** Qué hacer en cada momento de la magia de precios. */
+const magicStep = {
+  peek: T("Mira cuál cuesta menos", "See which costs the least"), lids: T("Síguela con los ojos", "Keep your eyes on it"), mix: T("Síguela con los ojos", "Keep your eyes on it"), pick: T("¿Dónde quedó? Ábrela", "Where is it? Open it"), open: T("¡Mira!", "Look!"),
+};
 const levers: readonly (readonly [string, number, number, Text])[] = [["▲", 0, 1, T("Subir", "Up")], ["◀", -1, 0, T("Izquierda", "Left")], ["▶", 1, 0, T("Derecha", "Right")], ["▼", 0, -1, T("Bajar", "Down")]];
 const talk = [
   T("Si mañana faltara un ingreso en casa, ¿cuántas semanas alcanzaría lo guardado?", "If an income stopped tomorrow, how many weeks would your savings last?"),
   T("¿Qué compramos la última vez que no estaba en la lista?", "What did we buy last time that wasn't on the list?"),
   T("Si abriéramos un negocio, ¿cuánto costaría hacer cada producto y a cuánto lo venderíamos?", "If we opened a business, how much would each product cost to make and what would we charge?"),
   T("¿Qué dinero podríamos guardar hoy y no tocar durante un año?", "What money could we put away today and not touch for a year?"),
+  T("Si alguien nos prometiera ganar el doble en una semana, ¿qué le preguntaríamos?", "If someone promised to double our money in a week, what would we ask them?"),
 ];
 type Pick = { avatar: string; goal: string };
 /** Lo que pasó en el reto recién jugado; se muestra unos segundos y sigue solo. */
@@ -62,6 +70,8 @@ export function FamilyTower() {
   const stage = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLDivElement>(null);
   const run = useRef(0);
+  /** Enlace directo a un piso: ?piso=4, ?piso=4&reto=2 o ?piso=3&reto=viaje. No toca la partida guardada. */
+  const [jump, setJump] = useState<{ floor: number; week: number; ride: boolean } | null>(null);
   /** Deja el juego a la vista. Al salir de pantalla completa el navegador mueve la página un poco después: por eso se repite. */
   const frame = () => {
     const show = () => (stage.current ?? cover.current)?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -72,12 +82,14 @@ export function FamilyTower() {
   useEffect(() => {
     try { setSaved(restore(localStorage.getItem(storageKey))); } catch {}
     setCalmRide(calmMotion());
+    const ask = new URLSearchParams(location.search), to = ask.get("piso");
+    if (to !== null && /^[0-4]$/.test(to)) { setJump({ floor: +to, week: Math.max(1, Math.min(weeks, Number(ask.get("reto")) || 1)), ride: ask.get("reto") === "viaje" }); frame(); }
     return () => { run.current += 1; scene.current?.dispose(); scene.current = null; };
   }, []);
   useEffect(() => {
-    if (!opened) return;
+    if (!opened || jump) return;
     try { if (game) localStorage.setItem(storageKey, JSON.stringify(game)); else localStorage.removeItem(storageKey); } catch {}
-  }, [game, opened]);
+  }, [game, opened, jump]);
 
   // Lo que se ve en 3D siempre sale del estado del juego.
   const party = (game?.players ?? picks).map((p) => p.avatar).join(",");
@@ -110,11 +122,13 @@ export function FamilyTower() {
     try {
       const { TowerScene } = await import("./family-tower-scene");
       if (!canvas.current) return;
-      scene.current = new TowerScene(canvas.current, { reduced: calmMotion(), onPlay: setInfo, onRide: setRide, gain: t(T("interés", "interest")) });
+      scene.current = new TowerScene(canvas.current, { reduced: calmMotion(), onPlay: setInfo, onRide: setRide, gain: t(T("interés", "interest")), signs: floors.map((f) => t(f.name).split(" · ")[0].toUpperCase()) });
       scene.current.sound.on = sound; scene.current.sound.wake();
     } catch { setFlat(true); }
     setLoading(false); frame();
   }
+  /** Entra directo a un reto de cualquier piso. */
+  function go(floor: number, week: number, ride = false) { setJump({ floor, week, ride }); void open(towerAt(mode, picks.slice(0, 1), floor, week, ride)); }
   /** Pantalla completa donde el navegador lo permite; si no, el juego igual ocupa toda la ventana. */
   function immerse() { if (matchMedia("(pointer: coarse)").matches) void stage.current?.requestFullscreen?.().catch(() => {}); }
   function surface() { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); }
@@ -122,7 +136,7 @@ export function FamilyTower() {
   function climb() { const up = nextFloor(game!); immerse(); void wipe(() => { setGame(up); scene.current?.setFloor(up.floor); scene.current?.setView("room"); }); }
   function leave() {
     run.current += 1; frame(); surface(); scene.current?.dispose(); scene.current = null;
-    setSaved(game && (game.phase !== "arrived" || canClimb(game)) ? restore(JSON.stringify(game)) : null); setPlaying(false); setOutcome(null); setInfo(null); setRide(null); setOpened(false);
+    if (!jump) setSaved(game && (game.phase !== "arrived" || canClimb(game)) ? restore(JSON.stringify(game)) : null); setPlaying(false); setOutcome(null); setInfo(null); setRide(null); setOpened(false);
   }
 
   async function play() {
@@ -134,7 +148,7 @@ export function FamilyTower() {
       if (id !== run.current) return;
       setPlaying(true);
       void s.play({
-        kind, vault: moneyOf(before, player), cost: surprise?.cost ?? 0, mode: before.mode, sale: t(T("¡OFERTA!", "SALE!")), pack: (n, total) => t(T(`${n} por $${total}`, `${n} for $${total}`)), title: surprise ? `${surprise.icon} ${t(surprise.title)} · $${surprise.cost}` : "",
+        kind, vault: moneyOf(before, player), cost: surprise?.cost ?? 0, mode: before.mode, sale: t(T("¡OFERTA!", "SALE!")), title: surprise ? `${surprise.icon} ${t(surprise.title)} · $${surprise.cost}` : "",
         label: (item) => t(items.find((i) => i.id === item)!.name),
       }).then((r) => { result = r; over(); });
     }); });
@@ -143,8 +157,8 @@ export function FamilyTower() {
     const target = goalOf(before.floor), short = before.week === weeks ? Math.max(0, target - after) : 0, slip = before.floor >= 2 ? wrong[0] ?? missed[0] : missed[0] ?? wrong[0];
     const lesson: Text | null = skipped ? null : kind === "boss" ? (won ? surprise!.talk : T("Con más ahorro, el próximo imprevisto asusta menos.", "With more savings, the next surprise is less scary."))
       : kind === "carts" && missed.length ? T(`${missed.length === 1 ? "Faltó" : "Faltaron"} ${missed.length === 1 ? "1 producto" : `${missed.length} productos`}: comprar a última hora te costó más.`, `${missed.length === 1 ? "1 item was" : `${missed.length} items were`} missing: buying last minute cost you more.`)
-      : kind === "climb" && !won ? T("Cada estante que alcanzas con el precio bajo es dinero que te queda.", "Every shelf you reach at the low price is money you keep.")
-      : [...dangers, ...wants, ...groceries, ...marketWants, ...bills, ...tricks, ...slips, ...spies, ...stumbles, saleTrap].find((i) => i.id === slip)?.why ?? null;
+      : kind === "climb" ? wrong.length ? saleTrap.why : null
+      : [...dangers, ...wants, ...groceries, ...marketWants, ...bills, ...tricks, ...slips, ...spies, ...stumbles, ...gusts, ...boatsBad, saleTrap].find((i) => i.id === slip)?.why ?? null;
     const stars = starsOf(kind, result), good = stars > 1;
     const title = skipped ? T("Reto saltado", "Challenge skipped") : {
       rain: good ? T("¡Qué lluvia!", "What a storm!") : T("¡Pasó la lluvia!", "The storm is over!"),
@@ -158,13 +172,22 @@ export function FamilyTower() {
       stack: good ? T("¡Qué torre!", "What a tower!") : T("Torre pequeña", "A small tower"),
       swing: won ? T("¡Deuda pagada!", "Loan paid off!") : T("Quedaron cuotas", "Payments still due"),
       guard: won ? T("¡Cuenta segura!", "Account secured!") : T("¡Amaneció!", "Morning came!"),
+      spread: won ? T("¡Bien repartido!", "Well spread!") : T("¡Pasó la tormenta!", "The storm has passed!"),
+      surf: won ? T("¡Qué equilibrio!", "What balance!") : T("¡Fin de la ola!", "The wave is over!"),
+      beam: won ? T("¡Puerto seguro!", "Safe harbor!") : T("¡Amaneció!", "Morning came!"),
       magic: won ? T("¡Buen ojo!", "Good eye!") : T("¡Qué truco!", "What a trick!"),
     }[kind];
-    const { fixed, sold = 0, interest = 0, earned = 0, lost = 0, invested = 0 } = result as Parameters<typeof finishPlay>[1];
+    const { fixed, sold = 0, interest = 0, earned = 0, lost = 0 } = result as Parameters<typeof finishPlay>[1];
+    const tail = [lost ? ` · ❌ Perdiste $${lost}` : "", lost ? ` · ❌ Lost $${lost}` : ""];
     const detail: Text | null = skipped ? T("Sin jugar no suma ni resta.", "Not played: nothing added, nothing lost.") : kind === "stack" ? T(`🧱 ${fixed} bloques · 📈 $${interest} de intereses`, `🧱 ${fixed} blocks · 📈 $${interest} in interest`)
       : kind === "swing" ? T(`📅 ${sold} de ${payments} cuotas a tiempo`, `📅 ${sold} of ${payments} payments on time`)
       : kind === "guard" ? T(`💰 ${fixed} viajes · 📈 $${interest} de intereses`, `💰 ${fixed} trips · 📈 $${interest} in interest`)
-      : T(`✅ Ganaste $${earned}${lost ? ` · ❌ Perdiste $${lost}` : ""}${invested ? ` · ⚙️ Invertiste $${invested}` : ""}`, `✅ Earned $${earned}${lost ? ` · ❌ Lost $${lost}` : ""}${invested ? ` · ⚙️ Invested $${invested}` : ""}`);
+      : kind === "spread" ? T(`🥚 ${fixed} huevos a salvo: +$${earned}`, `🥚 ${fixed} eggs safe: +$${earned}`)
+      : kind === "surf" ? T(`🏄 ${sold} caídas aguantadas · ✅ Ganaste $${earned}${tail[0]}`, `🏄 ${sold} drops held · ✅ Earned $${earned}${tail[1]}`)
+      : kind === "beam" ? T(`🔦 ${sold} estafas espantadas · ⛵ ${fixed - sold} barcos en puerto · ✅ Ganaste $${earned}${tail[0]}`, `🔦 ${sold} scams scared off · ⛵ ${fixed - sold} boats in port · ✅ Earned $${earned}${tail[1]}`)
+      : kind === "belt" ? T(`🍋 ${fixed} tapadas: +$${earned}${wrong.length ? ` · 💔 ${wrong.length} ${wrong.length === 1 ? "rota" : "rotas"}: −$${lost}` : ""}`, `🍋 ${fixed} capped: +$${earned}${wrong.length ? ` · 💔 ${wrong.length} broken: −$${lost}` : ""}`)
+      : kind === "climb" || kind === "magic" ? T(`✅ ${fixed} de ${kind === "climb" ? steps.count : magic.rounds} al precio más bajo${lost ? ` · ❌ Pagaste de más $${lost}` : ""}`, `✅ ${fixed} of ${kind === "climb" ? steps.count : magic.rounds} at the lowest price${lost ? ` · ❌ Overpaid $${lost}` : ""}`)
+      : T(`✅ Ganaste $${earned}${lost ? ` · ❌ Perdiste $${lost}` : ""}`, `✅ Earned $${earned}${lost ? ` · ❌ Lost $${lost}` : ""}`);
     setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, skipped: !!skipped, title, stars, detail });
     setGame(next); setPlaying(false);
     if (short) { await wait(1500); if (id !== run.current) return; scene.current?.toys(after, target); }
@@ -185,12 +208,17 @@ export function FamilyTower() {
     <div className="tw-cover" ref={cover}>
       <img src={poster.src} width={1600} height={900} alt={t(T("Avatares animales de bloques frente a la Torre del Ahorro, con la bóveda en el sótano y una montaña rusa en la fachada", "Block animal avatars in front of Savings Tower, with the vault in the basement and a roller coaster on the facade"))} />
       <div className="tw-cover-card">
-        <p className="tw-kicker">{t(T("Adelanto · 4 pisos, 12 retos y 4 montañas rusas", "Preview · 4 floors, 12 challenges and 4 roller coasters"))}</p>
+        <p className="tw-kicker">{t(T("Adelanto · 5 pisos, 15 retos y 5 montañas rusas", "Preview · 5 floors, 15 challenges and 5 roller coasters"))}</p>
         <h3>{t(T("Atrapa. Esquiva. Vence al Imprevisto.", "Catch. Dodge. Beat the Unexpected."))}</h3>
-        <div className="tw-row">
+        {jump ? <>
+          <p className="tw-tag tw-gold">{t(floors[jump.floor].name)}</p>
+          <div className="tw-row">{plans[jump.floor].map((p, i) => <button key={p.kind} type="button" className={!jump.ride && jump.week === i + 1 ? "tw-main" : "tw-soft"} onClick={() => go(jump.floor, i + 1)}>{i + 1}. {t(p.name)}</button>)}
+            <button type="button" className={jump.ride ? "tw-main" : "tw-soft"} onClick={() => go(jump.floor, 1, true)}>🎢 {t(T("Viaje al piso siguiente", "Ride to the next floor"))}</button></div>
+          <nav className="tw-row" aria-label={t(T("Ir a otro piso", "Go to another floor"))}>{plans.map((_, i) => <button key={i} type="button" className="tw-soft" aria-pressed={i === jump.floor} onClick={() => setJump({ floor: i, week: 1, ride: false })}>{t(floors[i].name).split(" · ")[0]}</button>)}</nav>
+        </> : <div className="tw-row">
           {saved && <button type="button" className="tw-main" onClick={() => void open(saved)}>{t(T("Seguir la partida", "Resume game"))}</button>}
           <button type="button" className={saved ? "tw-soft" : "tw-main"} onClick={() => void open(null)}>{t(saved ? T("Empezar de nuevo", "Start over") : T("Jugar en 3D", "Play in 3D"))}</button>
-        </div>
+        </div>}
       </div>
     </div>
   </div>;
@@ -213,13 +241,16 @@ export function FamilyTower() {
           {info?.live && <p className="tw-level tw-now">{t(T("Este reto", "This challenge"))}: <b>+${Math.max(0, info.vault - vault)}</b></p>}
           {info?.live && <div className="tw-time" data-low={info.time < 5 || undefined}><i style={{ transform: `scaleX(${info.time / playTime[plan.kind]})` }} /></div>}
           {plan.kind === "boss" && info && info.stage === 0 && surprise && <div className="tw-boss"><span>{surprise.icon} ${info.hp}</span><b><i style={{ transform: `scaleX(${info.hp / surprise.cost})` }} /></b></div>}
-          {plan.kind === "magic" && info?.live && <p className="tw-level">🎩 {info.level}/{info.levels} {info.choose && <b>{t(T("¡Escoge!", "Pick one!"))}</b>}</p>}
+          {plan.kind === "magic" && info?.live && <p className="tw-level">🎩 {info.level}/{info.levels} · <b>{t(magicStep[info.act3!])}</b></p>}
           {plan.kind === "carts" && info?.need && <ul className="tw-list" aria-label={t(T("Lista del mercado", "Shopping list"))}>{info.need.map((id) => { const item = groceries.find((g) => g.id === id)!, on = info.got!.includes(id); return <li key={id} data-on={on || undefined}><span aria-hidden="true">{item.icon}</span><span className="tw-sr">{t(item.name)}{on ? " ✓" : ""}</span></li>; })}</ul>}
-          {plan.kind === "climb" && info?.levels ? <p className="tw-level">⛰️ {info.level}/{info.levels}</p> : null}
-          {info?.doubled && <p className="tw-level">⚙️ {t(T("Ganas $2 por botella", "You earn $2 a bottle"))}</p>}
+          {plan.kind === "climb" && info?.levels ? <p className="tw-level">⛰️ {info.level}/{info.levels} · <b>{t(T("Salta al precio más bajo", "Jump to the lower price"))}</b></p> : null}
+          {plan.kind === "belt" && info?.live && <p className="tw-level">🍋 {t(T(`Botellas tapadas: ${info.capped}`, `Bottles capped: ${info.capped}`))}</p>}
           {plan.kind === "stack" && info?.live && <p className="tw-level">🗓️ {t(T(`Años: ${info.years}`, `Years: ${info.years}`))}</p>}
           {plan.kind === "swing" && info?.live && <p className="tw-level">🚲 {t(T(`Cuotas pagadas: ${info.paid}/${payments}`, `Payments made: ${info.paid}/${payments}`))}</p>}
           {plan.kind === "guard" && info?.live && <p className="tw-level">💰 {t(T(`Viajes a la cuenta: ${info.trips}`, `Trips to the account: ${info.trips}`))}</p>}
+          {plan.kind === "spread" && info?.live && <p className="tw-level">🧺 {t(T(`Tormenta ${info.round} de 3 · A salvo: ${info.safe}`, `Storm ${info.round} of 3 · Safe: ${info.safe}`))}</p>}
+          {plan.kind === "surf" && info?.live && <p className="tw-level">🏄 {t(T(`Caídas aguantadas: ${info.held}`, `Drops held: ${info.held}`))}</p>}
+          {plan.kind === "beam" && info?.live && <p className="tw-level">⛵ {info.docked} · 🔦 {t(T(`Estafas fuera: ${info.repelled}`, `Scams out: ${info.repelled}`))}</p>}
           {plan.kind === "plan" && info?.live && <p className="tw-level">{info.stage === 0 ? `☀️ ${t(T("Mes bueno: reparte", "Good month: split it"))}` : info.stage === 1 ? `⛈️ ${t(T("Mal mes: usa tu ahorro", "Bad month: use savings"))}` : `🌤️ ${t(T("¡Pasó el mal mes!", "The bad month is over!"))}`}</p>}
           {info && info.combo > 2 && <p className="tw-combo" key={info.combo} aria-hidden="true">x{info.combo}</p>}
           {!info?.live ? <div className="tw-count"><Title text={t(plan.name)} /><ul className="tw-keys">{plan.keys.map(([key, does]) => <li key={key}><kbd>{key}</kbd> {t(does)}</li>)}</ul><div aria-hidden="true"><b>3</b><b>2</b><b>1</b></div></div> : <p className="tw-go" aria-hidden="true">{t(T("¡YA!", "GO!"))}</p>}
@@ -228,7 +259,7 @@ export function FamilyTower() {
               onPointerDown={(e) => { e.preventDefault(); scene.current?.walk(dir); }} onPointerUp={() => scene.current?.walk(0)} onPointerLeave={() => scene.current?.walk(0)} onPointerCancel={() => scene.current?.walk(0)}
               onClick={(e) => { if (e.detail === 0) { scene.current?.walk(dir); setTimeout(() => scene.current?.walk(0), 250); } }}>{sign}</button>)}</div>}
             <button type="button" className="tw-skip" onClick={() => scene.current?.skipPlay()}>{t(T("Saltar reto", "Skip challenge"))}</button>
-            {plan.kind !== "guard" && <button type="button" className="tw-act" data-now={info?.now || undefined} aria-label={t(plan.keys[plan.keys.length - 1][1])}
+            {!["guard", "climb", "surf"].includes(plan.kind) && <button type="button" className="tw-act" data-now={info?.now || undefined} aria-label={t(plan.keys[plan.keys.length - 1][1])}
               onPointerDown={(e) => { e.preventDefault(); scene.current?.act(); scene.current?.fire(true); }} onPointerUp={() => scene.current?.fire(false)} onPointerLeave={() => scene.current?.fire(false)} onClick={(e) => { if (e.detail === 0) scene.current?.act(); }}>{plan.keys[plan.keys.length - 1][0]}</button>}
           </div>
         </div>}
@@ -240,7 +271,7 @@ export function FamilyTower() {
           <p className="tw-gain" data-zero={!outcome.gain || undefined}>+${outcome.gain}</p>
           {outcome.detail && <p className="tw-detail">{t(outcome.detail)}</p>}
           <div className="tw-over-line"><Face id={outcome.avatar} /><Meter floor={outcome.floor} money={outcome.vault} t={t} /></div>
-          {outcome.short > 0 && <p className="tw-note">{["🧸", "↩️", "🏷️", "⏳"][outcome.floor]} {t(shortText[outcome.floor](outcome.short))}</p>}
+          {outcome.short > 0 && <p className="tw-note">{["🧸", "↩️", "🏷️", "⏳", "🌱"][outcome.floor]} {t(shortText[outcome.floor](outcome.short))}</p>}
           {outcome.lesson && !outcome.short && <p className="tw-note">{t(outcome.lesson)}</p>}
         </div>}
 
@@ -251,6 +282,7 @@ export function FamilyTower() {
           {game.floor === 1 && game.week === 1 && <p className="tw-tag tw-gold">👛 {t(T(`Ahorra $${wallets[1].goal} comprando bien`, `Save $${wallets[1].goal} by shopping smart`))}</p>}
           {game.floor === 2 && game.week === 1 && <p className="tw-tag tw-gold">🧰 {t(T(`$${wallets[2].start} para abrir · hazlos crecer a $${wallets[2].goal}`, `$${wallets[2].start} to open · grow it to $${wallets[2].goal}`))}</p>}
           {game.floor === 3 && game.week === 1 && <p className="tw-tag tw-gold">🏦 {t(T(`$${wallets[3].start} para abrir la cuenta · hazlos crecer a $${wallets[3].goal}`, `$${wallets[3].start} to open the account · grow it to $${wallets[3].goal}`))}</p>}
+          {game.floor === 4 && game.week === 1 && <p className="tw-tag tw-gold">🧺 {t(T(`$${wallets[4].start} para empezar la cartera · hazlos crecer a $${wallets[4].goal}`, `$${wallets[4].start} to start your portfolio · grow it to $${wallets[4].goal}`))}</p>}
           <p className="tw-how">{t(how!)}</p>
           <ul className="tw-keys">{plan.keys.map(([key, does]) => <li key={key}><kbd>{key}</kbd> {t(does)}</li>)}</ul>
           <p className="tw-prize">✅ {t(plan.prize)}</p>
@@ -307,7 +339,7 @@ function Title({ text, focus }: { text: string; focus?: boolean }) {
 /** Bóveda con sus 3 semanas de gastos, o billetera con la marca de lo que debe sobrar. */
 function Meter({ floor, money, t }: { floor: number; money: number; t: (x: Text) => string }) {
   const wallet = wallets[floor];
-  if (wallet) return <div className="tw-meter tw-purse" role="img" aria-label={t(floor === 1 ? T(`Ahorro: $${money}. La meta es $${wallet.goal}`, `Savings: $${money}. The goal is $${wallet.goal}`) : floor === 3 ? T(`Cuenta: $${money}. La meta es $${wallet.goal}`, `Account: $${money}. The goal is $${wallet.goal}`) : T(`Caja del negocio: $${money}. Al final debe haber $${wallet.goal}`, `Business till: $${money}. End with $${wallet.goal}`))}>
+  if (wallet) return <div className="tw-meter tw-purse" role="img" aria-label={t(floor === 1 ? T(`Ahorro: $${money}. La meta es $${wallet.goal}`, `Savings: $${money}. The goal is $${wallet.goal}`) : floor === 4 ? T(`Cartera: $${money}. La meta es $${wallet.goal}`, `Portfolio: $${money}. The goal is $${wallet.goal}`) : floor === 3 ? T(`Cuenta: $${money}. La meta es $${wallet.goal}`, `Account: $${money}. The goal is $${wallet.goal}`) : T(`Caja del negocio: $${money}. Al final debe haber $${wallet.goal}`, `Business till: $${money}. End with $${wallet.goal}`))}>
     <span aria-hidden="true">{wallet.icon}</span><div><span ><i style={{ transform: `scaleX(${Math.min(1, money / wallet.top)})` }} /></span><em style={{ left: `${(wallet.goal / wallet.top) * 100}%` }} /></div>
     <b key={money}>${money}</b>
   </div>;
@@ -358,9 +390,9 @@ function Arrived({ game, t, onRestart, onNext }: { game: Tower; t: (x: Text) => 
   const { floor } = game, more = canClimb(game), next = floors[floor + 1];
   return <>
     <p className="tw-kicker">{t(next.name)}</p>
-    <h3 tabIndex={-1} data-focus>{t(T(`¡Piso ${floor + 1} alcanzado!`, `You made it to floor ${floor + 1}!`))}</h3>
+    <h3 tabIndex={-1} data-focus>{t(floor === 4 ? T("¡Llegaste a la azotea!", "You made it to the rooftop!") : T(`¡Piso ${floor + 1} alcanzado!`, `You made it to floor ${floor + 1}!`))}</h3>
     <ul className="tw-results">{game.players.map((p) => { const goal = goals.find((g) => g.id === p.goal)!; return <li key={p.avatar}>
-      <p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b> <span>{floor === 3 ? <>🏦 {t(T("Cuenta", "Account"))} ${p.account}</> : floor === 2 ? <>🧰 {t(T("Caja", "Till"))} ${p.till}</> : floor ? <>{goal.icon} {t(T("Para tu meta", "For your goal"))} ${p.purse}</> : <>{t(T("Bóveda", "Vault"))} ${p.vault}</>} · 🪙 {p.railCoins}{p.flights ? " · 🪽" : ""}{p.stars ? ` · ⭐ ${p.stars}/9` : ""}</span></p>
+      <p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b> <span>{floor === 4 ? <>🧺 {t(T("Cartera", "Portfolio"))} ${p.folio}</> : floor === 3 ? <>🏦 {t(T("Cuenta", "Account"))} ${p.account}</> : floor === 2 ? <>🧰 {t(T("Caja", "Till"))} ${p.till}</> : floor ? <>{goal.icon} {t(T("Para tu meta", "For your goal"))} ${p.purse}</> : <>{t(T("Bóveda", "Vault"))} ${p.vault}</>} · 🪙 {p.railCoins}{p.flights ? " · 🪽" : ""}{p.stars ? ` · ⭐ ${p.stars}/9` : ""}</span></p>
       <ul>{badgesOf(p, floor).map((id) => <li key={id}><span aria-hidden="true">{badges[id].icon}</span> <b>{t(badges[id].name)}.</b> {t(badges[id].text)}.</li>)}</ul>
     </li>; })}</ul>
     <p className="tw-talk">💬 {t(talk[floor])}</p>

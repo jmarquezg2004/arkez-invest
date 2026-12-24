@@ -45,14 +45,14 @@ function tower(): Obj {
     mesh.position.set(x, y, z); mesh.rotation.y = turn; mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   };
-  const H = 5 * 4.6;
+  const H = 4 * 4.6;
   wall(15.2, H, 0, H / 2, 5.6, 0); wall(15.2, H, 0, H / 2, -5.6, Math.PI);
   wall(11.2, H, 7.6, H / 2, 0, Math.PI / 2); wall(11.2, H, -7.6, H / 2, 0, -Math.PI / 2);
 
   const k = new Kit(), glass = new Kit(), glow = new Kit();
   const stone = "#f0dfbd";
-  for (const x of [-7.6, 7.6]) for (const z of [-5.6, 5.6]) for (let i = 0; i < 23; i++) k.box(i % 2 ? 0.9 : 1.2, 0.92, i % 2 ? 1.2 : 0.9, x, 0.5 + i, z, i % 2 ? stone : "#e3cfa8", [0, 0, 0], 0.1);
-  for (let f = 0; f < 5; f++) {
+  for (const x of [-7.6, 7.6]) for (const z of [-5.6, 5.6]) for (let i = 0; i < 18; i++) k.box(i % 2 ? 0.9 : 1.2, 0.92, i % 2 ? 1.2 : 0.9, x, 0.5 + i, z, i % 2 ? stone : "#e3cfa8", [0, 0, 0], 0.1);
+  for (let f = 0; f < 4; f++) {
     const y = f * 4.6, accent = accents[f];
     k.box(15.9, 0.34, 11.9, 0, y + 0.02, 0, stone).box(16.2, 0.16, 12.2, 0, y + 0.26, 0, accent);
     const windowAt = (x: number, z: number, side: 0 | 1, lit: boolean) => {
@@ -84,6 +84,8 @@ function tower(): Obj {
   k.box(9.4, 0.34, 2.1, 0, 9.18, 6.6, "#c9a06a").box(9.6, 0.14, 2.2, 0, 9.38, 6.6, "#8a6ff0");
   // Balcón del piso 4.
   k.box(9.4, 0.34, 2.1, 0, 13.78, 6.6, "#c9a06a").box(9.6, 0.14, 2.2, 0, 13.98, 6.6, "#2f8f6b");
+  // Mirador de la azotea: se llega a la altura de la huerta.
+  k.box(9.4, 0.34, 2.1, 0, 18.38, 6.6, "#c9a06a").box(9.6, 0.14, 2.2, 0, 18.58, 6.6, "#7dbb62");
   for (const [y, c] of [[4.85, "#2f8f93"], [9.45, "#6b4fc4"], [14.05, "#1f6b57"]] as const) { glow.box(1.3, 2.5, 0.1, 0, y + 1.25, 5.66, "#ffdf9c"); k.box(0.2, 2.7, 0.3, -0.72, y + 1.3, 5.72, c).box(0.2, 2.7, 0.3, 0.72, y + 1.3, 5.72, c).box(1.7, 0.24, 0.4, 0, y + 2.7, 5.74, c); }
   for (const x of [-4.4, 4.4]) k.soft(0.4, 1.4, 0.6, x, 3.8, 5.9, stone, 0.06);
   // Azotea con huerta.

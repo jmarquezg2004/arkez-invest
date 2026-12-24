@@ -163,6 +163,31 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
   .tw-over { justify-content:center; padding:4rem 4vw 2rem 46%; background:linear-gradient(90deg,transparent 28%,rgb(27 20 64 / .78) 62%); }
   .tw .tw-over .tw-title { font-size:clamp(2.6rem,6vw,6rem); }
 }
+/* Celular pequeño de pie. */
+@media (max-height:700px) and (max-aspect-ratio:6/5) {
+  .tw-over { gap:.45rem; padding-top:4.6rem; padding-bottom:1.2rem; }
+  .tw .tw-over .tw-title { font-size:2.1rem; }
+  .tw .tw-over .tw-how { font-size:1rem; line-height:1.25; }
+  .tw .tw-over .tw-tag { font-size:.86rem; padding:.2rem .7rem; }
+  .tw .tw-over .tw-keys { gap:.3rem .7rem; }
+  .tw .tw-over .tw-keys kbd { font-size:1.05rem; }
+  .tw .tw-over .tw-prize { font-size:.9rem; line-height:1.25; }
+  .tw .tw-over .tw-big { min-height:3.2rem; padding:.4rem 2rem; font-size:1.25rem; }
+}
+/* Celular acostado: todo el texto y el botón deben caber sin cortarse. */
+@media (max-height:480px) and (min-aspect-ratio:6/5) {
+  .tw-over { gap:.3rem; padding:.5rem 7.2rem .5rem 38%; font-size:.86rem; background:linear-gradient(90deg,transparent 22%,rgb(27 20 64 / .86) 48%); }
+  .tw .tw-over .tw-title { font-size:clamp(1.3rem,6.6vh,1.9rem); line-height:1; }
+  .tw .tw-over .tw-how, .tw .tw-over .tw-prize, .tw .tw-over .tw-detail, .tw .tw-over .tw-hint { font-size:.88rem; line-height:1.25; margin:0; }
+  .tw .tw-over .tw-stars { font-size:2rem; }
+  .tw .tw-over .tw-tag { padding:.15rem .6rem; font-size:.8rem; }
+  .tw .tw-over .tw-face { width:1.9rem; height:1.9rem; }
+  .tw .tw-keys { gap:.25rem .7rem; font-size:.84rem; }
+  .tw-keys kbd { padding:.05rem .5rem; font-size:.95rem; border-width:2px; border-bottom-width:4px; }
+  .tw button.tw-big { min-height:2.75rem; padding:.3rem 1.8rem; font-size:1.15rem; }
+  .tw .tw-over .tw-gain { font-size:2.6rem; }
+  .tw-hud-top, .tw-time { max-width:min(15rem,calc(100% - 6.8rem)); }
+}
 /* Piso 1: billetera, lista y altura. */
 .tw-purse > div { position:relative; display:block; }
 .tw-purse > div > span { display:block; }
