@@ -91,8 +91,11 @@ export class LookoutShow {
   /** La tabla flota sobre la ola: apoya las dos puntas y nunca se hunde en la cresta. */
   private float(play: LookoutPlay) {
     const at = (x: number) => play.height(play.far + x) * tall, w = plank.half, g = Math.atan((at(w) - at(-w)) / (2 * w)); let y = -99;
-    for (let x = -w; x <= w; x += 0.45) y = Math.max(y, at(x) - x * Math.tan(g)); return { g, y: y - this.base };
+    for (let x = -w; x <= w; x += 0.45) y = Math.max(y, at(x) - x * Math.tan(g));
+    // La tabla se inclina hacia donde empuja: lo que se ve es lo que se siente. Salta en cada cresta.
+    const lift = Math.abs(this.lean) * w * 0.55 + this.hop; return { g: g + this.lean, y: y - this.base + lift };
   }
+  private lean = 0; private hop = 0; private yaw = 0;
   horn() { this.honk = 1; }
   strike() { this.flash = 1; }
 
@@ -103,7 +106,7 @@ export class LookoutShow {
       hero.legL.rotation.x = step; hero.legR.rotation.x = -step; const hide = play.act4 === "storm"; hero.armL.rotation.set(punch > 0.2 ? -2.9 : hide ? -2.4 : play.hand ? -1.2 : -step, 0, hide ? -0.6 : 0.2); hero.armR.rotation.set(punch > 0.2 ? -2.9 : hide ? -2.4 : play.hand ? -1.2 : step, 0, hide ? 0.6 : -0.2); if (hide && !still) hero.body.rotation.z = Math.sin(c * 24) * 0.04;
     } else if (play.kind === "surf") {
       const { g, y } = this.float(play), wet = play.stun > 0, lean = wet ? 0 : -Math.sign(play.x) * play.wobble * 0.5 + (still ? 0 : Math.sin(c * 17) * play.wobble * 0.3), run = play.dir ? Math.sin(c * 16) * 0.8 : 0, jump = play.stage ? Math.abs(Math.sin(c * 5)) * 0.9 : 0;
-      this.board.position.set(0, Y + y + 0.16 + (wet ? 0.1 : 0), 0); this.board.rotation.set(wet && !still ? Math.sin(c * 4) * 0.5 : 0, 0, g);
+      this.board.position.set(0, Y + y + 0.16 + (wet ? 0.1 : 0), 0); this.board.rotation.set(wet && !still ? Math.sin(c * 4) * 0.5 : this.yaw * 0.7, wet ? 0 : this.yaw, g);
       r.position.set(play.x * Math.cos(g) - Math.sin(g) * 0.12, Y + y + play.x * Math.sin(g) + (wet ? -0.55 + Math.sin(c * 6) * 0.12 : 0.27) + jump, wet ? 1.5 : 0); r.rotation.set(0, wet ? 0 : play.dir * 1.2 || 0.2, 0); hero.body.rotation.z = lean;
       hero.legL.rotation.x = wet ? 0 : run; hero.legR.rotation.x = wet ? 0 : -run; hero.armL.rotation.set(wet || play.stage ? -2.9 : -1.5, 0, -0.5 - play.wobble); hero.armR.rotation.set(wet || play.stage ? -2.9 : -1.2 + play.wobble, 0, 0.6 + play.wobble);
     } else {
@@ -132,10 +135,10 @@ export class LookoutShow {
     this.city(put, -9, -17); for (let i = 0; i < 12; i++) { const x = (((i * 6.1 + c * (still ? 0 : 0.6)) % 48) + 48) % 48 - 24, y = 3 + (i % 4) * 2.4; put(x, y, -20 - (i % 3) * 3, 3.6, 0.9, 2, "#ffffff"); put(x + 0.5, y + 0.6, -20 - (i % 3) * 3, 2, 0.8, 1.8, "#fff3e6"); } end(); pen.goods.count = 0; pen.goods.instanceMatrix.needsUpdate = true;
     const top = Math.max(...play.load);
     this.balloons.forEach((b, i) => {
-      const n = play.load[i], hit = play.hit === i && (play.act4 === "hatch" || storm && this.flash > 0 || b.drop > 0) && play.act4 !== "fill", sag = n * 0.07;
-      if (hit) { b.drop += dt * (4 + b.drop * 1.4); b.spin += dt * 2.6; } else { b.drop += (0 - b.drop) * Math.min(1, dt * 3); b.spin *= 1 - Math.min(1, dt * 4); }
+      const n = play.load[i], hit = play.hit === i && play.dropped, sag = n * 0.07;
+      if (hit) { b.drop += dt * (4 + b.drop * 1.4); b.spin += dt * 2.6; } else { b.drop = b.drop < 0.02 ? 0 : Math.min(b.drop, 9) * (1 - Math.min(1, dt * 4.5)); b.spin *= 1 - Math.min(1, dt * 4); }
       // La más pesada cuelga más abajo y se mece: se ve cuál está en peligro.
-      const danger = play.act4 === "fill" && n === top && n > 2 && play.load.some((o) => o < n - 1);
+      const danger = play.act4 === "fill" && n === top && n > 2 && !play.bolting && play.load.some((o) => o < n - 1);
       b.root.position.y = nests.high - sag - Math.min(b.drop, 14) + (still ? 0 : Math.sin(c * 1.6 + i * 2) * 0.09); b.root.rotation.z = b.spin * 0.5 + (still ? 0 : Math.sin(c * (danger ? 9 : 1.3) + i) * (danger ? 0.08 : 0.03));
       const flying = play.things.filter((t) => t.kind === "egg" && t.x === nests.spots[i]).length; b.eggs.forEach((e, k) => { e.visible = k < n - flying; });
       pen.sign(i, hit ? "" : play.act4 === "hatch" && n ? `+$${n * nests.pay}` : `${n}`, play.act4 === "hatch" && n ? mint : danger || storm && play.hit === i ? "#ff9a8a" : "#fffaf0", nests.spots[i], nests.high - 0.86 - sag, -0.7, 0.78);
@@ -143,20 +146,23 @@ export class LookoutShow {
     let f = 0; for (const t of play.things) if (t.kind === "egg" && f < 4) { const e = this.flights[f++]; e.visible = true; e.position.set(t.x, t.y, t.z + 0.4); e.rotation.z = c * 9; } for (; f < 4; f++) this.flights[f].visible = false;
     // Los huevos que faltan: uno en las manos, el resto en fila detrás de la baranda.
     this.pile.forEach((e, i) => { e.visible = i < play.hand && play.act4 === "fill"; if (i === 0) e.position.set(play.x, 1.05, 0.95); else e.position.set(-1.5 + i * 0.5, 0.25, 1.55); });
-    const to = play.hit >= 0 && play.act4 !== "fill" ? nests.spots[play.hit] : 9; this.cloudX += (to - this.cloudX) * Math.min(1, dt * 3.4); this.cloud.position.set(this.cloudX, 7.6 + (still ? 0 : Math.sin(c * 2) * 0.1), -1.5); this.cloud.visible = this.cloudX < 8.6; this.bolt.visible = this.flash > 0.45 && (still || Math.sin(c * 60) > -0.4); this.bolt.scale.setScalar(1.15);
+    const to = play.hit >= 0 && play.act4 !== "fill" ? nests.spots[play.hit] : 9; this.cloudX += (to - this.cloudX) * Math.min(1, dt * 3.4); this.cloud.position.set(this.cloudX, 7.6 + (still ? 0 : Math.sin(c * 2) * 0.1), -1.5); this.cloud.visible = this.cloudX < 8.6; this.bolt.visible = play.bolting && (still || Math.sin(c * 50) > -0.8); this.bolt.position.set(0, 0.2, 1.7); this.bolt.scale.set(2, 1.5, 1.5);
     pen.sign(3, play.cue ? pen.label(play.cue) : "", play.cue === "tormenta" ? "#ff9a8a" : play.cue === "reparte" ? "#ffd08a" : "#ffe58a", play.cue === "tormenta" ? 0 : Math.max(-1.7, Math.min(1.7, play.x)), play.cue === "tormenta" ? 1.95 : -0.5, 1.6, 0.52);
     pen.scene.background.copy(this.hue.set("#ffc48a")).lerp(new Color("#6f7f9c"), storm ? 0.65 : 0); pen.scene.fog.color.copy(pen.scene.background);
   }
 
   // ---------- La ola del mercado: barras de una gráfica que forman el mar ----------
   private ride(play: LookoutPlay, pen: Pen, dt: number) {
-    const { clock: c, one, still, sky } = pen, { put, end } = this.brush(pen), far = play.far; this.base += (play.height(far) * tall - this.base) * Math.min(1, dt * 1.5); const at = (s: number) => play.height(s) * tall - this.base;
+    const { clock: c, one, still, sky } = pen, { put, end } = this.brush(pen), far = play.far, live = !play.stage && !play.stun;
+    this.lean += ((live ? -play.force * 0.085 : 0) * (still ? 0.4 : 1) - this.lean) * Math.min(1, dt * 9); this.yaw += ((live && !still ? Math.sin(c * 2.1) * 0.16 + (play.blowing ? Math.sin(c * 26) * 0.07 : 0) : 0) - this.yaw) * Math.min(1, dt * 10); this.hop = still || !live ? 0 : Math.max(0, Math.sin(c * 3.4)) * 0.34 + (play.blowing ? Math.abs(Math.sin(c * 17)) * 0.14 : 0); this.base += (play.height(far) * tall - this.base) * Math.min(1, dt * 1.5); const at = (s: number) => play.height(s) * tall - this.base;
     const w = 0.9, first = Math.floor((far - 15) / w); // Cada barra es un día: verde si sube, coral si cae.
     for (let i = 0; i < 44; i++) { const s = (first + i) * w, x = s - far, y = at(s), up = play.slope(s) > 0.03, down = play.slope(s) < -0.03, g = Math.atan(play.slope(s) * tall); put(x, y - 7.1, 0, w * 0.86, 14, 3, up ? "#2f9fb0" : down ? "#e8806a" : "#5fb9c4"); put(x, y - 0.02, 0, w * 1.12, 0.2, 3.1, up ? "#a6ffd9" : down ? "#ffd0b8" : "#ffffff", g); if (i % 2) put(x, y - 0.35 - (i % 3) * 0.5, 1.52, 0.3, 0.12, 0.06, "#ffffff", g); }
     this.city(put, -9 - this.base * 0.12, -16, far); for (let i = 0; i < 10; i++) { const x = (((i * 6.9 - far * 0.3) % 56) + 56) % 56 - 28, y = 5 + (i % 4) * 2; put(x, y, -24, 3.8, 0.9, 2, "#ffffff"); put(x + 0.5, y + 0.6, -24, 2.2, 0.8, 1.8, "#fff3e6"); } end();
     let n = pen.coins.count; for (let i = play.coin; coinAt(i) < far + 24 && n < 140; i++) { const s = coinAt(i); one.position.set(s - far, sky + at(s) + 1.15 + (still ? 0 : Math.sin(c * 3 + i) * 0.08), 0); one.rotation.set(0, c * 2.4 + i, 0); one.scale.setScalar(1.7); one.updateMatrix(); pen.coins.setMatrixAt(n++, one.matrix); } one.scale.setScalar(1); one.rotation.set(0, 0, 0); pen.coins.count = n; pen.coins.instanceMatrix.needsUpdate = true; pen.goods.count = 0; pen.goods.instanceMatrix.needsUpdate = true;
     const { y, g: tilt } = this.float(play); if (!play.stage && !still) pen.burst(V(-plank.half, sky + y - plank.half * Math.sin(tilt) + 0.1, (Math.random() - 0.5) * 0.8), play.stun > 0 ? 3 : 1, ["#ffffff", "#bff3ff"], play.stun > 0 ? 4 : 2.4, 0.18, 0.5);
-    const off = play.cue === "caida" || play.cue === "subida"; pen.sign(0, play.cue ? pen.label(play.cue) : "", off ? "#ffe14d" : mint, 0, y + 3.5, 0.6, off ? 0.74 + (still ? 0 : Math.abs(Math.sin(c * 7)) * 0.08) : 0.56);
+    // La noticia sopla: rayas de viento que cruzan hacia donde empujan.
+    if (play.blowing && !still) for (let i = 0; i < 2; i++) pen.burst(V(-play.gust * (3 + Math.random() * 3), sky + y + 0.6 + Math.random() * 2.6, 1 + Math.random()), 1, ["#ffffff", "#ffe14d"], 5, 0.16, 0.45);
+    const news = play.cue.startsWith("noticia"), off = news || play.cue === "caida" || play.cue === "subida"; pen.sign(0, play.cue ? pen.label(play.cue) : "", news ? "#ff9a8a" : off ? "#ffe14d" : mint, 0, y + 3.6, 0.6, off ? 0.74 + (still ? 0 : Math.abs(Math.sin(c * 7)) * 0.08) : 0.56);
     // Barra de equilibrio en la punta: si se llena, al agua.
     let b = 0; for (let i = 0; i < 8; i++) { if (i / 8 >= play.wobble) break; one.position.set(play.x - 0.84 + i * 0.24, sky + y + play.x * Math.sin(tilt) - 0.45, 1.75); one.rotation.set(0, 0, 0); one.scale.set(2.6, 2.6, 0.06); one.updateMatrix(); pen.bright.setMatrixAt(b, one.matrix); pen.bright.setColorAt(b++, pen.tint.set(i < 4 ? "#ffe14d" : "#ff5a4a")); } pen.bright.count = b; pen.bright.instanceMatrix.needsUpdate = true; if (pen.bright.instanceColor) pen.bright.instanceColor.needsUpdate = true; one.scale.setScalar(1);
     pen.scene.background.copy(this.hue.set("#9fe3ee")); pen.scene.fog.color.copy(pen.scene.background);
@@ -185,7 +191,7 @@ export class LookoutShow {
 
   /** Cámara de cada reto; k va de 0 a 1 durante la entrada. */
   shot(play: LookoutPlay, narrow: boolean, k: number, sky: number) {
-    if (play.kind === "spread") return { eye: V((1 - k) * 9 + play.x * 0.12, sky + mix(9, 3.7, k), mix(6, narrow ? 16.6 : 10.2, k)), look: V(play.x * 0.12, sky + (narrow ? 3 : 2.9), -0.8), up: V(0, 1, 0), fov: narrow ? 54 : 52, speed: 5 };
+    if (play.kind === "spread") return { eye: V((1 - k) * 9 + play.x * 0.12, sky + mix(9, 4.4, k), mix(6, narrow ? 16.6 : 12, k)), look: V(play.x * 0.12, sky + (narrow ? 3.6 : 3.9), -0.8), up: V(0, 1, 0), fov: 54, speed: 5 };
     if (play.kind === "surf") { const y = sky + this.rise(play) * 0.45; return { eye: V(mix(-6, narrow ? 0 : 1.2, k), y + mix(7, 3.1, k), mix(5, narrow ? 16 : 10.6, k)), look: V(narrow ? 0 : 1, y + 1.1, 0), up: V(0, 1, 0), fov: 56, speed: 5 }; }
     return { eye: V((1 - k) * 8, sky + mix(11, narrow ? 8.6 : 6.9, k), mix(8, narrow ? 14.5 : 10.4, k)), look: V(0, sky + 0.9, -5), up: V(0, 1, 0), fov: narrow ? 58 : 54, speed: 5 };
   }

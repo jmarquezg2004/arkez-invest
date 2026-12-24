@@ -394,6 +394,7 @@ export class Arcade {
     else if (e.type === "strike") { this.viewShow!.strike(); this.shake = 1; this.slow = 0.25; this.burst(at, 46, ["#ffe14d", "#fff6e0", "#ffffff"], 10, 0.24); this.wave(at, "#ffe14d", 6); s.boom(); if (Number(e.item) > 3) s.bad(); }
     else if (e.type === "hatch") { this.burst(at, 34, ["#ffd766", "#8dffcf", "#fff6e0"], 9, 0.22); this.wave(at, "#8dffcf", 4); this.say(`${this.setup.label("asalvo")} +$${e.amount}`, "#8dffcf", at); s.good(); s.coin(8); }
     else if (e.type === "refill") s.note(520, 0, 0.12, "triangle", 0.07);
+    else if (e.type === "news") { this.shake = 0.35; s.note(880, 0, 0.12, "square", 0.06); s.note(660, 0.13, 0.16, "square", 0.06); }
     else if (e.type === "wipeout") { const p = this.spot(0, this.viewShow!.rise(play as LookoutPlay) + 0.6, 0.4); this.burst(p, 70, ["#bff3ff", "#ffffff", "#2f9fb0"], 10, 0.3); this.wave(p, "#bff3ff", 5); this.say(`${this.setup.label("alagua")}${e.amount ? ` −$${-e.amount}` : ""}`, "#ff8f80", this.spot(0, 5.1, 1)); this.shake = 0.8; s.boom(); s.bad(); }
     else if (e.type === "held") { const p = this.spot(0, this.viewShow!.rise(play as LookoutPlay) + 1.2, 0.4); this.burst(p, 50, ["#8dffcf", "#ffd766", "#ffffff"], 10, 0.24); this.wave(p, "#8dffcf", 5); this.say(`${this.setup.label("aguantaste")} +$${e.amount}`, "#8dffcf", this.spot(0, 5.1, 1)); this.punch = 0.6; s.good(); s.coin(9); }
     else if (e.type === "turn") s.note(300, 0, 0.08, "square", 0.04);

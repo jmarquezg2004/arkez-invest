@@ -8,6 +8,7 @@ import { jars, lineGap, lineZ, shop as shopRules, stampZ, WorkPlay } from "../ap
 import { bank, BankPlay, hall, rope } from "../app/prototipos/arkez-integrado/family-tower-bank.ts";
 import { LookoutPlay, nests, plank, sea, wave } from "../app/prototipos/arkez-integrado/family-tower-lookout.ts";
 import { field, GardenPlay, makePlay as makeAny, pots, span } from "../app/prototipos/arkez-integrado/family-tower-garden.ts";
+import { countries, routeFor, routeNotice } from "../app/prototipos/arkez-integrado/family-routes-data.ts";
 import { Rail, stop } from "../app/prototipos/arkez-integrado/family-tower-rail.ts";
 import { flightFrom, Ride, wing } from "../app/prototipos/arkez-integrado/family-tower-ride.ts";
 
@@ -649,4 +650,43 @@ test("Tren: sin tocar nada el avión entra a todos los aros, da la vuelta en cad
     assert.ok(rings >= 2 && n("ring") === rings && n("loop") === rings, `${leg} ${calm} ${dt} ${hold}: ${n("ring")}/${rings} aros, ${n("loop")} vueltas`);
     assert.ok(n("touch") === 1 && n("park") === 1 && seen.indexOf("touch") < seen.indexOf("park") && parked > 2);
   }
+});
+test("Canastas: el globo nunca cae antes del rayo, en ninguna ronda ni a cualquier velocidad", () => {
+  for (const mode of ["kids", "teens"]) for (const dt of [1 / 60, 1 / 20]) for (let seed = 1; seed < 20; seed++) {
+    const p = new LookoutPlay("spread", { vault: 40, cost: 0, mode, rng: rngOf(seed) }); let round = -1, ray = 0, falls = 0;
+    while (!p.done) {
+      lookouts.habil(p); const load = [...p.load], hit = p.hit; p.step(dt);
+      if (p.round !== round) { round = p.round; ray = 0; }
+      if (p.act4 === "storm" && p.bolting) { ray += dt; assert.equal(p.dropped, false); assert.deepEqual(p.load, load, "los huevos siguen hasta que cae"); }
+      if (p.act4 === "storm" && p.dropped && hit >= 0) { assert.ok(ray > 0.3, `rayo visible: ${ray}`); falls += 1; }
+      if (p.act4 === "fill") assert.equal(p.dropped, false);
+    }
+    assert.ok(falls > 0);
+  }
+});
+test("Ola: hay noticias a los dos lados, avisan antes de empujar y la tabla se mece siempre", () => {
+  const sides = new Set();
+  for (let seed = 1; seed < 12; seed++) {
+    const p = new LookoutPlay("surf", { vault: 40, cost: 0, mode: "kids", rng: rngOf(seed) }); let warned = 0, count = 0, low = 0, high = 0;
+    while (!p.done) { lookouts.habil(p); p.step(1 / 60); if (p.gust && !p.blowing) warned += 1 / 60; if (p.blowing) { if (warned) { assert.ok(warned > 0.6); count += 1; warned = 0; sides.add(p.gust); } assert.match(p.cue, /^noticia/); } low = Math.min(low, p.force); high = Math.max(high, p.force); }
+    assert.ok(count >= 4, `${count} noticias`); assert.ok(low < -2.5 && high > 2.5, `${low} ${high}`);
+  }
+  assert.equal(sides.size, 2);
+});
+test("Ruta del adulto: cada dato tiene fuente oficial y fecha, y nada nombra bancos ni montos", () => {
+  assert.deepEqual(countries.map((c) => c.id), ["co", "mx", "pe", "cl", "ar", "br", "us", "ca", "es"]);
+  const official = /(\.gov|\.gob|\.gov\.br|\.gob\.[a-z]{2}|\.gov\.[a-z]{2}|bcn\.cl|cmfchile\.cl|canada\.ca|cdic\.ca|ciro\.ca|bde\.es|cnmv\.es|finra\.org|tesourodireto\.com\.br)$/;
+  for (const c of countries) {
+    assert.ok(c.regulators.length && c.products.length >= 2, c.id);
+    for (const url of [...c.regulators.map((r) => r.url), ...c.products.map((p) => p.source.url)]) { const u = new URL(url); assert.equal(u.protocol, "https:"); assert.match(u.hostname, official, url); }
+    for (const p of c.products) { assert.match(p.source.date, /^\d{4}-\d{2}-\d{2}$/); assert.ok(p.source.title && ["page", "search"].includes(p.source.check)); assert.ok("who" in p && "age" in p && "docs" in p); for (const x of [p.name, p.who, p.age, p.docs, p.note]) if (x) { assert.ok(x.es && x.en); assert.doesNotMatch(x.es + x.en, /\$|€|US ?D|Bancolombia|Santander|BBVA|Banamex|Itaú|Caixa|Nubank|Fidelity|Schwab/); } }
+    assert.equal(new Set(c.products.map((p) => p.kind)).size, c.products.length);
+  }
+  assert.match(routeNotice.es, /no asesoría financiera, legal ni tributaria/);
+});
+const { goals, badges } = data;
+test("Ruta del adulto: ordena por meta y logros, sin perder ni inventar productos", () => {
+  for (const c of countries) for (const g of goals) for (const won of [[], ["constructor"], ["canastas", "paciencia"], Object.keys(badges)]) { const r = routeFor(c.id, g.id, won); assert.equal(r.length, c.products.length); assert.deepEqual(new Set(r.map((p) => p.kind)), new Set(c.products.map((p) => p.kind))); for (const p of r) assert.ok(p.badge === null || won.includes(p.badge)); }
+  assert.equal(routeFor("us", "estudios")[0].kind, "study"); assert.equal(routeFor("ca", "estudios")[0].kind, "study"); assert.equal(routeFor("co", "futuro")[0].kind, "retire"); assert.equal(routeFor("ar", "cercano")[0].kind, "save");
+  assert.equal(routeFor("co", "viaje", ["canastas"]).find((p) => p.kind === "fund").badge, "canastas"); assert.deepEqual(routeFor("xx", "futuro"), []);
 });

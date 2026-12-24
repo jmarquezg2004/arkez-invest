@@ -8,8 +8,12 @@ import { clamp, Play, type PlayKind, type PlayResult, type Thing } from "./famil
 export const nests = { spots: [-2.7, 0, 2.7], rounds: 3, eggs: 6, pay: 2, first: 12, think: 9.5, high: 3.3 };
 /** Ola del mercado: segundos, monedas del camino, premio por aguantar la caída y lo que cuesta soltarse. */
 export const wave = { time: 28, coin: 1, held: 2, fall: 2, need: 0.12, slow: 4.4, pace: 6.3 };
-/** Tabla: media tabla, medio centro verde, empuje al comienzo y después, y velocidad del avatar. */
-export const plank = { half: 2.7, green: 1, soft: 1.1, hard: 1.9, walk: 4.6 };
+/** Tabla: media tabla, medio centro verde, empuje al comienzo y después, vaivén, ráfaga, empuje máximo y velocidad del avatar. */
+export const plank = { half: 2.7, green: 0.9, soft: 1.3, hard: 2, sway: 1.5, gust: 3, most: 4.1, walk: 5.7 };
+/** Tormenta de las canastas: cuándo sale el rayo, cuándo cae el globo y cuánto dura todo. */
+export const bolt = { strike: 1.5, fall: 1.95, end: 2.9 };
+/** Noticias que sacuden la tabla: primera, cada cuánto, aviso y duración. */
+export const news = { first: 6, every: 3.7, warn: 0.75, last: 1.05 };
 /** Faro: carriles del mar, dónde aparecen y dónde atracan los barcos, y lo que vale cada decisión. */
 export const sea = { lanes: [-4, 0, 4], from: -22, dock: -3.4, boats: 10, good: 3, bad: 2, scam: 3, shoo: 1, read: 0.35 };
 
@@ -17,7 +21,7 @@ type Knot = { s: number; y: number };
 
 export class LookoutPlay extends Play {
   // Canastas.
-  round = 0; load = [0, 0, 0]; hand = nests.eggs; act4: "fill" | "storm" | "hatch" = "fill"; hit = -1; left = nests.first; private until = 0; private struck = false; lostEggs = 0; tidy = 0;
+  round = 0; load = [0, 0, 0]; hand = nests.eggs; act4: "fill" | "storm" | "hatch" = "fill"; hit = -1; left = nests.first; private until = 0; private struck = false; private fell = false; private since = 0; lostEggs = 0; tidy = 0;
   // Ola.
   readonly knots: Knot[] = []; far = 0; wobble = 0; stun = 0; held = 0; falls = 0; private clean = true; private dropping = false; private coins = 0;
   // Faro.
@@ -48,15 +52,17 @@ export class LookoutPlay extends Play {
       if (!this.hand && this.left > 0.7) this.left = 0.7;
       if (this.left > 0) return;
       // La tormenta tumba la canasta que más pesa. Si nada pesa más, cualquiera.
-      const top = Math.max(...this.load); this.hit = this.pick([0, 1, 2].filter((i) => this.load[i] === top)); this.act4 = "storm"; this.until = this.time + 2.2; this.struck = false;
+      const top = Math.max(...this.load); this.hit = this.pick([0, 1, 2].filter((i) => this.load[i] === top)); this.act4 = "storm"; this.since = this.time; this.struck = this.fell = false;
       this.say("cloud", { x: nests.spots[this.hit], y: 6, z: -1.6 });
     } else if (this.act4 === "storm") {
-      if (this.time > this.until - 0.8 && !this.struck) {
-        this.struck = true; const gone = this.load[this.hit], all = this.load.reduce((a, b) => a + b, 0); this.lostEggs += gone; this.load[this.hit] = 0;
+      // Primero el rayo; el globo cae después y nunca antes.
+      const t = this.time - this.since;
+      if (t >= bolt.strike && !this.struck) { this.struck = true; this.say("strike", { x: nests.spots[this.hit], y: nests.high + 2, z: -1.6 }, undefined, String(this.load[this.hit])); }
+      if (t >= bolt.fall && !this.fell) {
+        this.fell = true; const gone = this.load[this.hit], all = this.load.reduce((a, b) => a + b, 0); this.lostEggs += gone; this.load[this.hit] = 0;
         if (gone > all / 2) { this.wrong.push("canasta"); this.combo = 0; } else if (all) { this.tidy += 1; this.combo += 1; }
-        this.say("strike", { x: nests.spots[this.hit], y: nests.high, z: -1.6 }, undefined, String(gone));
       }
-      if (this.time < this.until) return;
+      if (t < bolt.end) return;
       this.act4 = "hatch"; this.until = this.time + 1.7;
       this.load.forEach((n, i) => { if (n) { this.fixed += n; this.say("hatch", { x: nests.spots[i], y: nests.high + 0.6, z: -1.6 }, this.gain(n * nests.pay)); } });
     } else if (this.time >= this.until) {
@@ -65,6 +71,9 @@ export class LookoutPlay extends Play {
       this.load = [0, 0, 0]; this.hand = this.eggs; this.hit = -1; this.left = nests.think; this.act4 = "fill"; this.say("refill", { x: this.x, y: 1.4, z: 0 });
     }
   }
+  /** El rayo está cayendo / el globo ya se soltó. */
+  get bolting() { return this.act4 === "storm" && this.struck && !this.fell; }
+  get dropped() { return this.fell && this.act4 !== "fill"; }
   private toss() {
     const i = nests.spots.findIndex((s) => Math.abs(s - this.x) < 0.7);
     if (this.act4 !== "fill" || !this.hand || i < 0) return;
@@ -77,16 +86,27 @@ export class LookoutPlay extends Play {
   slope(s: number) { return (this.height(s + 0.2) - this.height(s - 0.2)) / 0.4; }
   /** Hacia dónde va el mercado: 1 en la subida, −1 en la caída. */
   get need() { const g = this.slope(this.far); return g > wave.need ? 1 : g < -wave.need ? -1 : 0; }
-  private side = 0; private kick = 0;
+  private side = 0; private kick = 0; private nextNews = news.first; private newsAt = -9;
+  /** Hacia dónde sopla la noticia (−1 izquierda, 1 derecha) y si ya sopla o solo avisa. */
+  gust = 0; blowing = false;
+  /** Fuerza que lleva al avatar: es la misma que inclina la tabla en pantalla. */
+  force = 0;
+  private shove() {
+    const teens = this.opts.mode === "teens", calm = this.far < 34, { soft, hard, sway, gust, most } = plank;
+    if (this.time >= this.nextNews && this.time < wave.time - 3.2) { this.newsAt = this.time; this.nextNews = this.time + news.every * (teens ? 0.85 : 1); this.gust = this.opts.rng() < 0.5 ? -1 : 1; this.say("news", { x: 0, y: 2, z: 0 }); }
+    const t = this.time - this.newsAt; this.blowing = t >= news.warn && t < news.warn + news.last; if (t >= news.warn + news.last) this.gust = 0;
+    const slope = -clamp(this.slope(this.far) / 0.28, -1, 1) * (calm ? soft : hard), rock = Math.sin(this.time * 2.6) * sway * (calm ? 0.5 : 1);
+    return clamp((slope + rock + (this.blowing ? this.gust * gust : 0)) * (teens ? 1.15 : 1), -most, most);
+  }
   private surf(dt: number) {
     if (this.stage === 1) { this.far += dt * 3; if (this.time >= this.over) this.done = true; return; }
-    const { need } = this, teens = this.opts.mode === "teens", was = this.far, { half, soft, hard, walk } = plank;
+    const { need } = this, teens = this.opts.mode === "teens", was = this.far, { half, walk } = plank;
     this.far += dt * (this.far < 34 ? wave.slow : wave.pace) * (teens && this.far > 34 ? 1.08 : 1);
     this.stun = Math.max(0, this.stun - dt); this.kick = Math.max(0, this.kick - dt);
     if (this.stun > 0) { this.wobble = 0; this.x = this.vx = 0; }
     else {
       // La ola empuja hacia la punta de abajo; las flechas mueven al avatar al instante y siempre le ganan.
-      const push = -clamp(this.slope(this.far) / 0.28, -1, 1) * (this.far < 34 ? soft : hard) * (teens ? 1.2 : 1), go = this.dir || (this.kick ? this.side : 0);
+      const push = this.force = this.shove(), go = this.dir || (this.kick ? this.side : 0);
       this.vx = go * walk + push; const to = this.x + this.vx * dt; this.x = clamp(to, -half, half);
       // Solo se cae quien se deja llevar hasta la punta: primero se tambalea y todavía puede volver.
       this.wobble = clamp(this.wobble + (Math.abs(to) >= half && Math.sign(push) === Math.sign(to) && go !== -Math.sign(to) ? 1.6 : -3) * dt, 0, 1);
@@ -140,10 +160,10 @@ export class LookoutPlay extends Play {
   }
 
   /** Rótulo que dice qué hacer en este instante. */
-  get cue(): "reparte" | "lanza" | "tormenta" | "caida" | "subida" | "centro" | "fuera" | "bueno" | "alumbra" | "" {
+  get cue(): "reparte" | "lanza" | "tormenta" | "caida" | "subida" | "centro" | "noticiaizq" | "noticiader" | "fuera" | "bueno" | "alumbra" | "" {
     if (this.done || this.stage) return "";
     if (this.kind === "spread") return this.act4 === "storm" ? "tormenta" : this.act4 === "fill" && this.hand ? this.load.some((n) => n > 1) && this.load.some((n) => !n) ? "reparte" : "lanza" : "";
-    if (this.kind === "surf") return this.stun ? "" : this.x > plank.green * 0.8 ? "caida" : this.x < -plank.green * 0.8 ? "subida" : "centro";
+    if (this.kind === "surf") return this.stun ? "" : this.gust ? this.gust > 0 ? "noticiaizq" : "noticiader" : this.x > plank.green * 0.8 ? "caida" : this.x < -plank.green * 0.8 ? "subida" : "centro";
     const t = this.target; if (t && this.read(t)) return t.level! > 4 ? "" : t.urgent ? "fuera" : "bueno";
     return this.things.some((b) => !b.paid && b.level! < 5 && !this.read(b) && b !== t) ? "alumbra" : "";
   }

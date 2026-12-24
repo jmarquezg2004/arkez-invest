@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "./language";
-import { avatars, boatsBad, boatsGood, bridges, gardenWords, gusts, weeds, viewWords, badges, bankWords, bills, dangers, floors, goals, groceries, marketWants, payments, plans, planWords, priceWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Mode, type Text } from "./family-tower-data";
+import { avatars, boatsBad, boatsGood, bridges, gardenWords, gusts, weeds, viewWords, badges, bankWords, bills, dangers, floors, goals, groceries, marketWants, payments, plans, planWords, priceWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Badge, type Mode, type Text } from "./family-tower-data";
 import { badgesOf, calmness, canClimb, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, restore, starsOf, startRide, surpriseOf, towerAt, wealthOf, type Tower } from "./family-tower-logic";
 import type { PlayInfo, RideInfo, TowerScene } from "./family-tower-scene";
 import { magic, steps } from "./family-tower-market";
 import { span } from "./family-tower-garden";
 import { playTime } from "./family-tower-play";
+import { FamilyRoute } from "./family-route";
 import poster from "./illustrations/torre-ahorro.webp";
 import faces from "./illustrations/torre-avatares.webp";
 
@@ -75,6 +76,8 @@ export function FamilyTower() {
   const cover = useRef<HTMLDivElement>(null);
   const run = useRef(0);
   /** Enlace directo a un piso: ?piso=4, ?piso=4&reto=2 o ?piso=3&reto=viaje. No toca la partida guardada. */
+  /** Pantalla del adulto: se abre al completar la torre o con ?ruta=1. */
+  const [adult, setAdult] = useState<{ goal: string; won: Badge[] } | null>(null);
   const [jump, setJump] = useState<{ floor: number; week: number; ride: boolean } | null>(null);
   /** Deja el juego a la vista. Al salir de pantalla completa el navegador mueve la página un poco después: por eso se repite. */
   const frame = () => {
@@ -87,6 +90,7 @@ export function FamilyTower() {
     try { setSaved(restore(localStorage.getItem(storageKey))); } catch {}
     setCalmRide(calmMotion());
     const ask = new URLSearchParams(location.search), to = ask.get("piso");
+    if (ask.get("ruta")) setAdult({ goal: "cercano", won: [] });
     if (to !== null && /^[0-5]$/.test(to)) { setJump({ floor: +to, week: Math.max(1, Math.min(weeks, Number(ask.get("reto")) || 1)), ride: ask.get("reto") === "viaje" && +to < 5 }); frame(); }
     return () => { run.current += 1; scene.current?.dispose(); scene.current = null; };
   }, []);
@@ -215,7 +219,7 @@ export function FamilyTower() {
   }
   /** Fin de la torre: desde la azotea ya no hay más viaje, solo la celebración. */
   async function finish() { if (loading) return; await wipe(() => { setGame(finishRide(startRide(game!), [])); scene.current?.setView("arrived"); }); frame(); surface(); }
-  function restart() { setGame(null); setSaved(null); scene.current?.setView("setup"); frame(); }
+  function restart() { setGame(null); setAdult(null); setSaved(null); scene.current?.setView("setup"); frame(); }
 
   if (!opened) return <div className="tw" data-arkez-localized>
     <div className="tw-cover" ref={cover}>
@@ -234,6 +238,7 @@ export function FamilyTower() {
         </div>}
       </div>
     </div>
+    {adult && <FamilyRoute {...adult} />}
   </div>;
 
   const riding = game?.phase === "ride", full = !flat && !!game && game.phase !== "arrived";
@@ -344,9 +349,10 @@ export function FamilyTower() {
 
       {!full && !flat && <div className="tw-panel">
         {!game ? <Setup t={t} mode={mode} setMode={setMode} picks={picks} setPicks={setPicks} onStart={begin} disabled={loading} />
-          : <Arrived game={game} t={t} onRestart={restart} onNext={climb} />}
+          : <Arrived game={game} t={t} onRestart={restart} onNext={climb} onAdult={() => { setAdult({ goal: game.players[0].goal, won: [...new Set(game.players.flatMap((p) => floors.flatMap((_, f) => badgesOf(p, f))))] }); document.querySelector<HTMLElement>(".tw-route h3")?.focus(); }} />}
       </div>}
     </div>
+    {adult && <FamilyRoute {...adult} />}
   </div>;
 }
 
@@ -406,7 +412,7 @@ function Setup({ t, mode, setMode, picks, setPicks, onStart, disabled }: {
   </form>;
 }
 
-function Arrived({ game, t, onRestart, onNext }: { game: Tower; t: (x: Text) => string; onRestart(): void; onNext(): void }) {
+function Arrived({ game, t, onRestart, onNext, onAdult }: { game: Tower; t: (x: Text) => string; onRestart(): void; onNext(): void; onAdult(): void }) {
   const { floor } = game, more = canClimb(game), next = floors[floor + 1];
   return <>
     <p className="tw-kicker">{t(next ? next.name : T("La Torre del Ahorro", "Savings Tower"))}</p>
@@ -421,6 +427,7 @@ function Arrived({ game, t, onRestart, onNext }: { game: Tower; t: (x: Text) => 
     {more ? <button type="button" className="tw-main" onClick={onNext}>{t(enter[floor + 1]!)}</button>
       : <p><b>{t(T("La meta se cumple y la huerta sigue.", "The goal is met and the garden keeps growing."))}</b> {t(T("Ese es el secreto de la torre: usar una parte y dejar otra sembrada.", "That is the secret of the tower: use a part and leave a part planted."))}</p>}
     <ol className="tw-floors" reversed>{[...floors].reverse().map((f, i) => { const at = floors.length - 1 - i; return <li key={f.id} data-on={at <= floor || undefined}>{t(f.name)} <span>{at <= floor ? "✓" : f.ready ? t(T("Sigue", "Up next")) : t(T("En construcción", "Under construction"))}</span></li>; })}</ol>
-    <button type="button" className={more ? "tw-soft" : "tw-main"} onClick={onRestart}>{t(more ? T("Empezar de nuevo", "Start over") : T("Jugar otra vez", "Play again"))}</button>
+    {!next && <button type="button" className="tw-main" onClick={onAdult}>{t(T("Para mamá, papá o tutor: cómo hacerlo en la vida real", "For parents and guardians: how to do it in real life"))}</button>}
+    <button type="button" className="tw-soft" onClick={onRestart}>{t(more ? T("Empezar de nuevo", "Start over") : T("Jugar otra vez", "Play again"))}</button>
   </>;
 }

@@ -24,7 +24,7 @@ export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" |
   | "list" | "stumble" | "bargain" | "dear" | "peek" | "lids" | "swap" | "pickit" | "found" | "fooled"
   | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "sun" | "gloom" | "pump" | "rush" | "grow"
   | "release" | "stack" | "slice" | "topple" | "year" | "ontime" | "tardy" | "fallen" | "grab" | "fee" | "debtfree" | "bag" | "deposit" | "interest" | "seen" | "dawn"
-  | "toss" | "nest" | "cloud" | "strike" | "hatch" | "refill" | "wipeout" | "held" | "turn" | "horn" | "dock" | "lost" | "repel" | "shoo" | "scammed"
+  | "toss" | "nest" | "cloud" | "strike" | "hatch" | "refill" | "wipeout" | "news" | "held" | "turn" | "horn" | "dock" | "lost" | "repel" | "shoo" | "scammed"
   | "splash" | "sprout" | "ripe" | "wither" | "dial" | "plank" | "meet" | "over" | "short" | "plant" | "goat"; x: number; y: number; z: number; amount?: number; item?: string };
 export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number; interest?: number; earned?: number; lost?: number };
 
