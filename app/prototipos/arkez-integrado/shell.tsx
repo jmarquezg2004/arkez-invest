@@ -23,7 +23,8 @@ const menu: (MenuGroup | MenuLink)[] = [
   { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
     { label: "Catálogo de empresas", href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
     { label: "Unboxing de empresas", href: learnHref("unboxing"), note: "Una empresa en Visual Story: la primera gratis, luego 5 créditos" },
-    { label: "Cadena de valor de la IA", href: aiChainPath },
+    { label: "Cadena de valor de la IA", href: aiChainPath, note: "De la energía a los chips y la nube" },
+    { label: "Mapa de relaciones de IA", href: aiMapPath, note: "Quién le compra y le vende a quién" },
     { label: "Actualidad", href: base + newsLink.href, note: "Noticias con su fuente original" },
   ] }] },
   { label: "Herramientas", href: base + toolsLink.href, sections: [{ title: "Para usar", links: [
@@ -38,6 +39,7 @@ const menu: (MenuGroup | MenuLink)[] = [
     { label: "Qué incluye Research", href: base + "/research/", note: "Informes, modelos y análisis a pedido" },
     { label: "Método de due diligence", href: learnHref("dd"), note: "La checklist que usamos" },
     { label: "Ejemplo: Nubank", href: learnHref("nubank"), note: "Un informe completo, gratis" },
+    { label: "Consultoría a medida", href: consultPath, note: "Para personas y empresas: cuéntanos tu caso" },
   ] }] },
   { label: "Planes", href: learnHref("planes") },
   { label: "Nosotros", href: base + "/nosotros/", sections: [{ title: "Arkez Invest", links: [
@@ -85,7 +87,6 @@ function Nav({ label, mobile = false }: { label: string; mobile?: boolean }) {
         </div>)}
       </div>
     </details> : <a key={group.href} href={group.href}>{group.label}</a>)}
-    {mobile && <a className="ai-menu-contact" href={researchAccountPath}>Mi cuenta</a>}
   </nav>;
 }
 

@@ -1428,5 +1428,10 @@
  "Cada punto es un estrecho, un canal o un puerto. Su tamaño son los barcos que pasan al día y su color, cuánto cambió frente a hace un año. Pasa el cursor para ver qué tipo de barcos son, qué carga mueven y quién compra y vende esos productos.": "Each dot is a strait, a canal or a port. Its size is the ships passing per day and its color, how much that changed versus a year ago. Hover to see what kind of ships they are, what cargo they move and who buys and sells those products.",
  "¿Un estrecho cerrado cambia tu negocio?": "Does a closed strait change your business?",
  "Si importas, exportas o inviertes en energía, navieras o alimentos, pide un análisis de rutas, costos y proveedores alternativos para tu caso.": "If you import, export or invest in energy, shipping or food, ask for an analysis of routes, costs and alternative suppliers for your case.",
- "Pedir análisis": "Ask for an analysis"
+ "Pedir análisis": "Ask for an analysis",
+ "De la energía a los chips y la nube": "From energy to chips and the cloud",
+ "Mapa de relaciones de IA": "AI relationship map",
+ "Quién le compra y le vende a quién": "Who buys from and sells to whom",
+ "Consultoría a medida": "Tailored consulting",
+ "Para personas y empresas: cuéntanos tu caso": "For individuals and businesses: tell us your case"
 }
