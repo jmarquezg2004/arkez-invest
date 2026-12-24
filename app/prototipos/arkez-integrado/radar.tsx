@@ -22,7 +22,7 @@ export function RadarPage() {
       <p className="lx-sub">Cada punto es un sector del S&amp;P 500 comparado con el índice; toca uno para abrir sus industrias (20 ETF de industria en total). A la derecha, el sector lo hace mejor que el mercado; arriba, esa ventaja está acelerando. Reproduce las 52 semanas y mira cómo giran. Datos semanales al <RadarAsOf />.</p>
       <RadarAccess />
       <RotationChart />
-      <h3 className="sf-title">El mismo movimiento, visto como flujo</h3>
+      <h3 className="sf-title">Quién pasó de rezagado a líder</h3>
       <SectorFlow />
     </div></section>
     <section className="lx-band lx-band-paper2" id="liquidez"><div className="container-shell">

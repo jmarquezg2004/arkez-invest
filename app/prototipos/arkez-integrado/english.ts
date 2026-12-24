@@ -566,6 +566,10 @@ const patterns: [RegExp, (...m: string[]) => string][] = [
   [/^Ni evitando las (\d+) operaciones perdedoras alcanza a comprar y mantener\.$/, (_, n) => `Even avoiding all ${n} losing trades, it does not catch buy and hold.`],
   [/^Para igualar a comprar y mantener habría que adivinar y evitar el (\d+) % de las (\d+) operaciones perdedoras\.$/, (_, p, n) => `To match buy and hold you would have to guess and avoid ${p}% of the ${n} losing trades.`],
   [/^Incluye USD ([\d.,]+) del impuesto de 1 % a remesas en efectivo\. (.+)$/, (_, n, rest) => `Includes USD ${usd(n)} of the 1% tax on cash remittances. ${english(rest) ?? rest}`],
+  [/^(Pasaron de (?:rezagados a líderes|líderes a rezagados): .+)$/, (_, all) => all.split(/(?<=\.) (?=Pasaron)/).map((part) => {
+    const m = part.match(/^Pasaron de (rezagados a líderes|líderes a rezagados): (.+)\.$/);
+    return m ? `${m[1] === "rezagados a líderes" ? "Went from laggards to leaders" : "Went from leaders to laggards"}: ${m[2].split(", ").map((n) => english(n) ?? n).join(", ")}.` : part;
+  }).join(" ")],
 ];
 
 export function english(raw: string): string | undefined {

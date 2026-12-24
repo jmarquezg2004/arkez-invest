@@ -445,7 +445,11 @@
 .sf-list b { text-align:right; font-family:ui-monospace,monospace; color:#1f6f73; } .sf-list b[data-neg] { color:#9b2c2c; }
 .sf-note { margin-top:1rem; font-size:.85rem; color:#5c534b; max-width:90ch; }
 @media (max-width:820px) { .sf-body { grid-template-columns:1fr; } .sf-list li { grid-template-columns:8.5rem 1fr 4.4rem; } }
-@media (prefers-reduced-motion:reduce) { .sf-dot { display:none; } }
+.sf-zero { stroke:#e9be6b; stroke-dasharray:5 5; stroke-width:1.5; } .sf-zero-label { paint-order:stroke; stroke:#0d1b2a; stroke-width:4px; fill:#e9be6b; font:700 12px ui-monospace,monospace; }
+.sf-line { stroke-width:2.5; } .sf-flat .sf-line { stroke:#5b708a; } .sf-flat .sf-pt { fill:#5b708a; }
+.sf-up .sf-line { stroke:#7fd1b9; stroke-width:4; } .sf-up .sf-pt { fill:#7fd1b9; }
+.sf-down .sf-line { stroke:#ff9a9a; stroke-width:4; } .sf-down .sf-pt { fill:#ff9a9a; }
+.sf-small { fill:#c9d3df; font:600 13px ui-monospace,monospace; } .sf-flat .sf-name { fill:#c9d3df; font-weight:600; }
 .sf-title { margin:2.5rem 0 .8rem; font-size:clamp(1.4rem,2.4vw,1.9rem); }
 .rx-run { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1rem; margin:.2rem 0 1rem; }
 .rx-run p { flex-basis:100%; margin:0; font-weight:600; }
@@ -457,3 +461,13 @@
 .rx-access { margin:0 0 1rem; padding:.7rem 1rem; border:2px solid var(--lx-ink); background:#f6e7c8; color:var(--lx-ink); }
 .rx-access p { margin:0; } .rx-access p + p { margin-top:.3rem; } .rx-access a { font-weight:800; }
 .rx-access[data-full] { background:#d8ece9; font-weight:700; }
+
+.sf .sf-body { grid-template-columns:1fr; max-width:960px; }
+.sf-mobile { display:none; list-style:none; margin:0; padding:0; }
+@media (max-width:700px) {
+ .sf .sf-svg { display:none; }
+ .sf-mobile { display:grid; gap:.3rem; font-size:.95rem; }
+ .sf-mobile li { display:grid; grid-template-columns:minmax(0,1fr) 4.6rem 1rem 4.6rem; gap:.3rem; align-items:center; padding:.4rem .5rem; border-left:4px solid #8b97a8; background:#fbf4e6; }
+ .sf-mobile li.sf-up { border-color:#1f6f73; } .sf-mobile li.sf-down { border-color:#9b2c2c; }
+ .sf-mobile b { text-align:right; font-family:ui-monospace,monospace; color:#1f6f73; } .sf-mobile b[data-neg] { color:#9b2c2c; }
+}

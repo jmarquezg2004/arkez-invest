@@ -676,5 +676,15 @@
  "Tarjetas, pagos, inversiones y seguros": "Cards, payments, investments and insurance",
  "Brasil tiene casi 120 de 143 millones de clientes. Escribe una pregunta sobre qué pasaría si México o Colombia crecen más rápido.": "Brazil has almost 120 of 143 million customers. Write a question about what would happen if Mexico or Colombia grew faster.",
  "Año": "Year",
- "Sus tres mercados": "Its three markets"
+ "Sus tres mercados": "Its three markets",
+ "semanas antes": "weeks earlier",
+ "Últimas": "Last",
+ "semanas": "weeks",
+ "Ningún sector cruzó la línea del S&P 500 entre los dos periodos.": "No sector crossed the S&P 500 line between the two periods.",
+ "Cada línea une el rendimiento de un sector frente al S&P 500 (SPY), en puntos porcentuales, en las": "Each line connects a sector's performance versus the S&P 500 (SPY), in percentage points, over the",
+ "semanas anteriores y en las últimas": "previous weeks and over the last",
+ ", al cierre del": ", as of the close on",
+ ". Verde: pasó de rezagado a líder; rojo: al revés. Es contexto histórico, no una señal de compra o venta.": ". Green: went from laggard to leader; red: the reverse. It is historical context, not a buy or sell signal.",
+ "Quién pasó de rezagado a líder": "Who went from laggard to leader",
+ "Igual que el S&P 500": "Same as the S&P 500"
 }
