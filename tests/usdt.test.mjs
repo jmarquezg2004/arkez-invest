@@ -40,6 +40,7 @@ test("USDT: ordena de mayor a menor, quita ofertas viejas y absurdas y usa la TR
 test("USDT: rechaza países sin datos y responde 503 si la fuente falla sin caché", async () => {
   const quotes = createUsdtQuotes({ load: fakeLoad([], true), now: () => t0 });
   assert.equal((await quotes(new URL(`https://x${usdtRoot}?pais=gt`))).status, 400);
+  assert.equal((await quotes(new URL(`https://x${usdtRoot}?pais=todos`))).status, 503);
   assert.equal((await quotes(new URL(`https://x${usdtRoot}?pais=mx`))).status, 503);
 });
 
@@ -51,4 +52,13 @@ test("USDT: si la fuente falla después, sirve el último dato marcado como viej
   time += 10 * 60_000; fail = true;
   const body = await (await quotes(new URL(`https://x${usdtRoot}?pais=pe`))).json();
   assert.equal(body.stale, true);
+});
+
+test("USDT: el resumen de todos los países trae el mejor precio de cada uno", async () => {
+  const quotes = createUsdtQuotes({ load: fakeLoad([]), now: () => t0 });
+  const body = await (await quotes(new URL(`https://x${usdtRoot}?pais=todos`))).json();
+  assert.equal(body.countries.length, 10);
+  const co = body.countries.find((c) => c.country === "co");
+  assert.equal(co.best.id, "binancep2p");
+  assert.equal(body.countries.find((c) => c.country === "ar").ok, false, "sin tasa de referencia no se inventa el dato");
 });

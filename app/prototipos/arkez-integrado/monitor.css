@@ -199,3 +199,44 @@
 .ub-warn { margin:0; padding:.8rem 1rem; border:1px solid #9b2c2c; border-radius:4px; background:#2a1418; color:#ffd9d9; }
 .ub-source { grid-column:1 / -1; margin:0; font-size:.8rem; color:#9fb3c8; max-width:100ch; }
 @media (max-width:760px) { .ub-body { grid-template-columns:1fr; } .ub-side { display:contents; } .ub-ref { order:-2; } .ub-list { order:-1; } .ub-list li { gap:.5rem; padding:.5rem .6rem; grid-template-columns:minmax(0,1fr) auto 3.6rem; } }
+
+/* Radar del dólar en Latinoamérica */
+.dr { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); grid-template-areas:"map board" "legend board"; gap:.8rem 2rem; align-items:start; margin-bottom:1.8rem; }
+.dr-map { grid-area:map; } .dr-board { grid-area:board; } .dr-legend { grid-area:legend; }
+.dr-map { position:relative; background:#081422; border:1px solid #23405e; border-radius:8px; overflow:visible; max-width:560px; }
+.dr-map svg { display:block; width:100%; height:auto; }
+.dr-land { fill:#1b3046; stroke:#0d1b2a; stroke-width:1; }
+.dr-dot { cursor:pointer; outline:none; }
+.dr-dot text { pointer-events:none; fill:#fbf4e6; font:700 22px system-ui,sans-serif; paint-order:stroke; stroke:#081422; stroke-width:5px; pointer-events:none; }
+.dr-hit { fill:transparent; }
+.dr-usd circle.dr-hit { fill:transparent; }
+.dr-ring { pointer-events:none; fill:currentColor; opacity:.22; transform-box:fill-box; transform-origin:center; animation:dr-pulse 2.6s ease-out infinite; }
+.dr-core { fill:currentColor; stroke:#081422; stroke-width:3; }
+.dr-up { color:#7fd1b9; } .dr-down { color:#ff9a9a; } .dr-even { color:#e9be6b; } .dr-none { color:#5b708a; }
+.dr-usd { color:#8b97a8; } .dr-usd circle { fill:#8b97a8; opacity:.7; }
+.dr-dot:hover .dr-core, .dr-dot:focus-visible .dr-core, .dr-on .dr-core { stroke:#fbf4e6; stroke-width:5; }
+.dr-blink .dr-core { animation:dr-blink 1s ease-in-out 3; }
+@keyframes dr-pulse { from { transform:scale(.6); opacity:.45; } to { transform:scale(1.5); opacity:0; } }
+@keyframes dr-blink { 50% { opacity:.2; } }
+.dr-card { position:absolute; z-index:3; transform:translate(-50%, calc(-100% - 18px)); width:min(17rem, 80vw); padding:.75rem .9rem; background:#fbf4e6; color:#14110f; border-radius:6px; box-shadow:0 10px 30px #0008; pointer-events:none; font-size:.88rem; }
+.dr-card strong { font-size:1.05rem; } .dr-card strong small { color:#7a6a55; font-weight:700; }
+.dr-card dl { margin:.45rem 0; display:grid; gap:.15rem; }
+.dr-card dl div { display:flex; justify-content:space-between; gap:.8rem; }
+.dr-card dt { color:#5c534b; } .dr-card dd { margin:0; font:700 .9rem ui-monospace,monospace; text-align:right; }
+.dr-card dd.dr-up { color:#1f6f73; } .dr-card dd.dr-down { color:#9b2c2c; } .dr-card dd.dr-even { color:#8a5a00; }
+.dr-card p { margin:0; font-size:.78rem; color:#5c534b; }
+.dr-legend { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; font-size:.85rem; color:#d9cfbf; }
+.dr-legend i { display:inline-block; width:.85rem; height:.85rem; border-radius:50%; background:currentColor; margin-right:.5rem; vertical-align:-.1rem; }
+.ub-sub { margin:0 0 .7rem; color:#e9be6b; font-size:1.2rem; scroll-margin-top:6rem; }
+.dr-board h3 { margin:0 0 .6rem; color:#e9be6b; font-size:1.15rem; }
+.dr-board ol { list-style:none; margin:0; padding:0; display:grid; gap:.3rem; }
+.dr-board button { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto 4.2rem; gap:.7rem; align-items:center; padding:.5rem .75rem; background:#13263b; border:0; border-left:4px solid #3a5878; border-radius:4px; color:#fbf4e6; font:inherit; text-align:left; cursor:pointer; }
+.dr-board button:hover, .dr-board button:focus-visible { background:#1b3350; outline:none; }
+.dr-board button[aria-pressed=true] { border-left-color:#e9be6b; background:#1b3350; }
+.dr-board span { font-weight:700; } .dr-board b { font:800 .98rem ui-monospace,monospace; } .dr-board b small { color:#9fb3c8; font-size:.72em; }
+.dr-board em { font:700 .88rem ui-monospace,monospace; font-style:normal; text-align:right; }
+.dr-board em.dr-up { color:#7fd1b9; } .dr-board em.dr-down { color:#ff9a9a; } .dr-board em.dr-even { color:#e9be6b; }
+.dr-board button.dr-blink { animation:dr-blink 1s ease-in-out 3; }
+.dr-note { margin:.6rem 0 0; font-size:.8rem; color:#9fb3c8; }
+@media (max-width:860px) { .dr { grid-template-columns:1fr; grid-template-areas:"map" "legend" "board"; } .dr-map { max-width:none; } .dr-dot text { font-size:30px; } }
+@media (prefers-reduced-motion:reduce) { .dr-ring, .dr-blink .dr-core { animation:none; } }

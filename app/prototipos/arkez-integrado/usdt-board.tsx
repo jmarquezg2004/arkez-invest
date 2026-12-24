@@ -2,20 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { useLanguage } from "./language";
+import { DollarRadar, radarCountries as countries, type RadarCountry } from "./dollar-radar";
 
 // Dónde te pagan más moneda local por cada USDT hoy. Datos en vivo de CriptoYa, servidos por /api/monitor/usdt (caché de 5 minutos).
 type Quote = { id: string; name: string; p2p: boolean; bid: number; gap: number };
 type Board = { ok: true; currency: string; reference: { rate: number; label: string; source: string; date: string }; quotes: Quote[]; asOf: string; stale?: boolean };
-const countries = [
-  { id: "co", es: "Colombia", en: "Colombia" },
-  { id: "mx", es: "México", en: "Mexico" },
-  { id: "pe", es: "Perú", en: "Peru" },
-] as const;
+
 
 export function UsdtBoard() {
   const { locale } = useLanguage();
   const es = locale === "es";
-  const [country, setCountry] = useState<(typeof countries)[number]["id"]>("co");
+  const [country, setCountry] = useState<RadarCountry>("co");
   const [state, setState] = useState<{ country: string; board?: Board; error?: boolean }>({ country: "" });
   useEffect(() => {
     let alive = true;
@@ -33,11 +30,13 @@ export function UsdtBoard() {
   const lost = best && board ? (board.reference.rate - best.bid) * amount : 0;
   const time = board ? new Date(board.asOf).toLocaleTimeString(es ? "es-CO" : "en-US", { hour: "2-digit", minute: "2-digit" }) : "";
   return <section className="ub" aria-labelledby="ub-title">
-    <p className="rm-kicker">{es ? "En vivo · dólar digital (USDT)" : "Live · digital dollar (USDT)"}</p>
+    <p className="rm-kicker">{es ? "En vivo · radar del dólar en Latinoamérica" : "Live · Latin America dollar radar"}</p>
     <h2 id="ub-title">{es ? "¿Dónde te pagan más por tu dólar hoy?" : "Where do you get the most for your dollar today?"}</h2>
     <p className="ub-lede">{es
-      ? "Si te llegan dólares digitales (USDT), esta lista muestra dónde te dan más pesos por cada uno ahora mismo, ya con la comisión de cada plataforma, y cuánto queda por debajo de la tasa oficial."
-      : "If you receive digital dollars (USDT), this list shows where you get the most local currency for each one right now, after each platform's fee, and how far it sits below the official rate."}</p>
+      ? "Cada punto es un país. Pasa el cursor (o toca en el celular) para ver cuánto te pagan hoy por cada dólar digital (USDT), ya con comisiones, frente a la tasa de referencia. Al tocarlo, abajo aparecen todas sus plataformas. Se actualiza solo cada 5 minutos."
+      : "Each dot is a country. Hover (or tap on your phone) to see how much you get today for each digital dollar (USDT), after fees, versus the reference rate. Tap it to list all its platforms below. It refreshes itself every 5 minutes."}</p>
+    <DollarRadar selected={country} onSelect={setCountry} />
+    <h3 className="ub-sub" id="ub-detalle">{es ? "Todas las plataformas de " : "Every platform in "}{(countries.find((c) => c.id === country) ?? countries[0])[es ? "es" : "en"]}</h3>
     <div className="ub-tabs" role="group" aria-label={es ? "País" : "Country"}>
       {countries.map((c) => <button key={c.id} type="button" aria-pressed={country === c.id} onClick={() => setCountry(c.id)}>{es ? c.es : c.en}</button>)}
     </div>
@@ -45,11 +44,11 @@ export function UsdtBoard() {
     {!loading && state.error && <p className="ub-status" role="status">{es ? "Los precios no están disponibles en este momento. Vuelve a intentarlo en unos minutos." : "Prices are not available right now. Try again in a few minutes."}</p>}
     {board && best && <div className="ub-body">
       <div className="ub-side"><div className="ub-ref">
-        <p>{board.reference.label === "TRM oficial" ? (es ? "TRM oficial de hoy" : "Today's official TRM") : (es ? "Tasa de mercado de hoy" : "Today's market rate")}</p>
+        <p>{board.reference.label === "TRM oficial" ? (es ? "TRM oficial de hoy" : "Today's official TRM") : (es ? "Tasa de referencia de hoy" : "Today's reference rate")}</p>
         <strong>{n(board.reference.rate)} <small>{board.currency}</small></strong>
         <p className="ub-best">{es
-          ? <>Lo mejor que pagan hoy: <b>{n(best.bid)}</b> por USDT. Al cambiar US$ {amount} {lost > 0 ? "dejas de recibir" : "recibes"} unos <b>{n(Math.abs(lost), 0)} {board.currency}</b> {lost > 0 ? "frente a" : "más que con"} la tasa {board.reference.label === "TRM oficial" ? "oficial" : "de mercado"}.</>
-          : <>The best price today: <b>{n(best.bid)}</b> per USDT. Changing US${amount}, you get about <b>{n(Math.abs(lost), 0)} {board.currency}</b> {lost > 0 ? "less" : "more"} than at the {board.reference.label === "TRM oficial" ? "official" : "market"} rate.</>}</p>
+          ? <>Lo mejor que pagan hoy: <b>{n(best.bid)}</b> por USDT. Al cambiar US$ {amount} {lost > 0 ? "dejas de recibir" : "recibes"} unos <b>{n(Math.abs(lost), 0)} {board.currency}</b> {lost > 0 ? "frente a" : "más que con"} la tasa {board.reference.label === "TRM oficial" ? "oficial" : "de referencia"}.</>
+          : <>The best price today: <b>{n(best.bid)}</b> per USDT. Changing US${amount}, you get about <b>{n(Math.abs(lost), 0)} {board.currency}</b> {lost > 0 ? "less" : "more"} than at the {board.reference.label === "TRM oficial" ? "official" : "reference"} rate.</>}</p>
       </div>
       <div className="ub-how">
         <h3>{es ? "Cómo hacerlo, en 3 pasos" : "How to do it, in 3 steps"}</h3>
