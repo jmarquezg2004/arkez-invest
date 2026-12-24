@@ -51,12 +51,13 @@ import ecArt from "./ec-story.webp";
 import tsmArt from "./tsm-story.webp";
 import babaArt from "./baba-story.webp";
 import pltrArt from "./pltr-story.webp";
+import xomArt from "./xom-story.webp";
 
 const artwork: Record<string, StaticImageData> = {
   "NASDAQ:INTC": intc, "NASDAQ:NVDA": nvda, "NASDAQ:MU": mu,
   "NYSE:KO": ko, "NYSE:BB": bb, "NASDAQ:SPCX": spcx, "NYSE:TGLS": tgls, "NASDAQ:ODD": odd, "NASDAQ:TTD": ttd, "NYSE:KSS": kss, "NYSE:NU": nu, "NASDAQ:AAPL": aapl, "AMEX:SPY": spy,
   "NASDAQ:WMT": wmt, "NASDAQ:MSFT": msft, "NYSE:TT": tt, "NASDAQ:AMZN": amzn, "NASDAQ:GOOGL": googl,
-  "NASDAQ:META": metaArt, "NASDAQ:TSLA": tslaArt, "NYSE:BRK-B": brkArt, "NYSE:JPM": jpmArt, "NYSE:V": vArt, "NYSE:MA": maArt, "NASDAQ:NFLX": nflxArt, "NASDAQ:AVGO": avgoArt, "NYSE:LLY": llyArt, "NYSE:JNJ": jnjArt, "NYSE:PG": pgArt, "NASDAQ:PEP": pepArt, "NYSE:MCD": mcdArt, "NYSE:NKE": nkeArt, "NYSE:DIS": disArt, "NASDAQ:COST": costArt, "NYSE:HD": hdArt, "NASDAQ:AMD": amdArt, "NYSE:ORCL": orclArt, "NYSE:CRM": crmArt, "NASDAQ:PYPL": pyplArt, "NYSE:UBER": uberArt, "NYSE:BAC": bacArt, "NYSE:PFE": pfeArt, "NASDAQ:SBUX": sbuxArt, "NASDAQ:MELI": meliArt, "NYSE:CIB": cibArt, "NYSE:EC": ecArt, "NYSE:TSM": tsmArt, "NYSE:BABA": babaArt, "NASDAQ:PLTR": pltrArt,
+  "NASDAQ:META": metaArt, "NASDAQ:TSLA": tslaArt, "NYSE:BRK-B": brkArt, "NYSE:JPM": jpmArt, "NYSE:V": vArt, "NYSE:MA": maArt, "NASDAQ:NFLX": nflxArt, "NASDAQ:AVGO": avgoArt, "NYSE:LLY": llyArt, "NYSE:JNJ": jnjArt, "NYSE:PG": pgArt, "NASDAQ:PEP": pepArt, "NYSE:MCD": mcdArt, "NYSE:NKE": nkeArt, "NYSE:DIS": disArt, "NASDAQ:COST": costArt, "NYSE:HD": hdArt, "NASDAQ:AMD": amdArt, "NYSE:ORCL": orclArt, "NYSE:CRM": crmArt, "NASDAQ:PYPL": pyplArt, "NYSE:UBER": uberArt, "NYSE:BAC": bacArt, "NYSE:PFE": pfeArt, "NASDAQ:SBUX": sbuxArt, "NASDAQ:MELI": meliArt, "NYSE:CIB": cibArt, "NYSE:EC": ecArt, "NYSE:TSM": tsmArt, "NYSE:BABA": babaArt, "NASDAQ:PLTR": pltrArt, "NYSE:XOM": xomArt,
 };
 
 export type GeneratedCompanyStory = CompanyStoryData & { image?: string; artStyle?: string; exchange?: string };

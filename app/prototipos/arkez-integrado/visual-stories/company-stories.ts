@@ -1242,6 +1242,33 @@ const stories: Record<string, CompanyStoryData> = {
       takeaway: "Palantir earns from software contracts with governments and companies. Its AI growth is fast and its valuation demanding.",
     },
   },
+  "NYSE:XOM": {
+    source: "https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/xom-20251231.htm",
+    es: {
+      title: "¿Cómo gana dinero ExxonMobil?",
+      prompts: ["¿De dónde sale el petróleo?", "¿Qué pasa en la refinería?", "¿Qué compro yo de Exxon?", "¿Y qué viene después?"],
+      captions: [
+        "ExxonMobil busca y produce petróleo y gas en muchos países, en tierra y mar adentro. Esa es su mayor fuente de ganancia.",
+        "Refina el crudo para hacer gasolina, diésel y combustible de avión, y fabrica químicos y plásticos.",
+        "Vende combustibles y lubricantes en estaciones y a empresas. Sus resultados suben y bajan con los precios del petróleo y del gas.",
+        "Invierte en captura de carbono, hidrógeno y litio. Desde julio de 2026 la acción que cotiza es de una sociedad de Texas, con el mismo ticker XOM.",
+      ],
+      watch: ["Precio del petróleo y del gas", "Producción", "Márgenes de refinación"],
+      takeaway: "ExxonMobil gana produciendo petróleo y gas y convirtiéndolos en combustibles y químicos. El precio del crudo mueve mucho sus resultados.",
+    },
+    en: {
+      title: "How does ExxonMobil make money?",
+      prompts: ["Where does the oil come from?", "What happens at the refinery?", "What do I buy from Exxon?", "What comes next?"],
+      captions: [
+        "ExxonMobil finds and produces oil and gas in many countries, on land and offshore. That is its biggest source of profit.",
+        "It refines crude into gasoline, diesel and jet fuel, and makes chemicals and plastics.",
+        "It sells fuels and lubricants at stations and to businesses. Its results rise and fall with oil and gas prices.",
+        "It invests in carbon capture, hydrogen and lithium. Since July 2026 the listed stock belongs to a Texas company, with the same XOM ticker.",
+      ],
+      watch: ["Oil and gas prices", "Production", "Refining margins"],
+      takeaway: "ExxonMobil earns by producing oil and gas and turning them into fuels and chemicals. Crude prices move its results a lot.",
+    },
+  },
   "AMEX:SPY": {
     source: "https://www.ssga.com/us/en/intermediary/etfs/spdr-s-p-500-etf-trust-spy",
     es: {
