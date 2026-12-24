@@ -69,15 +69,17 @@ export function TradeScenarios() {
   async function askIsa() {
     if (!calc) return;
     setIsa({ state: "busy" });
-    const facts = es
-      ? `Escenario hipotético calculado por Arkez con datos oficiales: ${scenario}. ${name(buyer.iso)} importó ${money(calc.market)} de ${product.es.toLowerCase()} en ${data.year}. Arancel general ${fmt(calc.t)} %, impuesto al consumo ${fmt(calc.v)} %, flete supuesto ${freight} % del valor. US$ 100 de producto pasan de costar US$ ${fmt(calc.before, 0)} a US$ ${fmt(calc.after, 0)} al llegar (${calc.change >= 0 ? "+" : ""}${fmt(calc.change)} %). Mayores vendedores del mundo: ${calc.rivals.map((r) => `${name(r.iso)} ${fmt(r.share)} %`).join(", ")}.`
-      : `Hypothetical scenario calculated by Arkez with official data: ${scenario}. ${name(buyer.iso)} imported ${money(calc.market)} of ${product.en.toLowerCase()} in ${data.year}. General tariff ${fmt(calc.t)}%, consumption tax ${fmt(calc.v)}%, assumed freight ${freight}% of value. US$ 100 of product goes from US$ ${fmt(calc.before, 0)} to US$ ${fmt(calc.after, 0)} landed (${calc.change >= 0 ? "+" : ""}${fmt(calc.change)}%). Largest sellers worldwide: ${calc.rivals.map((r) => `${name(r.iso)} ${fmt(r.share)}%`).join(", ")}.`;
+    // El servidor acepta hasta 360 caracteres de contexto: solo las cifras clave.
+    const rivals = calc.rivals.map((r) => `${name(r.iso)} ${fmt(r.share, 0)}%`).join(", ");
+    const facts = (es
+      ? `Comercio internacional, hipotético: ${scenario}. Importa ${money(calc.market)} al año. Arancel ${fmt(calc.t)}%, IVA ${fmt(calc.v)}%. US$ 100 de producto llegan costando US$ ${fmt(calc.before, 0)} y pasarían a US$ ${fmt(calc.after, 0)}. Mayores vendedores del mundo: ${rivals}.`
+      : `International trade, hypothetical: ${scenario}. Imports ${money(calc.market)} a year. Tariff ${fmt(calc.t)}%, VAT ${fmt(calc.v)}%. US$ 100 of product lands at US$ ${fmt(calc.before, 0)} and would rise to US$ ${fmt(calc.after, 0)}. Largest sellers worldwide: ${rivals}.`).slice(0, 360);
     const question = es
-      ? "Explica en palabras sencillas qué significa este escenario para quien exporta este producto a ese país y para quien lo compra allá: qué se encarece, quién podría ganar o perder competitividad y qué preguntas debería investigar. Usa solo las cifras del contexto."
-      : "Explain in plain words what this scenario means for someone exporting this product to that country and for buyers there: what gets more expensive, who could gain or lose competitiveness and what questions they should research. Use only the figures in the context.";
+      ? "Un arancel es un impuesto a las importaciones. Explica qué significa este escenario para quien exporta ese producto a ese país y para quien lo compra allá, quién podría perder competitividad y qué preguntas investigar. Usa solo las cifras del contexto."
+      : "A tariff is a tax on imports. Explain what this scenario means for exporters of this product to that country and for buyers there, who could lose competitiveness and what to research. Use only the figures in the context.";
     try {
       const response = await fetch("/api/isa", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, locale: es ? "es" : "en", heading: es ? "Escenarios del Radar de comercio" : "Trade radar scenarios", excerpt: facts.slice(0, 1150) }),
+        body: JSON.stringify({ question, locale: es ? "es" : "en", heading: es ? "Radar de comercio: escenario de aranceles" : "Trade radar: tariff scenario", excerpt: facts }),
         signal: AbortSignal.timeout(20_000) });
       const body = await response.json().catch(() => ({}));
       if (response.ok && body.answer) return setIsa({ state: "done", text: body.answer });

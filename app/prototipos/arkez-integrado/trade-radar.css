@@ -155,7 +155,7 @@
 .ts-isa button { display:inline-flex; align-items:center; gap:.5rem; padding:.7rem 1.2rem; border:0; border-radius:999px; background:#e8b54d; color:#14110f; font:700 .95rem inherit; cursor:pointer; }
 .ts-isa button:disabled { opacity:.7; cursor:wait; }
 .ts-isa-answer { max-width:62rem; padding:1rem 1.2rem; border-left:4px solid #e8b54d; border-radius:0 10px 10px 0; background:#13263b; color:#eef3f7; }
-.ts-isa-answer b { color:#e8b54d; } .ts-isa-answer p { margin:.3rem 0 0; line-height:1.55; }
+.ts-isa-answer b { color:#e8b54d; } .ts-isa-answer p { margin:.3rem 0 0; line-height:1.55; white-space:pre-line; }
 .ts-isa-error { border-left-color:#ea7a66; }
 .ts-note { margin:0; color:#9fb1c2; font-size:.82rem; line-height:1.5; }
 @media (max-width:760px) { .ts-form, .ts-result { grid-template-columns:minmax(0,1fr); } }
