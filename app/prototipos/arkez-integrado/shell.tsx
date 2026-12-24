@@ -30,6 +30,7 @@ const menu: (MenuGroup | MenuLink)[] = [
     { label: "Calculadora de retiro", href: learnHref("calculadoras"), note: "Tu número para vivir de inversiones" },
     { label: "Calculadoras y simuladores", href: base + toolsLink.href },
     { label: "Radar Arkez", href: learnHref("radar"), note: "Tasas, rotación y laboratorio de backtesting" },
+    { label: "Radar de comercio", href: learnHref("comercio"), note: "Quién compra y quién vende cada producto" },
     { label: "Monitor y FX", href: monitorPath },
     { label: "Plataformas", href: learnHref("plataformas"), note: "Te explicamos la plataforma que uses" },
   ] }] },

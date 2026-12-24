@@ -1,0 +1,123 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import world from "./world-map.json";
+import data from "./trade-radar-data.json";
+import { useLanguage } from "./language";
+import { consultPath } from "./routes";
+
+// Radar de comercio: eliges un producto y ves en el mapa quién lo compra y quién lo vende,
+// con su participación, su crecimiento en 5 años y, para los compradores, el arancel general.
+type Tariff = { rate: number; year: number; eu: boolean } | null;
+type Row = { iso: string; value: number; share: number; growth: number | null; tariff?: Tariff };
+type Product = Omit<(typeof data.products)[number], "sellers" | "buyers"> & { sellers: Row[]; buyers: Row[] };
+type Country = { n: number | null; es: string; en: string; at: number[]; d: string };
+const countries = world as Record<string, Country>;
+const products = data.products as unknown as Product[];
+const latam = new Set(["MEX", "GTM", "SLV", "HND", "NIC", "CRI", "PAN", "COL", "VEN", "ECU", "PER", "BOL", "CHL", "ARG", "URY", "PRY", "BRA", "DOM", "CUB", "HTI", "JAM", "TTO", "GUY", "SUR", "BLZ"]);
+
+export function TradeRadar() {
+  const { locale } = useLanguage();
+  const es = locale === "es";
+  const [productId, setProductId] = useState(products[0]?.id ?? "");
+  const [side, setSide] = useState<"buyers" | "sellers">("buyers");
+  const [hover, setHover] = useState<string>();
+  const [pinned, setPinned] = useState<string>();
+  const product = products.find((p) => p.id === productId) ?? products[0];
+  const rows: Row[] = product ? product[side] : [];
+  const byIso = useMemo(() => new Map<string, Row & { rank: number }>(rows.map((r, i) => [r.iso, { ...r, rank: i + 1 }])), [rows]);
+  const max = rows[0]?.value ?? 1;
+  const name = (iso: string) => countries[iso]?.[es ? "es" : "en"] ?? iso;
+  const fmt = (v: number, d = 0) => v.toLocaleString(es ? "es-CO" : "en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const money = (v: number) => v >= 1e9 ? `US$ ${fmt(v / 1e9, 1)} ${es ? "mil M" : "B"}` : `US$ ${fmt(v / 1e6, 0)} M`;
+  if (!product) return null;
+  const top3 = rows.slice(0, 3).reduce((s, r) => s + r.share, 0);
+  const fastest = rows.filter((r) => r.growth !== null).sort((a, b) => (b.growth ?? 0) - (a.growth ?? 0))[0];
+  const latamRows = rows.filter((r) => latam.has(r.iso));
+  const shown = hover ?? pinned;
+  const card = shown && countries[shown] ? (() => {
+    const c = countries[shown]; const r = byIso.get(shown);
+    const [x, y] = c.at; const half = "min(9rem, 42vw)";
+    const style = { left: `clamp(${half}, ${x / 10}%, calc(100% - ${half}))`, top: `${y / 5}%`, transform: y < 200 ? "translate(-50%, 22px)" : undefined };
+    return <div className="tr-card" style={style} role="status">
+      <strong>{name(shown)}</strong>
+      {r ? <dl>
+        <div><dt>{side === "buyers" ? (es ? "Compró en " : "Bought in ") : (es ? "Vendió en " : "Sold in ")}{data.year}</dt><dd>{money(r.value)}</dd></div>
+        <div><dt>{es ? "Puesto en el mundo" : "World rank"}</dt><dd>{es ? `${r.rank}.º` : `#${r.rank}`}</dd></div>
+        <div><dt>{es ? "Parte del total" : "Share of total"}</dt><dd>{fmt(r.share, 1)} %</dd></div>
+        <div><dt>{es ? `Desde ${data.base}` : `Since ${data.base}`}</dt><dd className={r.growth === null ? "" : r.growth >= 0 ? "tr-up" : "tr-down"}>{r.growth === null ? (es ? "sin dato" : "no data") : `${r.growth > 0 ? "+" : ""}${fmt(r.growth, 0)} %`}</dd></div>
+        {side === "buyers" && <div><dt>{es ? "Arancel general (hasta 2024)" : "General tariff (to 2024)"}</dt><dd>{r.tariff ? `${fmt(r.tariff.rate, 1)} %` : (es ? "sin dato" : "no data")}</dd></div>}
+      </dl> : <p>{es ? `No está entre los ${rows.length} primeros.` : `Not among the top ${rows.length}.`}</p>}
+      {r && side === "buyers" && r.tariff?.eu && <p>{es ? "Arancel común de la Unión Europea." : "Common European Union tariff."}</p>}
+    </div>;
+  })() : null;
+  return <div className="tr">
+    <div className="tr-products" role="group" aria-label={es ? "Producto" : "Product"}>
+      {products.map((p) => <button key={p.id} type="button" aria-pressed={p.id === product.id} onClick={() => { setProductId(p.id); setPinned(undefined); }}>
+        <span aria-hidden="true">{p.icon}</span>{es ? p.es : p.en}
+      </button>)}
+    </div>
+    <div className="tr-side" role="group" aria-label={es ? "Qué ver" : "What to show"}>
+      <button type="button" aria-pressed={side === "buyers"} onClick={() => setSide("buyers")}>{es ? "Quién compra" : "Who buys"}</button>
+      <button type="button" aria-pressed={side === "sellers"} onClick={() => setSide("sellers")}>{es ? "Quién vende" : "Who sells"}</button>
+    </div>
+    <p className="tr-finding">{es
+      ? <>{side === "buyers" ? "El mundo importó" : "El mundo exportó"} <b>{money(side === "buyers" ? product.importTotal : product.exportTotal)}</b> en {(es ? product.es : product.en).toLowerCase()} en {data.year}. Los 3 primeros {side === "buyers" ? "compran" : "venden"} el <b>{fmt(top3, 0)} %</b>.{fastest && <> El que más creció desde {data.base}: <b>{name(fastest.iso)}</b> ({fastest.growth! > 0 ? "+" : ""}{fmt(fastest.growth!, 0)} %).</>}</>
+      : <>The world {side === "buyers" ? "imported" : "exported"} <b>{money(side === "buyers" ? product.importTotal : product.exportTotal)}</b> of {product.en.toLowerCase()} in {data.year}. The top 3 {side === "buyers" ? "buy" : "sell"} <b>{fmt(top3, 0)}%</b>.{fastest && <> Fastest growth since {data.base}: <b>{name(fastest.iso)}</b> ({fastest.growth! > 0 ? "+" : ""}{fmt(fastest.growth!, 0)}%).</>}</>}</p>
+    <div className="tr-body">
+      <div className="tr-map" onMouseLeave={() => setHover(undefined)}>
+        <svg viewBox="0 0 1000 500" role="group" aria-label={es ? `Mapa: quién ${side === "buyers" ? "compra" : "vende"} ${product.es.toLowerCase()}` : `Map: who ${side === "buyers" ? "buys" : "sells"} ${product.en.toLowerCase()}`}>
+          {Object.entries(countries).map(([iso, c]) => {
+            const r = byIso.get(iso);
+            const level = r ? 0.25 + 0.75 * Math.sqrt(r.value / max) : 0;
+            return <path key={iso} d={c.d} className={`tr-land${r ? " tr-hit" : ""}${shown === iso ? " tr-on" : ""}`} style={r ? { fillOpacity: level } : undefined}
+              onMouseEnter={() => setHover(iso)} onClick={() => setPinned(iso)} />;
+          })}
+          {rows.map((r, i) => {
+            const c = countries[r.iso]; if (!c) return null;
+            const size = 4 + 14 * Math.sqrt(r.value / max);
+            return <g key={r.iso} className={`tr-dot${latam.has(r.iso) ? " tr-latam" : ""}`} tabIndex={0} role="button"
+              aria-label={`${i + 1}. ${name(r.iso)}: ${money(r.value)}, ${fmt(r.share, 1)} %`}
+              onMouseEnter={() => setHover(r.iso)} onFocus={() => setHover(r.iso)} onBlur={() => setHover(undefined)} onClick={() => setPinned(r.iso)}>
+              <circle className="tr-hitarea" cx={c.at[0]} cy={c.at[1]} r={Math.max(size, 14)} />
+              <circle className="tr-ring" cx={c.at[0]} cy={c.at[1]} r={size * 1.6} />
+              <circle className="tr-core" cx={c.at[0]} cy={c.at[1]} r={size} />
+            </g>;
+          })}
+        </svg>
+        {card}
+      </div>
+      <div className="tr-left-end">
+        <div className="tr-cta">
+          <div>
+            <h3>{latamRows.length
+              ? (es ? `Latinoamérica en este mercado: ${latamRows.map((r) => name(r.iso)).join(", ")}` : `Latin America in this market: ${latamRows.map((r) => name(r.iso)).join(", ")}`)
+              : (es ? "Latinoamérica no aparece entre los primeros: ¿hueco o barrera?" : "Latin America is not among the leaders: a gap or a barrier?")}</h3>
+            <p>{es
+              ? `¿Quieres ${side === "buyers" ? "venderle" : "comprarle"} ${product.es.toLowerCase()} a ${name(shown ?? rows[0].iso)}? Pide un estudio de mercado con requisitos de entrada, competidores, precios y un modelo de negocio, o un prototipo de tu proyecto.`
+              : `Want to ${side === "buyers" ? "sell" : "buy"} ${product.en.toLowerCase()} ${side === "buyers" ? "to" : "from"} ${name(shown ?? rows[0].iso)}? Ask for a market study with entry requirements, competitors, prices and a business model, or a prototype of your project.`}</p>
+          </div>
+          <a className="lx-btn" href={consultPath}>{es ? "Pedir análisis o prototipo" : "Ask for an analysis or prototype"} <ArrowUpRight size={16} /></a>
+        </div>
+      </div>
+      <div className="tr-board">
+        <h3>{side === "buyers" ? (es ? "Los que más compran" : "Top buyers") : (es ? "Los que más venden" : "Top sellers")}</h3>
+        <ol>
+          {rows.map((r, i) => <li key={r.iso}>
+            <button type="button" aria-pressed={shown === r.iso} className={latam.has(r.iso) ? "tr-latam" : undefined}
+              onMouseEnter={() => setHover(r.iso)} onMouseLeave={() => setHover(undefined)} onClick={() => setPinned(r.iso)}>
+              <span className="tr-rank">{i + 1}</span><span className="tr-name">{name(r.iso)}</span>
+              <b>{money(r.value)}</b>
+              <em className={r.growth === null ? "" : r.growth >= 0 ? "tr-up" : "tr-down"}>{r.growth === null ? "—" : `${r.growth > 0 ? "+" : ""}${fmt(r.growth, 0)} %`}</em>
+            </button>
+          </li>)}
+        </ol>
+        <p className="tr-note">{es ? `Valor en dólares de ${data.year} y cambio frente a ${data.base}; el cambio incluye la variación de precios, no solo de volumen. En dorado, Latinoamérica.` : `US dollar value in ${data.year} and change versus ${data.base}; the change includes price moves, not only volume. Latin America in gold.`}</p>
+      </div>
+    </div>
+    <p className="tr-source">{es
+      ? `Fuentes: ONU Comtrade (lo que cada país reporta: ${product.reporters.buyers} compradores y ${product.reporters.sellers} vendedores en ${data.year}) y Banco Mundial WITS-TRAINS para el arancel general (nación más favorecida), el más reciente disponible. Con un tratado de libre comercio el arancel puede ser menor o cero. No incluye aranceles extraordinarios posteriores (como los aranceles adicionales de EE. UU. de 2025 y 2026) ni todos los cobros por tonelada o por cuota: confírmalos con la aduana del país. Datos preparados el ${data.built}. Es información educativa, no una recomendación de inversión ni de negocio.`
+      : `Sources: UN Comtrade (what each country reports: ${product.reporters.buyers} buyers and ${product.reporters.sellers} sellers in ${data.year}) and World Bank WITS-TRAINS for the general (most-favored-nation) tariff, the latest available. With a free trade agreement the tariff may be lower or zero. It does not include later extraordinary tariffs (such as the additional US tariffs of 2025 and 2026) or every per-ton or quota charge: confirm them with the country's customs. Data prepared on ${data.built}. Educational information, not an investment or business recommendation.`}</p>
+  </div>;
+}

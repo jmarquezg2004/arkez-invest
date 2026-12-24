@@ -219,7 +219,7 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     ...(process.env.ARKEZ_LOCAL_PREVIEW === "1" ? [
     // Las rutas antiguas (servicios, para-quien, ruta-de-aprendizaje…) ya no se exportan: el servidor las redirige.
     ...routes.filter((path) => !retiredIntegrated.includes(path)).map((path) => `/prototipos/arkez-integrado${path}`),
-    ...["biblioteca", "planes", "herramientas/plataformas", "herramientas/calculadoras", "familia", "admin", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "explore", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
+    ...["biblioteca", "planes", "herramientas/plataformas", "herramientas/calculadoras", "herramientas/radar-comercio", "familia", "admin", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "explore", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
       ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `explore/nubank/${slug}`),
     ].map((slug) => `/prototipos/arkez-integrado/${slug}/`),
     ] : []),
@@ -392,4 +392,19 @@ test("la sección Aprende publica sus páginas con avisos y sin rentabilidades p
   }
   assert.match(map, /Solo con formación/);
   assert.match(read("/prototipos/arkez-integrado/"), /lx-start-banner/);
+});
+
+test("el radar de comercio trae datos oficiales con fuente y sin recomendación", () => {
+  const data = JSON.parse(readFileSync(new URL("../app/prototipos/arkez-integrado/trade-radar-data.json", import.meta.url), "utf8"));
+  const world = JSON.parse(readFileSync(new URL("../app/prototipos/arkez-integrado/world-map.json", import.meta.url), "utf8"));
+  assert.ok(data.products.length >= 10);
+  for (const p of data.products) {
+    assert.ok(p.buyers.length >= 5 && p.sellers.length >= 5, p.id);
+    for (const r of [...p.buyers, ...p.sellers]) assert.ok(world[r.iso] && r.value > 0, `${p.id} ${r.iso}`);
+  }
+  if (process.env.ARKEZ_LOCAL_PREVIEW === "1") {
+    const html = read("/prototipos/arkez-integrado/herramientas/radar-comercio/");
+    assert.match(html, /ONU Comtrade/);
+    assert.match(html, /no una recomendación de inversión ni de negocio/);
+  }
 });
