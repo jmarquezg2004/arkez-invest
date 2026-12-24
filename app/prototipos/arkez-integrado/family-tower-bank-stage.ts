@@ -57,7 +57,7 @@ export type Pen = {
 
 export class BankShow {
   readonly root: Obj = new Group();
-  private balloon: Obj = new Group(); private night: Obj = new Group(); private bike: Obj; private sack: Obj; private umbrella: Obj = new Group();
+  private balloon: Obj = new Group(); private night: Obj = new Group(); private bike: Obj; private sack: Obj;
   private spies: { eye: Obj; beam: Obj; disc: Obj; glow: number }[] = []; private dawn = 0; private hue = new Color(); private open = 0; private wheel: Obj = new Group(); private door: Obj = new Group();
 
   constructor() {
@@ -73,7 +73,7 @@ export class BankShow {
     c.soft(1.1, 0.12, 0.12, 0, 0.92, 0, "#e8604c", 0.04).soft(0.12, 0.8, 0.12, 0.62, 0.9, 0, "#e8604c", 0.04, [0, 0, 0.3]).soft(0.9, 0.12, 0.12, -0.35, 0.68, 0, "#e8604c", 0.04, [0, 0, 0.5]).soft(0.12, 0.6, 0.12, -0.34, 0.9, 0, "#e8604c", 0.04).soft(0.5, 0.14, 0.3, -0.36, 1.24, 0, ink, 0.05).soft(0.14, 0.14, 0.8, 0.5, 1.34, 0, ink, 0.04).soft(0.7, 0.6, 0.7, -0.95, 1.36, 0, "#2f8f6b", 0.08).soft(0.72, 0.14, 0.72, -0.95, 1.46, 0, gold, 0.04);
     this.bike = new Group(); this.bike.add(c.build({ ink: true })); this.bike.visible = false;
     const s = new Kit(2); drawBank(s, "saco"); this.sack = new Group(); this.sack.add(s.build({ ink: true })); this.sack.scale.setScalar(0.72);
-    this.makeNight(); this.root.add(this.balloon, this.bike, this.sack, this.umbrella, this.night);
+    this.makeNight(); this.root.add(this.balloon, this.bike, this.sack, this.night);
   }
 
   /** Banco de noche: mostrador a la izquierda, bóveda a la derecha y tres luces espías arriba. */
@@ -102,14 +102,10 @@ export class BankShow {
       const beam = new Mesh(shape, glow()), disc = new Mesh(new RingGeometry(0.02, hall.wide, 28), glow()); disc.rotation.x = -Math.PI / 2; beam.position.copy(eye.position).add(V(0, -0.6, 0));
       this.night.add(eye, beam, disc); this.spies.push({ eye, beam, disc, glow: 0 });
     }
-    // Sombrilla con candado: tapa la clave.
-    const u = new Kit(2); for (let i = 0; i < 4; i++) u.tube([0.3, 0.75, 1.1, 1.3][i], [0.75, 1.1, 1.3, 1.36][i], [0.16, 0.18, 0.22, 0.12][i], 0, [0.62, 0.46, 0.27, 0.1][i], 0, i % 2 ? cream : "#2fb7b0", [0, 0, 0], 18);
-    u.box(0.08, 1.4, 0.08, 0, -0.4, 0, "#8a5a34").soft(0.2, 0.2, 0.2, 0, 0.78, 0, gold, 0.07).soft(0.5, 0.42, 0.14, 0, 0.3, 1.24, gold, 0.08).soft(0.34, 0.12, 0.12, 0, 0.6, 1.2, "#d5dde2", 0.04);
-    this.umbrella.add(u.build({ ink: true }));
   }
 
   start(play: BankPlay) {
-    this.root.visible = true; this.balloon.visible = play.kind === "stack"; this.night.visible = play.kind === "guard"; this.bike.visible = this.umbrella.visible = this.sack.visible = false; this.dawn = this.open = 0;
+    this.root.visible = true; this.balloon.visible = play.kind === "stack"; this.night.visible = play.kind === "guard"; this.bike.visible = this.sack.visible = false; this.dawn = this.open = 0;
     this.spies.forEach((s) => { s.glow = 0; });
   }
 
@@ -126,9 +122,10 @@ export class BankShow {
       const tuck = play.move === "swing" && !play.stage ? Math.cos(play.angle * 1.6) * 0.5 : -1.2, free = play.stage && play.flip >= 1;
       hero.armL.rotation.set(-3, 0, -0.12); hero.armR.rotation.set(-3, 0, 0.12); hero.legL.rotation.x = free ? 0 : tuck; hero.legR.rotation.x = free ? 0 : tuck * 0.6 - 0.2;
     } else {
-      const run = Math.min(1, Math.abs(play.vx) / 4), step = Math.sin(c * 14) * run * 0.8, turn = Math.sign(play.vx) * run * 1.1, hold = play.carrying || play.cover > 0;
+      const run = Math.min(1, Math.abs(play.vx) / 4), step = Math.sin(c * 14) * run * 0.8, turn = Math.sign(play.vx) * run * 1.1, hold = play.carrying;
       r.position.set(play.x, Y + Math.abs(step) * 0.08, 0); r.rotation.set(0, turn, 0); r.scale.setScalar(1);
-      hero.legL.rotation.x = step; hero.legR.rotation.x = -step; hero.armL.rotation.set(hold ? -1.25 : -step, 0, hold ? 0.25 : -0.2); hero.armR.rotation.set(play.cover > 0 ? -2.7 : hold ? -1.25 : step, 0, hold ? -0.25 : 0.2);
+      hero.legL.rotation.x = step; hero.legR.rotation.x = -step; hero.armL.rotation.set(hold ? -1.25 : -step, 0, hold ? 0.25 : -0.2); hero.armR.rotation.set(hold ? -1.25 : step, 0, hold ? -0.25 : 0.2);
+      if (play.stun > 0) { hero.body.rotation.z = Math.sin(c * 30) * 0.12 * play.stun; hero.head.rotation.x = -0.2; }
       if (play.stage) { hero.armL.rotation.set(-2.7, 0, -0.4); hero.armR.rotation.set(-2.7, 0, 0.4); }
     }
   }
@@ -168,6 +165,11 @@ export class BankShow {
     // Monedas que giran junto a la torre: una por cada $4 guardados.
     for (let i = 0; i < Math.min(16, Math.floor(play.saved / 4)); i++) { const a = c * 0.9 + (i / 16) * Math.PI * 2; coin(play.topX + Math.cos(a) * 2.7, play.top - 1.6 + Math.sin(c * 2 + i) * 0.15, Math.sin(a) * 2.2, 1.1, a * 2); }
     one.scale.setScalar(1); one.rotation.set(0, 0, 0); pen.coins.count = coins; pen.coins.instanceMatrix.needsUpdate = true;
+    // Rayo guía: gris mientras va de paso, verde cuando ya se puede soltar.
+    const ready = play.ready, y0 = play.top + 0.1, y1 = play.lift - slab.hang - slab.high; let b = 0;
+    if (play.loaded) for (let i = 0; i < 14; i++) for (const side of [-1, 1]) { const k = (i + (still ? 0 : (c * 3) % 1)) / 14; one.position.set(play.x + side * play.wide * 0.46, sky + y1 + (y0 - y1) * k, 0.9); one.rotation.set(0, 0, 0); one.scale.set(1.2, ready ? 3 : 1.6, 0.12); one.updateMatrix(); pen.bright.setColorAt(b, pen.tint.set(ready ? "#2fe08a" : "#fff3d6")); pen.bright.setMatrixAt(b++, one.matrix); }
+    pen.bright.count = b; pen.bright.instanceMatrix.needsUpdate = true; if (pen.bright.instanceColor) pen.bright.instanceColor.needsUpdate = true; one.scale.setScalar(1);
+    pen.sign(1, ready ? pen.label("suelta") : "", "#8dffcf", play.topX, play.top + 1.05, 2.4, play.shown ? 1.15 + Math.sin(c * 7) * 0.08 : 0.8);
     pen.sign(0, `${pen.label("anio")} ${play.years + 1} · ${"●".repeat(play.placed % 3)}${"○".repeat(3 - (play.placed % 3))}`, "#fffaf0", 0, play.top - 2.4, 1.5, 0.6);
     const steps = ["#ffb27d", "#ff9aa0", "#a585de", "#4b4aa5", "#2a2a6b"], at = Math.min(3.99, play.years);
     pen.scene.background.lerp(this.hue.set(steps[Math.floor(at)]), still ? 1 : 0.03); pen.scene.fog.color.copy(pen.scene.background);
@@ -181,7 +183,6 @@ export class BankShow {
     for (let i = -14; i < 15; i++) { const n = Math.floor(px / 4) + i; put(n * 4, -5 + (still ? 0 : Math.sin(c * 2 + n) * 0.16), -4, 3.96, 0.8, 22, n % 2 ? "#2fb7b0" : "#38c6bd"); }
     // Red de seguridad por debajo de todo el recorrido.
     for (let i = -5; i < 6; i++) { const n = Math.floor(px / 2.6) + i, dip = play.move === "slip" ? Math.max(0, 1 - Math.abs(n * 2.6 - px) / 4) * Math.max(0, 1 - Math.abs(play.flip - 0.45) * 6) * 0.7 : 0; put(n * 2.6, rope.net - 0.2 - dip, 0, 2.5, 0.16, 2.6, n % 2 ? "#ffd766" : "#fffaf0"); put(n * 2.6, rope.net - 0.12 - dip, 1.3, 2.6, 0.2, 0.18, "#e8604c"); }
-    const swinging = play.move === "swing" && !play.stage;
     for (let n = first; n < Math.min(rope.count, play.at + 4); n++) {
       const x = n * rope.gap, mine = n === play.at;
       put(x, 1.6, -1.9, 0.5, 14, 0.5, "#6b3a2a"); put(x, rope.top + 0.25, -0.9, 0.44, 0.36, 2.6, gold); put(x, rope.top + 0.02, 0, 0.3, 0.3, 0.3, "#e8604c");
@@ -191,13 +192,11 @@ export class BankShow {
     // Última parada.
     const goal = rope.count * rope.gap; put(goal, rope.net - 0.1, 0, 6, 0.3, 3.4, "#6fbf7d"); put(goal, -1.6, 0, 4.6, 5, 2.8, "#a5714a");
     end();
-    // Franja verde (o roja si ya hay recargo) en el arco de la cuerda.
-    let b = 0; const show = play.at < rope.count && !play.stage, late = play.overdue, lit = play.green;
-    if (show) for (let i = 0; i < 9; i++) { const a = rope.green + (i / 8) * (rope.swing - rope.green + 0.05), r = rope.long + 0.05; one.position.set(play.at * rope.gap + Math.sin(a) * r, sky + rope.top - Math.cos(a) * r, -0.5); one.rotation.set(0, 0, a); one.scale.set(2.1, 9 + (lit ? 4 : Math.sin(c * 6) * 1.2), 0.12); one.updateMatrix(); pen.bright.setColorAt(b, tint.set(late ? "#ff9a3d" : lit ? "#c8ffdf" : "#2fe08a")); pen.bright.setMatrixAt(b++, one.matrix); }
+    // Franja verde en el arco de la cuerda.
+    let b = 0; const show = play.at < rope.count && !play.stage, lit = play.green;
+    if (show) for (let i = 0; i < 9; i++) { const a = rope.green + (i / 8) * (rope.swing - rope.green + 0.05), r = rope.long + 0.05; one.position.set(play.at * rope.gap + Math.sin(a) * r, sky + rope.top - Math.cos(a) * r, -0.5); one.rotation.set(0, 0, a); one.scale.set(2.1, 9 + (lit ? 4 : Math.sin(c * 6) * 1.2), 0.12); one.updateMatrix(); pen.bright.setColorAt(b, tint.set(lit ? "#c8ffdf" : "#2fe08a")); pen.bright.setMatrixAt(b++, one.matrix); }
     pen.bright.count = b; pen.bright.instanceMatrix.needsUpdate = true; pen.bright.instanceColor.needsUpdate = true; one.scale.setScalar(1); one.rotation.set(0, 0, 0);
-    const n = Math.min(rope.count, play.at + 1), x = play.at * rope.gap;
-    pen.sign(0, show ? `${pen.label("cuota")} ${n}/${rope.count}` : "", late && swinging ? "#ffb08a" : "#fffaf0", x, rope.top + 1.1, 0.3, 0.72);
-    pen.sign(1, show ? pen.label(late ? "tarde" : "atiempo") : "", late ? "#ff9a3d" : mint, x + 4.7, rope.top - 2.1, 0.2, 0.56);
+    pen.sign(1, play.cue ? pen.label(play.cue) : "", play.cue === "salta" ? mint : "#ffe58a", play.px, play.py + 2.1, 1.6, play.shown ? 1.05 + Math.sin(c * 7) * 0.08 : 0.8); // Sobre el avatar, para que nunca quede fuera de cuadro.
     this.bike.visible = play.at >= rope.count - 2; this.bike.position.set(goal + 1.7, sky + rope.net + 0.06, 0); this.bike.rotation.y = -0.5 + (play.stage ? Math.sin(c * 3) * 0.12 : 0);
     if (play.stage && Math.random() < 0.4) pen.burst(V(goal + (Math.random() - 0.5) * 7, sky + 7, -1), 3, [gold, mint, "#ff8fc0", "#ffffff"], 3, 0.2);
   }
@@ -206,22 +205,23 @@ export class BankShow {
     const { clock: c, one, still, sky } = pen, { put, end } = this.brush(pen); this.night.position.y = sky;
     this.dawn += ((play.stage ? 1 : 0) - this.dawn) * Math.min(1, dt * 2.4);
     for (let r = 0; r < 7; r++) for (let i = 0; i < 12; i++) put(-9.9 + i * 1.8, -0.46, 4.4 - r * 1.8, 1.76, 0.9, 1.76, (r + i) % 2 ? "#6f86c4" : "#4d62a3");
+    // Zonas seguras, en verde: ahí la luz nunca llega.
+    for (const [x, w] of [[hall.pads[0] - 0.5, 2.3], [hall.pads[1], 1.35], [3.4, 2.1]]) { put(x, 0.03, 0, w, 0.08, 1.7, "#2fb76f"); put(x, 0.05, 0, w - 0.3, 0.08, 1.4, "#8de8b4"); }
     // Camino iluminado entre el mostrador y la bóveda.
     for (let i = 0; i < 9; i++) put(-3.6 + i * 0.9, 0.02, 0, 0.5, 0.06, 0.5, i / 8 < (c * 0.6) % 1.2 && i / 8 > (c * 0.6) % 1.2 - 0.25 ? "#ffe39a" : "#8ea4e0", Math.PI / 4 * 0);
     end();
     this.spies.forEach((s, i) => {
-      const l = play.lamps[i]; s.glow += ((l.on ? 1 : 0) - s.glow) * Math.min(1, dt * 12);
-      const from = s.beam.position, dx = l.x - from.x, h = from.y - 0.03, len = Math.hypot(dx, h), hot = play.carrying && play.cover === 0 && Math.abs(play.x - l.x) < 1.6;
+      const l = play.lamps[i]; s.glow += ((l.on ? 1 : l.left < 0.55 && !still ? 0.18 + Math.max(0, Math.sin(c * 26)) * 0.22 : l.left < 0.55 ? 0.3 : 0) - s.glow) * Math.min(1, dt * 16); // Parpadea antes de encenderse.
+      const from = s.beam.position, dx = l.x - from.x, h = from.y - 0.03, len = Math.hypot(dx, h), hot = play.carrying && Math.abs(play.x - l.x) < 1.6;
       s.beam.rotation.z = Math.atan2(dx, h); s.beam.scale.set(1, len, 1); s.disc.position.set(l.x, 0.06, 0); s.eye.rotation.set(0.25, 0, Math.atan2(dx, h) * 0.8); s.eye.position.y = 5.6 + this.dawn * 7 + (still ? 0 : Math.sin(c * 3 + i) * 0.06);
-      for (const m of [s.beam, s.disc]) { m.visible = s.glow > 0.02 && !play.stage; m.material.color.set(hot ? "#ff7a5e" : "#ffe06a"); } s.beam.material.opacity = 0.34 * s.glow; s.disc.material.opacity = 0.75 * s.glow;
+      for (const m of [s.beam, s.disc]) { m.visible = s.glow > 0.02 && !play.stage; m.material.color.set(hot ? "#ff5a4a" : "#ffe06a"); } s.beam.material.opacity = 0.34 * s.glow; s.disc.material.opacity = 0.75 * s.glow;
     });
     const near = play.lamps.map((l, i) => ({ l, i })).filter(({ l }) => l.on).sort((a, b) => Math.abs(a.l.x - play.x) - Math.abs(b.l.x - play.x))[0];
     pen.sign(0, play.stage ? pen.label("amanece") : near && play.carrying ? pen.label(near.l.phrase) : "", play.stage ? mint : "#ffb3a8", play.stage ? 0 : clampX(play.x * 0.55), 4.2, 1, 0.56);
-    // La clave va a la vista mientras no se tape.
-    pen.sign(1, play.carrying && play.cover === 0 ? "1 2 3 4" : "", "#ffe58a", play.x, 2.35, 0.5, 0.46);
-    pen.sign(2, pen.label("tuahorro"), "#fffaf0", hall.from, 2.5, -1.4, 0.44); pen.sign(3, `${pen.label("tucuenta")} $${play.saved}`, mint, hall.to, 3.75, -1.4, 0.5);
+    // Sobre el avatar, siempre, qué hacer ahora: ir, esperar, pasar o volver.
+    pen.sign(1, play.cue ? pen.label(play.cue) : "", play.cue === "espera" ? "#ff9a8a" : play.cue === "corre" ? mint : "#ffe58a", clampX(play.x), 2.95, 0.7, 0.62);
+    pen.sign(2, play.carrying || play.x < -2 ? "" : pen.label("tuahorro"), "#fffaf0", hall.from, 2.5, -1.4, 0.44); pen.sign(3, `${pen.label("tucuenta")} $${play.saved}`, mint, hall.to, 3.75, -1.4, 0.5);
     this.sack.visible = true; const held = play.carrying; this.sack.position.set(held ? play.x + Math.sin(Math.sign(play.vx) * Math.min(1, Math.abs(play.vx) / 4) * 1.1) * 0.62 : hall.from, sky + (held ? 0.85 : 1.62), held ? 0.58 : -1.8); this.sack.rotation.y = held ? 0 : c;
-    this.umbrella.visible = play.cover > 0; this.umbrella.position.set(play.x, sky + 2.05, 0); this.umbrella.rotation.y = Math.sin(c * 5) * 0.2; this.umbrella.scale.setScalar(Math.min(1, play.cover * 5));
     this.open += ((play.stage || play.carrying && play.x > 2 ? 1 : 0) - this.open) * Math.min(1, dt * 6); this.door.rotation.y = this.open * 1.9; this.wheel.rotation.z = c * 0.6 + this.open * 5;
     let coins = pen.coins.count; const shown = Math.min(48, play.saved);
     for (let i = 0; i < shown && coins < 140; i++) { one.position.set(1.15 + (i % 4) * 0.42, sky + 0.1 + Math.floor(i / 4) * 0.13, -2.6); one.rotation.set(Math.PI / 2, 0, i); one.scale.setScalar(0.66); one.updateMatrix(); pen.coins.setMatrixAt(coins++, one.matrix); }

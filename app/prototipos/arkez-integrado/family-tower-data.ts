@@ -10,14 +10,15 @@ export const weeklyCost = 20;
 export const weeks = 3;
 export const vaultTarget = weeklyCost * weeks;
 /** Un reto jugable por semana. */
-export type Challenge = { kind: "rain" | "tunnel" | "boss" | "carts" | "climb" | "magic" | "belt" | "serve" | "plan" | "stack" | "swing" | "guard"; name: Text; how: Text; teens?: Text; hint: Text };
+export type Challenge = { kind: "rain" | "tunnel" | "boss" | "carts" | "climb" | "magic" | "belt" | "serve" | "plan" | "stack" | "swing" | "guard"; name: Text; how: Text; teens?: Text; prize: Text; keys: readonly (readonly [string, Text])[] };
+const sides = "◀ ▶", go = T("Muévete", "Move");
 export const weekPlan: readonly Challenge[] = [
   { kind: "rain", name: T("Lluvia de monedas", "Coin storm"), how: T("Atrapa monedas para la bóveda. Cada antojo que toques te cuesta $3.", "Catch coins for the vault. Every craving you touch costs $3."),
-    hint: T("Muévete: desliza, ratón o flechas · Salta: toca o espacio", "Move: drag, mouse or arrows · Jump: tap or space") },
+    prize: T("Cada moneda atrapada: +$1", "Each coin you catch: +$1"), keys: [[sides, go], ["▲", T("Salta", "Jump")]] },
   { kind: "tunnel", name: T("Túnel de emergencias", "Emergency tunnel"), how: T("Choca con lo urgente para arreglarlo a tiempo. Esquiva los antojos.", "Crash into what's urgent to fix it in time. Dodge the cravings."),
-    hint: T("Muévete: desliza, ratón o flechas · Salta: toca o espacio", "Move: drag, mouse or arrows · Jump: tap or space") },
+    prize: T("Cada moneda: +$1", "Each coin: +$1"), keys: [[sides, go], ["▲", T("Salta", "Jump")]] },
   { kind: "boss", name: T("El Imprevisto", "The Unexpected"), how: T("Tu ahorro es tu fuerza: lánzale monedas y esquiva sus facturas.", "Your savings are your strength: throw coins at it and dodge its bills."),
-    hint: T("Muévete: desliza, ratón o flechas · Lanza: toca o espacio", "Move: drag, mouse or arrows · Throw: tap or space") },
+    prize: T("Si lo vences, suelta un botín de monedas", "Beat it and it drops a pile of coins"), keys: [[sides, go], ["▲", T("Lanza una moneda", "Throw a coin")]] },
 ];
 
 /** Piso 1: dinero del mercado y lo que conviene que sobre para la meta. */
@@ -25,13 +26,13 @@ export const purseStart = 50;
 export const purseGoal = 20;
 export const marketPlan: readonly Challenge[] = [
   { kind: "carts", name: T("Carrera de carritos", "Cart dash"), how: T("Llena tu lista: cada producto cuesta $2. Esquiva los antojos y salta las cajas.", "Fill your list: each item costs $2. Dodge the cravings and jump the boxes."),
-    hint: T("Muévete: desliza, ratón o flechas · Salta: toca o espacio", "Move: drag, mouse or arrows · Jump: tap or space") },
+    prize: T("Te quedas con lo que no gastes", "You keep what you don’t spend"), keys: [[sides, go], ["▲", T("Salta", "Jump")]] },
   { kind: "climb", name: T("Montaña de precios", "Price mountain"), how: T("Donde caes, compras. Cae siempre en el precio más bajo.", "Where you land, you buy. Always land on the lowest price."),
     teens: T("Donde caes, compras. Divide: gana el precio más bajo por unidad.", "Where you land, you buy. Do the math: the lowest price per unit wins."),
-    hint: T("Muévete: desliza, ratón o flechas · Impulso extra: toca o espacio", "Move: drag, mouse or arrows · Extra boost: tap or space") },
+    prize: T("Te quedas con lo que no gastes", "You keep what you don’t spend"), keys: [[sides, go], ["▲", T("Impulso extra", "Extra boost")]] },
   { kind: "magic", name: T("Magia de precios", "Price magic"), how: T("Mira los precios antes de que los tapen con «¡OFERTA!». Sigue la caja más barata y ábrela.", "Look at the prices before “SALE!” covers them. Follow the cheapest box and open it."),
     teens: T("Mira los precios antes de que los tapen con «¡OFERTA!». Divide y sigue la caja con el precio más bajo por unidad.", "Look at the prices before “SALE!” covers them. Do the math and follow the box with the lowest price per unit."),
-    hint: T("Párate frente a la caja: desliza, ratón o flechas · Ábrela: toca o espacio", "Stand in front of the box: drag, mouse or arrows · Open it: tap or space") },
+    prize: T("Cada caja acertada: +$6", "Each right box: +$6"), keys: [[sides, T("Escoge una caja", "Choose a box")], ["▲", T("Ábrela", "Open it")]] },
 ];
 
 /** Piso 2: con cuánto se abre el negocio y a cuánto debe haber crecido después del mal mes. */
@@ -39,23 +40,25 @@ export const shopStart = 20;
 export const shopGoal = 50;
 export const shopPlan: readonly Challenge[] = [
   { kind: "belt", name: T("Fábrica de limonada", "Lemonade factory"), how: T("Cada botella sellada es ganancia. ¿Invertir $5 en la máquina? Desde ahí ganas el doble.", "Every stamped bottle earns money. Invest $5 in the machine? From then on you earn double."),
-    hint: T("Cambia de banda: desliza, ratón o flechas · Sella: toca o espacio", "Switch belts: drag, mouse or arrows · Stamp: tap or space") },
+    prize: T("Cada botella sellada: +$1", "Each stamped bottle: +$1"), keys: [[sides, T("Cambia de banda", "Switch belts")], ["▲", T("Sella", "Stamp")]] },
   { kind: "serve", name: T("Hora pico", "Rush hour"), how: T("Hacer un vaso cuesta $1 y se vende a $3: ganas $2. No despaches a quien no va a pagar.", "A cup costs $1 to make and sells for $3: you earn $2. Don't serve anyone who won't pay."),
-    hint: T("Muévete: desliza, ratón o flechas · Despacha: toca o espacio", "Move: drag, mouse or arrows · Serve: tap or space") },
+    prize: T("Cada cliente que paga: +$2", "Each paying customer: +$2"), keys: [[sides, T("Cambia de fila", "Switch lines")], ["▲", T("Despacha", "Serve")]] },
   { kind: "plan", name: T("El mal mes", "The bad month"), how: T("Reparte lo que ganas: cuentas, ahorro e inversión. Cuando no entre dinero, tu ahorro pagará las cuentas.", "Split what you earn: bills, savings and investment. When no money comes in, your savings will pay the bills."),
-    hint: T("Párate frente a un frasco para llenarlo · En el mal mes, toca para pasar tu ahorro a las cuentas", "Stand in front of a jar to fill it · In the bad month, tap to move your savings to the bills") },
+    prize: T("Lo que inviertes crece solo", "What you invest grows by itself"), keys: [[sides, T("Escoge un frasco", "Choose a jar")], ["▲", T("Mal mes: usa tu ahorro", "Bad month: use savings")]] },
 ];
 
 /** Piso 3: con cuánto se abre la cuenta y a cuánto debe llegar. */
 export const bankStart = 30;
-export const bankGoal = 100;
+export const bankGoal = 80;
+/** Cuotas del préstamo de la bici. */
+export const payments = 10;
 export const bankPlan: readonly Challenge[] = [
-  { kind: "stack", name: T("Torre de intereses", "Interest tower"), how: T("Cada bloque es ahorro. Cada 3 bloques pasa un año y el banco te paga intereses: más torre, más intereses.", "Every block is savings. Every 3 blocks a year goes by and the bank pays you interest: more tower, more interest."),
-    hint: T("Suelta el bloque justo encima de la torre: toca o espacio", "Drop the block right on top of the tower: tap or space") },
-  { kind: "swing", name: T("Cuotas a tiempo", "Payments on time"), how: T("Un préstamo compró tu bici de reparto: gana $5 y la cuota es $2. Suéltate en lo verde y pagas a tiempo.", "A loan bought your delivery bike: it earns $5 and each payment is $2. Let go in the green and you pay on time."),
-    hint: T("Suéltate cuando estés en la zona verde: toca o espacio", "Let go when you're in the green zone: tap or space") },
-  { kind: "guard", name: T("Guarda tu clave", "Guard your PIN"), how: T("Lleva tu ahorro a la cuenta. Las luces espías quieren ver tu clave: espéralas o tápala.", "Take your savings to your account. The spy lights want to see your PIN: wait for them or cover it."),
-    hint: T("Camina: desliza, ratón o flechas · Tapa tu clave: toca o espacio", "Walk: drag, mouse or arrows · Cover your PIN: tap or space") },
+  { kind: "stack", name: T("Torre de intereses", "Interest tower"), how: T("Suelta los bloques de ahorro cuando brillen en verde. Cada 3 bloques pasa un año y el banco te paga intereses.", "Drop the savings blocks when they glow green. Every 3 blocks a year goes by and the bank pays you interest."),
+    prize: T("Cada bloque: +$2 · Cada año: intereses", "Each block: +$2 · Each year: interest"), keys: [["▼", T("Suelta el bloque", "Drop the block")]] },
+  { kind: "swing", name: T("Cuotas a tiempo", "Payments on time"), how: T("Cada cuerda es una cuota de tu bici. Espera a que se ponga verde y salta: así pagas a tiempo.", "Each rope is a payment on your bike. Wait until it turns green and jump: that means you paid on time."),
+    prize: T("Cada cuota a tiempo: +$3 · La última: +$5", "Each on-time payment: +$3 · The last one: +$5"), keys: [["▲", T("Salta a la otra cuerda", "Jump to the next rope")]] },
+  { kind: "guard", name: T("Ahorro a salvo", "Safe savings"), how: T("Lleva tu ahorro a la cuenta. Luz encendida: espera. Luz apagada: pasa. El ahorro se recoge y se guarda solo.", "Take your savings to your account. Light on: wait. Light off: go. You pick up and drop off the savings just by getting there."),
+    prize: T("Cada viaje: +$5 · Tu cuenta paga intereses", "Each trip: +$5 · Your account pays interest"), keys: [["▶", T("Lleva el ahorro", "Carry the savings")], ["◀", T("Vuelve por más", "Go back for more")]] },
 ];
 export const plans = [weekPlan, marketPlan, shopPlan, bankPlan] as const;
 /** Billetera del mercado, caja del taller y cuenta del banco: con cuánto se empieza, cuánto debe quedar y hasta dónde llega la barra. */
@@ -166,15 +169,16 @@ export const spies: readonly Item[] = [
 ];
 /** Errores del banco que no son un objeto con nombre. */
 export const stumbles: readonly Item[] = [
-  { id: "retiro", name: T("Retiro", "Withdrawal"), why: T("Cada retiro recorta tu ahorro y también los intereses que vienen.", "Every withdrawal cuts your savings and the interest still to come.") },
-  { id: "recargo", name: T("Recargo", "Late fee"), why: T("Pagar tarde suma recargos: anota la fecha de cada cuota.", "Paying late adds fees: write down each payment date.") },
-  { id: "impago", name: T("Cuota sin pagar", "Missed payment"), why: T("Dejar una cuota sin pagar daña tu historial, y otro préstamo puede salir más caro.", "Missing a payment hurts your credit history, and another loan can cost you more.") },
+  { id: "retiro", name: T("Retiro", "Withdrawal"), why: T("Mientras más tiempo dejas quieto tu ahorro, más intereses te paga.", "The longer you leave your savings alone, the more interest they earn.") },
+  { id: "recargo", name: T("Recargo", "Late fee"), why: T("Pagar a tiempo evita recargos: anota la fecha de cada cuota.", "Paying on time avoids late fees: write down each payment date.") },
+  { id: "impago", name: T("Cuota sin pagar", "Missed payment"), why: T("Prepara la cuota y págala en su fecha: así cuidas tu historial.", "Set the payment aside and pay it on its due date: that protects your credit history.") },
 ];
 /** Rótulos del banco. */
 export const bankWords: readonly { id: string; name: Text }[] = [
   { id: "anio", name: T("Año", "Year") }, { id: "intereses", name: T("de intereses", "in interest") }, { id: "exacto", name: T("¡Exacto!", "Perfect!") },
   { id: "cuota", name: T("Cuota", "Payment") }, { id: "atiempo", name: T("¡A tiempo!", "On time!") }, { id: "tarde", name: T("Tarde", "Late") }, { id: "bicitua", name: T("¡La bici es tuya!", "The bike is yours!") },
-  { id: "tuahorro", name: T("Tu ahorro", "Your savings") }, { id: "tucuenta", name: T("Tu cuenta", "Your account") }, { id: "tevieron", name: T("¡Te vieron la clave!", "They saw your PIN!") }, { id: "amanece", name: T("¡Cuenta segura!", "Account secured!") },
+  { id: "tuahorro", name: T("Tu ahorro", "Your savings") }, { id: "tucuenta", name: T("Tu cuenta", "Your account") }, { id: "tevieron", name: T("¡Te vio la luz!", "The light saw you!") },
+  { id: "suelta", name: T("▼ ¡Suelta!", "▼ Drop!") }, { id: "salta", name: T("▲ ¡Salta!", "▲ Jump!") }, { id: "espera", name: T("Espera…", "Wait…") }, { id: "corre", name: T("▶ ¡Pasa!", "▶ Go!") }, { id: "toma", name: T("◀ Ve por tu ahorro", "◀ Get your savings") }, { id: "vuelve", name: T("◀ Vuelve por más", "◀ Go back for more") }, { id: "amanece", name: T("¡Cuenta segura!", "Account secured!") },
 ];
 
 export type Surprise = { id: string; teens?: boolean; icon: string; title: Text; cost: number; talk: Text };
@@ -196,7 +200,7 @@ export const badges: Record<Badge, { icon: string; name: Text; text: Text }> = {
   paciencia: { icon: "🏆", name: T("Paciencia de oro", "Golden patience"), text: T("Dejó crecer su ahorro hasta la meta", "Let the savings grow all the way to the goal") },
   interes: { icon: "🏗️", name: T("Interés sobre interés", "Interest on interest"), text: T("Levantó una torre casi sin recortes", "Built a tower with hardly any cuts") },
   puntual: { icon: "📅", name: T("Pago puntual", "Always on time"), text: T("Pagó casi todas las cuotas en la fecha", "Made nearly every payment on the due date") },
-  clave: { icon: "🔐", name: T("Clave segura", "Safe PIN"), text: T("Guardó su ahorro sin mostrar la clave", "Put the savings away without showing the PIN") },
+  clave: { icon: "🔐", name: T("Ahorro a salvo", "Safe savings"), text: T("Llevó su ahorro a la cuenta sin caer en trampas", "Got the savings to the account without falling for tricks") },
   plazo: { icon: "⏳", name: T("Un plazo más", "One more term"), text: T("Dejó el ahorro quieto más tiempo hasta llegar", "Left the savings alone longer until they got there") },
   emprendedor: { icon: "🚀", name: T("Emprendedor", "Entrepreneur"), text: T("Hizo crecer su negocio y aguantó el mal mes", "Grew a business and made it through the bad month") },
   sello: { icon: "🍋", name: T("Buena mano", "Steady hand"), text: T("Selló el pedido casi sin dañar botellas", "Sealed the order with hardly any broken bottles") },

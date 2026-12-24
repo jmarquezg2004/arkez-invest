@@ -132,5 +132,14 @@ export function makePlane(index: number, total: number, color: string, trim: str
   plane.add(k.build({ ink: true, receive: false }));
   return plane;
 }
+/** Pista que sale de la fachada para que el avión aterrice junto al balcón. Su origen es el borde del balcón. */
+export function makeRunway(): Obj {
+  const k = new Kit(2), g = new Kit(), group = new Group();
+  k.soft(25, 0.4, 8, 0, -0.24, 4, "#50616e", 0.1).soft(25.4, 0.24, 0.4, 0, -0.1, 8, gold, 0.06).soft(25.4, 0.24, 0.4, 0, -0.1, 0.1, gold, 0.06);
+  for (let i = 0; i < 9; i++) k.box(1.5, 0.05, 0.3, -11 + i * 2.75, -0.02, 4.4, "#fffaf0");
+  for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) k.box(1.6, 0.05, 0.5, s * 11.2, -0.02, 1.6 + i * 1.35, "#fffaf0"); k.tube(0.22, 0.22, 9, s * 6.4, -2.2, 3.4, red, [1.05, 0, 0], 12); }
+  for (let i = 0; i < 10; i++) for (const z of [0.1, 8]) g.soft(0.26, 0.2, 0.26, -11.7 + i * 2.6, 0.1, z, "#8dffcf", 0.06);
+  group.add(k.build({ ink: true }), g.build({ material: glowMaterial, cast: false })); return group;
+}
 /** Aro de interés: pasar por dentro suma monedas. */
 export const ringGeometry = (): Obj => { const k = new Kit(1); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; k.soft(0.42, 0.9, 0.42, Math.cos(a) * 2, Math.sin(a) * 2, 0, i % 2 ? gold : "#fff3a6", 0.1, [0, 0, a]); } return k.build().geometry; };

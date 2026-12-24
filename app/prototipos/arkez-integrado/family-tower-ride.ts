@@ -4,7 +4,7 @@ import { type Frame, laneWidth, Rail, Track } from "./family-tower-rail.ts";
 export type Loot = "coin" | "ice" | "game";
 export type RideItem = { s: number; lane: number; high: number; kind: Loot | "block" | "green" | "ring"; taken?: boolean };
 export type RideScore = { coins: number; treats: number; games: number; flew?: boolean };
-export type RideEvent = { type: Loot | "ring" | "loop" | "crash" | "shield" | "green" | "land" | "jump" | "roll"; s: number };
+export type RideEvent = { type: Loot | "ring" | "loop" | "crash" | "shield" | "green" | "land" | "jump" | "touch" | "park"; s: number };
 export const carGap = 1.95;
 const lanes = [-1, 0, 1];
 
@@ -13,6 +13,8 @@ export const sky = { y: 3.2, near: 1.6, over: 5, out: 5, far: 12 };
 /** Media envergadura: ninguna ala puede tocar la torre. */
 export const wing = 3.3;
 export const loopSize = 3;
+/** Lo que dura bajarse en el piso. */
+export const parkTime = 2.6;
 
 /** En la vía: filas de tres para escoger una, barreras para saltar y dos oportunidades de volar, con segundo y medio entre filas. */
 export function layItems(rail: Rail, rng: () => number): RideItem[] {
@@ -37,14 +39,14 @@ export function layItems(rail: Rail, rng: () => number): RideItem[] {
 export function laySky(length: number, rng: () => number, out = 1, reach: (s: number) => number = () => 5): RideItem[] {
   const list: RideItem[] = [];
   let x = 0, y = 0;
-  for (let s = 20, n = 0; s < length - 40; n++) {
+  for (let s = 20, n = 0; s < length - 60; n++) {
     // Un tramo lleva lejos de la torre y el siguiente devuelve.
-    const nx = out * (n % 2 ? 0.4 + rng() * 0.45 : -0.1 + rng() * 0.3) * reach(s + 14), ny = (y > 0 ? -1 : 1) * (0.6 + rng() * 1.6);
+    const nx = out * (n % 2 ? 0.3 + rng() * 0.3 : rng() * 0.12) * reach(s + 21), ny = (y > 0 ? -1 : 1) * (0.6 + rng() * 1.6);
     for (let i = 0; i < 5; i++) { const k = i / 4; list.push({ s: s + i * 3.4, lane: x + (nx - x) * k, high: y + (ny - y) * k, kind: "coin" }); }
     s += 21;
     // El aro queda al final de la estela: al cruzarlo, el avión da la voltereta solo. El premio espera a la salida.
-    if (s < length - 48) { list.push({ s, lane: nx, high: ny, kind: "ring" }, { s: s + 17, lane: nx * 0.5, high: ny * 0.4, kind: n % 2 ? "ice" : "game" }); s += 22; }
-    x = nx * 0.5; y = ny * 0.4;
+    if (s < length - 66) { list.push({ s, lane: nx, high: ny, kind: "ring" }, { s: s + 17, lane: nx, high: ny * 0.6, kind: n % 2 ? "ice" : "game" }); s += 22; }
+    x = nx; y = ny * 0.6;
   }
   return list;
 }
@@ -62,7 +64,7 @@ export function flightFrom(rail: Rail, s: number): Track {
     points.push([Math.cos(from + turn * a) * r, y, Math.sin(from + turn * a) * r]);
   }
   // Aterriza paralelo al balcón, con sitio de sobra para las alas.
-  points.push([turn * 4.6, end.y + 0.3, 12.2], [-turn * 0.4, end.y, 12.1], [-turn * 5, end.y, 12.1]);
+  points.push([turn * 5.6, end.y + 0.3, 12.3], [turn * 1.6, end.y, 12.1], [-turn * 2.4, end.y, 12.1], [-turn * 6.6, end.y, 12.1]);
   return new Track(points, 0.8);
 }
 
@@ -70,7 +72,9 @@ export class Ride {
   s: number; v = 0; lane = 0; aim = 0; y = 0; vy = 0; done = false; turbo = 0; shield = false; streak = 0; flight: Track | null = null;
   /** Palanca del avión: -1 a 1 a los lados y arriba o abajo. */
   readonly stick = { x: 0, y: 0 };
-  x = 0; vx = 0; roll = 0; loop = 0; spin = 1; private stunts = 0;
+  x = 0; vx = 0; loop = 0;
+  /** Segundos desde que se detuvo en el balcón o en la pista: da tiempo a que todos se bajen. */
+  park = 0; private touched = false;
   /** Hacia dónde queda afuera: 1 si es a la derecha del avión. */
   out = 1;
   items: RideItem[]; readonly score: RideScore[];
@@ -88,7 +92,7 @@ export class Ride {
   /** Coloca algo mirando hacia adelante, a tantos metros al lado y hacia arriba de la ruta. */
   place(o: unknown, s: number, side: number, lift: number) { (this.flight && s >= 0 ? this.flight : this.rail).place(o, this.flight && s < 0 ? this.takeoff + s : s, side / laneWidth, lift); }
   /** Cuánto se puede mover el avión: poco al despegar y al aterrizar. */
-  room(s: number) { return this.flight ? Math.max(0, Math.min(1, s / 14, (this.flight.length - 12 - s) / 24)) : 0; }
+  room(s: number) { return this.flight ? Math.max(0, Math.min(1, s / 14, (this.flight.length - 30 - s) / 24)) : 0; }
 
   steer(direction: number) { if (!this.flight) this.aim = Math.max(-1, Math.min(1, this.aim + direction)); }
   /** Límites a los lados en este punto: hacia la torre poco; hacia afuera, mucho más cuando ya va alto. */
@@ -97,12 +101,9 @@ export class Ride {
     const free = this.room(s), high = Math.max(0, Math.min(1, (this.flight.at(s).p.y - 22) / 6)), above = Math.max(0, Math.min(1, (this.flight.at(s).p.y - 28) / 2)), near = (sky.near + (sky.over - sky.near) * above) * free * Math.max(0, Math.min(1, (s - 14) / 22)), far = (sky.out + (sky.far - sky.out) * high) * free;
     return this.out > 0 ? [-near, far] : [-far, near];
   }
-  /** Al cruzar un aro: vuelta completa hacia arriba y, en el siguiente, giro de costado. */
-  private stunt() {
-    if (this.roll > 0 || this.loop > 0) return;
-    if (this.stunts++ % 2) { this.roll = 1; this.spin = this.vx < 0 ? -1 : 1; this.log.push({ type: "roll", s: this.s }); } else { this.loop = 1; this.log.push({ type: "loop", s: this.s }); }
-  }
-  /** Salta en la vía. En el aire no hace falta: las piruetas salen solas en los aros. */
+  /** Todos los aros dan una vuelta completa. */
+  private stunt() { this.loop = 1; this.log.push({ type: "loop", s: this.s }); }
+  /** Salta en la vía. En el aire no hace falta: las vueltas salen solas en los aros. */
   jump() {
     if (this.done || this.flight) return;
     if (this.y > 0) return;
@@ -110,8 +111,9 @@ export class Ride {
   }
   step(dt: number): RideEvent[] {
     if (this.done) return [];
+    if (this.park) { this.park += dt; this.v = 0; if (this.park > parkTime) this.done = true; return []; }
     const { track } = this, calm = this.s > track.length - 34, wish = this.flight ? this.cruise(this.s) : this.rail.speed(this.s);
-    this.turbo = Math.max(0, this.turbo - dt); this.roll = Math.max(0, this.roll - dt * 1.3); this.loop = Math.max(0, this.loop - dt / 1.5);
+    this.turbo = Math.max(0, this.turbo - dt); this.loop = Math.max(0, this.loop - dt / 1.5);
     this.v += (wish * (this.turbo && !calm ? 1.3 : 1) - this.v) * Math.min(1, dt * 3);
     const before = this.s; this.s = Math.min(track.length, this.s + this.v * dt);
     if (this.flight) this.pilot(dt); else {
@@ -136,14 +138,19 @@ export class Ride {
       else if (item.kind === "game") { mine.games += 1; this.shield = !this.flight; this.streak = 0; }
       else { this.fly(mine); break; }
     }
-    if (this.s >= this.track.length - 1.3) this.done = true;
+    // Las ruedas tocan la pista y todavía ruedan hasta frenar.
+    if (this.flight && !this.touched && this.s > this.track.length - 11) { this.touched = true; this.log.push({ type: "touch", s: this.s }); }
+    if (this.s >= this.track.length - 1.3) { this.park = dt; this.x = this.y = this.vx = this.vy = 0; this.log.push({ type: "park", s: this.s }); }
     const out = this.log; this.log = [];
     return out;
   }
   /** Vuelo libre: la palanca da velocidad y el avión se inclina; cerca del aterrizaje vuelve solo al centro. */
   private pilot(dt: number) {
+    // Cerca de un aro, el avión se alinea solo: nadie tiene que torcer el rumbo para entrar.
+    const ring = this.items.find((i) => i.kind === "ring" && !i.taken && i.s > this.s - 0.5), near = ring ? Math.max(0, Math.min(1, (34 - ring.s + this.s) / 24)) : 0, pull = Math.min(1, dt * 5 * near), mine = 1 - near;
+    if (ring && near) { this.x += (ring.lane - this.x) * pull; this.y += (ring.high - this.y) * pull; }
     const free = this.room(this.s), [left, right] = this.sides(this.s), high = sky.y * free, k = Math.min(1, dt * 4.5), wasX = this.x, wasY = this.y;
-    this.vx += (this.stick.x * 11 - this.vx) * k; this.vy += (this.stick.y * 6.5 - this.vy) * k;
+    this.vx += (this.stick.x * 11 * mine - this.vx) * k; this.vy += (this.stick.y * 6.5 * mine - this.vy) * k;
     this.x = Math.max(left, Math.min(right, this.x + this.vx * dt)); this.y = Math.max(-high, Math.min(high, this.y + this.vy * dt));
     if (this.x <= left || this.x >= right) this.vx = (this.x - wasX) / Math.max(dt, 1e-3) * 0.5;
     if (Math.abs(this.y) >= high) this.vy = (this.y - wasY) / Math.max(dt, 1e-3) * 0.5;

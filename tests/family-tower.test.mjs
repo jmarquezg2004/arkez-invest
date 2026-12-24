@@ -323,17 +323,16 @@ test("Torre: una partida del mercado ya empezada se conserva al crecer la torre"
 // ---------- Piso 3: El Banco ----------
 const tellers = {
   quieto: () => {}, machacon: (p) => p.act(),
+  // Hace lo que dice el rótulo, y nada más.
   habil: (p) => {
-    if (p.kind === "stack") { if (p.loaded && !p.falling && Math.abs(p.x - p.topX) < 0.2) p.act(); return; }
-    if (p.kind === "swing") { if (p.green && p.angle > 0.6) p.act(); return; }
-    p.aim = p.carrying ? hall.to : hall.from; const l = p.carrying && p.lamps.find((m) => m.on && m.x > p.x - 0.7 && m.x - p.x < 1);
-    if (l && p.cover < 0.05) { if (p.ready === 1) p.act(); else p.aim = p.x - 0.5; }
+    if (p.kind === "guard") { p.aim = p.cue === "corre" ? hall.to : p.cue === "espera" ? p.x : hall.from; return; }
+    if (p.cue === "suelta" ? Math.abs(p.x - p.topX) < 0.4 : p.cue === "salta") p.act();
   },
+  // Reacciona tarde y a veces se adelanta.
   novato: (p) => {
-    const n = Math.floor(p.time * 60);
-    if (p.kind === "stack") { if (p.loaded && n % 11 === 0 && Math.abs(p.x - p.topX) < 0.8) p.act(); return; }
-    if (p.kind === "swing") { if (n % 19 === 0 && p.angle > (Math.floor(p.time) % 4 ? rope.green : 0)) p.act(); return; }
-    if (n % 25 === 0) { p.aim = p.carrying ? hall.to : hall.from; const l = p.carrying && p.lamps.find((m) => m.on && m.x > p.x - 0.5 && m.x - p.x < 1.4); if (l && Math.floor(p.time) % 3) p.act(); }
+    const n = Math.floor(p.time * 60), rash = Math.floor(p.time) % 3 === 0;
+    if (p.kind === "guard") { if (n % 25 === 0) p.aim = p.cue === "corre" || rash && p.carrying ? hall.to : p.cue === "espera" ? p.x : hall.from; return; }
+    if (n % 23 === 0 && (rash || p.cue === "suelta" || p.cue === "salta")) p.act();
   },
 };
 const bankKinds = ["stack", "swing", "guard"];
@@ -364,7 +363,7 @@ test("Banco: cuidar el ahorro llega a la meta; quedarse quieto, tocar sin mirar 
   const left = (bot) => { let ok = 0, sum = 0; const each = [0, 0, 0]; for (let seed = 1; seed <= 30; seed++) { let vault = data.bankStart; bankKinds.forEach((kind, i) => { const was = vault; vault = bot === "salta" ? new BankPlay(kind, { vault, cost: 0, mode: "kids", rng: rngOf(seed) }).skip().vault : deposit(kind, bot, { vault, seed: seed * 17 + i }).result.vault; each[i] += (vault - was) / 30; }); sum += vault; ok += vault >= data.bankGoal ? 1 : 0; } return { ok: ok / 30, mean: sum / 30, each: each.map(Math.round) }; };
   const good = left("habil"), fresh = left("novato"), still = left("quieto"), mash = left("machacon"), skip = left("salta");
   if (process.env.BALANCE) console.log({ good, fresh, still, mash, skip });
-  assert.ok(good.ok >= 0.95, JSON.stringify(good)); assert.ok(fresh.ok >= 0.35 && fresh.ok <= 0.9, JSON.stringify(fresh));
+  assert.ok(good.ok >= 0.95, JSON.stringify(good)); assert.ok(fresh.ok >= 0.8, JSON.stringify(fresh));
   assert.ok(fresh.mean > skip.mean * 1.5, JSON.stringify({ fresh, skip })); assert.ok(still.ok <= 0.05 && mash.ok <= 0.05, JSON.stringify({ still, mash }));
 });
 
@@ -378,17 +377,35 @@ test("Banco: cada reto dura menos de 40 s y sale igual en un equipo lento", () =
   }
 });
 
-test("Banco: el interés crece con lo guardado, pagar tarde cuesta y mostrar la clave cuesta", () => {
-  const paid = deposit("stack", "habil").events.filter((e) => e.type === "year").map((e) => e.amount); for (let i = 1; i < paid.length; i++) assert.ok(paid[i] >= paid[i - 1]); assert.ok(paid.at(-1) > paid[0] * 2, `${paid}`);
-  const late = deposit("swing", "quieto", { vault: 60 }); assert.ok(late.events.some((e) => e.type === "fee")); assert.equal(late.result.vault, 60 - late.result.missed.length * bank.late);
-  const play = new BankPlay("guard", { vault: 30, cost: 0, mode: "kids", rng: rngOf(3) }), seen = []; while (!play.done) { play.aim = play.carrying ? hall.to : hall.from; seen.push(...play.step(1 / 60)); } assert.ok(seen.some((e) => e.type === "seen" && e.amount === -bank.seen));
+test("Banco: el interés crece con lo guardado y ningún error resta dinero", () => {
+  const paid = deposit("stack", "habil").events.filter((e) => e.type === "year").map((e) => e.amount); for (let i = 1; i < paid.length; i++) assert.ok(paid[i] >= paid[i - 1]); assert.ok(paid.at(-1) > paid[0], `${paid}`);
+  for (const kind of bankKinds) for (const bot of Object.keys(tellers)) for (const mode of ["kids", "teens"]) for (let seed = 1; seed < 12; seed++) {
+    const { result, events } = deposit(kind, bot, { mode, seed, vault: 60 }); assert.ok(result.vault >= 60, `${kind} ${bot} ${result.vault}`); assert.ok(events.every((e) => !(e.amount < 0)), kind);
+  }
   const teens = new Set(data.spies.filter((w) => w.teens).map((w) => w.id));
   for (let seed = 1; seed < 25; seed++) { const p = new BankPlay("guard", { vault: 60, cost: 0, mode: "kids", rng: rngOf(seed) }); while (!p.done) { for (const l of p.lamps) assert.ok(!teens.has(l.phrase)); p.step(1 / 30); } }
 });
 
+test("Banco: el rótulo dice la verdad: quien pasa cuando dice «Pasa» nunca es visto, y al comienzo todo espera la tecla", () => {
+  for (const mode of ["kids", "teens"]) for (const dt of [1 / 60, 1 / 20]) for (let seed = 1; seed < 20; seed++) {
+    const { events, result } = deposit("guard", "habil", { mode, seed, dt }); assert.ok(!events.some((e) => e.type === "seen"), `${mode} ${dt}`); assert.ok(result.fixed >= 4);
+  }
+  for (const kind of ["stack", "swing"]) { const p = new BankPlay(kind, { vault: 30, cost: 0, mode: "kids", rng: rngOf(2) }); let shown = 0; for (let i = 0; i < 400; i++) { p.step(1 / 60); if (p.shown) { shown++; assert.ok(["suelta", "salta"].includes(p.cue)); } } assert.ok(shown > 60, `${kind} ${shown}`); }
+});
+
+test("Torre: quien juega gana de 1 a 3 estrellas; solo saltar deja cero", () => {
+  for (const kind of bankKinds) for (const bot of Object.keys(tellers)) { const n = game.starsOf(kind, deposit(kind, bot).result); assert.ok(n >= 1 && n <= 3); if (bot === "habil") assert.equal(n, 3, kind); }
+  assert.equal(game.starsOf("stack", new BankPlay("stack", { vault: 30, cost: 0, mode: "kids", rng: rngOf(1) }).skip()), 0);
+  for (const kinds of data.plans.slice(0, 3)) for (const { kind } of kinds) assert.equal(game.starsOf(kind, { vault: 0, treats: 9, missed: ["a", "b", "c", "d"], wrong: ["a", "b", "c", "d"], fixed: 0, won: false }), 1);
+});
+
+test("Controles: solo flechas; ninguna instrucción habla de la barra espaciadora", () => {
+  for (const plan of data.plans.flat()) { const text = JSON.stringify(plan); assert.doesNotMatch(text, /espacio|space\b|toca |tap /i, plan.kind); assert.ok(plan.keys.length && plan.keys.every(([k]) => /^[◀▶▲▼ ]+$/.test(k))); }
+});
+
 test("Torre: una partida del taller ya empezada se conserva al crecer la torre", () => {
   const t = atShop(2), v5 = { ...t, version: 5, players: t.players.map(({ account, tall, punctual, safe, waited, ...p }) => p) }, back = game.restore(JSON.stringify(v5));
-  assert.equal(back.floor, 2); assert.equal(back.version, 6); assert.equal(back.players[1].till, data.shopStart); assert.equal(back.players[1].account, 0);
+  assert.equal(back.floor, 2); assert.equal(back.version, 7); assert.equal(back.players[1].till, data.shopStart); assert.equal(back.players[1].account, 0);
   const s = atBank(2); assert.deepEqual(game.restore(JSON.stringify(s)), s);
 });
 
@@ -432,7 +449,7 @@ test("Tren: la moneda verde hace volar alrededor de la torre, sin chocar, hasta 
       const f = flightFrom(rail, from + 0.5), c = f.check(), land = f.at(f.length).p; let turn = 0;
       assert.equal(c.insideTower, 0); assert.ok(c.street > 0.5 && c.plaza > 0.5 && c.radius > 1.7, `${leg} ${calm} ${from / rail.length} ${JSON.stringify(c)}`);
       for (let s = 1; s < f.length; s++) { const a = f.at(s - 1).p, b = f.at(s).p; turn += Math.atan2(a.x * b.z - a.z * b.x, a.x * b.x + a.z * b.z); }
-      assert.ok(Math.abs(turn) > Math.PI * 2, "da al menos una vuelta"); assert.ok(Math.abs(land.y - end.y) < 0.1 && Math.abs(land.x) < 6);
+      assert.ok(Math.abs(turn) > Math.PI * 2, "da al menos una vuelta"); assert.ok(Math.abs(land.y - end.y) < 0.1 && Math.abs(land.x) < 7);
     }
   }
 });
@@ -451,5 +468,15 @@ test("Tren: en el aire el avión se aleja de la torre, da piruetas solo en los a
     }
     assert.ok(Math.abs(r.x) < 0.3 && Math.abs(r.y) < 0.3); if (x * r.out > 0) assert.ok(far > 9, `${far}`);
   }
-  const { count } = ride("vuela"); assert.ok(count("ring") >= 2); assert.equal(count("ring"), count("loop") + count("roll"));
+  const { count } = ride("vuela"); assert.ok(count("ring") >= 2); assert.equal(count("ring"), count("loop"));
+});
+
+test("Tren: sin tocar nada el avión entra a todos los aros, da la vuelta en cada uno y aterriza despacio antes de bajar a todos", () => {
+  for (const leg of [0, 1, 2, 3]) for (const calm of [0, 0.5, 1]) for (const dt of [1 / 60, 1 / 20]) for (let seed = 1; seed < 6; seed++) for (const hold of [0, 1, -1]) {
+    const r = new Ride(new Rail(calm, leg), 2, rngOf(seed)), seen = []; let t = 0, rings = 0, parked = 0;
+    while (!r.done) { assert.ok((t += dt) < 50); if (!r.flight) drivers.vuela(r); else { r.stick.x = hold; rings ||= r.items.filter((i) => i.kind === "ring").length; } if (r.park) parked += dt; seen.push(...r.step(dt).map((e) => e.type)); }
+    const n = (type) => seen.filter((e) => e === type).length;
+    assert.ok(rings >= 2 && n("ring") === rings && n("loop") === rings, `${leg} ${calm} ${dt} ${hold}: ${n("ring")}/${rings} aros, ${n("loop")} vueltas`);
+    assert.ok(n("touch") === 1 && n("park") === 1 && seen.indexOf("touch") < seen.indexOf("park") && parked > 2);
+  }
 });

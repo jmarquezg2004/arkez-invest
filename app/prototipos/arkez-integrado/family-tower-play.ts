@@ -19,8 +19,8 @@ export type Thing = {
 export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" | "jump" | "land" | "throw" | "empty" | "hit" | "wave" | "win" | "away" | "spawn"
   | "list" | "stumble" | "bargain" | "dear" | "spring" | "peek" | "lids" | "swap" | "pickit" | "found" | "fooled"
   | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "sun" | "gloom" | "pump" | "rush" | "grow" | "invest"
-  | "release" | "stack" | "slice" | "topple" | "year" | "ontime" | "tardy" | "fallen" | "grab" | "fee" | "debtfree" | "bag" | "deposit" | "interest" | "seen" | "cover" | "dawn"; x: number; y: number; z: number; amount?: number; item?: string };
-export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number };
+  | "release" | "stack" | "slice" | "topple" | "year" | "ontime" | "tardy" | "fallen" | "grab" | "fee" | "debtfree" | "bag" | "deposit" | "interest" | "seen" | "dawn"; x: number; y: number; z: number; amount?: number; item?: string };
+export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number; interest?: number };
 
 export const prices = { big: 5, want: 3, fix: 1, late: 3, bolt: 2, shot: 1 };
 export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, magic: 35, belt: 26, serve: 28, plan: 28, stack: 26, swing: 28, guard: 28 };

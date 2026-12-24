@@ -13,7 +13,7 @@ import { makeBank } from "./family-tower-bank-stage";
 import { laneWidth, makeCar, Rail } from "./family-tower-rail";
 import { Bubbles } from "./family-tower-bubbles";
 import { carGap, loopSize, Ride, type RideEvent, type RideScore } from "./family-tower-ride";
-import { barrierGeometry, makePlane, makeWorkshop, padGeometry, ringGeometry } from "./family-tower-shop";
+import { barrierGeometry, makePlane, makeRunway, makeWorkshop, padGeometry, ringGeometry } from "./family-tower-shop";
 
 export type { PlayInfo } from "./family-tower-arcade";
 export type RideInfo = { progress: number; driver: number; coins: number; treats: number; games: number; shield: boolean; turbo: boolean; flying: boolean; early: boolean; fresh: boolean };
@@ -101,7 +101,7 @@ export class TowerScene {
   private frame = 0; private last = 0; private clock = 0; private width = 1; private height = 1; private visible = true;
   private slow = 0; private quality = 0; private ratio: number;
   private rail: Rail | null = null; private railParts: { group: Obj; front: Obj } | null = null; private calm = -1; private leg = 0; private floor = 0; private halls: ({ group: Obj; lights: Obj[]; gears?: Obj[]; roof?: Obj } | null)[] = [null, null, null, null];
-  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number } = null;
+  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number; off: null | ({ p: Obj; q: Obj } | null)[]; runway: Obj | null } = null;
   private gameItems: Obj; private blockItems: Obj; private greenItems: Obj; private ringItems: Obj;
   /** Burbujas del propulsor: flotan y revientan una por una. */
   private bubbles: Bubbles;
@@ -206,21 +206,21 @@ export class TowerScene {
     object.traverse((o: Obj) => { o.geometry?.dispose(); if (o.material && !shared.has(o.material) && o.material.vertexColors === false && !o.material.map) o.material.dispose?.(); });
   }
 
-  /** Ratón: el avatar sigue al puntero. Dedo: se arrastra desde donde está. Un toque corto salta o lanza. */
+  /** Flechas del teclado o de la pantalla. Dedo: se arrastra desde donde está. Un toque corto salta o lanza. */
   private listen() {
     const { signal } = this.abort, canvas = this.canvas;
     let down: { x: number; y: number; aim: number; far: number } | null = null;
     canvas.addEventListener("pointerdown", (e) => {
-      this.sound.wake(); down = { x: e.clientX, y: e.clientY, aim: this.arcade.play?.x ?? 0, far: 0 };
-      if (this.view === "play") { try { canvas.setPointerCapture(e.pointerId); } catch {} if (e.pointerType === "mouse") { this.arcade.act(); this.fire(true); } }
+      this.sound.wake(); if (e.pointerType === "mouse") return;
+      down = { x: e.clientX, y: e.clientY, aim: this.arcade.play?.x ?? 0, far: 0 };
+      if (this.view === "play") { try { canvas.setPointerCapture(e.pointerId); } catch {} }
     }, { signal });
     canvas.addEventListener("pointermove", (e) => {
       const r = canvas.getBoundingClientRect(), play = this.arcade.play;
       this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
       if (this.view === "ride" && down && this.ride?.run.flight) { const lever = (d: number) => Math.max(-1, Math.min(1, d / 60)); down.far = Math.max(down.far, Math.hypot(e.clientX - down.x, e.clientY - down.y)); this.drag = { x: lever(e.clientX - down.x), y: lever(down.y - e.clientY) }; return; }
       if (this.view !== "play" || !play) return;
-      if (e.pointerType === "mouse") play.aim = this.pointer.x * play.half * 1.35;
-      else if (down) { down.far = Math.max(down.far, Math.hypot(e.clientX - down.x, e.clientY - down.y)); play.aim = Math.max(-play.half, Math.min(play.half, down.aim + ((e.clientX - down.x) / Math.min(r.width, 520)) * play.half * 2.6)); }
+      if (down) { down.far = Math.max(down.far, Math.hypot(e.clientX - down.x, e.clientY - down.y)); play.aim = Math.max(-play.half, Math.min(play.half, down.aim + ((e.clientX - down.x) / Math.min(r.width, 520)) * play.half * 2.6)); }
     }, { signal });
     canvas.addEventListener("pointerup", (e) => {
       this.fire(false); if (!down) return;
@@ -232,12 +232,14 @@ export class TowerScene {
       else if (this.view === "play" && e.pointerType !== "mouse" && quick) this.arcade.act();
     }, { signal });
     canvas.addEventListener("pointercancel", () => { down = null; this.drag = { x: 0, y: 0 }; this.fire(false); }, { signal });
-    const side: Record<string, number> = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }, jump = [" ", "ArrowUp", "w", "W"], tall: Record<string, number> = { ArrowUp: 1, w: 1, W: 1, ArrowDown: -1, s: -1, S: -1 };
+    const side: Record<string, number> = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }, jump = ["ArrowUp", "w", "W", "ArrowDown", "s", "S"], tall: Record<string, number> = { ArrowUp: 1, w: 1, W: 1, ArrowDown: -1, s: -1, S: -1 };
     addEventListener("keydown", (e) => {
+      // Se juega solo con las flechas; la barra espaciadora no hace nada, ni siquiera mover la página.
+      if (e.key === " " && ["play", "ride"].includes(this.view) && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); return; }
       if (this.view === "ride" && this.ride?.run.flight && (side[e.key] || tall[e.key])) { e.preventDefault(); this.keys.add(e.key); return; }
       if (this.view === "ride" && side[e.key]) this.keys.add(e.key);
-      if (this.view === "ride" && (side[e.key] || jump.includes(e.key)) && !(e.target instanceof HTMLButtonElement && e.key === " ")) { e.preventDefault(); if (!e.repeat) { if (side[e.key]) this.steer(side[e.key]); else this.jump(); } return; }
-      if (this.view !== "play" || (!side[e.key] && !jump.includes(e.key)) || (e.target instanceof HTMLButtonElement && e.key === " ")) return;
+      if (this.view === "ride" && (side[e.key] || jump.includes(e.key))) { e.preventDefault(); if (!e.repeat) { if (side[e.key]) this.steer(side[e.key]); else this.jump(); } return; }
+      if (this.view !== "play" || (!side[e.key] && !jump.includes(e.key))) return;
       e.preventDefault(); if (e.repeat) return;
       this.keys.add(e.key); if (jump.includes(e.key)) { this.arcade.act(); this.fire(true); }
     }, { signal });
@@ -252,6 +254,9 @@ export class TowerScene {
   private sides: Record<string, number> = {}; private talls: Record<string, number> = {};
   /** Botones de dirección del avión: se mantienen oprimidos. */
   lever(x: number, y: number) { this.pad = { x, y }; if (x || y) this.sound.wake(); }
+  /** Flechas de la pantalla: se mantienen oprimidas. */
+  walk(dir: number) { this.walking = dir; if (dir) this.sound.wake(); }
+  private walking = 0;
   fire(on: boolean) { if (this.arcade.play) this.arcade.play.firing = on; }
   act() { this.arcade.act(); }
 
@@ -301,7 +306,7 @@ export class TowerScene {
   /** La bóveda muestra una moneda por cada $2. */
   setVault(amount: number) { this.world.vault.setCoins(Math.min(30, Math.round(amount / 2))); }
   play(setup: ArcadeSetup) {
-    this.keys.clear(); this.view = "play"; this.arrange(); this.snap = true; this.sound.wake();
+    this.keys.clear(); this.walking = 0; this.view = "play"; this.arrange(); this.snap = true; this.sound.wake();
     return this.arcade.start(setup, this.cast, this.active).then((result) => { this.view = "room"; this.snap = true; this.arrange(); const a = this.cast[this.active]; if (a) a.cheer = 1.6; return result; });
   }
   skipPlay() { this.arcade.skip(); }
@@ -336,7 +341,7 @@ export class TowerScene {
       return { car };
     });
     this.arcade.open();
-    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random), cars, done, told: 0, begun: this.clock, path: [], jolt: 0, gone: false, flown: 0 }; this.lever(0, 0); });
+    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random), cars, done, told: 0, begun: this.clock, path: [], jolt: 0, gone: false, flown: 0, off: null, runway: null }; this.lever(0, 0); });
   }
   steer(direction: number) {
     if (!this.ride) return;
@@ -346,14 +351,16 @@ export class TowerScene {
   jump() { this.ride?.run.jump(); }
   skipRide() { if (this.ride) this.endRide(); }
   private endRide() {
-    const ride = this.ride!; this.ride = null;
+    const ride = this.ride!, parked = ride.run.done; this.ride = null;
     this.sound.rush(0);
     this.cast.forEach((a) => this.scene.add(a.root));
-    ride.cars.forEach(({ car }) => this.free(car));
+    if (ride.runway) this.free(ride.runway);
+    const spots = ride.cars.map(({ car }) => car.position.clone()); ride.cars.forEach(({ car }) => this.free(car));
     for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems]) mesh.count = 0;
     this.bubbles.clear();
     this.arcade.stopShow(); if (this.railParts) this.railParts.group.visible = true;
-    this.view = "arrived"; this.snap = true; this.arrange(); this.celebrate();
+    this.view = "arrived"; this.snap = !parked; this.arrange(); this.celebrate();
+    if (parked) for (const p of spots) this.arcade.burst(p.add(V(0, 0.6, 0)), 30, ["#cfefff", "#ffffff", "#ffd766"], 6, 0.3, 0.2);
     ride.done(ride.run.score);
   }
   private elevator(result: RideScore[]): Promise<RideScore[]> {
@@ -383,6 +390,10 @@ export class TowerScene {
     for (const e of run.step(dt)) this.reactRide(e);
     if (run.flight && !flew) ride.cars.forEach((c, i) => { const look = avatars.find((v) => v.id === this.party[i]) ?? avatars[0]; c.plane = makePlane(i, cars.length, look.bottom, look.accent); c.plane.scale.setScalar(0.01); c.car.add(c.plane); });
     ride.jolt = Math.max(0, ride.jolt - dt * 2); if (run.flight) ride.flown += dt;
+    // La pista sale de la fachada cuando el avión ya viene bajando.
+    if (run.flight && !ride.runway && run.s > run.flight.length - 95) { ride.runway = makeRunway(); ride.runway.position.set(0, run.flight.at(run.flight.length).p.y, 7.75); this.scene.add(ride.runway); }
+    if (ride.runway) ride.runway.scale.z = Math.max(0.01, smooth(Math.min(1, (run.s - run.flight!.length + 95) / 30)));
+    if (run.park) { this.arcade.wind((s) => run.at(s), run.s, 0); this.stepOff(dt); if (run.done) this.endRide(); return; }
     this.leadCar(cars[0].car, (run.lane - was) / Math.max(dt, 1e-3));
     // Los vagones de atrás pasan por donde pasó el primero: saltan, viran y dan la vuelta en el mismo punto.
     const lead = cars[0].car, { path } = ride;
@@ -397,7 +408,7 @@ export class TowerScene {
         const grow = Math.min(1, ride.flown * 1.6 - i * 0.15); c.plane.scale.setScalar(Math.max(0.01, grow < 1 ? Math.max(0, grow) * (1 + Math.sin(Math.max(0, grow) * Math.PI) * 0.35) : 1));
         const flame = c.plane.getObjectByName("flame"); if (flame) flame.scale.set(1, 1, 0.22 + Math.abs(Math.sin(this.clock * 37)) * 0.1 + (run.turbo ? 0.25 : 0));
       }
-      const a = this.cast[i], drop = -run.at(run.s - i * carGap).t.y, up = Math.max(run.loop || run.roll ? 1 : run.flight ? 0.35 + Math.abs(run.vy) * 0.08 : run.y > 0.1 ? 0.75 : 0, Math.min(1, (drop - 0.15) * 3));
+      const a = this.cast[i], drop = -run.at(run.s - i * carGap).t.y, up = Math.max(run.loop ? 1 : run.flight ? 0.35 + Math.abs(run.vy) * 0.08 : run.y > 0.1 ? 0.75 : 0, Math.min(1, (drop - 0.15) * 3));
       a.armL.rotation.x = a.armR.rotation.x = -0.9 - up * 2; a.armL.rotation.z = -up * 0.35; a.armR.rotation.z = up * 0.35;
       a.head.rotation.x = -up * 0.2; a.body.position.y = 0; a.body.rotation.z = run.flight ? run.vx * 0.02 : 0;
     });
@@ -408,7 +419,7 @@ export class TowerScene {
       this.bubbles.blow(dt, back, run.at(run.s).t, run.turbo || run.loop ? 105 : 76);
     } else if (run.turbo) this.arcade.burst(back, 2, ["#ff8fc0", "#fff1dc", "#9fe0c0"], 2.4, 0.26, 0.2);
     if (run.flight) this.bubbles.step(dt, this.clock, this.camera.position);
-    this.arcade.wind((s) => run.at(s), run.s, run.flight ? 0.7 + (run.turbo ? 0.3 : 0) : (run.v - 7) / 9);
+    this.arcade.wind((s) => run.at(s), run.s, run.flight ? (0.7 + (run.turbo ? 0.3 : 0)) * Math.min(1, Math.max(0, run.v - 5) / 9) : (run.v - 7) / 9);
     const holder = this.holder, count = { coin: 0, ice: 0, game: 0, block: 0, green: 0, ring: 0 }, meshes = { coin: this.coinItems, ice: this.treatItems, game: this.gameItems, block: this.blockItems, green: this.greenItems, ring: this.ringItems };
     for (const item of run.items) {
       if (item.s < run.s - 9 || item.s > run.s + 72 || item.taken || count[item.kind] >= meshes[item.kind].instanceMatrix.count) continue;
@@ -428,13 +439,26 @@ export class TowerScene {
     }
     if (run.done) this.endRide();
   }
+  /** Ya frenaron: cada avatar salta de su puesto al balcón, uno tras otro. */
+  private stepOff(dt: number) {
+    const { run, off, cars } = this.ride!, n = this.cast.length;
+    this.cast.forEach((a, i) => {
+      const k = Math.max(0, Math.min(1, (run.park - 0.7 - i * 0.22) / 0.8)); if (!k) return;
+      if (!off![i]) { this.scene.attach(a.root); off![i] = { p: a.root.position.clone(), q: a.root.quaternion.clone() }; this.sound.note(420 + i * 90, 0, 0.14, "sine", 0.08); }
+      const { p, q } = off![i]!; a.root.position.lerpVectors(p, V((i - (n - 1) / 2) * 1.5, 0.25 + this.floor * 4.6, 6.7), smooth(k)); a.root.position.y += Math.sin(k * Math.PI) * 1.7;
+      a.root.quaternion.slerpQuaternions(q, new Quaternion(), smooth(k)); a.legL.rotation.x = a.legR.rotation.x = -1.35 * (1 - k); a.shadow.visible = k === 1;
+      a.armL.rotation.set(-2.7, 0, -0.35); a.armR.rotation.set(-2.7, 0, 0.35); a.head.rotation.x = 0; a.body.rotation.z = 0;
+    });
+    cars.forEach((c) => { const flame = c.plane?.getObjectByName("flame"); if (flame) flame.scale.multiplyScalar(Math.max(0, 1 - dt * 5)); });
+    if (run.flight) this.bubbles.step(dt, this.clock, this.camera.position);
+  }
   /** El primer vagón: en la vía sigue su carril; en el aire se inclina, sube, baja, gira de costado y da la vuelta completa. */
   private leadCar(car: Obj, slide: number) {
     const { run } = this.ride!;
     if (!run.flight) { run.place(car, run.s, run.lane * laneWidth, 0.04 + run.y); car.rotateY(-slide * 0.07); car.rotateZ(slide * 0.05); if (run.y > 0) car.rotateX(-run.vy * 0.03); return; }
     const turn = run.loop ? (1 - run.loop) * Math.PI * 2 : 0, round = turn - Math.sin(turn) * 0.12;
     run.place(car, run.s + Math.sin(turn) * loopSize, run.x, 0.04 + run.y + (1 - Math.cos(turn)) * loopSize);
-    car.rotateY(-run.vx * 0.045); car.rotateX(-run.vy * 0.075 - round); car.rotateZ(run.vx * 0.085 + (run.roll ? run.spin * (1 - run.roll) * Math.PI * 2 : 0));
+    car.rotateY(-run.vx * 0.045); car.rotateX(-run.vy * 0.075 - round); car.rotateZ(run.vx * 0.085);
   }
   private reactRide(e: RideEvent) {
     const ride = this.ride!, { run } = ride, near = run.at(run.s + 1), at = near.p.clone().addScaledVector(near.up, 1 + (run.flight ? run.y : 0)).addScaledVector(near.right, run.flight ? run.x : run.lane * laneWidth), { sound, arcade } = this;
@@ -445,7 +469,8 @@ export class TowerScene {
     else if (e.type === "green") { sound.good(); sound.whoosh(); arcade.burst(at, 90, ["#8dff7a", "#ffe14d", "#ffffff"], 14, 0.34); arcade.wave(at, "#8dff7a", 9); arcade.wave(at, "#ffffff", 6); ride.jolt = 0.6; }
     else if (e.type === "jump") { sound.note(330, 0, 0.14, "sine", 0.08); sound.note(560, 0.06, 0.16, "sine", 0.07); }
     else if (e.type === "ring") { sound.good(); sound.coin(run.streak); arcade.burst(at, 40, ["#ffd766", "#fff3a6", "#8dff7a"], 12, 0.3); arcade.wave(at, "#ffd766", 7); arcade.say(`+3 ${this.opts.gain}`, "#ffe58a", at); }
-    else if (e.type === "roll") sound.whoosh();
+    else if (e.type === "touch") { sound.boom(); sound.note(150, 0, 0.3, "square", 0.05); ride.jolt = 0.45; for (const x of [-1, 1]) arcade.burst(run.at(run.s).p.clone().addScaledVector(run.at(run.s).right, x), 26, ["#ffffff", "#dfe6ea"], 6, 0.36, 0.2); }
+    else if (e.type === "park") { sound.rush(0); sound.good(); ride.off = this.cast.map(() => null); }
     else if (e.type === "loop") { sound.whoosh(); sound.note(260, 0, 0.5, "triangle", 0.07); sound.note(780, 0.35, 0.5, "triangle", 0.06); }
     else if (e.type === "land") { sound.note(110, 0, 0.12, "sine", 0.14); arcade.burst(run.at(run.s).p, 10, ["#ffd766", "#ffffff"], 5, 0.14); ride.jolt = Math.max(ride.jolt, 0.2); }
   }
@@ -469,14 +494,17 @@ export class TowerScene {
   }
   private stepKeys() {
     const play = this.arcade.play; if (!play) return;
-    let dir = 0; this.keys.forEach((k) => { dir += this.sides[k] ?? 0; });
+    let dir = this.walking; this.keys.forEach((k) => { dir += this.sides[k] ?? 0; });
     play.dir = Math.sign(dir);
   }
 
   private stepCamera(dt: number) {
     const cam = this.camera, aspect = cam.aspect;
     let eye: Obj, look: Obj, fov = 40, speed = 4;
-    if (this.view === "ride" && this.ride) {
+    if (this.view === "ride" && this.ride?.run.park) {
+      const y = this.floor * 4.6; cam.up.lerp(V(0, 1, 0), Math.min(1, dt * 4)).normalize();
+      eye = V(5.5, y + 6, 14 + 11 * Math.max(1, 1.05 / aspect)); look = V(0, y + 1, 9); fov = 46; speed = 2.6;
+    } else if (this.view === "ride" && this.ride) {
       const { run, cars, jolt } = this.ride, tall = aspect < 1, fly = !!run.flight, side = fly ? run.x : run.lane * laneWidth, f = run.at(run.s - 1), back = run.at(run.s - (tall ? 7 : 5.8) - cars.length * 1.1 - (fly ? 2.4 : 0)), ahead = run.at(run.s + (tall ? 3.5 : 7)), shake = Math.sin(this.clock * 61) * jolt * jolt * 0.35;
       eye = back.p.clone().addScaledVector(back.up, (fly ? 2.6 : 3.3) + cars.length * 0.35 + run.y * (fly ? 0.62 : 0.4) + shake).addScaledVector(f.right, side * (fly ? 0.62 : 0.5) + shake);
       if (!run.flight && run.s < 7) eye.addScaledVector(f.t, -(7 - run.s) * 0.8);

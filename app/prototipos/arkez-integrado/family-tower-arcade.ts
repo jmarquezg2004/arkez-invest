@@ -15,7 +15,7 @@ import { drawProduct, makeCart, makeMagicBox, makeShelf, makeTheatre } from "./f
 import type { Actor, Sound } from "./family-tower-scene";
 import { room, type VaultRoom } from "./family-tower-world";
 
-export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number; choose?: boolean; doubled?: boolean; years?: number; paid?: number; trips?: number; ready?: number };
+export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number; choose?: boolean; doubled?: boolean; years?: number; paid?: number; trips?: number; now?: boolean };
 export type Shot = { eye: Obj; look: Obj; up: Obj; fov: number; speed: number };
 export type ArcadeSetup = { kind: PlayKind; vault: number; cost: number; mode: Mode; title: string; sale: string; pack(n: number, total: number): string; label(id: string): string };
 
@@ -192,7 +192,7 @@ export class Arcade {
     if (this.play instanceof BankPlay) {
       if (!this.bankShow) { this.bankShow = new BankShow(); this.root.add(this.bankShow.root); }
       const self = this; this.pen ??= { sky: SKY, still: this.reduced, get clock() { return self.clock; }, blocks: this.tube, goods: this.goods, coins: this.coins, bright: this.dashes, one: this.spare, tint: this.tint, scene: this.scene, sign: (...a) => this.sign(...a), label: (id) => this.setup.label(id), burst: (...a) => this.burst(...a) };
-      this.bankShow.start(this.play); this.goods.count = this.dashes.count = 0; this.dashes.visible = setup.kind === "swing";
+      this.bankShow.start(this.play); this.goods.count = this.dashes.count = 0; this.dashes.visible = true;
     } else if (this.bankShow) this.bankShow.root.visible = false;
     if (["tunnel", "belt", "magic"].includes(setup.kind)) { for (let i = 0; i < 90; i++) this.dashes.setColorAt(i, this.tint.set(["#5ff0e0", "#ffd766", "#5ff0e0"][i % 3])); this.dashes.instanceColor.needsUpdate = true; }
     if (this.rig) this.rig.group.visible = setup.kind === "belt"; if (this.counter) this.counter.visible = setup.kind === "serve"; if (this.jars) this.jars.group.visible = setup.kind === "plan"; this.gloom = 0;
@@ -239,7 +239,7 @@ export class Arcade {
     if (!this.play) return;
     this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play); if (play.kind === "belt") this.factory(play, dt); if (play.kind === "serve") this.fair(); if (play.kind === "plan") this.garden(play as WorkPlay, dt); if (play.kind === "magic") this.theatre(play as MarketPlay, dt); if (play instanceof BankPlay) this.bankShow!.draw(play, this.pen!, dt); if (play.kind === "boss") this.monster(play, dt);
     this.parade.forEach((m, i) => { const a = this.clock * 0.7 + (i / this.parade.length) * Math.PI * 2; m.position.set(Math.cos(a) * 5.4, room.floor + 3.5 + Math.sin(this.clock * 2 + i) * 0.25, -1.6 + Math.sin(a) * 1.8); m.rotation.set(0, this.clock * 1.6 + i, Math.sin(this.clock * 2 + i) * 0.2); m.scale.setScalar(0.42 * pop(this.t * 1.2 - i * 0.1 + (this.stage === "in" ? 0 : 9))); });
-    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.kind === "magic" ? play.round + 1 : play.level, levels: play.kind === "magic" ? magic.rounds : play.levels, choose: play.act3 === "pick" }), ...(play instanceof WorkPlay && { doubled: play.worth > 1 }), ...(play instanceof BankPlay && { years: play.years, paid: play.at, trips: play.trips, ready: play.ready }) }); }
+    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.kind === "magic" ? play.round + 1 : play.level, levels: play.kind === "magic" ? magic.rounds : play.levels, choose: play.act3 === "pick" }), ...(play instanceof WorkPlay && { doubled: play.worth > 1 }), ...(play instanceof BankPlay && { years: play.years, paid: play.at, trips: play.trips, now: ["suelta", "salta"].includes(play.cue) }) }); }
   }
 
   // Entrada: un portal escupe al avatar, cae con onda expansiva y cuenta 3, 2, 1.
@@ -360,19 +360,18 @@ export class Arcade {
     else if (e.type === "release") { this.punch = 0.6; s.note(420, 0, 0.1, "sine", 0.07); s.whoosh(); }
     else if (e.type === "stack") { this.burst(at, 30, ["#8dffcf", "#ffd766", "#ffffff"], 8, 0.18); this.wave(at, "#8dffcf", 5, true); this.say(`${this.setup.label("exacto")} +$${e.amount}`, "#8dffcf", this.spot(e.x, e.y + 0.6, 1.4)); s.coin(Math.min(14, play.combo + 3)); s.note(110, 0, 0.12, "sine", 0.12); }
     else if (e.type === "slice") { this.burst(at, 16, ["#e8604c", "#fff3d6"], 6, 0.2); this.wave(at, "#fff3d6", 3.6, true); this.say(`+$${e.amount}`, "#ffd766", this.spot(e.x, e.y + 0.6, 1.4)); this.shake = 0.35; s.note(140, 0, 0.14, "square", 0.06); s.coin(1); }
-    else if (e.type === "topple") { this.burst(at, 34, ["#e8322c", "#50616e", "#fff3d6"], 9, 0.24); this.say(`−$${-e.amount!}`, "#ff6b5e", this.spot(e.x, e.y + 1, 1.4)); this.shake = 0.9; s.boom(); s.bad(); }
+    else if (e.type === "topple") { this.burst(at, 34, ["#e8322c", "#50616e", "#fff3d6"], 9, 0.24); this.shake = 0.6; s.boom(); }
     else if (e.type === "year") { this.slow = 0.35; this.shake = 0.4; this.burst(at, 90, ["#ffd766", "#fff0a8", "#8dffcf"], 13, 0.26); this.wave(at, "#ffd766", 9, true); this.say(`+$${e.amount} ${this.setup.label("intereses")}`, "#ffe58a", this.spot(0, e.y - 0.8, 2)); s.good(); s.whoosh(); }
     else if (e.type === "ontime") { this.burst(at, 44, ["#8dffcf", "#ffd766", "#ffffff"], 10, 0.22); this.wave(at, "#8dffcf", 4.6); this.say(`${this.setup.label("atiempo")} +$${e.amount}`, "#8dffcf", at); this.punch = 0.6; s.whoosh(); s.coin(Math.min(14, play.combo + 2)); }
     else if (e.type === "tardy") { this.burst(at, 18, ["#ff9a3d", "#fff3d6"], 7, 0.2); this.say(`${this.setup.label("tarde")} +$${e.amount}`, "#ffb25e", at); s.whoosh(); s.note(220, 0, 0.16, "square", 0.05); }
-    else if (e.type === "fee") { this.burst(at, 20, ["#e8322c", "#fffaf0"], 7, 0.2); this.say(`−$${-e.amount!}`, "#ff6b5e", at); this.shake = 0.5; s.bad(); }
-    else if (e.type === "fallen") { this.say(`−$${-e.amount!}`, "#ff6b5e", at); this.burst(at, 22, ["#e8322c", "#fff3d6"], 7, 0.2); this.shake = 0.5; s.note(500, 0, 0.5, "sine", 0.08); s.bad(); }
+    else if (e.type === "fee") { this.say(this.setup.label("tarde"), "#ffb25e", at); s.note(220, 0, 0.16, "square", 0.05); }
+    else if (e.type === "fallen") { this.say(this.setup.label("espera"), "#ffe58a", at); this.burst(at, 14, ["#fff3d6", "#ffd766"], 5, 0.18); this.shake = 0.25; s.note(500, 0, 0.5, "sine", 0.08); }
     else if (e.type === "grab") { this.burst(at, 10, ["#ffd766", "#ffffff"], 4, 0.14); s.note(620, 0, 0.08, "square", 0.04); }
     else if (e.type === "debtfree") { this.slow = 0.7; this.shake = 0.6; this.burst(at, 130, party, 14, 0.3); this.wave(at, "#ffd766", 9); this.say(`${this.setup.label("bicitua")} +$${e.amount}`, "#8dffcf", at); s.boom(); s.good(); }
     else if (e.type === "bag") { this.burst(at, 12, ["#ffd766", "#d9a465"], 5, 0.16); s.coin(2); }
     else if (e.type === "deposit") { this.burst(at, 50, ["#ffd766", "#8dffcf", "#ffffff"], 10, 0.22); this.wave(at, "#8dffcf", 4.6); this.say(`+$${e.amount}`, "#8dffcf", at); this.punch = 0.5; s.good(); s.coin(Math.min(14, play.combo + 4)); }
     else if (e.type === "interest") { this.burst(at, 26, ["#ffd766", "#fff0a8"], 7, 0.18); this.say(`+$${e.amount} ${this.setup.label("intereses")}`, "#ffe58a", at); s.coin(10); }
     else if (e.type === "seen") { this.burst(at, 44, ["#e8322c", "#ffe06a", "#ffffff"], 10, 0.22); this.wave(at, "#ff6b5e", 5); this.say(this.setup.label("tevieron"), "#ff8fa8", at); this.shake = 0.9; this.slow = 0.2; s.boom(); s.bad(); }
-    else if (e.type === "cover") { this.wave(at, "#5ff0e0", 3.4); this.burst(at, 14, ["#2fb7b0", "#ffffff"], 5, 0.16); s.note(260, 0, 0.12, "sine", 0.1); s.note(520, 0.04, 0.12, "sine", 0.06); }
     else if (e.type === "dawn") { this.slow = 0.5; this.shake = 0.5; this.burst(at, 120, ["#ffd766", "#fff0a8", "#8dffcf"], 14, 0.28); this.wave(at, "#ffd766", 10); s.good(); s.whoosh(); }
     else if (e.type === "win") { this.slow = 1; this.shake = 1; this.burst(at, 130, [...party, "#6a5bc0"], 14, 0.34); this.wave(at, "#ffcc33", 9); this.wave(at, "#ffffff", 6); s.boom(); s.good(); }
     else if (e.type === "away") { this.shake = 0.8; s.roar(); }
