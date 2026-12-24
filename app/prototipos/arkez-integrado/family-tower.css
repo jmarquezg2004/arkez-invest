@@ -1,0 +1,96 @@
+/* La Torre del Ahorro: escenario 3D y panel de decisiones. */
+.tw { --tw-ink:#1d1410; --tw-paper:#fffaf0; --tw-sand:#f0dfbd; --tw-gold:#f2b632; --tw-red:#a8322c; --tw-teal:#1f6f78; margin-top:1.25rem; color:var(--tw-ink); }
+.tw button { font:inherit; font-weight:700; cursor:pointer; min-height:2.9rem; padding:.55rem 1rem; color:var(--tw-ink); background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:.6rem; }
+.tw button:hover:not(:disabled) { background:var(--tw-sand); }
+.tw button:disabled { opacity:.45; cursor:default; }
+.tw :is(button,canvas,input):focus-visible, .tw label:has(input:focus-visible) > span { outline:3px solid var(--tw-teal); outline-offset:2px; }
+.tw h3 { margin:0; font-size:1.55rem; line-height:1.15; }
+.tw h3:focus { outline:none; }
+.tw p { margin:0; }
+.tw button.tw-main { background:var(--tw-gold); }
+.tw button.tw-main:hover:not(:disabled) { background:#ffcb57; }
+.tw button.tw-link { min-height:2.75rem; padding:0; border:0; background:none; text-decoration:underline; font-weight:600; justify-self:start; font-size:.92rem; }
+.tw-kicker { font-size:.86rem; font-weight:700; color:var(--tw-teal); }
+.tw-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.tw-row { display:flex; flex-wrap:wrap; gap:.6rem; }
+
+.tw-cover { position:relative; border:3px solid var(--tw-ink); background:var(--tw-paper); }
+.tw-cover img { display:block; width:100%; height:auto; }
+.tw-cover-card { display:grid; gap:.7rem; padding:1.2rem; }
+@media (min-width:760px) { .tw-cover-card { position:absolute; left:1.5rem; bottom:1.5rem; max-width:25rem; background:var(--tw-paper); border:3px solid var(--tw-ink); } .tw-cover-card h3 { font-size:1.9rem; } }
+
+.tw-stage { scroll-margin-top:4.6rem; display:grid; border:3px solid var(--tw-ink); background:var(--tw-paper); }
+.tw-screen { position:relative; height:min(43svh,26rem); overflow:hidden; background:#a9d8d4; border-bottom:3px solid var(--tw-ink); }
+.tw-screen canvas { will-change:transform; position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:pan-y; }
+.tw-screen canvas:focus-visible { outline-offset:-6px; }
+.tw-stage[data-view="ride"] .tw-screen { height:min(78svh,40rem); }
+.tw-stage[data-view="ride"] canvas { touch-action:none; }
+.tw-stage[data-flat] .tw-screen { height:6rem; }
+.tw-panel { display:grid; gap:.95rem; align-content:start; padding:1.1rem; min-width:0; }
+.tw-panel > * { min-width:0; }
+@media (min-width:960px) {
+  .tw-stage { grid-template-columns:minmax(0,1fr) 23rem; }
+  .tw-screen, .tw-stage[data-view="ride"] .tw-screen { height:min(80svh,43rem); border-bottom:0; border-right:3px solid var(--tw-ink); }
+  .tw-panel { max-height:min(80svh,43rem); overflow-y:auto; padding:1.3rem; }
+}
+.tw-loading { position:absolute; inset:0; display:grid; place-items:center; padding:1rem; text-align:center; font-weight:700; background:#a9d8d4; }
+
+.tw-tags { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.tw-tags button { position:absolute; left:0; top:0; opacity:0; pointer-events:auto; min-height:2.2rem; padding:.2rem .75rem; font-size:.9rem; border-radius:2rem; white-space:nowrap; }
+.tw-tags button[hidden] { display:none; }
+.tw-tags button[data-near] { background:var(--tw-gold); }
+.tw button.tw-sound { position:absolute; right:.7rem; top:.7rem; width:2.75rem; min-height:2.75rem; padding:0; border-radius:50%; }
+
+.tw-ride { position:absolute; inset:0; display:flex; flex-direction:column; pointer-events:none; padding:.7rem; }
+.tw-ride-top { display:flex; flex-wrap:wrap; gap:.4rem; padding-right:3.3rem; }
+.tw-ride-top > * { background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:2rem; padding:.3rem .75rem; font-weight:700; font-variant-numeric:tabular-nums; }
+.tw-ride-bar { height:.6rem; margin-top:.55rem; max-width:20rem; background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:1rem; overflow:hidden; }
+.tw-ride-bar i { display:block; height:100%; background:var(--tw-gold); }
+.tw-ride-pads { margin-top:auto; display:flex; justify-content:space-between; align-items:end; }
+.tw-ride-pads button { pointer-events:auto; width:4.4rem; height:4.4rem; font-size:1.5rem; border-radius:50%; }
+.tw-ride-pads button.tw-skip { width:auto; height:auto; font-size:.95rem; border-radius:2rem; }
+
+.tw-dot { display:inline-block; flex:none; width:1.15rem; height:1.15rem; border-radius:.3rem; border:2px solid var(--tw-ink); vertical-align:-.2rem; }
+.tw-turn { display:flex; align-items:center; gap:.7rem; }
+.tw-turn .tw-dot { width:2.4rem; height:2.4rem; border-radius:.55rem; }
+.tw-pocket { margin-left:auto; font-size:1.5rem; letter-spacing:.05em; }
+.tw-shelves > p { display:flex; justify-content:space-between; font-variant-numeric:tabular-nums; }
+.tw-shelves > div { display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; margin-top:.35rem; }
+.tw-shelves > div > span { position:relative; display:grid; place-items:center; height:2.1rem; border:2px solid var(--tw-ink); border-radius:.4rem; background:#e3e9e8; overflow:hidden; }
+.tw-shelves i { position:absolute; inset:0; background:var(--tw-gold); transform-origin:left; transition:transform .45s ease-out; }
+.tw-shelves small { position:relative; font-weight:700; font-size:.82rem; }
+.tw-actions, .tw-card { display:grid; gap:.65rem; }
+.tw-card { padding:1rem; background:#e3f0ee; border-radius:.7rem; }
+.tw-card.tw-alert { background:#fde3d3; }
+.tw-ask { font-size:1.15rem; font-weight:700; line-height:1.3; }
+.tw-talk { padding-top:.7rem; border-top:2px solid rgb(29 20 16 / .15); }
+.tw-party { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem .9rem; font-size:.95rem; }
+.tw-party li { display:flex; align-items:center; gap:.4rem; padding:.3rem 0; border-bottom:2px solid transparent; }
+.tw-party li[data-on] { border-color:var(--tw-gold); }
+.tw-party b { margin-left:auto; font-variant-numeric:tabular-nums; }
+.tw-check { display:flex; align-items:center; gap:.5rem; min-height:2.75rem; }
+.tw-check input { width:1.25rem; height:1.25rem; accent-color:var(--tw-teal); }
+
+.tw-setup { display:grid; gap:.9rem; }
+.tw-setup fieldset { border:0; margin:0; padding:0; min-width:0; }
+.tw-setup legend { padding:0; margin-bottom:.35rem; font-weight:700; font-size:.95rem; }
+.tw-seg, .tw-pick { display:flex; flex-wrap:wrap; gap:.4rem; }
+.tw-pick { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.tw-seg > *, .tw-pick > * { position:relative; flex:1; }
+.tw-setup label input { position:absolute; inset:0; width:100%; height:100%; opacity:0; margin:0; cursor:pointer; }
+.tw-setup label > span, .tw-who button { display:flex; align-items:center; justify-content:center; gap:.45rem; min-height:2.75rem; padding:.3rem .55rem; border:2px solid #b9a683; border-radius:.55rem; background:#fff; font-weight:600; font-size:.95rem; line-height:1.15; }
+.tw-pick label > span { justify-content:flex-start; height:100%; }
+.tw-setup label > input:checked + span, .tw .tw-who button[aria-pressed="true"] { border-color:var(--tw-ink); background:var(--tw-gold); }
+.tw-setup label > input:disabled + span { opacity:.4; }
+
+.tw-results, .tw-results ul, .tw-floors { list-style:none; margin:0; padding:0; }
+.tw-results { display:grid; gap:.8rem; }
+.tw-results > li > p { display:flex; align-items:center; gap:.45rem; }
+.tw-results > li > p span { margin-left:auto; font-variant-numeric:tabular-nums; }
+.tw-results ul { display:grid; gap:.25rem; margin-top:.35rem; font-size:.95rem; }
+.tw-floors { border-top:2px solid var(--tw-ink); font-size:.92rem; }
+.tw-floors li { display:flex; justify-content:space-between; gap:.6rem; padding:.35rem 0; border-bottom:1px solid #d9c7a2; color:#66584b; }
+.tw-floors li[data-on] { color:var(--tw-ink); font-weight:700; }
+@media (prefers-reduced-motion:reduce) { .tw-shelves i { transition:none; } }
+/* Con el juego abierto se guarda el botón de Isa: tapa los controles y un niño no debe acabar en un chat. */
+body:has(.tw-stage) .isa-launch { display:none; }

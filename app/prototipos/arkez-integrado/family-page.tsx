@@ -1,7 +1,9 @@
 import { Hero } from "./learn";
 import { FamilyGame } from "./family-game";
+import { FamilyTower } from "./family-tower";
 import heroArt from "./illustrations/canastas.webp";
 import "./family-game.css";
+import "./family-tower.css";
 
 export function FamilyPage() {
   return <main className="lx rx">
@@ -9,6 +11,12 @@ export function FamilyPage() {
       lead="Un juego para jugar con tus hijos en el celular o el computador: reciben mesada, deciden si guardan, invierten en un negocio o se dan un antojo, y llegan primero a su meta. Sin cuentas ni datos: solo la mesa y una buena conversación.">
       <div className="lx-hero-actions"><a className="lx-btn" href="#jugar">Jugar ahora</a><a className="lx-btn lx-btn-ghost" href="#padres">Cómo usarlo con tus hijos</a></div>
     </Hero>
+
+    <section className="lx-band lx-band-paper2" id="torre"><div className="container-shell">
+      <h2>La Torre del Ahorro</h2>
+      <p className="lx-sub">El juego nuevo en 3D: junten tres semanas de gastos en la bóveda, resuelvan los imprevistos y suban al siguiente piso en montaña rusa. De 1 a 4 jugadores, sin cuentas ni nombres reales.</p>
+      <FamilyTower />
+    </div></section>
 
     <section className="lx-band" id="jugar"><div className="container-shell">
       <p className="lx-kicker">2 a 4 jugadores · 20 minutos · de 7 a 17 años</p>
