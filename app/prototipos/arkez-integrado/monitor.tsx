@@ -1,5 +1,5 @@
 "use client";
-import { RemittanceMap } from "./remittance-map";
+import { UsdtBoard } from "./usdt-board";
 
 import { useEffect, useMemo, useState } from "react";
 import type { StaticImageData } from "next/image";
@@ -49,7 +49,7 @@ function Remittances() {
   const best = ranked[0]?.received || 1;
   const worst = ranked[ranked.length - 1];
   return <>
-    <div className="mx-band mx-night"><div className="container-shell"><RemittanceMap /></div></div>
+    <div className="mx-band mx-night"><div className="container-shell"><UsdtBoard /></div></div>
     <section className="mx-band" id="enviar" aria-labelledby="mx-envio">
       <div className="container-shell">
         <p className="mx-num">1 · Envíos</p>

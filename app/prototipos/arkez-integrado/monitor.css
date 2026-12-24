@@ -170,3 +170,32 @@
 @keyframes ctx-move { to { transform:translateX(-100%); } }
 @media (prefers-reduced-motion:reduce) { .ctx-row { animation:none; } .ctx-row[aria-hidden] { display:none; } .ctx-track { overflow-x:auto; mask-image:none; } }
 @media (max-width:600px) { .ctx-note small { display:none; } }
+
+/* Dónde te pagan más por tu dólar hoy (USDT en vivo) */
+.ub { --rm-gold:#e9be6b; color:#fbf4e6; }
+.ub h2 { margin:0 0 .7rem; font-size:clamp(1.8rem,3.6vw,2.7rem); line-height:1.05; color:#fbf4e6; max-width:26ch; }
+.ub-lede { margin:0 0 1.2rem; max-width:68ch; color:#d9cfbf; }
+.ub-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1.2rem; }
+.ub-tabs button { padding:.55rem 1rem; border:2px solid #e9be6b; background:transparent; color:#fbf4e6; font:700 .95rem/1 inherit; cursor:pointer; border-radius:4px; }
+.ub-tabs button[aria-pressed=true] { background:#e9be6b; color:#14110f; }
+.ub-status { color:#d9cfbf; }
+.ub-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:1.2rem 2rem; align-items:start; }
+.ub-ref { background:#081422; border:1px solid #23405e; border-radius:6px; padding:1.1rem; }
+.ub-ref p { margin:0; color:#c9d3df; }
+.ub-ref strong { display:block; margin:.2rem 0 .8rem; font:800 clamp(2rem,4vw,2.8rem)/1 ui-monospace,monospace; color:#fbf4e6; }
+.ub-ref strong small { font-size:.45em; color:#e9be6b; }
+.ub-ref .ub-best { color:#fbf4e6; line-height:1.45; }
+.ub-ref b { color:#e9be6b; }
+.ub-list { list-style:none; margin:0; padding:0; display:grid; gap:.35rem; }
+.ub-list li { display:grid; grid-template-columns:minmax(0,1fr) auto 4.4rem; gap:.8rem; align-items:center; padding:.55rem .8rem; background:#13263b; border-radius:4px; border-left:4px solid #3a5878; }
+.ub-list li[data-best] { border-left-color:#7fd1b9; background:#173247; }
+.ub-name { font-weight:700; } .ub-name small { display:block; font-weight:500; font-size:.8rem; color:#9fb3c8; }
+.ub-list b { font:800 1.05rem ui-monospace,monospace; }
+.ub-gap { text-align:right; font:700 .9rem ui-monospace,monospace; color:#7fd1b9; } .ub-gap[data-neg] { color:#ff9a9a; }
+.ub-side { display:grid; gap:1.2rem; min-width:0; }
+.ub-how { display:grid; gap:.7rem; }
+.ub-how h3 { margin:0; color:#e9be6b; font-size:1.15rem; }
+.ub-how ol { margin:0; padding-left:1.2rem; display:grid; gap:.45rem; color:#e6dccb; }
+.ub-warn { margin:0; padding:.8rem 1rem; border:1px solid #9b2c2c; border-radius:4px; background:#2a1418; color:#ffd9d9; }
+.ub-source { grid-column:1 / -1; margin:0; font-size:.8rem; color:#9fb3c8; max-width:100ch; }
+@media (max-width:760px) { .ub-body { grid-template-columns:1fr; } .ub-side { display:contents; } .ub-ref { order:-2; } .ub-list { order:-1; } .ub-list li { gap:.5rem; padding:.5rem .6rem; grid-template-columns:minmax(0,1fr) auto 3.6rem; } }

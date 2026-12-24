@@ -3,6 +3,7 @@ const integratedHome = "/prototipos/arkez-integrado/";
 const getHeadlines = createPreviewNews({ enrich: true, archive: directoryArchive });
 const getNewsPhoto = createNewsPhoto(getHeadlines, fetch, [...archivedHeadlines, ...directoryArchive]);
 const getMarket = createMarketLookup();
+const getUsdtQuotes = createUsdtQuotes();
 const getCompanyStory = createCompanyStoryHandler({ lookup: getMarket });
 // La cuenta (si la hay) define el límite diario de ISA: visitante, cuenta gratis o plan pagado.
 const askIsa = createIsaHandler({ identify: (request, env) => researchAuthConfig(env) ? researchIdentity(request, env) : Promise.resolve(null),
@@ -58,6 +59,11 @@ export default {
       const headers = new Headers(result.headers);
       for (const [name, value] of Object.entries(stagingHeaders)) headers.set(name, value);
       return new Response(request.method === "HEAD" ? null : result.body, { status: result.status, headers });
+    }
+    if (url.pathname === usdtRoot) {
+      const result = await getUsdtQuotes(url);
+      for (const [name, value] of Object.entries(stagingHeaders)) result.headers.set(name, value);
+      return request.method === "HEAD" ? new Response(null, { status: result.status, headers: result.headers }) : result;
     }
     if (url.pathname === "/api/noticias/imagen") {
       const photo = await getNewsPhoto(url, request.method);

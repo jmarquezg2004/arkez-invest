@@ -7,6 +7,7 @@ import { commonHeaders, contentPolicy, previewPolicyOptions } from "./pages-head
 
 import { companyStoryRoot, createCompanyStoryHandler } from "./preview-company-story.mjs";
 import { createMarketLookup } from "./preview-market.mjs";
+import { createUsdtQuotes, usdtRoot } from "./preview-usdt.mjs";
 import { createNewsPhoto, createPreviewNews } from "./preview-news.mjs";
 import { archivedHeadlines, directoryArchive } from "./news-archive.mjs";
 
@@ -48,7 +49,7 @@ function limiter(max) {
   };
 }
 
-export function createPreviewServer({ root = defaultRoot, now = Date.now, waitMs = 800, news = createPreviewNews({ enrich: true, archive: directoryArchive }), newsPhoto = createNewsPhoto(news, fetch, [...archivedHeadlines, ...directoryArchive]), market = createMarketLookup() } = {}) {
+export function createPreviewServer({ root = defaultRoot, now = Date.now, waitMs = 800, news = createPreviewNews({ enrich: true, archive: directoryArchive }), newsPhoto = createNewsPhoto(news, fetch, [...archivedHeadlines, ...directoryArchive]), market = createMarketLookup(), usdt = createUsdtQuotes() } = {}) {
   const companyStory = createCompanyStoryHandler({ lookup: market });
   const contactChallenges = new Map();
   const allowIssue = limiter(24);
@@ -76,6 +77,12 @@ export function createPreviewServer({ root = defaultRoot, now = Date.now, waitMs
       if (path === "/api/mercados/empresa") {
         if (request.method !== "GET") return reply(response, 405, { ok: false });
         const result = await market(new URL(request.url, origin));
+        response.writeHead(result.status, Object.fromEntries(result.headers));
+        return response.end(await result.text());
+      }
+      if (path === usdtRoot) {
+        if (request.method !== "GET") return reply(response, 405, { ok: false });
+        const result = await usdt(new URL(request.url, origin));
         response.writeHead(result.status, Object.fromEntries(result.headers));
         return response.end(await result.text());
       }
