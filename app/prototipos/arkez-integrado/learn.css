@@ -515,3 +515,30 @@
 .sk-s5 .sf-up .sf-name { fill:#0a8f6a; font-weight:800; } .sk-s5 .sf-down .sf-name { fill:#d6452f; font-weight:800; }
 .sk-s5 .sf-up .sf-small { fill:#0a8f6a; } .sk-s5 .sf-down .sf-small { fill:#d6452f; }
 .sk-s5 .sk-node rect { fill:#1a1a1a !important; }
+/* 6 · Seda */
+.sk-s6 { background:linear-gradient(180deg,#ffffff,#f6f3ee); border-radius:20px; box-shadow:0 20px 50px #14110f1f; }
+.sk-s6 .sk-ribbon { opacity:.55; } .sk-s6 .sk-ribbon.sf-flat { opacity:.28; } .sk-s6 .sk-ribbon:hover { opacity:.85; }
+.sk-s6 .sf-head { fill:#8a8178; font:600 12px system-ui,sans-serif; letter-spacing:.14em; }
+.sk-s6 .sf-name { fill:#26211c; font:500 15px system-ui,sans-serif; } .sk-s6 .sf-small { fill:#2b7a6a; font:600 12px system-ui,sans-serif; } .sk-s6 .sf-small[data-neg] { fill:#c0533f; }
+.sk-s6 .sf-up .sf-name, .sk-s6 .sf-down .sf-name { font-weight:700; }
+.sk-s6 .sk-inside { fill:#fff; font:700 12px system-ui,sans-serif; letter-spacing:.1em; }
+/* 7 · Panel de datos */
+.sk-s7 { background:#0b1626; border-radius:14px; }
+.sk-s7 .sk-ribbon { opacity:.5; } .sk-s7 .sk-ribbon.sf-flat { opacity:.2; } .sk-s7 .sk-ribbon:hover { opacity:.9; }
+.sk-s7 .sk-chip { fill:#132339; stroke:#2a4262; }
+.sk-s7 .sf-up .sk-chip { stroke:#19c39a; fill:#0f2c2b; } .sk-s7 .sf-down .sk-chip { stroke:#ff6b5b; fill:#2e1a20; }
+.sk-s7 .sf-name { fill:#eaf1fb; font:600 13.5px system-ui,sans-serif; } .sk-s7 .sf-small { fill:#19c39a; font:700 12px ui-monospace,monospace; } .sk-s7 .sf-small[data-neg] { fill:#ff6b5b; }
+.sk-s7 .sf-head { fill:#7f97b5; } .sk-s7 .sk-inside { fill:#0b1626; font:800 12px ui-monospace,monospace; letter-spacing:.12em; }
+/* 8 · Banca privada */
+.sk-s8 { background:#0a0a0a; border:1px solid #3a3020; border-radius:2px; }
+.sk-s8 .sk-ribbon { opacity:.95; } .sk-s8 .sk-ribbon.sf-flat { opacity:.9; }
+.sk-s8 .sf-head { fill:#c9a85a; font:500 13px var(--ed-display),Georgia,serif; letter-spacing:.3em; }
+.sk-s8 .sf-name { fill:#8f8676; font:400 16px var(--ed-display),Georgia,serif; } .sk-s8 .sf-small { fill:#6d6455; font:400 12px Georgia,serif; font-style:italic; }
+.sk-s8 .sf-up .sf-name, .sk-s8 .sf-down .sf-name { fill:#f3d98a; } .sk-s8 .sf-up .sf-small, .sk-s8 .sf-down .sf-small { fill:#c9a85a; }
+.sk-s8 .sk-node rect { fill:#c9a85a !important; } .sk-s8 .sk-group, .sk-s8 .sk-g0 .sk-group, .sk-s8 .sk-g2 .sk-group { fill:#c9a85a; font:500 11px Georgia,serif; letter-spacing:.25em; }
+/* 9 · Acuarela */
+.sk-s9 { background:#f7f0e1; border-radius:4px; box-shadow:inset 0 0 80px #d9c9a6; }
+.sk-s9 .sk-ribbon { opacity:.62; mix-blend-mode:multiply; } .sk-s9 .sk-ribbon.sf-flat { opacity:.35; }
+.sk-s9 .sf-head { fill:#7a2333; font:700 15px var(--ed-display),Georgia,serif; letter-spacing:.04em; text-transform:none; }
+.sk-s9 .sf-name { fill:#2a2218; font:600 16px var(--ed-display),Georgia,serif; } .sk-s9 .sf-small { fill:#2b7a78; font:600 13px Georgia,serif; } .sk-s9 .sf-small[data-neg] { fill:#b8442e; }
+.sk-s9 .sk-node rect { fill:#2a2218 !important; } .sk-s9 .sk-group, .sk-s9 .sk-g0 .sk-group, .sk-s9 .sk-g2 .sk-group { fill:#7a2333; font:italic 700 14px var(--ed-display),Georgia,serif; letter-spacing:0; text-transform:none; }

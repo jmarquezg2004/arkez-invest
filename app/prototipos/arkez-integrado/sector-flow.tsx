@@ -27,7 +27,7 @@ export function SectorFlow() {
   const [focus, setFocus] = useState<string>();
   // Prueba de estilos visuales: ?grafica=1..5 (temporal, mientras se elige uno).
   const [look, setLook] = useState(1);
-  useEffect(() => { const n = Number(new URLSearchParams(location.search).get("grafica")); if (n >= 1 && n <= 5) setLook(n); }, []);
+  useEffect(() => { const n = Number(new URLSearchParams(location.search).get("grafica")); if (n >= 1 && n <= 9) setLook(n); }, []);
   const { end } = useRadar();
   const relative = (at: number) => {
     const spy = flows(at, weeks, [["SPY", "S&P 500"]])[0]?.change ?? 0;
@@ -42,7 +42,12 @@ export function SectorFlow() {
   const tone = (s: (typeof list)[number]) => s.to < s.from ? "sf-up" : s.to > s.from ? "sf-down" : "sf-flat";
 
   // Geometría: dos columnas de nodos con 18 px entre grupos; la altura es proporcional al peso.
-  const top = 78, usable = 560, gap = 34, pad = 5, xa = 300, xb = 660, nodeW = look === 4 ? 18 : look === 5 ? 4 : 12;
+  const top = 78, usable = 560, gap = 34, pad = 5, xa = 300, xb = 660, nodeW = look === 6 || look === 7 ? 40 : look === 4 ? 18 : look === 5 || look === 8 ? 4 : 12;
+  const wide = look === 6 || look === 7;
+  // Colores de grupo por estilo (líderes, en línea, rezagados) para las cintas que van de un grupo a otro.
+  const groupColor = look === 6 ? ["#5cc8b0", "#f2c76e", "#f08a76"] : look === 7 ? ["#19c39a", "#f4b740", "#ff6b5b"]
+    : look === 8 ? ["#e7c873", "#8c7444", "#5a4526"] : ["#2b7a78", "#c9962b", "#b8442e"];
+  const chipW = (text: string) => text.length * 7.6 + 22;
   const k = (usable - gap * 2 - pad * (list.length - 3)) / total;
   const layout = (key: "from" | "to", value: "before" | "rel") => {
     const nodes: { y: number; h: number; w: number }[] = [];
@@ -99,27 +104,42 @@ export function SectorFlow() {
     <div className="sf-body">
       <svg className={`sf-svg sk sk-s${look}`} viewBox={`0 0 960 ${height}`} role="img" aria-label={label} onMouseLeave={() => setFocus(undefined)}>
         <defs>
+          <filter id="sk-paint" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" /><feDisplacementMap in="SourceGraphic" scale="7" /></filter>
+          <pattern id="sk-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1d2f47" strokeWidth="1" /></pattern>
           {list.map((s) => {
             const t = tone(s);
             const c = look === 1 ? { "sf-up": ["#1f6f73", "#1f6f73"], "sf-down": ["#b5452f", "#b5452f"], "sf-flat": ["#cfc4b1", "#cfc4b1"] }[t]
               : look === 2 ? { "sf-up": ["#00a98f", "#7cffd4"], "sf-down": ["#ff5a3c", "#ffb38a"], "sf-flat": ["#22324a", "#33476a"] }[t]
               : look === 3 ? [s.color, s.color]
               : look === 4 ? { "sf-up": ["#2f9e8f", "#2f9e8f"], "sf-down": ["#e4715f", "#e4715f"], "sf-flat": ["#e8dcc3", "#e8dcc3"] }[t]
-              : { "sf-up": ["#0a8f6a", "#0a8f6a"], "sf-down": ["#d6452f", "#d6452f"], "sf-flat": ["#e4e4e4", "#e4e4e4"] }[t];
+              : look === 5 ? { "sf-up": ["#0a8f6a", "#0a8f6a"], "sf-down": ["#d6452f", "#d6452f"], "sf-flat": ["#e4e4e4", "#e4e4e4"] }[t]
+              : look === 8 ? (t === "sf-flat" ? ["#2a2418", "#3a3020"] : t === "sf-up" ? ["#8c7444", "#f3d98a"] : ["#f3d98a", "#6b4a2a"])
+              : [groupColor[s.from], groupColor[s.to]];
             return <linearGradient key={s.id} id={`sk-${s.id}`} x1="0" x2="1"><stop offset="0" stopColor={c[0]} /><stop offset="1" stopColor={c[1]} /></linearGradient>;
           })}
         </defs>
+        {look === 7 && <rect width="960" height={height} fill="url(#sk-grid)" />}
         <text x={xa + nodeW / 2} y="26" className="sf-head" textAnchor="middle">Hace {weeks} semanas</text>
         <text x={xb + nodeW / 2} y="26" className="sf-head" textAnchor="middle">Últimas {weeks} semanas</text>
-        {list.map((s) => <path key={s.id} d={ribbon(s)} fill={`url(#sk-${s.id})`} className={`sk-ribbon ${tone(s)}${dim(s.id)}`}
+        {list.map((s) => <path key={s.id} d={ribbon(s)} fill={`url(#sk-${s.id})`} className={`sk-ribbon ${tone(s)}${dim(s.id)}`} filter={look === 9 ? "url(#sk-paint)" : undefined}
           onMouseEnter={() => setFocus(s.id)}><title>{`${s.name}: ${fmt(s.before)} → ${fmt(s.rel)} · peso ≈ ${s.w} % del S&P 500`}</title></path>)}
         {[left, right].map((side, i) => side.nodes.map((n, g) => n.h > 0 && <g key={`${i}-${g}`} className={`sk-node sk-g${g}`}>
-          <rect x={i ? xb : xa} y={n.y} width={nodeW} height={n.h} rx="3" />
-          <text x={i ? xb + nodeW + 10 : xa - 10} y={(i ? sb : sa).heads[g]} textAnchor={i ? "start" : "end"} className="sk-group">{groups[g].name} · {pct(n.w)}</text>
+          <rect x={i ? xb : xa} y={n.y} width={nodeW} height={n.h} rx={wide ? 10 : 3} style={wide ? { fill: groupColor[g] } : undefined} />
+          {wide
+            ? <text transform={`translate(${(i ? xb : xa) + nodeW / 2 + 5},${n.y + n.h / 2}) rotate(-90)`} textAnchor="middle" className="sk-group sk-inside">{n.h > 125 ? `${groups[g].name} · ${pct(n.w)}` : pct(n.w)}</text>
+            : <text x={i ? xb + nodeW + 10 : xa - 10} y={(i ? sb : sa).heads[g]} textAnchor={i ? "start" : "end"} className="sk-group">{groups[g].name} · {pct(n.w)}</text>}
         </g>))}
         {list.map((s) => <g key={s.id} className={`${tone(s)}${dim(s.id)}`} style={{ "--c": s.color } as React.CSSProperties} onMouseEnter={() => setFocus(s.id)}>
-          <text x={xa - 10} y={labelA[s.id]} textAnchor="end" className="sf-name">{s.name} <tspan className="sf-small">{fmt(s.before)}</tspan></text>
-          <text x={xb + nodeW + 10} y={labelB[s.id]} className="sf-name">{s.name} <tspan className="sf-small">{fmt(s.rel)}</tspan></text>
+          {look === 7 && <>
+            <rect x={xa - 12 - chipW(s.name + fmt(s.before))} y={labelA[s.id] - 17} width={chipW(s.name + fmt(s.before))} height="24" rx="12" className="sk-chip" />
+            <rect x={xb + nodeW + 12} y={labelB[s.id] - 17} width={chipW(s.name + fmt(s.rel))} height="24" rx="12" className="sk-chip" />
+          </>}
+          {look === 6 && <>
+            <circle cx={xa - 14} cy={labelA[s.id] - 5} r="4" className="sk-dot" style={{ fill: groupColor[s.from] }} />
+            <circle cx={xb + nodeW + 14} cy={labelB[s.id] - 5} r="4" className="sk-dot" style={{ fill: groupColor[s.to] }} />
+          </>}
+          <text x={xa - (look === 6 ? 26 : look === 7 ? 23 : 10)} y={labelA[s.id]} textAnchor="end" className="sf-name">{s.name} <tspan className="sf-small" data-neg={s.before < 0 || undefined}>{fmt(s.before)}</tspan></text>
+          <text x={xb + nodeW + (look === 6 ? 26 : look === 7 ? 23 : 10)} y={labelB[s.id]} className="sf-name">{s.name} <tspan className="sf-small" data-neg={s.rel < 0 || undefined}>{fmt(s.rel)}</tspan></text>
         </g>)}
       </svg>
       <ol className="sf-mobile">
