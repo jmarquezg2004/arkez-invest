@@ -183,10 +183,12 @@ export function BacktestLab() {
   const [gate, setGate] = useState<"idle" | "busy" | "signed-out" | "plan" | "credits" | "error">("idle");
   const { end } = useRadar();
   const [left, setLeft] = useState<number | null>(null);
-  const result = useMemo(() => ran ? backtest(...(ran.split("|").map((v, i) => i === 0 || i === 1 ? v : Number(v)) as [string, Strategy, number, number])) : null, [ran, end]);
+  // Sin prueba pagada se muestra un ejemplo gratis con los datos públicos: S&P 500, media de 30 semanas, último año.
+  const shown = ran ?? "SPY|ma30|1|10000";
+  const isExample = !ran;
+  const result = useMemo(() => backtest(...(shown.split("|").map((v, i) => i === 0 || i === 1 ? v : Number(v)) as [string, Strategy, number, number])), [shown, end]);
   const hold = useMemo(() => {
-    if (!ran) return null;
-    const [a, st, y, c] = ran.split("|");
+    const [a, st, y, c] = shown.split("|");
     return backtest(st === "rotation" ? "SPY" : a, "hold", Number(y), Number(c));
   }, [ran, end]);
   const description = strategies.find(([id]) => id === strategy)![2];
@@ -208,11 +210,11 @@ export function BacktestLab() {
       setRan(key); setGate("idle");
     } catch { setGate("error"); }
   }
-  const current = ran === key;
+  const current = ran === key || isExample;
   const runner = <div className="rx-run">
-    <button type="button" className="rx-run-button" disabled={gate === "busy" || current} onClick={() => void runTest()}>
-      {current ? "Resultado de esta prueba" : gate === "busy" ? "Calculando…" : "Probar estrategia · 2 créditos"}</button>
-    {left !== null && current && <span>Te quedan {left} créditos</span>}
+    <button type="button" className="rx-run-button" disabled={gate === "busy" || ran === key} onClick={() => void runTest()}>
+      {ran === key ? "Resultado de esta prueba" : gate === "busy" ? "Calculando…" : "Probar estrategia · 2 créditos"}</button>
+    {left !== null && ran === key && <span>Te quedan {left} créditos</span>}
     {gate === "signed-out" && <p role="status">El laboratorio es para los planes Básico y Plus. Entra con tu cuenta. <a href={"/api/research/cuenta/google?consent=0&volver=" + encodeURIComponent(base + "/radar/#laboratorio")}>Entrar con Google</a></p>}
     {gate === "plan" && <p role="status">El laboratorio es para los planes Básico y Plus. <a href={base + "/planes/#planes"}>Ver planes</a></p>}
     {gate === "credits" && <p role="status">No te alcanzan los créditos para esta prueba. <a href={base + "/planes/#planes"}>Ver planes</a></p>}
@@ -250,6 +252,7 @@ export function BacktestLab() {
     {form}
     <p className="rx-desc">{description}</p>
     {runner}
+    {isExample && <p className="rx-example"><b>Ejemplo gratis:</b> 10.000 USD en el S&P 500 con la media de 30 semanas durante el último año. Elige tu activo, estrategia y periodo, y pruébalo por 2 créditos.</p>}
     <div className="rx-result" data-current={current || undefined} data-won={won || undefined}>
       <div className="rx-verdict"><span>{won ? "Ganadora" : "Perdedora"}</span><strong>{pct(result.totalReturn)}</strong>
         <em>{beat ? "Mejor" : "Peor"} que comprar y mantener ({pct(hold.totalReturn)})</em></div>

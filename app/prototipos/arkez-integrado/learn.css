@@ -484,3 +484,4 @@
 .sk-group { fill:#e9be6b; font:700 12px ui-monospace,monospace; letter-spacing:.08em; text-transform:uppercase; }
 .sk-g0 .sk-group { fill:#7fd1b9; } .sk-g2 .sk-group { fill:#ff9a8a; }
 .sf-mobile small { display:block; font-size:.75rem; color:#5c534b; }
+.rx-example { margin:1rem 0 .6rem; padding:.6rem .85rem; border-left:4px solid #e9be6b; background:#fbf4e6; font-size:.95rem; }
