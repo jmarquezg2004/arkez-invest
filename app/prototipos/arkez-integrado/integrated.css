@@ -296,3 +296,4 @@ body:has(.ai-preview) > :is(.site-header,.site-footer) { display:none; }
 .ai-disclosure { flex-basis:100%; max-width:110ch; margin:.2rem 0 .8rem; font-size:.8rem; line-height:1.5; opacity:.85; }
 
 .ai-news-src { color:var(--src,inherit); font-weight:820; }
+.ai-preview-desktop nav > details:nth-child(-n+3) > .ai-preview-menu { left:0; right:auto; }

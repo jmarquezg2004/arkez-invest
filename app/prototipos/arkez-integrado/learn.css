@@ -471,3 +471,16 @@
  .sf-mobile li.sf-up { border-color:#1f6f73; } .sf-mobile li.sf-down { border-color:#9b2c2c; }
  .sf-mobile b { text-align:right; font-family:ui-monospace,monospace; color:#1f6f73; } .sf-mobile b[data-neg] { color:#9b2c2c; }
 }
+/* Rotación en Sankey */
+.sf-finding { margin:0 0 1rem; font-size:1.05rem; max-width:70ch; }
+.sk { padding:0; }
+.sk-ribbon { opacity:.78; transition:opacity .15s ease; cursor:pointer; }
+.sk-ribbon.sf-flat { opacity:.42; }
+.sk-ribbon:hover { opacity:1; }
+.sk .sf-dim { opacity:.12; }
+.sk g.sf-dim { opacity:.3; }
+.sk-node rect { fill:#c9d6e2; }
+.sk-g0 rect { fill:#7fd1b9; } .sk-g1 rect { fill:#e9be6b; } .sk-g2 rect { fill:#ff8a7a; }
+.sk-group { fill:#e9be6b; font:700 12px ui-monospace,monospace; letter-spacing:.08em; text-transform:uppercase; }
+.sk-g0 .sk-group { fill:#7fd1b9; } .sk-g2 .sk-group { fill:#ff9a8a; }
+.sf-mobile small { display:block; font-size:.75rem; color:#5c534b; }
