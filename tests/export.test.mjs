@@ -408,3 +408,13 @@ test("el radar de comercio trae datos oficiales con fuente y sin recomendación"
     assert.match(html, /no una recomendación de inversión ni de negocio/);
   }
 });
+
+test("el radar de estrechos cita al FMI PortWatch y no recomienda", () => {
+  if (process.env.ARKEZ_LOCAL_PREVIEW !== "1") return;
+  const html = read("/prototipos/arkez-integrado/herramientas/radar-comercio/");
+  assert.match(html, /id="estrechos"/);
+  assert.match(html, /FMI PortWatch/);
+  const source = readFileSync(new URL("../app/prototipos/arkez-integrado/straits-radar.tsx", import.meta.url), "utf8");
+  assert.match(source, /portwatch\.imf\.org/);
+  assert.match(source, /no una recomendación de inversión ni de negocio/);
+});

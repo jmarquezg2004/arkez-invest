@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import world from "./world-map.json";
 import data from "./trade-radar-data.json";
@@ -24,6 +24,20 @@ export function TradeRadar() {
   const [group, setGroup] = useState<Group>("mundo");
   const [productId, setProductId] = useState(products[0]?.id ?? "");
   const list = products.filter((p) => p.groups.includes(group));
+  // Enlaces "#producto-<id>" (desde el radar de estrechos) eligen el producto y llevan al radar.
+  useEffect(() => {
+    const pick = () => {
+      const id = window.location.hash.match(/^#producto-([a-z-]+)$/)?.[1];
+      const target = id && products.find((p) => p.id === id);
+      if (!target) return;
+      setGroup((g) => target.groups.includes(g) ? g : target.groups[0] as Group);
+      setProductId(target.id); setPinned(undefined);
+      document.getElementById("radar")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    pick();
+    window.addEventListener("hashchange", pick);
+    return () => window.removeEventListener("hashchange", pick);
+  }, []);
   const [side, setSide] = useState<"buyers" | "sellers">("buyers");
   const [hover, setHover] = useState<string>();
   const [pinned, setPinned] = useState<string>();
