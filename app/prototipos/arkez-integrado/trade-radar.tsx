@@ -32,6 +32,8 @@ const productLook: Record<string, [keyof typeof sectors, LucideIcon]> = {
 type Tariff = { rate: number; year: number; eu: boolean } | null | "pendiente";
 type CountryInfo = { population: { value: number; year: number; source: string } | null; tax: { rate: number | null; name: string; note?: string } | null };
 const countryInfo = countryData.countries as Record<string, CountryInfo>;
+// Miembros de la Unión Europea en el radar: comparten el arancel externo común.
+const euMembers = new Set(["AUT", "BEL", "CZE", "DEU", "ESP", "FRA", "IRL", "ITA", "NLD", "POL", "SVK", "SWE"]);
 type Row = { iso: string; value: number; share: number; growth: number | null; tariff?: Tariff; estimated?: boolean };
 type Product = Omit<(typeof data.products)[number], "sellers" | "buyers" | "groups"> & { sellers: Row[]; buyers: Row[]; groups: string[] };
 type Group = "mundo" | "latam";
@@ -87,7 +89,11 @@ export function TradeRadar() {
     const c = countries[shown]; const r = byIso.get(shown);
     const info = countryInfo[shown];
     const perPerson = r && info?.population ? r.value / info.population.value : null;
-    const tariffRate = r && typeof r.tariff === "object" && r.tariff ? r.tariff.rate : null;
+    // Si un país de la UE no trae arancel, usa el arancel común que ya tenga otro miembro para el mismo producto.
+    const euTariff = euMembers.has(shown) && !(r && typeof r.tariff === "object" && r.tariff)
+      ? rows.map((x) => x.tariff).find((t): t is { rate: number; year: number; eu: boolean } => typeof t === "object" && !!t && t.eu) : undefined;
+    const tariffObj = r && typeof r.tariff === "object" && r.tariff ? r.tariff : euTariff ?? null;
+    const tariffRate = tariffObj ? tariffObj.rate : null;
     const taxRate = info?.tax?.rate ?? null;
     // Costo de entrada: el impuesto al consumo se cobra sobre el valor del producto más el arancel.
     const landed = side === "buyers" && tariffRate !== null && taxRate !== null ? 100 * (1 + tariffRate / 100) * (1 + taxRate / 100) : null;
@@ -103,13 +109,13 @@ export function TradeRadar() {
         <div><dt>{es ? `Desde ${data.base}` : `Since ${data.base}`}</dt><dd className={r.growth === null ? "" : r.growth >= 0 ? "tr-up" : "tr-down"}>{r.growth === null ? (es ? "sin dato" : "no data") : `${r.growth > 0 ? "+" : ""}${fmt(r.growth, 0)} %`}</dd></div>
         {r.estimated && <div><dt>{es ? "Dato" : "Figure"}</dt><dd>{es ? "estimado" : "estimated"}</dd></div>}
         {perPerson !== null && <div><dt>{side === "buyers" ? (es ? "Compra por habitante" : "Bought per person") : (es ? "Venta por habitante" : "Sold per person")}</dt><dd>{perMoney(perPerson)}</dd></div>}
-        {side === "buyers" && <div><dt>{es ? "Arancel general (hasta 2024)" : "General tariff (to 2024)"}</dt><dd>{r.tariff === "pendiente" ? (es ? "pendiente" : "pending") : r.tariff ? `${fmt(r.tariff.rate, 1)} %` : (es ? "sin dato" : "no data")}</dd></div>}
+        {side === "buyers" && <div><dt>{es ? "Arancel general (hasta 2024)" : "General tariff (to 2024)"}</dt><dd>{r.tariff === "pendiente" ? (es ? "pendiente" : "pending") : tariffObj ? `${fmt(tariffObj.rate, 1)} %` : (es ? "sin dato" : "no data")}</dd></div>}
         {side === "buyers" && info?.tax && <div><dt>{es ? `Impuesto al consumo (${info.tax.name})` : "Consumption tax"}</dt><dd>{info.tax.rate === null ? (es ? "varía" : "varies") : `${fmt(info.tax.rate, 1)} %`}</dd></div>}
         {landed !== null && <div className="tr-landed"><dt>{es ? "US$ 100 de producto llegan costando" : "US$ 100 of product lands at"}</dt><dd>US$ {fmt(landed, 0)}</dd></div>}
       </dl> : <p>{es ? `No está entre los ${rows.length} primeros.` : `Not among the top ${rows.length}.`}</p>}
       {r?.estimated && <p>{es ? "No reporta a la ONU: se estima con lo que sus socios dicen que le compraron o vendieron." : "Does not report to the UN: estimated from what its partners say they bought from or sold to it."}</p>}
       {r && side === "buyers" && info?.tax?.note && es && <p>{info.tax.note}</p>}
-      {r && side === "buyers" && typeof r.tariff === "object" && r.tariff?.eu && <p>{es ? "Arancel común de la Unión Europea." : "Common European Union tariff."}</p>}
+      {r && side === "buyers" && tariffObj?.eu && <p>{es ? "Arancel común de la Unión Europea." : "Common European Union tariff."}</p>}
     </div>;
   })() : null;
   return <div className="tr">
