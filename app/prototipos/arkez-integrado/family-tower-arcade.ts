@@ -508,8 +508,8 @@ export class Arcade {
     for (let i = 0; i < 26; i++) { const x = (i - 12.5) * 4.6, h = 1.4 + ((i * 7) % 5) * 0.7; put(x, h / 2 - 1.2, -17 - (i % 3) * 4, 6.5, h + (i % 3) * 1.1, 6, ["#6fbf7d", "#5aa972", "#86cf86"][i % 3]); }
     for (let i = 0; i < 22; i++) { const x = ((i * 7.3 + c * (still ? 0 : 0.5 + this.gloom * 2)) % 60) - 30, low = 11 - this.gloom * 2.4; put(x, low + (i % 4) * 1.3, -26 - (i % 5) * 1.6, 3.4 + (i % 3) * 1.4, 1.3, 2.4, "#ffffff"); }
     // Árbol detrás del frasco de inversión: más dinero, más hojas.
-    const size = 1 + play.level[2] / 7; put(7, size * 0.9 - 0.6, -5, 0.6, size * 1.9, 0.7, "#8a5a34");
-    for (let i = 0; i < 16; i++) { const a = i * 2.4, w = i < 3 + play.level[2] ? 1.1 * size * 0.52 : 0.001; put(7 + Math.cos(a) * size * 0.6, size * 1.9 + ((i * 5) % 7) * 0.13 * size, -5 + Math.sin(a) * size * 0.45, w, w, w, i % 4 === 1 ? "#ffd766" : i % 2 ? "#4fb35c" : "#6cc96b"); }
+    const size = 1 + play.level[2] / 7; put(7, size - 0.6, -5, 0.5, size * 2.1 + 0.4, 0.5, "#8a5a34");
+    for (let i = 0; i < 16; i++) { const a = i * 2.4, w = i < 3 + play.level[2] ? 1.1 * size * 0.52 : 0.001; put(7 + Math.cos(a) * size * 0.6, size * 1.75 + ((i * 5) % 7) * 0.13 * size, -5 + Math.sin(a) * size * 0.45, w, w, w, i % 4 === 1 ? "#ffd766" : i % 2 ? "#4fb35c" : "#6cc96b"); }
     this.tube.count = n; this.tubeBase = 1; if (paint) this.tube.instanceColor.needsUpdate = true; this.tube.instanceMatrix.needsUpdate = true;
     // Flores del jardín; en el mal mes se encogen.
     for (let i = 0; i < 110; i++) { const x = ((i * 3.7) % 34) - 17, z = -4.6 - ((i * 2.3) % 13); one.position.set(x, SKY - 0.35 + Math.sin(c * 2 + i) * 0.04, z); one.rotation.set(0, i, 0); one.scale.setScalar(0.34 * (1 - this.gloom * 0.5)); one.updateMatrix(); this.goods.setMatrixAt(g++, one.matrix); }
