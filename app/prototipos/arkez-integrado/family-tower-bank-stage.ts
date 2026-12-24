@@ -232,7 +232,7 @@ export class BankShow {
 
   /** Cámara de cada reto; k va de 0 a 1 durante la entrada. */
   shot(play: BankPlay, tall: boolean, k: number, sky: number) {
-    if (play.kind === "stack") { const y = sky + play.lift + (tall ? 0.1 : 0.5); return { eye: V((1 - k) * 9, y + 1.4 + (1 - k) * 6, mix(6, tall ? 20.5 : 13.2, k)), look: V(0, y, 0), up: V(0, 1, 0), fov: tall ? 56 : 50, speed: 5 }; }
+    if (play.kind === "stack") { const y = sky + play.lift + (tall ? 0.1 : -0.5); return { eye: V((1 - k) * 9, y + 1.4 + (1 - k) * 6, mix(6, tall ? 20.5 : 15.6, k)), look: V(0, y, 0), up: V(0, 1, 0), fov: tall ? 56 : 50, speed: 5 }; }
     if (play.kind === "swing") { const x = play.px + (tall ? 0.6 : 2); return { eye: V(x - (1 - k) * 8, sky + mix(9, tall ? 5.6 : 5.2, k), mix(5, tall ? 17 : 11.6, k)), look: V(x, sky + (tall ? 4.4 : 4.6), 0), up: V(0, 1, 0), fov: 56, speed: 5 }; }
     return { eye: V(play.x * (tall ? 0.72 : 0.3) + (1 - k) * 6, sky + mix(6, tall ? 3.6 : 3.2, k), mix(4, tall ? 11.6 : 9.6, k)), look: V(play.x * (tall ? 0.72 : 0.3), sky + 2.3, -0.8), up: V(0, 1, 0), fov: tall ? 62 : 52, speed: 6 };
   }
