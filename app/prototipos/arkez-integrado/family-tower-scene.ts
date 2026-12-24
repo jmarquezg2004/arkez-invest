@@ -386,7 +386,7 @@ export class TowerScene {
   private get dir() { return this.floor % 2 ? 1 : -1; }
   /** Pone la estación del piso al que se llega. */
   private dock() {
-    if (this.docked === this.floor && this.station) return;
+    if (this.docked === this.floor && this.station) { this.station.group.visible = true; return; }
     this.undock(); this.docked = this.floor; this.station = makeStation(this.opts.signs[this.floor + 1], this.dir); this.station.group.position.set(0, 0.45 + this.floor * 4.6, 0); this.scene.add(this.station.group);
   }
   private undock() { if (this.station) this.free(this.station.group); if (this.runway) this.free(this.runway); this.station = this.runway = null; this.docked = -1; }
@@ -422,6 +422,8 @@ export class TowerScene {
     if (this.runway) this.runway.scale.z = Math.max(0.01, smooth(Math.min(1, (run.s - run.flight!.length + 110) / 30)));
     // Frenada en la estación: chispas en las ruedas, luces que pasan a verde y el tope que cede.
     const left = this.rail!.length - run.s;
+    // La estación de llegada aparece a mitad del viaje: al salir quedaría encima y taparía el vagón.
+    if (this.station) this.station.group.visible = !run.flight && run.progress > 0.45;
     if (this.station && !run.flight) {
       const at = Math.abs(run.at(run.s).p.x + stop.end * this.dir); this.station.lamps.forEach((lamp, i) => lamp.material.color.set(left < 16 && (run.park || at > i * 1.8 - 0.6) ? "#5dff9a" : Math.sin(this.clock * 9 - i * 0.8) > 0 ? "#ff4f3f" : "#7a1f1a"));
       if (left < 12 && !run.park && run.v > 1) for (const side of [-2.1, 2.1]) { const f = run.at(run.s - Math.random() * 2); arcadeSpark(this.arcade, f.p.clone().addScaledVector(f.right, side).addScaledVector(f.up, 0.1)); }

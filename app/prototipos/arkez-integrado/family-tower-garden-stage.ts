@@ -169,7 +169,7 @@ export class GardenShow {
 
   /** Cámara de cada reto; k va de 0 a 1 durante la entrada. */
   shot(play: GardenPlay, narrow: boolean, k: number, sky: number) {
-    if (play.kind === "water") return { eye: V((1 - k) * 8 + play.x * 0.14, sky + mix(9, narrow ? 8 : 6, k), mix(4, narrow ? 15.4 : 7.6, k)), look: V(play.x * 0.14, sky + (narrow ? 0.9 : 1.1), -1.2), up: V(0, 1, 0), fov: narrow ? 55 : 54, speed: 5 };
+    if (play.kind === "water") return { eye: V((1 - k) * 8 + play.x * 0.14, sky + mix(9, narrow ? 8 : 6, k), mix(4, narrow ? 15.4 : 7.6, k)), look: V(play.x * 0.14, sky + (narrow ? 0.9 : 0.35), -1.2), up: V(0, 1, 0), fov: narrow ? 55 : 54, speed: 5 };
     // En vertical se mira a lo largo del puente, para que quepan las dos islas.
     if (play.kind === "bridge") return narrow ? { eye: V(mix(-24, -15.5, k), sky + mix(14, 8.6, k), mix(14, 8.4, k)), look: V(0.6, sky + 0.5, -0.4), up: V(0, 1, 0), fov: 56, speed: 5 } : { eye: V((1 - k) * -9, sky + mix(8, 4.2, k), mix(5, 12.4, k)), look: V(0, sky + 1.2, 0), up: V(0, 1, 0), fov: 54, speed: 5 };
     return { eye: V((1 - k) * 8 + play.x * 0.1, sky + mix(6, narrow ? 22.5 : 12.2, k), mix(12, narrow ? 15.5 : 8.4, k)), look: V(play.x * 0.1, sky, narrow ? 0.6 : 0.2), up: V(0, 1, 0), fov: narrow ? 56 : 54, speed: 5 };
