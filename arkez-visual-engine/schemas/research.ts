@@ -38,5 +38,10 @@ export type Research = {
   /** Cifras operativas del comunicado oficial (no auditadas). */
   operating?: { label: string; value: string; detail: string }[];
   operatingSource?: string;
+  operatingTitle?: string;
+  /** Fuente del último trimestre publicado. */
+  quarterSource?: Source;
+  /** Ingresos del último trimestre por fuente, en millones de US$. */
+  revenueMix?: { label: string; value: number; detail: string }[];
   timeline?: { year: string; event: string }[];
 };

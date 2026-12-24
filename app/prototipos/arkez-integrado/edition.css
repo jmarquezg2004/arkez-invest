@@ -116,6 +116,7 @@ html:has(.ai-edition), body:has(.ai-edition) { background:#f6efe2; }
 .ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-research-body { width:100%; max-width:none; padding-inline:max(5vw,1rem); background:#f6efe2; color:#14110f; }
 .ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-research-body > * { max-width:1290px; margin-inline:auto; }
 .ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-research-body :is(h2,h3,.ve-document-title) { color:#14110f; }
+.ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-research-body .ve-market-content h3 { color:#fff; }
 .ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-section-heading > span,
 .ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-source span,
 .ai-edition .ai-preview .ve-research:not(.ve-chain-page) .ve-breadcrumb span { color:#4a4038; }

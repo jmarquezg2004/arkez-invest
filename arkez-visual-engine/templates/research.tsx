@@ -26,7 +26,7 @@ function Indicators({ data }: { data: Research }) {
 }
 
 function SourceLine({ data }: { data: Research }) {
-  return <p className="ve-source"><a href={data.source.href} target="_blank" rel="noopener noreferrer">{data.source.title} <ArrowUpRight size={15} /></a><span>Publicado el {data.source.published} · {data.source.time ?? "hora de publicación sin confirmar"} · {data.period}</span><a href={data.accounts.href} target="_blank" rel="noopener noreferrer">{data.accounts.title} <ArrowUpRight size={15} /></a></p>;
+  return <p className="ve-source"><a href={data.source.href} target="_blank" rel="noopener noreferrer">{data.source.title} <ArrowUpRight size={15} /></a><span>Publicado el {data.source.published} · {data.source.time ?? "hora de publicación sin confirmar"} · {data.period}</span><a href={data.accounts.href} target="_blank" rel="noopener noreferrer">{data.accounts.title} <ArrowUpRight size={15} /></a>{data.quarterSource && <a href={data.quarterSource.href} target="_blank" rel="noopener noreferrer">{data.quarterSource.title} <ArrowUpRight size={15} /></a>}</p>;
 }
 
 export function ResearchIndex({ data }: { data: Research }) {
@@ -47,7 +47,7 @@ export function ResearchIndex({ data }: { data: Research }) {
 function Profile({ data }: { data: Research }) {
   return <section className="ve-document-section"><h2>Ficha de la empresa</h2><dl className="ve-profile">
     <div><dt>Emisor</dt><dd>{data.legalName}</dd></div><div><dt>Mercado y ticker</dt><dd>{data.exchange} · {data.ticker}</dd></div>
-    <div><dt>Actividad</dt><dd>Banco digital: cuenta, tarjeta, préstamos, inversiones y seguros</dd></div><div><dt>Clientes</dt><dd>{data.indicators[0]?.value} · {data.indicators[0]?.detail}</dd></div><div><dt>Cierre fiscal</dt><dd>31 de diciembre</dd></div><div><dt>Mercados del caso</dt><dd>{data.markets.map(({ name }) => name).join(", ")}</dd></div>
+    <div><dt>Actividad</dt><dd>Banco digital: cuenta, tarjeta, préstamos, inversiones y seguros</dd></div><div><dt>Fundación</dt><dd>2013 · São Paulo</dd></div><div><dt>Cierre fiscal</dt><dd>31 de diciembre</dd></div><div><dt>Mercados del caso</dt><dd>{data.markets.map(({ name }) => name).join(", ")}</dd></div>
   </dl></section>;
 }
 
@@ -79,9 +79,23 @@ function Ratios({ data }: { data: Research }) {
 
 function Operating({ data }: { data: Research }) {
   if (!data.operating) return null;
-  return <section className="ve-document-section"><h2>Cifras operativas</h2>
+  return <section className="ve-document-section"><h2>{data.operatingTitle ?? "Cifras operativas"}</h2>
     <dl className="ve-operating">{data.operating.map(({ label, value, detail }) => <div key={label}><dt>{label}</dt><dd>{value}</dd><small>{detail}</small></div>)}</dl>
     {data.operatingSource && <p className="ve-note">{data.operatingSource}</p>}
+  </section>;
+}
+
+function RevenueMix({ data }: { data: Research }) {
+  if (!data.revenueMix) return null;
+  const total = data.revenueMix.reduce((sum, { value }) => sum + value, 0);
+  const money = (n: number) => `US$ ${n.toLocaleString("es-CO", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} M`;
+  return <section className="ve-document-section"><h2>De dónde salen sus ingresos</h2>
+    <p className="ve-note">Ingresos del 3T 2026: {money(total)}. Cada barra muestra qué parte aporta cada fuente.</p>
+    <ul className="ve-mix" role="list">{data.revenueMix.map(({ label, value, detail }) => {
+      const share = value / total * 100;
+      return <li key={label}><div className="ve-mix-head"><strong>{label}</strong><span>{share.toFixed(0)} % · {money(value)}</span></div>
+        <div className="ve-mix-bar" aria-hidden="true"><i style={{ width: `${share}%` }} /></div><small>{detail}</small></li>;
+    })}</ul>
   </section>;
 }
 
@@ -118,24 +132,24 @@ export function ResearchResource({ data, id }: { data: Research; id: ResourceId 
       {id === "modelo" ? <p className="ve-export"><a className="ve-download" href="/recursos/archivos/nubank-cuaderno-modelo.pdf" download>Descargar cuaderno de análisis (PDF) <ArrowDownToLine size={17} /></a></p>
         : <ExportActions slug={`${data.slug}-${id}`} />}
       <h2 className="ve-document-title">{resource.title} · {data.name}</h2>
-      {(id === "informe" || id === "ficha") && <Indicators data={data} />}
-      {(id === "informe" || id === "ficha") && <About data={data} />}
+      {id === "ficha" && <Indicators data={data} />}
+      {id === "ficha" && <About data={data} />}
       {id === "ficha" && <Profile data={data} />}
-      {(id === "graficos" || id === "informe") && <Financials data={data.financials} period="Ejercicios 2024 y 2025" company={data.slug} />}
-      {(id === "graficos" || id === "informe" || id === "ficha") && <Ratios data={data} />}
-      {(id === "informe" || id === "ficha" || id === "mapa") && <Operating data={data} />}
+      {id === "ficha" && <Timeline data={data} />}
+      {id === "informe" && <Operating data={data} />}
+      {id === "informe" && <Reading data={data} />}
+      {id === "graficos" && <Financials data={data.financials} period="Ejercicios 2024 y 2025" company={data.slug} />}
+      {id === "graficos" && <Ratios data={data} />}
       {id === "mapa" && <Markets markets={data.markets} />}
       {id === "modelo" && <Model data={data} />}
-      {id === "modelo" && <Operating data={data} />}
-      {id === "informe" && <Reading data={data} />}
-      {id === "ficha" && <Timeline data={data} />}
+      {id === "modelo" && <RevenueMix data={data} />}
       {full && <section className="ve-document-section ve-study">
         <h2>Investiga el caso en tres pasos</h2>
         <p>Hazlo en orden. Cada paso abre la página con los datos que necesitas; anota tu respuesta antes de seguir.</p>
         <ol className="ve-steps">
           <li><h3>Identifica quién paga</h3><p>Separa los ingresos del crédito (intereses) de los de servicios (comisiones). ¿Cuál pesa más?</p><a className="ve-step-link" href={companyPath(data) + "modelo/"}>Abrir el modelo de negocio <ArrowRight size={17} /></a></li>
           <li><h3>Calcula el margen bruto</h3><p>Divide beneficio bruto entre ingresos para 2024 y 2025. Pista: 5.252,9 ÷ 11.517,1 y 6.625,0 ÷ 15.774,7.</p><a className="ve-step-link" href={companyPath(data) + "graficos/"}>Abrir los gráficos financieros <ArrowRight size={17} /></a></li>
-          <li><h3>Contrasta los mercados</h3><p>Brasil tiene 113 de 131 millones de clientes. Escribe una pregunta sobre qué pasaría si México o Colombia crecen más rápido.</p><a className="ve-step-link" href={companyPath(data) + "mapa/"}>Abrir la presencia regional <ArrowRight size={17} /></a></li>
+          <li><h3>Contrasta los mercados</h3><p>Brasil tiene casi 120 de 143 millones de clientes. Escribe una pregunta sobre qué pasaría si México o Colombia crecen más rápido.</p><a className="ve-step-link" href={companyPath(data) + "mapa/"}>Abrir la presencia regional <ArrowRight size={17} /></a></li>
         </ol>
         <div className="ve-question"><h3>Pregunta de cierre</h3><p>En 2025 el beneficio bruto subió 26 % en dólares, pero el margen bruto bajó. ¿Qué lo explica?</p></div>
         <details className="ve-answer"><summary>Ver la respuesta y compararla con la tuya</summary>
