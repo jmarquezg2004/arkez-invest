@@ -78,6 +78,9 @@ function tower(): Obj {
   for (let i = 0; i < 12; i++) k.soft(0.58, 0.14, 1.6, -3.2 + i * 0.582, 3.75, 6.3, i % 2 ? "#fff3d6" : "#d9483b", 0.04, [0.42, 0, 0]).soft(0.58, 0.34, 0.12, -3.2 + i * 0.582, 3.3, 7.02, i % 2 ? "#fff3d6" : "#d9483b", 0.05);
   // Balcón de llegada.
   k.box(9.4, 0.34, 2.1, 0, -0.02, 6.6, "#c9a06a").box(9.6, 0.14, 2.2, 0, 0.18, 6.6, "#e3c08a");
+  // Balcón del piso 2: llegada de la segunda montaña rusa.
+  k.box(9.4, 0.34, 2.1, 0, 4.58, 6.6, "#c9a06a").box(9.6, 0.14, 2.2, 0, 4.78, 6.6, "#f2b632");
+  for (const x of [-4.4, 4.4]) k.soft(0.4, 1.4, 0.6, x, 3.8, 5.9, stone, 0.06);
   // Azotea con huerta.
   k.box(16.4, 0.5, 12.4, 0, H + 0.2, 0, stone).box(15, 0.3, 11, 0, H + 0.55, 0, "#7dbb62");
   for (const z of [-5.9, 5.9]) k.box(16.4, 0.7, 0.4, 0, H + 0.75, z, stone);

@@ -9,17 +9,22 @@ const g = 9.8;
 export type Pickup = { s: number; lane: number; kind: "coin" | "treat"; taken?: boolean };
 export type Frame = { p: Obj; t: Obj; up: Obj; right: Obj };
 
+/** Trazado de cada subida: del sótano al piso 1 y del piso 1 al 2. low = altura al final de la caída. */
+const routes = [
+  (low: number) => [[4.5, -4.3, 12], [10, -4.3, 12.2], [15.6, -3.4, 13], [19.8, -0.9, 11.2], [21, 2, 6], [19.8, 5.4, -1.5], [15.8, 9.8, -10], [8, 13.4, -14.6], [-1, 16.6, -15.2], [-9.5, 18.2, -13.4],
+    [-15, 17.6, -7], [-16.8, (17.6 + low) / 2 + 0.5, 0], [-16.2, low, 8.6], [-12, low + 0.5, 14], [-5, low * 0.35 + 5.6, 17.2], [2.5, 8.4, 18.6], [9.5, 8, 18.4], [14.8, 6.9, 15.6], [15.6, 5.3, 11.4], [11.6, 3.1, 8.7], [5.5, 1.2, 8.6], [-1.5, 0.75, 8.6]],
+  // Sale hacia el otro lado, sube por encima de la azotea, cae y da una vuelta en espiral sobre la plaza.
+  (low: number) => [[-3.5, 0.8, 9.4], [-9, 1, 9.8], [-14.6, 2.2, 10], [-18.8, 4.6, 6.4], [-19.8, 8, -0.5], [-18, 12.6, -8.5], [-12, 17.4, -14], [-3, 21.8, -15.6], [6, 25, -14.4], [13.4, 26.6, -9.6],
+    [17.8, 25.2, -2.6], [19.4, (25.2 + low) / 2, 4.4], [18.6, low, 12.6], [13, low + 0.5, 19.6], [5, low * 0.6 + 3, 22], [-2.2, low * 0.4 + 5.2, 19], [-3.8, low * 0.25 + 7, 13.6], [0.6, low * 0.1 + 9.2, 10], [6.8, 11, 11], [9.2, 12.2, 16.6], [4.6, 13, 21.8], [-4, 12.8, 23.2], [-12.4, 11, 19], [-15.4, 8.8, 13], [-11.4, 6.8, 9.2], [-5, 5.6, 8.6], [1.5, 5.35, 8.6]],
+];
+
 /** calm = 1 da una caída corta; calm = 0, una honda. */
 export class Rail {
   length: number; crest: number; crestY: number;
   private pts: Obj[]; private tan: Obj[] = []; private ups: Obj[] = []; private rights: Obj[] = [];
-  constructor(calm: number) {
-    const low = -1.2 + calm * 7.8;
-    const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
-    const curve = new CatmullRomCurve3([
-      v(4.5, -4.3, 12), v(10, -4.3, 12.2), v(15.6, -3.4, 13), v(19.8, -0.9, 11.2), v(21, 2, 6), v(19.8, 5.4, -1.5), v(15.8, 9.8, -10), v(8, 13.4, -14.6), v(-1, 16.6, -15.2), v(-9.5, 18.2, -13.4),
-      v(-15, 17.6, -7), v(-16.8, (17.6 + low) / 2 + 0.5, 0), v(-16.2, low, 8.6), v(-12, low + 0.5, 14), v(-5, low * 0.35 + 5.6, 17.2), v(2.5, 8.4, 18.6), v(9.5, 8, 18.4), v(14.8, 6.9, 15.6), v(15.6, 5.3, 11.4), v(11.6, 3.1, 8.7), v(5.5, 1.2, 8.6), v(-1.5, 0.75, 8.6),
-    ], false, "centripetal");
+  constructor(calm: number, leg = 0) {
+    const low = leg ? -0.6 + calm * 8.6 : -1.2 + calm * 7.8;
+    const curve = new CatmullRomCurve3(routes[leg](low).map(([x, y, z]) => new Vector3(x, y, z)), false, "centripetal");
     curve.arcLengthDivisions = 1200;
     this.length = curve.getLength();
     this.pts = curve.getSpacedPoints(SAMPLES);

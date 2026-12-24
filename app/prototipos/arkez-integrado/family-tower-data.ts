@@ -10,7 +10,8 @@ export const weeklyCost = 20;
 export const weeks = 3;
 export const vaultTarget = weeklyCost * weeks;
 /** Un reto jugable por semana. */
-export const weekPlan: readonly { kind: "rain" | "tunnel" | "boss"; name: Text; how: Text; hint: Text }[] = [
+export type Challenge = { kind: "rain" | "tunnel" | "boss" | "carts" | "climb" | "seller"; name: Text; how: Text; teens?: Text; hint: Text };
+export const weekPlan: readonly Challenge[] = [
   { kind: "rain", name: T("Lluvia de monedas", "Coin storm"), how: T("Atrapa monedas para la bóveda. Cada antojo que toques te cuesta $3.", "Catch coins for the vault. Every craving you touch costs $3."),
     hint: T("Muévete: desliza, ratón o flechas · Salta: toca o espacio", "Move: drag, mouse or arrows · Jump: tap or space") },
   { kind: "tunnel", name: T("Túnel de emergencias", "Emergency tunnel"), how: T("Choca con lo urgente para arreglarlo a tiempo. Esquiva los antojos.", "Crash into what's urgent to fix it in time. Dodge the cravings."),
@@ -18,6 +19,20 @@ export const weekPlan: readonly { kind: "rain" | "tunnel" | "boss"; name: Text; 
   { kind: "boss", name: T("El Imprevisto", "The Unexpected"), how: T("Tu ahorro es tu fuerza: lánzale monedas y esquiva sus facturas.", "Your savings are your strength: throw coins at it and dodge its bills."),
     hint: T("Muévete: desliza, ratón o flechas · Lanza: toca o espacio", "Move: drag, mouse or arrows · Throw: tap or space") },
 ];
+
+/** Piso 1: dinero del mercado y lo que conviene que sobre para la meta. */
+export const purseStart = 50;
+export const purseGoal = 20;
+export const marketPlan: readonly Challenge[] = [
+  { kind: "carts", name: T("Carrera de carritos", "Cart dash"), how: T("Llena tu lista: cada producto cuesta $2. Esquiva los antojos y salta las cajas.", "Fill your list: each item costs $2. Dodge the cravings and jump the boxes."),
+    hint: T("Muévete: desliza, ratón o flechas · Salta: toca o espacio", "Move: drag, mouse or arrows · Jump: tap or space") },
+  { kind: "climb", name: T("Montaña de precios", "Price mountain"), how: T("Donde caes, compras. Cae siempre en el precio más bajo.", "Where you land, you buy. Always land on the lowest price."),
+    teens: T("Donde caes, compras. Divide: gana el precio más bajo por unidad.", "Where you land, you buy. Do the math: the lowest price per unit wins."),
+    hint: T("Muévete: desliza, ratón o flechas · Impulso extra: toca o espacio", "Move: drag, mouse or arrows · Extra boost: tap or space") },
+  { kind: "seller", name: T("Don Ofertón", "Mr. Megadeal"), how: T("Di «No, gracias» y devuélvele sus ofertas. Las verdes sí sirven: atrápalas.", "Say “No, thanks” and send his offers back. The green ones do help: catch them."),
+    hint: T("Muévete: desliza, ratón o flechas · No, gracias: toca o espacio", "Move: drag, mouse or arrows · No, thanks: tap or space") },
+];
+export const plans = [weekPlan, marketPlan] as const;
 
 export type Species = "zorro" | "panda" | "conejo" | "tigre" | "rana" | "pinguino" | "gato" | "dino";
 /** Avatares animales a propósito: cada niño escoge por gusto, sin tonos de piel ni rasgos de personas. */
@@ -60,6 +75,25 @@ export const wants: readonly Item[] = [
   { id: "entrada", teens: true, name: T("Últimas entradas", "Last tickets"), why: T("Que se acabe pronto no lo hace necesario.", "Selling out fast doesn't make it necessary.") },
 ];
 
+/** Lista del mercado. «why» explica por qué comparar o llevar lista ayudó. */
+export const groceries: readonly (Item & { icon: string })[] = [
+  { id: "leche", icon: "🥛", name: T("Leche", "Milk"), why: T("Comparar el mismo producto es ahorrar sin dejar de comprarlo.", "Comparing the same product saves money without giving it up.") },
+  { id: "pan", icon: "🍞", name: T("Pan", "Bread"), why: T("El mismo pan puede costar el doble en otro estante.", "The same bread can cost twice as much on another shelf.") },
+  { id: "huevos", icon: "🥚", name: T("Huevos", "Eggs"), why: T("Mira el precio de cada huevo, no el tamaño del cartel.", "Check the price per egg, not the size of the sign.") },
+  { id: "fruta", icon: "🍎", name: T("Fruta", "Fruit"), why: T("La fruta de temporada suele costar menos.", "Fruit in season usually costs less.") },
+  { id: "arroz", icon: "🍚", name: T("Arroz", "Rice"), why: T("Un cartel de oferta no siempre es el precio más bajo.", "A sale sign isn't always the lowest price.") },
+  { id: "jabon", icon: "🧼", name: T("Jabón", "Soap"), why: T("Un empaque bonito no limpia más.", "Prettier packaging doesn't clean better.") },
+  { id: "zanahoria", icon: "🥕", name: T("Zanahoria", "Carrots"), why: T("Lo que falta a última hora se compra más caro.", "Last-minute shopping costs more.") },
+];
+export const marketWants: readonly Item[] = [
+  { id: "papas", name: T("Papitas", "Chips"), why: T("No estaban en la lista: así crece la cuenta sin darse cuenta.", "They weren't on the list: that's how the bill quietly grows.") },
+  { id: "dulces", name: T("Dulces de la caja", "Checkout candy"), why: T("Los dulces están junto a la caja para que los compres sin pensar.", "Candy sits by the checkout so you buy it without thinking.") },
+  { id: "gaseosa", name: T("Gaseosa", "Soda"), why: T("Era un antojo: se puede planear, pero no estaba en la lista.", "It was a craving: you can plan for it, but it wasn't on the list.") },
+  { id: "robot", name: T("Juguete sorpresa", "Surprise toy"), why: T("El juguete estaba a la altura de tus ojos a propósito.", "The toy was placed at your eye level on purpose.") },
+  { id: "cuotas", teens: true, name: T("Llévalo en cuotas", "Pay in installments"), why: T("Pagar en cuotas no lo hace gratis: suma todas las cuotas antes.", "Installments don't make it free: add them all up first.") },
+  { id: "premio", teens: true, name: T("¡Ganaste un premio!", "You won a prize!"), why: T("Si te piden pagar para recibir un premio, es señal de estafa.", "Being asked to pay to get a prize is a sign of a scam.") },
+];
+
 export type Surprise = { id: string; teens?: boolean; icon: string; title: Text; cost: number; talk: Text };
 export const surprises: readonly Surprise[] = [
   { id: "bici", icon: "🚲", title: T("Se pinchó la bici", "Your bike got a flat"), cost: 12,
@@ -74,8 +108,13 @@ export const surprises: readonly Surprise[] = [
     talk: T("¿Qué suscripciones pagamos y no usamos?", "Which subscriptions do we pay for but not use?") },
 ];
 
-export type Badge = "colchon" | "sorpresa" | "cabeza" | "medida" | "rescate";
+export type Badge = "comprador" | "lista" | "comparar" | "firme" | "devolver" | "colchon" | "sorpresa" | "cabeza" | "medida" | "rescate";
 export const badges: Record<Badge, { icon: string; name: Text; text: Text }> = {
+  comprador: { icon: "👁️", name: T("Ojo de comprador", "Shopper's eye"), text: T("Hizo la compra y le sobró para su meta", "Did the shopping with money left for the goal") },
+  lista: { icon: "📝", name: T("Lista en mano", "List in hand"), text: T("Compró toda la lista en la primera vuelta", "Bought the whole list in one run") },
+  comparar: { icon: "🔎", name: T("Compara y gana", "Compare and win"), text: T("Llegó a la cima con casi todos los precios bajos", "Reached the top with nearly all the low prices") },
+  firme: { icon: "✋", name: T("No, gracias", "No, thanks"), text: T("Venció a Don Ofertón sin caer en sus trucos", "Beat Mr. Megadeal without falling for his tricks") },
+  devolver: { icon: "↩️", name: T("Devolución a tiempo", "Returned in time"), text: T("Devolvió compras para que sobrara algo", "Returned purchases to have something left") },
   colchon: { icon: "🛡️", name: T("Colchón listo", "Cushion ready"), text: T("Llenó la bóveda sin ayuda extra", "Filled the vault with no extra help") },
   sorpresa: { icon: "☔", name: T("A prueba de sorpresas", "Surprise-proof"), text: T("Venció al Imprevisto con sus ahorros", "Beat the Unexpected with savings") },
   cabeza: { icon: "🧠", name: T("Cabeza fría", "Cool head"), text: T("Atendió todas las urgencias del túnel", "Handled every emergency in the tunnel") },
@@ -85,7 +124,7 @@ export const badges: Record<Badge, { icon: string; name: Text; text: Text }> = {
 
 export const floors: readonly { id: string; name: Text; ready?: boolean }[] = [
   { id: "boveda", name: T("Sótano · La Bóveda", "Basement · The Vault"), ready: true },
-  { id: "mercado", name: T("Piso 1 · El Mercado", "Floor 1 · The Market") },
+  { id: "mercado", name: T("Piso 1 · El Mercado", "Floor 1 · The Market"), ready: true },
   { id: "taller", name: T("Piso 2 · El Taller", "Floor 2 · The Workshop") },
   { id: "banco", name: T("Piso 3 · El Banco", "Floor 3 · The Bank") },
   { id: "mirador", name: T("Piso 4 · El Mirador", "Floor 4 · The Lookout") },

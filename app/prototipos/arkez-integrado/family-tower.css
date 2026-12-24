@@ -36,7 +36,7 @@
 .tw-loading { position:absolute; inset:0; display:grid; place-items:center; padding:1rem; text-align:center; font-weight:700; background:#a9d8d4; }
 
 .tw-ride { position:absolute; inset:0; display:flex; flex-direction:column; pointer-events:none; padding:.7rem; }
-.tw-ride-top { display:flex; flex-wrap:wrap; gap:.4rem; padding-right:3.3rem; }
+.tw-ride-top { display:flex; flex-wrap:wrap; gap:.4rem; }
 .tw-ride-top > * { background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:2rem; padding:.3rem .75rem; font-weight:700; font-variant-numeric:tabular-nums; }
 .tw-ride-bar { height:.6rem; margin-top:.55rem; max-width:20rem; background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:1rem; overflow:hidden; }
 .tw-ride-bar i { display:block; height:100%; background:var(--tw-gold); }
@@ -146,6 +146,20 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
   .tw-over { justify-content:center; padding:4rem 4vw 2rem 46%; background:linear-gradient(90deg,transparent 28%,rgb(27 20 64 / .78) 62%); }
   .tw .tw-over .tw-title { font-size:clamp(2.6rem,6vw,6rem); }
 }
+/* Piso 1: billetera, lista y altura. */
+.tw-purse > div { position:relative; display:block; }
+.tw-purse > div > span { display:block; }
+.tw-purse > span { height:auto; border:0; background:none; overflow:visible; }
+.tw-purse i { background:#5fae7b; }
+.tw-purse [data-low] i { background:#e8604c; }
+.tw-purse em { position:absolute; top:-.2rem; bottom:-.2rem; width:3px; background:var(--tw-ink); }
+.tw-list { display:flex; gap:.3rem; margin:.5rem 0 0; padding:0; list-style:none; }
+.tw-list li { display:grid; place-items:center; width:2.2rem; height:2.2rem; font-size:1.25rem; line-height:1; border:2px solid var(--tw-ink); border-radius:.6rem; background:var(--tw-paper); }
+.tw-list li > span:first-child { filter:grayscale(.55); opacity:.7; }
+.tw-list li[data-on] { background:#8dffcf; animation:tw-slam .4s cubic-bezier(.2,1.6,.4,1); }
+.tw-list li[data-on] > span:first-child { filter:none; opacity:1; }
+.tw .tw-level { width:max-content; margin-top:.5rem; padding:.2rem .8rem; font-weight:800; color:var(--tw-ink); background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:2rem; }
+
 /* Transición de formas de color. */
 .tw-wipe { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:2; }
 .tw-wipe i { position:absolute; left:50%; top:50%; width:150vmax; height:150vmax; margin:-75vmax; border-radius:50%; background:var(--tw-gold); transform:scale(0); animation:tw-iris 1.15s cubic-bezier(.7,0,.25,1) both; }
@@ -161,8 +175,10 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 @keyframes tw-away { to { opacity:0; transform:scale(1.5); } }
 @keyframes tw-beat { 0% { opacity:0; transform:scale(2.6); } 30%,65% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(.5); } }
 @media (prefers-reduced-motion:reduce) {
-  .tw-title, .tw-title i, .tw-tag, .tw-big, .tw-gain, .tw-note, .tw-meter b, .tw-combo { animation:none !important; }
+  .tw-title, .tw-title i, .tw-tag, .tw-big, .tw-gain, .tw-note, .tw-meter b, .tw-combo, .tw-list li { animation:none !important; }
   .tw-count b, .tw-go { animation-name:tw-fade; }
   .tw-count .tw-title { opacity:1; }
 }
 @keyframes tw-fade { 0%,100% { opacity:0; } 25%,75% { opacity:1; } }
+
+.tw-ride-top { flex-wrap:wrap; max-width:calc(100% - 6.6rem); }

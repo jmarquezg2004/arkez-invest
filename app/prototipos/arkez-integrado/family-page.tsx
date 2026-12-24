@@ -14,7 +14,7 @@ export function FamilyPage() {
 
     <section className="lx-band lx-band-paper2" id="torre"><div className="container-shell">
       <h2>La Torre del Ahorro</h2>
-      <p className="lx-sub">El juego nuevo en 3D: junten tres semanas de gastos en la bóveda, resuelvan los imprevistos y suban al siguiente piso en montaña rusa. De 1 a 4 jugadores, sin cuentas ni nombres reales.</p>
+      <p className="lx-sub">El juego nuevo en 3D: llenen la bóveda, hagan la compra sin caer en trucos y suban de piso en montaña rusa. De 1 a 4 jugadores, sin cuentas ni nombres reales.</p>
       <FamilyTower />
     </div></section>
 

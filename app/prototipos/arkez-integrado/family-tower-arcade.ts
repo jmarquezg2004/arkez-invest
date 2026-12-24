@@ -3,15 +3,17 @@ import {
   AdditiveBlending, BoxGeometry, CanvasTexture, Color, DoubleSide, Fog, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, RingGeometry,
   Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3,
 } from "three";
-import { dangers, wants, type Mode } from "./family-tower-data";
+import { marketWants, wants, type Mode } from "./family-tower-data";
 import { blockMaterial, Kit, type Obj } from "./family-tower-kit";
-import { Play, playTime, type PlayEvent, type PlayKind, type PlayResult, type Thing } from "./family-tower-play";
+import { playTime, type Play, type PlayEvent, type PlayKind, type PlayResult, type Thing } from "./family-tower-play";
+import { makePlay, MarketPlay } from "./family-tower-market";
+import { drawProduct, makeCart, makeSeller, makeShelf } from "./family-tower-stage";
 import type { Actor, Sound } from "./family-tower-scene";
 import { room, type VaultRoom } from "./family-tower-world";
 
-export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean };
+export type PlayInfo = { time: number; vault: number; combo: number; hp: number; stage: number; live: boolean; need?: readonly string[]; got?: readonly string[]; level?: number; levels?: number };
 export type Shot = { eye: Obj; look: Obj; up: Obj; fov: number; speed: number };
-export type ArcadeSetup = { kind: PlayKind; vault: number; cost: number; mode: Mode; title: string; label(id: string): string };
+export type ArcadeSetup = { kind: PlayKind; vault: number; cost: number; mode: Mode; title: string; sale: string; pack(n: number, total: number): string; label(id: string): string };
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const clamp = (k: number) => Math.max(0, Math.min(1, k));
@@ -19,12 +21,13 @@ const ease = (k: number) => 1 - (1 - clamp(k)) ** 3;
 /** Rebote elástico: llega, se pasa un poco y se acomoda. */
 const pop = (k: number) => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2 ** (-9 * k) * Math.sin((k * 10 - 0.75) * 2.1) ;
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const Z = 1.9, GROUND = room.floor + 0.02, DEEP = -400, INTRO = 2.6, OUTRO = 1.1;
+const Z = 1.9, GROUND = room.floor + 0.02, DEEP = -400, SKY = 600, INTRO = 2.6, OUTRO = 1.1;
 const party = ["#f2b632", "#e8604c", "#2fb7b0", "#ff8fc0", "#8a6ff0", "#fff3d6"];
 
 /** Objetos de los retos, en bloques. */
 function itemMesh(id: string): Obj {
   const k = new Kit(2), ink = "#1d1410";
+  drawProduct(k, id);
   if (id === "helado") { k.tube(0.42, 0.06, 0.95, 0, -0.45, 0, "#d9a05b", [0, 0, 0], 12); for (const [y, w, c] of [[0.12, 0.98, "#ff8fb8"], [0.52, 0.82, "#fff1dc"], [0.86, 0.6, "#9fe0c0"]] as const) k.soft(w, w * 0.62, w, 0, y, 0, c, 0.18); k.soft(0.24, 0.24, 0.24, 0.04, 1.18, 0, "#d9483b", 0.1); }
   if (id === "consola") { k.soft(1.5, 0.82, 0.3, 0, 0.1, 0, "#4b3f8f", 0.2).soft(0.86, 0.6, 0.1, 0, 0.12, 0.14, "#5ff0e0", 0.04).soft(0.2, 0.2, 0.1, -0.12, 0.08, 0.2, "#ff5f9f", 0.03).soft(0.14, 0.3, 0.1, 0.16, 0.12, 0.2, "#f2b632", 0.03); for (const [x, y, c] of [[0.6, 0.24, "#ff7a6b"], [0.6, -0.04, "#f2b632"]] as const) k.soft(0.17, 0.17, 0.12, x, y, 0.16, c, 0.06); k.soft(0.24, 0.08, 0.12, -0.6, 0.12, 0.16, "#fff3d6", 0.02).soft(0.08, 0.24, 0.12, -0.6, 0.12, 0.16, "#fff3d6", 0.02); }
   if (id === "tenis") { k.soft(1.4, 0.2, 0.56, 0, -0.3, 0, "#ffffff", 0.08).soft(1.3, 0.34, 0.5, 0, -0.06, 0, "#e8604c", 0.12).soft(0.62, 0.5, 0.48, -0.32, 0.28, 0, "#e8604c", 0.12).soft(0.4, 0.2, 0.5, 0.48, -0.1, 0, "#ffffff", 0.08); for (let i = 0; i < 3; i++) k.soft(0.07, 0.07, 0.54, 0.02 + i * 0.14, 0.2 - i * 0.05, 0, "#ffffff", 0.02); k.soft(0.36, 0.36, 0.06, -0.5, 0.78, 0.2, "#f2b632", 0.04, [0, 0, 0.4]); }
@@ -39,7 +42,7 @@ function itemMesh(id: string): Obj {
   return k.build({ ink: true, receive: false });
 }
 
-type Beast = { root: Obj; body: Obj; eyes: Obj[]; arms: Obj[]; puffs: Obj[] };
+export type Beast = { root: Obj; body: Obj; eyes: Obj[]; arms: Obj[]; puffs: Obj[] };
 /** El Imprevisto: nubarrón gruñón de bloques. Asusta un poquito y da más risa que miedo. */
 function makeBeast(): Beast {
   const root = new Group(), body = new Group(); root.add(body);
@@ -82,7 +85,7 @@ export class Arcade {
   private rings: { mesh: Obj; t: number; time: number; size: number }[] = []; private texts: { sprite: Obj; t: number; at: Obj }[] = [];
   private flying: { from: Obj; t: number; time: number; coin: boolean; mesh?: Obj; end(): void }[] = [];
   private shown = new Map<number, Obj>(); private models = new Map<string, Obj>(); private words = new Map<string, Obj>(); private marks: Obj[] = [];
-  private portal: Obj; private beast: Beast; private board: Obj; private parade: Obj[] = []; private done: ((r: PlayResult) => void) | null = null;
+  private portal: Obj; private storm: Beast; private seller: Beast | null = null; private beast: Beast; private cart: Obj; private goods: Obj; private carried = 0; private board: Obj; private parade: Obj[] = []; private done: ((r: PlayResult) => void) | null = null;
   private beastSize = 0; private beastHurt = 0; private told = 0; private spare = new Group(); private matrix = new Matrix4(); private quat = new Quaternion(); private tint = new Color(); private savedFog: Obj = null; private beat = 0; private count = 0;
 
   constructor(private scene: Obj, private vault: VaultRoom, private sound: Sound, private reduced: boolean, coinShape: Obj, coinPaint: Obj, private onInfo: (i: PlayInfo) => void) {
@@ -96,12 +99,17 @@ export class Arcade {
     for (let i = 0; i < 320; i++) { this.dots.push({ p: V(), v: V(), life: 0, max: 1, size: 0.1, spin: 0, heavy: 1 }); this.bits.setColorAt(i, this.tint.set("#ffffff")); }
     for (let i = 0; i < 90; i++) this.dashes.setColorAt(i, this.tint.set(["#5ff0e0", "#ffd766", "#5ff0e0"][i % 3]));
 
+    // Mercancía suelta de los estantes: 12 colores que se repiten.
+    this.goods = mesh(new BoxGeometry(1, 1, 1), blockMaterial.clone(), 360); this.goods.material.vertexColors = false;
+    ["#e8322c", "#ffcc33", "#2fb7b0", "#ff8fc0", "#8a6ff0", "#62c457", "#ff8a3c", "#4db6ff", "#fff3d6"].forEach((c, n) => { for (let i = n; i < 360; i += 9) this.goods.setColorAt(i, this.tint.set(c)); });
+
     this.portal = new Group();
     ["#fff3d6", "#f2b632", "#e8604c", "#8a6ff0", "#2fb7b0"].forEach((c, i) => { const ring = new Mesh(new TorusGeometry(0.5 + i * 0.34, 0.13, 6, 8), new MeshBasicMaterial({ color: c, toneMapped: false })); this.portal.add(ring); });
     this.portal.visible = false; this.root.add(this.portal);
     this.board = new Kit(2).soft(1.5, 0.16, 2.3, 0, 0, 0, "#f2b632", 0.08).soft(1.1, 0.12, 1.8, 0, 0.09, 0, "#ffd766", 0.05).soft(0.3, 0.2, 0.7, -0.5, -0.1, 0.9, "#e8604c", 0.06).soft(0.3, 0.2, 0.7, 0.5, -0.1, 0.9, "#e8604c", 0.06).build({ ink: true });
     this.board.visible = false; this.root.add(this.board);
-    this.beast = makeBeast(); this.beast.root.visible = false; this.root.add(this.beast.root);
+    this.cart = new Group(); this.cart.add(makeCart()); this.cart.visible = false; this.root.add(this.cart);
+    this.beast = this.storm = makeBeast(); this.beast.root.visible = false; this.root.add(this.beast.root);
     for (let i = 0; i < 5; i++) { const m = new Mesh(new RingGeometry(0.55, 0.8, 20), new MeshBasicMaterial({ color: "#ff4f4f", transparent: true, opacity: 0.85, side: DoubleSide, toneMapped: false, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; this.root.add(m); this.marks.push(m); }
     this.root.visible = false; scene.add(this.root);
   }
@@ -109,7 +117,7 @@ export class Arcade {
   // ---------- Piezas reutilizables ----------
   private model(id: string): Obj {
     let base = this.models.get(id);
-    if (!base) { base = id === "bolt" ? new Kit(2).soft(0.8, 1, 0.12, 0, 0, 0, "#fffaf0", 0.04).soft(0.8, 0.2, 0.14, 0, 0.38, 0, "#e8322c", 0.03).soft(0.5, 0.08, 0.15, 0, 0.1, 0, "#8b97a3", 0.02).soft(0.5, 0.08, 0.15, 0, -0.08, 0, "#8b97a3", 0.02).soft(0.3, 0.12, 0.15, 0.14, -0.32, 0, "#e8322c", 0.02).build({ ink: true }) : itemMesh(id); this.models.set(id, base); }
+    if (!base) { base = id === "shelf" ? makeShelf() : id === "bolt" ? new Kit(2).soft(0.8, 1, 0.12, 0, 0, 0, "#fffaf0", 0.04).soft(0.8, 0.2, 0.14, 0, 0.38, 0, "#e8322c", 0.03).soft(0.5, 0.08, 0.15, 0, 0.1, 0, "#8b97a3", 0.02).soft(0.5, 0.08, 0.15, 0, -0.08, 0, "#8b97a3", 0.02).soft(0.3, 0.12, 0.15, 0.14, -0.32, 0, "#e8322c", 0.02).build({ ink: true }) : itemMesh(id); this.models.set(id, base); }
     return base.clone();
   }
   private word(text: string, color: string, back = ""): Obj {
@@ -143,23 +151,31 @@ export class Arcade {
     if (!ring) { if (this.rings.length > 11) return; ring = { mesh: new Mesh(new RingGeometry(0.82, 1, 28), new MeshBasicMaterial({ transparent: true, side: DoubleSide, depthWrite: false, toneMapped: false })), t: 1, time: 1, size }; this.root.add(ring.mesh); this.rings.push(ring); }
     ring.t = 0; ring.time = 0.5; ring.size = size; ring.mesh.material.color.set(color); ring.mesh.position.copy(at); ring.mesh.userData.flat = flat;
   }
-  private place(o: Obj, x: number, y: number, z: number) { if (this.setup.kind === "tunnel") this.path.place(o, x, y, z); else { o.position.set(x, GROUND + y, Z + z); o.quaternion.identity(); } }
+  private place(o: Obj, x: number, y: number, z: number) { if (this.track) this.path.place(o, x, y, z); else if (this.setup.kind === "climb") { o.position.set(x, SKY + y, z); o.quaternion.identity(); } else { o.position.set(x, GROUND + y, Z + z); o.quaternion.identity(); } }
   private spot(x: number, y: number, z: number) { this.place(this.spare, x, y, z); return this.spare.position.clone(); }
+
+  /** Dos retos corren por una vía; los demás pasan en la sala, salvo la escalada. */
+  private get track() { return this.setup.kind === "tunnel" || this.setup.kind === "carts"; }
+  private get hall() { return !this.track && this.setup.kind !== "climb"; }
 
   // ---------- Vida de un reto ----------
   start(setup: ArcadeSetup, cast: Actor[], active: number): Promise<PlayResult> {
     this.setup = setup; this.path = new Path(this.reduced); this.stage = "in"; this.t = 0; this.slow = this.shake = this.punch = this.told = this.beat = this.count = 0;
-    this.play = new Play(setup.kind, { vault: setup.vault, cost: setup.cost, mode: setup.mode, calm: this.reduced, rng: Math.random });
+    this.play = makePlay(setup.kind, { vault: setup.vault, cost: setup.cost, mode: setup.mode, calm: this.reduced, rng: Math.random });
     this.root.visible = true; this.beastSize = 0; this.beast.root.visible = false; this.portal.visible = false; this.tubeBase = -1;
-    const tunnel = setup.kind === "tunnel", hero = cast[active], seats = [[-6.4, 1.5, 0.9], [6.5, 1.3, -0.9], [6.5, -1.4, -0.9]];
+    const tunnel = !this.hall, hero = cast[active], seats = [[-6.4, 1.5, 0.9], [6.5, 1.3, -0.9], [6.5, -1.4, -0.9]];
     cast.forEach((a, i) => { a.root.visible = !tunnel || i === active; if (i !== active) { const [x, z, turn] = seats[(i > active ? i - 1 : i) % 3]; a.root.position.set(x, GROUND, z); a.root.rotation.y = turn; a.cheer = 99; } });
-    hero.shadow.visible = !tunnel; this.board.visible = tunnel;
-    for (const m of [this.tube, this.dashes, this.streaks]) m.visible = tunnel;
+    hero.shadow.visible = !tunnel; this.board.visible = setup.kind === "tunnel"; this.cart.visible = setup.kind === "carts"; this.goods.count = tunnel && setup.kind !== "tunnel" ? 360 : 0;
+    while (this.cart.children.length > 1) this.cart.remove(this.cart.children[1]); this.carried = 0;
+    this.tube.visible = tunnel; this.dashes.visible = setup.kind === "tunnel"; this.streaks.visible = this.track;
     this.tube.count = tunnel ? RINGS * SIDES : 0;
-    if (tunnel) { this.savedFog = this.scene.fog; this.scene.fog = new Fog("#1b1440", 34, 118); this.scene.background = new Color("#1b1440"); }
+    if (tunnel) { this.savedFog = this.scene.fog; const back = { carts: "#ffb58a", climb: "#2b7f9c" }[setup.kind as string] ?? "#1b1440"; this.scene.fog = setup.kind === "climb" ? new Fog(back, 13, 34) : new Fog(back, 34, 118); this.scene.background = new Color(back); }
     // Desfile de antojos: productos girando por la sala durante la lluvia.
     if (setup.kind === "rain") this.parade = wants.filter((w) => setup.mode === "teens" || !w.teens).flatMap((w) => [w.id, w.id]).map((id) => { const m = this.model(id); this.root.add(m); return m; });
-    if (setup.kind === "boss") { const tag = this.word(setup.title, "#1d1410", "#ffcc33"); tag.name = "tag"; tag.scale.set(0.62 * tag.userData.wide, 0.62, 1); this.beast.root.add(tag); tag.position.set(0, 2.35, 0.4); }
+    if (setup.kind === "seller") this.parade = marketWants.filter((w) => setup.mode === "teens" || !w.teens).flatMap((w) => [w.id, w.id]).map((id) => { const m = this.model(id); this.root.add(m); return m; });
+    if (setup.kind === "seller" && !this.seller) { this.seller = makeSeller(); this.seller.root.visible = false; this.root.add(this.seller.root); }
+    this.beast = setup.kind === "seller" ? this.seller! : this.storm;
+    if (setup.kind === "boss" || setup.kind === "seller") { const tag = this.word(setup.title, "#1d1410", "#ffcc33"); tag.name = "tag"; tag.scale.set(0.62 * tag.userData.wide, 0.62, 1); this.beast.root.add(tag); tag.position.set(0, setup.kind === "seller" ? 2.75 : 2.35, 0.4); }
     this.sound.whoosh();
     return new Promise((done) => { this.done = done; });
   }
@@ -168,7 +184,7 @@ export class Arcade {
   /** Corta sin resultado: el jugador salió o empezó otra partida. */
   stop() { if (this.play) this.close(null); }
   private close(result: PlayResult | null) {
-    const done = this.done; this.done = null; this.play = null; this.root.visible = false; this.portal.visible = this.board.visible = this.beast.root.visible = false;
+    const done = this.done; this.done = null; this.play = null; this.root.visible = false; this.portal.visible = this.board.visible = this.cart.visible = this.beast.root.visible = false;
     this.shown.forEach((m) => m.removeFromParent()); this.shown.clear(); this.parade.forEach((m) => m.removeFromParent()); this.parade = [];
     this.texts.forEach((w) => w.sprite.removeFromParent()); this.texts = []; this.flying.forEach((f) => f.mesh?.removeFromParent()); this.flying = [];
     this.beast.root.getObjectByName("tag")?.removeFromParent(); this.marks.forEach((m) => { m.visible = false; }); this.dots.forEach((d) => { d.life = 0; }); this.rings.forEach((r) => { r.t = r.time; r.mesh.visible = false; });
@@ -195,28 +211,29 @@ export class Arcade {
     else if (this.stage === "live") {
       for (const e of play.step(dt)) this.react(e, play);
       this.pose(play, hero, dt);
-      if (this.setup.kind !== "tunnel" && !this.flying.some((f) => f.coin)) this.vault.setCoins(Math.min(30, Math.round(play.vault / 2)));
-      this.sound.groove(raw, play.kind === "tunnel" ? 1.15 : play.kind === "boss" && play.stage === 0 ? 1.3 : 1);
+      if (this.hall && !this.flying.some((f) => f.coin)) this.vault.setCoins(Math.min(30, Math.round(play.vault / 2)));
+      this.sound.groove(raw, this.track ? 1.15 : play.kind === "climb" ? 1.08 : (play.kind === "boss" || play.kind === "seller") && play.stage === 0 ? 1.3 : 1);
       if (play.done) { this.stage = "out"; this.t = 0; this.sound.good(); this.sound.whoosh(); }
     } else this.leave(play, hero);
     if (!this.play) return;
-    this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "boss") this.monster(play, dt);
+    this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play); if (play.kind === "boss" || play.kind === "seller") this.monster(play, dt);
     this.parade.forEach((m, i) => { const a = this.clock * 0.7 + (i / this.parade.length) * Math.PI * 2; m.position.set(Math.cos(a) * 5.4, room.floor + 3.5 + Math.sin(this.clock * 2 + i) * 0.25, -1.6 + Math.sin(a) * 1.8); m.rotation.set(0, this.clock * 1.6 + i, Math.sin(this.clock * 2 + i) * 0.2); m.scale.setScalar(0.42 * pop(this.t * 1.2 - i * 0.1 + (this.stage === "in" ? 0 : 9))); });
-    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live" }); }
+    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.level, levels: play.levels }) }); }
   }
 
   // Entrada: un portal escupe al avatar, cae con onda expansiva y cuenta 3, 2, 1.
   private enter(play: Play, hero: Actor, dt: number) {
-    const k = this.t / INTRO, fall = clamp((this.t - 0.35) / 0.75), tunnel = play.kind === "tunnel";
-    if (tunnel) { play.s += 9 * dt * clamp(this.t); this.pose(play, hero, dt); hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); }
+    const k = this.t / INTRO, fall = clamp((this.t - 0.35) / 0.75), tunnel = this.track;
+    if (play.kind === "climb") { play.y = 0; this.pose(play, hero, 0); hero.root.position.y += this.reduced ? 0 : (1 - fall * fall) * 7; hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); if (fall >= 1 && this.beat === 0) { this.beat = 1; const at = this.spot(0, 0.1, 0); this.burst(at, 40, party, 8); this.wave(at, "#f2b632", 5, true); this.shake = 0.6; this.sound.boom(); } }
+    else if (tunnel) { play.s += 9 * dt * clamp(this.t); this.pose(play, hero, dt); hero.root.rotateY((1 - ease(this.t / 1.2)) * 9); }
     else {
-      hero.root.position.set(0, GROUND + (this.reduced ? 0 : (1 - fall * fall) * 4.2), Z); hero.root.rotation.set(0, (this.reduced ? 1 : ease(fall)) * Math.PI * (play.kind === "boss" ? 5 : 4) , 0);
+      hero.root.position.set(0, GROUND + (this.reduced ? 0 : (1 - fall * fall) * 4.2), Z); hero.root.rotation.set(0, (this.reduced ? 1 : ease(fall)) * Math.PI * (play.kind === "boss" || play.kind === "seller" ? 5 : 4) , 0);
       hero.root.scale.setScalar(0.2 + 0.8 * pop(this.t * 1.4)); hero.legL.rotation.x = -0.5; hero.legR.rotation.x = 0.4; hero.armL.rotation.set(-2.6, 0, -0.5); hero.armR.rotation.set(-2.6, 0, 0.5);
       this.portal.visible = this.t < 1.25; this.portal.position.set(0, GROUND + 4.3, Z); this.portal.rotation.set(Math.PI / 2, 0, 0);
       this.portal.children.forEach((r: Obj, i: number) => { r.rotation.z = this.clock * (i % 2 ? 5 : -4); r.scale.setScalar(Math.max(0.001, pop(this.t * 2 - i * 0.12) * (1 - ease((this.t - 0.8) / 0.4)))); });
       if (fall >= 1 && this.beat === 0) { this.beat = 1; const at = this.spot(0, 0.1, 0); this.burst(at, 40, party, 8); this.wave(at, "#f2b632", 5, true); this.wave(at, "#fff3d6", 3, true); this.shake = 0.6; this.sound.boom(); }
     }
-    if (play.kind === "boss" && this.t > 0.9 && !this.beast.root.visible) {
+    if ((play.kind === "boss" || play.kind === "seller") && this.t > 0.9 && !this.beast.root.visible) {
       this.beast.root.visible = true; this.shake = 1; this.slow = 0.3; this.sound.roar();
       for (const y of [1, 2.2]) this.burst(this.spot(-1.9, y, -6.4), 46, ["#8fb0ba", "#6a5bc0", "#ffcc33", "#50616e"], 11, 0.32);
       this.wave(this.spot(-1.9, 2, -6), "#ffcc33", 6);
@@ -229,9 +246,9 @@ export class Arcade {
 
   // Salida: el avatar gira y se lo traga el portal.
   private leave(play: Play, hero: Actor) {
-    const k = clamp(this.t / OUTRO), at = this.spot(play.x, 1.1, play.kind === "tunnel" ? play.s : 0);
+    const k = clamp(this.t / OUTRO), deep = this.track ? play.s : 0, high = play.kind === "climb" ? play.y : 0, at = this.spot(play.x, 1.1 + high, deep);
     if (!this.portal.visible) { this.portal.visible = true; this.burst(at, 60, party, 9); this.wave(at, "#f2b632", 6); this.shown.forEach((m) => m.removeFromParent()); this.shown.clear(); play.things.length = 0; }
-    this.place(this.portal, play.x, 1.1, play.kind === "tunnel" ? play.s + 1.4 : -1);
+    this.place(this.portal, play.x, 1.1 + high, this.track ? play.s + 1.4 : -1);
     this.portal.children.forEach((r: Obj, i: number) => { r.rotation.z = this.clock * (i % 2 ? 6 : -5); r.scale.setScalar(Math.max(0.001, pop(k * 2.4 - i * 0.1) * 1.25)); });
     hero.root.rotateY(0.3); hero.root.scale.setScalar(Math.max(0.001, 1 - ease((k - 0.3) / 0.7)));
     if (k >= 1) { const result = play.result(); hero.root.scale.setScalar(1); this.close(result); }
@@ -246,8 +263,25 @@ export class Arcade {
       if (Math.random() < dt * 50) this.burst(this.spot(play.x, 0.2, play.s - 1.3), 1, ["#ffd766", "#ff8a3c", "#5ff0e0"], 1.5, 0.2, 0);
       return;
     }
+    if (play.kind === "carts") {
+      const market = play as MarketPlay, bump = Math.sin(this.clock * 26) * 0.02;
+      this.path.place(this.cart, play.x, play.y + 0.05 + bump, play.s + 0.5); this.cart.rotateY(Math.PI - play.vx * 0.03); this.cart.rotateX(air ? -play.vy * 0.03 : 0); this.cart.rotateZ(play.vx * 0.02);
+      this.path.place(hero.root, play.x, play.y + 0.3 + bump, play.s - 0.35); hero.root.rotateY(Math.PI - play.vx * 0.03); hero.root.rotateZ(play.vx * 0.03);
+      hero.legL.rotation.x = 0.5 + Math.sin(this.clock * 11) * 0.7; hero.legR.rotation.x = 0; hero.armL.rotation.set(-1.4, 0, -0.1); hero.armR.rotation.set(-1.4, 0, 0.1);
+      // Lo comprado se ve dentro del carrito.
+      while (this.carried < market.got.length) { const i = this.carried++, m = this.model(market.got[i]); m.position.set(i % 2 ? 0.36 : -0.36, 0.75 + (i >> 2) * 0.5, 0.15 + ((i >> 1) % 2) * 0.7); m.rotation.y = i; m.scale.setScalar(0.55); this.cart.add(m); }
+      if (Math.random() < dt * 40) this.burst(this.spot(play.x + (Math.random() - 0.5) * 1.4, 0.15, play.s - 1), 1, ["#ffd766", "#fff3d6", "#ff8fc0"], 1.5, 0.16, 0);
+      return;
+    }
+    if (play.kind === "climb") {
+      const rise = play.vy > 0, squash = Math.max(0, 1 - Math.abs(play.vy - 13) / 2) * 0.22;
+      hero.root.position.set(play.x, SKY + play.y, 0); hero.root.rotation.set(0, Math.max(-0.9, Math.min(0.9, play.vx * 0.1)), -play.vx * 0.025); hero.root.scale.set(1 + squash, 1 - squash, 1 + squash);
+      hero.legL.rotation.x = rise ? 0.3 : -0.9; hero.legR.rotation.x = rise ? -0.3 : 0.7; hero.armL.rotation.set(rise ? -2.9 : -1.6, 0, -0.5); hero.armR.rotation.set(rise ? -2.9 : -1.6, 0, 0.5);
+      if (rise && Math.random() < dt * 40) this.burst(this.spot(play.x, play.y, 0), 1, party, 1.2, 0.16, 0);
+      return;
+    }
     // Al jefe se le da la espalda a la cámara; en la lluvia corre de lado.
-    const face = play.kind === "boss" && play.stage === 0 ? Math.PI : Math.sign(play.vx) * run * 1.25, turn = Math.atan2(Math.sin(face - hero.root.rotation.y), Math.cos(face - hero.root.rotation.y));
+    const face = (play.kind === "boss" || play.kind === "seller") && play.stage === 0 ? Math.PI : Math.sign(play.vx) * run * 1.25, turn = Math.atan2(Math.sin(face - hero.root.rotation.y), Math.cos(face - hero.root.rotation.y));
     hero.root.position.set(play.x, GROUND + play.y, Z); hero.root.rotation.set(0, hero.root.rotation.y + turn * Math.min(1, dt * 14), 0);
     hero.body.rotation.z = -play.vx * 0.012; hero.body.position.y = air ? 0 : Math.abs(swing) * 0.1;
     hero.legL.rotation.x = air ? -0.9 : swing; hero.legR.rotation.x = air ? 0.5 : -swing;
@@ -261,9 +295,9 @@ export class Arcade {
     if (e.type === "coin") {
       this.burst(at, e.amount! > 1 ? 40 : 9, ["#ffd766", "#f2b632", "#fff3d6"], e.amount! > 1 ? 9 : 5); this.wave(at, "#ffd766", e.amount! > 1 ? 4 : 1.5); this.punch = 0.5; s.coin(Math.min(14, play.combo));
       this.say(`+$${e.amount}`, "#ffd766", at); if (e.amount! > 1) { this.slow = 0.35; this.shake = 0.35; s.good(); }
-      if (play.kind !== "tunnel") this.flying.push({ from: at, t: 0, time: 0.5, coin: true, end: () => { this.vault.setCoins(Math.min(30, Math.round(play.vault / 2))); } });
+      if (this.hall) this.flying.push({ from: at, t: 0, time: 0.5, coin: true, end: () => { this.vault.setCoins(Math.min(30, Math.round(play.vault / 2))); } });
     } else if (e.type === "treat") { this.burst(at, 34, ["#ff8fc0", "#fff3d6", "#8a6ff0"], 8, 0.2); this.wave(at, "#ff5f9f", 3); this.say(`−$${-e.amount!}`, "#ff8fa8", at); this.shake = 0.7; s.bad(); }
-    else if (e.type === "fixed") { this.burst(at, 46, ["#5ff0e0", "#9fffd0", "#ffffff"], 10, 0.2); this.wave(at, "#5ff0e0", 4.5); this.wave(at, "#ffffff", 3); this.say("✓", "#8dffcf", at); this.slow = 0.22; this.punch = 0.8; s.good(); }
+    else if (e.type === "fixed") { this.burst(at, 46, ["#5ff0e0", "#9fffd0", "#ffffff"], 10, 0.2); this.wave(at, "#5ff0e0", 4.5); this.wave(at, "#ffffff", 3); this.say(play.kind === "seller" ? `+$${e.amount}` : "✓", "#8dffcf", at); this.slow = play.kind === "tunnel" ? 0.22 : 0.1; this.punch = 0.8; s.good(); }
     else if (e.type === "missed") { this.say(`−$${-e.amount!}`, "#ff6b5e", this.spot(play.x, 2.6, play.s)); this.burst(this.spot(play.x, 1.4, play.s), 18, ["#e8322c", "#50616e"], 6); this.shake = 0.8; s.bad(); }
     else if (e.type === "ouch") { this.say(`−$${-e.amount!}`, "#ff6b5e", this.spot(e.x, 2.6, 0)); this.burst(at, 30, ["#fffaf0", "#e8322c", "#ffd766"], 8); this.shake = 0.9; this.punch = 1; s.bad(); }
     else if (e.type === "jump") { this.burst(at, 7, ["#fff3d6"], 3, 0.12); s.note(330, 0, 0.12, "sine", 0.07); s.note(520, 0.05, 0.12, "sine", 0.06); }
@@ -273,6 +307,14 @@ export class Arcade {
     else if (e.type === "hit") { this.beastHurt = 1; this.burst(at, 24, ["#ffd766", "#6a5bc0", "#a58cff"], 8, 0.22); this.wave(at, "#ffcc33", 2.6); this.shake = 0.3; s.note(140, 0, 0.2, "square", 0.07); s.coin(4); }
     else if (e.type === "spawn" && play.kind === "rain") this.burst(at, 5, party, 3, 0.12);
     else if (e.type === "wave") { this.shake = 0.8; this.punch = 1; s.boom(); for (const x of [-4.5, 0, 4.5]) this.burst(this.spot(x, 4, -2), 22, e.amount === 2 ? ["#ffd766", "#fff3d6"] : ["#ff8fc0", "#8a6ff0"], 8, 0.2); if (e.amount === 2) this.vault.door.rotation.y = -1.95; }
+    else if (e.type === "list") { this.slow = 0.8; this.shake = 0.5; this.burst(at, 90, party, 13, 0.26); this.wave(at, "#8dffcf", 8); s.good(); s.whoosh(); }
+    else if (e.type === "stumble") { this.say(`−$${-e.amount!}`, "#ff8fa8", at); this.burst(at, 30, ["#c98a4b", "#ffd766", "#b8763a"], 9, 0.24); this.shake = 0.9; s.boom(); }
+    else if (e.type === "bargain") { this.say(`−$${-e.amount!} ✓`, "#8dffcf", this.spot(e.x, e.y + 1.4, 0.8)); this.burst(at, 24, ["#8dffcf", "#ffd766", "#ffffff"], 8, 0.18); this.wave(at, "#8dffcf", 3.4, true); s.coin(Math.min(14, play.combo + 2)); }
+    else if (e.type === "dear") { this.say(`−$${-e.amount!}`, "#ff6b5e", this.spot(e.x, e.y + 1.4, 0.8)); this.burst(at, 24, ["#e8322c", "#fffaf0"], 7, 0.2); this.shake = 0.6; s.bad(); }
+    else if (e.type === "spring") { this.burst(at, 34, ["#5ff0e0", "#ffffff"], 10, 0.24); this.wave(at, "#5ff0e0", 4, true); s.whoosh(); }
+    else if (e.type === "pulse") { this.wave(at, "#5ff0e0", 3.2); this.punch = 0.9; s.note(300, 0, 0.14, "sine", 0.1); s.note(600, 0.03, 0.12, "sine", 0.06); }
+    else if (e.type === "deflect") { this.burst(at, 26, ["#5ff0e0", "#ff4f8b", "#ffffff"], 9, 0.18); this.wave(at, "#ffffff", 2.6); this.slow = 0.08; this.shake = 0.25; s.note(880, 0, 0.1, "square", 0.06); s.note(1320, 0.04, 0.12, "square", 0.05); }
+    else if (e.type === "lost") { this.burst(at, 12, ["#62c457", "#50616e"], 5); s.note(170, 0, 0.14, "square", 0.05); }
     else if (e.type === "win") { this.slow = 1; this.shake = 1; this.burst(at, 130, [...party, "#6a5bc0"], 14, 0.34); this.wave(at, "#ffcc33", 9); this.wave(at, "#ffffff", 6); s.boom(); s.good(); }
     else if (e.type === "away") { this.shake = 0.8; s.roar(); }
   }
@@ -283,30 +325,94 @@ export class Arcade {
     const put = (o: Obj, size: number) => { o.scale.setScalar(size); o.updateMatrix(); if (coins < 140) this.coins.setMatrixAt(coins++, o.matrix); };
     const seen = new Set<number>();
     for (const t of play.things) {
-      const far = play.kind === "tunnel" ? t.z - play.s : 0;
+      const far = this.track ? t.z - play.s : 0;
+      if (play.kind === "climb" && (t.y > play.y + 14 || t.y < play.y - 9)) continue;
       if (far > 100 || far < -8) continue;
-      const born = play.kind === "tunnel" ? pop((100 - far) / 26) : Math.min(1, 0.4 + t.age * 4), fade = t.fly && t.age - t.fly > 1.4 ? Math.abs(Math.sin(t.age * 14)) * 0.4 + 0.6 : 1;
+      const born = this.track ? pop((100 - far) / 26) : play.kind === "climb" ? pop((play.y + 14 - t.y) / 5) : Math.min(1, 0.4 + t.age * 4), fade = t.fly && t.age - t.fly > 1.4 ? Math.abs(Math.sin(t.age * 14)) * 0.4 + 0.6 : 1;
       if (t.kind === "coin" || t.kind === "big" || t.kind === "shot") { this.place(this.spare, t.x, t.y, t.z); this.spare.rotateY(this.clock * (t.kind === "shot" ? 16 : 4) + t.id); put(this.spare, (t.kind === "big" ? 2.7 + Math.sin(this.clock * 8) * 0.2 : t.kind === "shot" ? 1.5 : 1.35) * born * fade); if (t.kind === "big" && Math.random() < dt * 24) this.burst(this.spare.position, 1, ["#ffffff", "#ffd766"], 2, 0.12, 0); continue; }
       if (far < -1.5) continue;
       seen.add(t.id);
       let m = this.shown.get(t.id);
       if (!m) {
-        m = new Group(); const body = this.model(t.kind === "bolt" ? "bolt" : t.item!); m.add(body);
+        m = new Group(); const body = this.model(t.kind === "step" ? "shelf" : t.kind === "block" ? "block" : t.kind === "bolt" ? "bolt" : t.item!); m.add(body);
+        if (t.kind === "step") this.dress(m, t);
+        if (play.kind === "seller") { const tag = this.word(t.kind === "ad" ? this.setup.label(t.item!) : `✓ ${this.setup.label(t.item!)}`, t.kind === "ad" ? "#ffffff" : "#1d1410", t.kind === "ad" ? "#ff3f7f" : "#8dffcf"); tag.position.y = 1.35; tag.scale.set(0.5 * tag.userData.wide, 0.5, 1); m.add(tag); }
         // En el túnel cada objeto lleva su nombre: a esa velocidad se decide leyendo o reconociendo la forma.
-        if (play.kind === "tunnel") { const tag = this.word(this.setup.label(t.item!), "#1d1410", "#fffaf0"); tag.name = "tag"; tag.position.y = t.x === 0 ? 2.05 : 1.4; tag.scale.set(0.46 * tag.userData.wide, 0.46, 1); m.add(tag); }
+        if (this.track && t.item) { const tag = this.word(`${play.kind === "carts" && t.urgent ? "✓ " : ""}${this.setup.label(t.item)}`, "#1d1410", play.kind === "carts" && t.urgent ? "#8dffcf" : "#fffaf0"); tag.name = "tag"; tag.position.y = t.x === 0 ? 2.05 : 1.4; tag.scale.set(0.46 * tag.userData.wide, 0.46, 1); m.add(tag); }
         this.root.add(m); this.shown.set(t.id, m);
       }
-      this.place(m, t.x, t.y + (play.kind === "tunnel" ? 0.25 + Math.sin(this.clock * 4 + t.id) * 0.12 : 0.2), t.z);
+      this.place(m, t.x, t.y + (this.track ? 0.25 + Math.sin(this.clock * 4 + t.id) * 0.12 : 0.2), t.z);
       const tag = m.getObjectByName("tag"); if (tag) tag.visible = far < 46;
-      const body = m.children[0], wild = t.kind === "bolt";
-      body.rotation.set(wild ? this.clock * 7 : 0, wild ? this.clock * 5 : Math.sin(this.clock * 2.4 + t.id) * 0.5 + (play.kind === "rain" ? this.clock * 2 : 0), Math.sin(this.clock * 3 + t.id) * 0.16);
-      m.scale.setScalar(Math.max(0.001, (play.kind === "tunnel" ? 1.45 : wild ? 1 : 0.92) * born * fade * (1 + Math.sin(this.clock * 7 + t.id) * 0.035)));
+      if (t.kind === "step") { m.position.set(t.x, SKY + t.y + (t.paid ? 0 : Math.sin(this.clock * 2.2 + t.id) * 0.05), 0); m.scale.setScalar(Math.max(0.001, born)); m.children[1].rotation.y = Math.sin(this.clock * 1.6 + t.id) * 0.5; if (t.paid) for (const c of m.children) if (c.name === "price") c.visible = false; continue; }
+      if (t.kind === "block") { this.place(m, t.x, t.y, t.z); m.scale.setScalar(Math.max(0.001, born)); continue; }
+      const body = m.children[0], wild = t.kind === "bolt", thrown = t.kind === "ad" || t.kind === "back";
+      body.rotation.set(wild ? this.clock * 7 : 0, wild ? this.clock * 5 : Math.sin(this.clock * 2.4 + t.id) * 0.5 + (play.kind === "rain" ? this.clock * 2 : t.kind === "back" ? this.clock * 14 : 0), Math.sin(this.clock * 3 + t.id) * 0.16);
+      m.scale.setScalar(Math.max(0.001, (this.track ? 1.45 : wild ? 1 : thrown ? 1.15 : 0.92) * born * fade * (1 + Math.sin(this.clock * 7 + t.id) * 0.035)));
       if (wild && mark < this.marks.length) { const ring = this.marks[mark++]; ring.visible = true; ring.position.set(t.to!, GROUND + 0.12, Z); ring.scale.setScalar(1.7 - clamp(t.age / t.fly!) * 0.8); }
     }
     this.shown.forEach((m, id) => { if (!seen.has(id)) { m.removeFromParent(); this.shown.delete(id); } });
     for (; mark < this.marks.length; mark++) this.marks[mark].visible = false;
     for (const f of this.flying) if (f.coin) { const k = clamp(f.t / f.time); this.spare.position.lerpVectors(f.from, V(-1.9, room.floor + 1.8, -4.6), k * k); this.spare.position.y += Math.sin(k * Math.PI) * 1.2; this.spare.quaternion.identity(); this.spare.rotateY(k * 14); put(this.spare, 1.2 - k * 0.5); }
     this.coins.count = coins; this.coins.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Producto, precio y, a veces, un cartel de oferta que no siempre dice la verdad. */
+  private dress(m: Obj, t: Thing) {
+    const item = this.model(t.item!); item.position.set(0, 0.62, -0.5); item.scale.setScalar(0.85); m.add(item);
+    const price = this.word(t.pack! > 1 ? this.setup.pack(t.pack!, t.pack! * t.price!) : `$${t.price}`, "#1d1410", "#ffe58a"); price.name = "price"; price.position.set(0, -0.5, 1); price.scale.set(0.95 * price.userData.wide, 0.95, 1); m.add(price);
+    if (t.sale) { const sale = this.word(this.setup.sale, "#ffffff", "#ff3f7f"); sale.name = "price"; sale.position.set(0.7, 1.45, 0.6); sale.scale.set(0.55 * sale.userData.wide, 0.55, 1); m.add(sale); }
+  }
+
+  // Pasillo del mercado: estantes a los lados, productos que saltan al pasar y arcos de luz.
+  private aisle(play: Play) {
+    const base = Math.floor(play.s / GAP) - 3, color = this.tint, m = this.matrix, one = this.spare;
+    if (base !== this.tubeBase) {
+      this.tubeBase = base;
+      for (let r = 0; r < RINGS; r++) for (let i = 0; i < SIDES; i++) { const n = base + r; color.set(i < 8 ? (i % 4 === 0 ? "#2f6f73" : "#f7f0df") : i < 12 ? ((n + i) % 2 ? "#f4e3bd" : "#5fb3a5") : n % 4 === 0 ? "#ffcc33" : "#e8604c"); this.tube.setColorAt(r * SIDES + i, color); }
+      this.tube.instanceColor.needsUpdate = true;
+    }
+    let good = 0;
+    for (let r = 0; r < RINGS; r++) {
+      const n = base + r, s = n * GAP, ahead = s - play.s, far = this.reduced ? 0 : clamp((ahead - 50) / 66), wide = 5.5 + far * far * 16;
+      for (let i = 0; i < SIDES; i++) {
+        const side = i % 8 < 4 ? -1 : 1, tier = i % 4;
+        // 0-7 repisas, 8-11 piso, 12-13 arco del techo.
+        if (i < 8) { this.path.place(one, side * wide, [0.1, 1.7, 3.3, 4.9][tier] - 0.2, s); one.scale.set(0.9, tier ? 0.2 : 0.7, 1.22); }
+        else if (i < 12) { this.path.place(one, -4.05 + (i - 8) * 2.7, -0.75 - far * far * 12, s); one.scale.set(1, 0.7, 1.19); }
+        else { this.path.place(one, (i - 12.5) * 5, 7.2 + far * far * 14, s); one.rotateZ((i - 12.5) * -0.36); one.scale.set(n % 4 === 0 ? 2 : 0.001, 0.6, 0.3); }
+        one.updateMatrix(); this.tube.setMatrixAt(r * SIDES + i, one.matrix);
+      }
+      for (let i = 0; i < 12; i++) {
+        const side = i < 6 ? -1 : 1, tier = i % 3, hop = this.reduced ? 0 : Math.max(0, Math.sin(this.clock * 5 + n * 2.1 + i * 1.7)) * 0.22, tall = 0.8 + ((n * 3 + i) % 3) * 0.2;
+        this.path.place(one, side * (wide - 0.55), [0.35, 1.72, 3.32][tier] + tall / 2 - 0.2 + hop + (tier ? 0 : 0.12), s + (i % 6 < 3 ? -1 : 1)); one.rotateY(n + i); one.scale.set(0.95, tall, 0.95); one.updateMatrix(); this.goods.setMatrixAt(((((n * 12 + i) % 360) + 360) % 360), one.matrix); good++;
+      }
+    }
+    one.scale.setScalar(1); this.goods.count = good; this.tube.instanceMatrix.needsUpdate = this.goods.instanceMatrix.needsUpdate = true;
+    this.streaks.count = this.reduced ? 0 : 30;
+    for (let i = 0; i < this.streaks.count; i++) { const s = play.s + 60 - ((this.clock * (34 + (i % 5) * 7) + i * 13) % 66); this.path.place(one, (i % 2 ? 1 : -1) * (3.9 + (i % 3) * 0.3), 1 + (i % 7) * 0.8, s); one.updateMatrix(); this.streaks.setMatrixAt(i, one.matrix); }
+    this.streaks.instanceMatrix.needsUpdate = true;
+    this.sound.rush(this.stage === "live" ? play.speed * 0.8 : 8);
+  }
+
+  // Pozo de estantes que gira alrededor de la escalada.
+  private well(play: Play) {
+    const step = 1.9, base = Math.floor(play.y / step) - 11, color = this.tint, one = this.spare;
+    if (base !== this.tubeBase) {
+      this.tubeBase = base;
+      for (let r = 0; r < RINGS; r++) for (let i = 0; i < SIDES; i++) { const n = base + r; color.set(n % 5 === 0 ? "#c98a4b" : ["#2a7488", "#2d5f8c", "#40509a"][((n % 3) + 3) % 3]); if ((n + i) % 2) color.multiplyScalar(0.8); this.tube.setColorAt(r * SIDES + i, color); }
+      this.tube.instanceColor.needsUpdate = true;
+    }
+    const turn = this.reduced ? 0 : this.clock * 0.1;
+    for (let r = 0; r < RINGS; r++) {
+      const n = base + r, y = SKY + n * step;
+      for (let i = 0; i < SIDES; i++) {
+        const a = (i / SIDES) * Math.PI * 2 + turn * (n % 2 ? 1 : -1) + n * 0.16, radius = 12.5;
+        one.position.set(Math.cos(a) * radius, y, Math.sin(a) * radius - 3); one.rotation.set(0, -a, 0); one.scale.set(0.8, 0.34, 1.4); if (one.position.z > 3) one.scale.setScalar(0.001); one.updateMatrix(); this.tube.setMatrixAt(r * SIDES + i, one.matrix);
+        if (i < 12) { const hop = this.reduced ? 0 : Math.max(0, Math.sin(this.clock * 4 + n + i * 2)) * 0.2; one.position.y += 0.65 + hop; one.rotation.y += i; one.scale.set(1, 0.85, 1); if (one.position.z > 3) one.scale.setScalar(0.001); one.updateMatrix(); this.goods.setMatrixAt((((n * 12 + i) % 360) + 360) % 360, one.matrix); }
+      }
+    }
+    one.scale.setScalar(1); one.rotation.set(0, 0, 0); this.goods.count = 360; this.tube.instanceMatrix.needsUpdate = this.goods.instanceMatrix.needsUpdate = true;
+    if (!this.reduced && Math.random() < 0.25) this.burst(V((Math.random() - 0.5) * 9, SKY + play.y + 8, -1 - Math.random() * 3), 1, party, 0.5, 0.2, 0.25);
   }
 
   // Los bloques llegan volando y arman el túnel delante del jugador; detrás salen despedidos.
@@ -358,7 +464,7 @@ export class Arcade {
     });
     this.bits.count = top; this.bits.instanceMatrix.needsUpdate = true;
     for (const r of this.rings) { r.t += dt; const k = r.t / r.time; r.mesh.visible = k < 1; if (k >= 1) continue; r.mesh.scale.setScalar(0.2 + ease(k) * r.size); r.mesh.material.opacity = (1 - k) * 0.9; if (r.mesh.userData.flat) r.mesh.rotation.set(-Math.PI / 2, 0, 0); else if (this.eye) r.mesh.quaternion.copy(this.eye.quaternion); }
-    for (const w of [...this.texts]) { w.t += dt; const k = w.t / 0.95, size = 0.8 * pop(k * 3); w.sprite.position.copy(w.at); w.sprite.position.y += ease(k) * 1.5; if (this.setup.kind === "tunnel" && this.play) w.sprite.position.z -= w.t * this.play.speed * 0.92; w.sprite.scale.set(size * w.sprite.userData.wide, size, 1).multiplyScalar(k > 0.7 ? Math.max(0.001, (1 - k) / 0.3) : 1); if (k >= 1) { w.sprite.removeFromParent(); this.texts.splice(this.texts.indexOf(w), 1); } }
+    for (const w of [...this.texts]) { w.t += dt; const k = w.t / 0.95, size = 0.8 * pop(k * 3); w.sprite.position.copy(w.at); w.sprite.position.y += ease(k) * 1.5; if (this.play && this.track) w.sprite.position.z -= w.t * this.play.speed * 0.92; w.sprite.scale.set(size * w.sprite.userData.wide, size, 1).multiplyScalar(k > 0.7 ? Math.max(0.001, (1 - k) / 0.3) : 1); if (k >= 1) { w.sprite.removeFromParent(); this.texts.splice(this.texts.indexOf(w), 1); } }
     for (const f of [...this.flying]) {
       f.t += dt; const k = clamp(f.t / f.time);
       if (f.mesh) { f.mesh.visible = f.t > 0; f.mesh.position.lerpVectors(f.from, V(-1.9, room.floor + 1.8, -4.6), k); f.mesh.position.y += Math.sin(k * Math.PI) * 1.8; f.mesh.rotation.set(k * 5, k * 8, 0); f.mesh.scale.setScalar(Math.max(0.001, 0.9 - k * 0.5)); }
@@ -368,21 +474,24 @@ export class Arcade {
   eye: Obj = null;
   /** Luces de espectáculo: cuánto queda de luz de día y el color de los focos. */
   mood(): { day: number; color: Obj } | null {
-    if (!this.play || this.setup.kind === "tunnel") return null;
-    const boss = this.setup.kind === "boss", gold = boss ? this.play.stage === 1 && this.play.won : this.play.stage === 2;
-    return { day: this.reduced ? 0.8 : gold ? 0.85 : boss ? 0.34 : 0.5, color: this.tint.set(gold ? "#ffc861" : boss ? "#9a7bff" : "#ff9fd0") };
+    if (!this.play || !this.hall) return null;
+    const boss = this.setup.kind !== "rain", gold = boss ? this.play.stage === 1 && this.play.won : this.play.stage === 2;
+    return { day: this.reduced ? 0.8 : gold ? 0.85 : boss ? 0.34 : 0.5, color: this.tint.set(gold ? "#ffc861" : this.setup.kind === "seller" ? "#ff7ab8" : boss ? "#9a7bff" : "#ff9fd0") };
   }
 
   /** Cámara de cada reto, con entrada en giro, temblor y golpe de zoom. */
   shot(aspect: number): Shot {
     const play = this.play!, tall = aspect < 1, inn = this.stage === "in" ? clamp(this.t / (INTRO * 0.8)) : 1, k = this.reduced ? 1 : ease(inn), kick = this.reduced ? 0 : this.shake * this.shake * 0.3, jolt = (n: number) => Math.sin(this.clock * (53 + n * 17)) * kick;
     let shot: Shot;
-    if (play.kind === "tunnel") {
+    if (play.kind === "climb") {
+      const y = SKY + Math.max(1.6, play.y * 0.35 + (play as MarketPlay).level * 2.9 * 0.65 + 1.9);
+      shot = { eye: V(play.x * (tall ? 0.1 : 0.3) + (1 - k) * 7, y + (1 - k) * 5, mix(6, tall ? 16.5 : 8.8, k)), look: V(play.x * (tall ? 0.1 : 0.25), y + 0.4, 0), up: V(0, 1, 0), fov: tall ? 62 : 60, speed: 6 };
+    } else if (this.track) {
       const a = (1 - k) * Math.PI * 1.1, f = this.path.frame(play.s), back = tall ? 7.4 : 6.4;
       const local = (x: number, y: number, z: number) => { const g = this.path.frame(play.s + z); return g.p.clone().addScaledVector(g.right, x).addScaledVector(g.up, y - 2.4); };
-      const eye = local(play.x * 0.6 + Math.sin(a) * 5, 3 + play.y * 0.35 - Math.sin(a) * 1.2, -Math.cos(a) * mix(4, back, k)), look = local(play.x * 0.45, 1.25 + play.y * 0.3, mix(0, 8, k));
+      const eye = local(play.x * 0.6 + Math.sin(a) * 5, (play.kind === "carts" ? 3.9 : 3) + play.y * 0.35 - Math.sin(a) * 1.2, -Math.cos(a) * mix(4, back, k)), look = local(play.x * 0.45, 1.25 + play.y * 0.3, mix(0, 8, k));
       shot = { eye, look, up: this.reduced ? V(0, 1, 0) : f.up, fov: (tall ? 80 : 62) + (this.reduced ? 0 : play.speed * 0.75), speed: 14 };
-    } else if (play.kind === "boss") {
+    } else if (play.kind === "boss" || play.kind === "seller") {
       const face = this.reduced ? 1 : ease((this.t - 1.5) / 0.9), live = this.stage !== "in" ? 1 : face, wide = play.stage === 1 ? 0.6 : 0;
       shot = { eye: V(mix(2.4, play.x * 0.62, live), GROUND + mix(1.4, tall ? 3.7 : 3.1, live), Z + mix(2.4, (tall ? 7.2 : 5.6) + wide, live)), look: V(mix(-0.4, mix(play.x, play.bossX, 0.45), live), GROUND + mix(2.4, tall ? 1.9 : 1.75, live), Z - mix(4, 2.8, live)), up: V(0, 1, 0), fov: mix(48, tall ? 76 : 60, live), speed: this.stage === "in" ? 6 : 8 };
     } else {
@@ -393,4 +502,3 @@ export class Arcade {
   }
   dispose() { this.words.forEach((w) => { w.map.dispose(); w.dispose(); }); this.models.forEach((m) => m.geometry.dispose()); }
 }
-export const itemName = (id: string) => [...dangers, ...wants].find((i) => i.id === id)!;

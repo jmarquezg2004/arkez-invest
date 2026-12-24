@@ -1,20 +1,23 @@
 // Simulación de los tres retos jugables. Pura: sin 3D ni pantalla, para poder probarla con jugadores automáticos.
 import { dangers, wants, vaultTarget, type Mode } from "./family-tower-data.ts";
 
-export type PlayKind = "rain" | "tunnel" | "boss";
+export type PlayKind = "rain" | "tunnel" | "boss" | "carts" | "climb" | "seller";
 export type Thing = {
-  id: number; kind: "coin" | "big" | "item" | "bolt" | "shot"; item?: string; urgent?: boolean;
+  id: number; kind: "coin" | "big" | "item" | "bolt" | "shot" | "block" | "step" | "ad" | "back"; item?: string; urgent?: boolean;
   x: number; y: number; z: number; age: number; gone?: boolean;
   /** Vuelo: de dónde sale, dónde cae y cuánto tarda. */
   from?: [number, number, number]; to?: number; fly?: number; arc?: number;
+  /** Estantes de la escalada: precio por unidad, unidades por paquete y cartel de oferta. */
+  price?: number; pack?: number; sale?: boolean; level?: number; paid?: boolean;
 };
-export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" | "jump" | "land" | "throw" | "empty" | "hit" | "wave" | "win" | "away" | "spawn"; x: number; y: number; z: number; amount?: number; item?: string };
+export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" | "jump" | "land" | "throw" | "empty" | "hit" | "wave" | "win" | "away" | "spawn"
+  | "list" | "stumble" | "bargain" | "dear" | "spring" | "pulse" | "deflect" | "lost"; x: number; y: number; z: number; amount?: number; item?: string };
 export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean };
 
 export const prices = { big: 5, want: 3, fix: 1, late: 3, bolt: 2, shot: 1 };
-export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30 };
+export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, seller: 30 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
+export const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
 
 export class Play {
   readonly things: Thing[] = [];
@@ -25,21 +28,21 @@ export class Play {
   time = 0; s = 0; speed = 0; combo = 0; done = false; stage = 0;
   vault: number; hp: number; bossX = 0;
   treats = 0; fixed = 0; missed: string[] = []; wrong: string[] = []; won = false;
-  private ids = 0; private next = 0.3; private nextBolt = 1.6; private cool = 0; private gate = 0; private over = 0; private out: PlayEvent[] = [];
+  private ids = 0; protected next = 0.3; private nextBolt = 1.6; private cool = 0; private gate = 0; protected over = 0; private out: PlayEvent[] = [];
 
   readonly kind: PlayKind;
-  private opts: { vault: number; cost: number; mode: Mode; calm?: boolean; rng: () => number };
+  protected opts: { vault: number; cost: number; mode: Mode; calm?: boolean; rng: () => number };
   constructor(kind: PlayKind, opts: { vault: number; cost: number; mode: Mode; calm?: boolean; rng: () => number }) {
     this.kind = kind; this.opts = opts;
     this.vault = opts.vault; this.hp = opts.cost;
-    this.half = kind === "tunnel" ? 3.2 : 4.8;
+    this.half = kind === "tunnel" || kind === "carts" ? 3.2 : kind === "climb" ? 4 : 4.8;
     if (kind === "tunnel") this.layTunnel();
   }
 
-  private say(type: PlayEvent["type"], at: { x: number; y: number; z: number }, amount?: number, item?: string) { this.out.push({ type, x: at.x, y: at.y, z: at.z, amount, item }); }
-  private add(thing: Omit<Thing, "id" | "age">) { const t: Thing = { ...thing, id: ++this.ids, age: 0 }; this.things.push(t); return t; }
-  private pick<A>(list: readonly A[]) { return list[Math.min(list.length - 1, Math.floor(this.opts.rng() * list.length))]; }
-  private deck(list: readonly { id: string; teens?: boolean }[]) { return list.filter((i) => this.opts.mode === "teens" || !i.teens).map((i) => i.id); }
+  protected say(type: PlayEvent["type"], at: { x: number; y: number; z: number }, amount?: number, item?: string) { this.out.push({ type, x: at.x, y: at.y, z: at.z, amount, item }); }
+  protected add(thing: Omit<Thing, "id" | "age">) { const t: Thing = { ...thing, id: ++this.ids, age: 0 }; this.things.push(t); return t; }
+  protected pick<A>(list: readonly A[]) { return list[Math.min(list.length - 1, Math.floor(this.opts.rng() * list.length))]; }
+  protected deck(list: readonly { id: string; teens?: boolean }[]) { return list.filter((i) => this.opts.mode === "teens" || !i.teens).map((i) => i.id); }
 
   /** Puertas con una urgencia y uno o dos antojos; entre puertas, hileras de monedas. */
   private layTunnel() {
@@ -58,7 +61,7 @@ export class Play {
   }
 
   /** Lanza algo desde el fondo para que caiga cerca del plano del jugador. */
-  private lob(kind: "coin" | "big" | "item", x: number, from: [number, number, number], fly: number, arc: number, item?: string) {
+  protected lob(kind: "coin" | "big" | "item", x: number, from: [number, number, number], fly: number, arc: number, item?: string) {
     this.say("spawn", { x: from[0], y: from[1], z: from[2] });
     return this.add({ kind, item, x: from[0], y: from[1], z: from[2], from, to: clamp(x, -this.half, this.half), fly, arc });
   }
@@ -86,19 +89,24 @@ export class Play {
   }
 
   step(dt: number): PlayEvent[] {
-    this.out = [];
-    if (this.done) return this.out;
+    if (this.done) return [];
     this.time += dt; this.cool = Math.max(0, this.cool - dt);
     if (this.dir) this.aim = clamp(this.x + this.dir * 1.6, -this.half, this.half);
-    const before = this.x, reach = (this.kind === "tunnel" ? 12 : 11) * dt;
+    const before = this.x, reach = (this.half < 4 ? 12 : 11) * dt;
     this.x += clamp((clamp(this.aim, -this.half, this.half) - this.x) * Math.min(1, dt * 14), -reach, reach);
     this.vx = (this.x - before) / Math.max(dt, 1e-4);
-    if (this.y > 0) { this.vy -= 22 * dt; this.y = Math.max(0, this.y + this.vy * dt); if (this.y === 0) this.say("land", { x: this.x, y: 0, z: 0 }); }
-    if (this.kind === "rain") this.rain(); else if (this.kind === "tunnel") this.tunnel(dt); else this.boss(dt);
+    this.fall(dt); this.run(dt);
     for (const t of this.things) if (!t.gone) { t.age += dt; if (t.from) this.flight(t); this.touch(t); }
     for (let i = this.things.length - 1; i >= 0; i--) if (this.things[i].gone) this.things.splice(i, 1);
-    return this.out;
+    // Incluye lo que pasó entre cuadros, al tocar la pantalla: por ejemplo un salto.
+    const out = this.out; this.out = [];
+    return out;
   }
+
+  protected fall(dt: number) {
+    if (this.y > 0) { this.vy -= 22 * dt; this.y = Math.max(0, this.y + this.vy * dt); if (this.y === 0) this.say("land", { x: this.x, y: 0, z: 0 }); }
+  }
+  protected run(dt: number) { if (this.kind === "rain") this.rain(); else if (this.kind === "tunnel") this.tunnel(dt); else this.boss(dt); }
 
   private flight(t: Thing) {
     const k = Math.min(1, t.age / t.fly!), [x, y, z] = t.from!, rest = t.age - t.fly!;
@@ -108,7 +116,7 @@ export class Play {
     if (rest > 2.1) t.gone = true;
   }
 
-  private touch(t: Thing) {
+  protected touch(t: Thing) {
     if (t.gone || t.kind === "shot" || t.kind === "bolt") return;
     const z = this.kind === "tunnel" ? t.z - this.s : t.z, wide = t.urgent ? 1.5 : t.kind === "coin" ? 1.1 : 1;
     if (this.kind === "tunnel" && t.urgent && z < -1.2) {
@@ -122,7 +130,7 @@ export class Play {
     if (t.urgent) { this.fixed += 1; this.combo += 1; this.lose(prices.fix); this.say("fixed", at, -prices.fix, t.item); return; }
     this.treats += 1; this.combo = 0; this.wrong.push(t.item!); this.lose(prices.want); this.say("treat", at, -prices.want, t.item);
   }
-  private lose(amount: number) { this.vault = Math.max(0, this.vault - amount); }
+  protected lose(amount: number) { this.vault = Math.max(0, this.vault - amount); }
   private wave(stage: number) { if (this.stage === stage) return; this.stage = stage; this.say("wave", { x: 0, y: 2, z: 0 }, stage); }
 
   private rain() {
