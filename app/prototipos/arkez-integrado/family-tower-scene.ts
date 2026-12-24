@@ -1,6 +1,6 @@
 // Motor 3D de La Torre del Ahorro. Solo se descarga al tocar «Jugar»; las reglas viven en family-tower-logic.ts.
 import {
-  ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
+  ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -10,6 +10,7 @@ import { coinGeometry, isaLook, Kit, makeDoll, metalMaterial, treatGeometry, blo
 import { buildWorld, room } from "./family-tower-world";
 import { makeMarket } from "./family-tower-stage";
 import { laneWidth, makeCar, Rail } from "./family-tower-rail";
+import { Bubbles } from "./family-tower-bubbles";
 import { carGap, loopSize, Ride, type RideEvent, type RideScore } from "./family-tower-ride";
 import { barrierGeometry, makePlane, makeWorkshop, padGeometry, ringGeometry } from "./family-tower-shop";
 
@@ -56,6 +57,11 @@ export class Sound {
   }
   boom() { this.sweep(150, 38, 0.5, "sine", 0.4); }
   whoosh() { this.sweep(180, 1400, 0.45, "sine", 0.07); this.sweep(90, 700, 0.5, "triangle", 0.05); }
+  /** Una burbuja que revienta: gotita de tono que sube y un chasquido; las grandes suenan más graves y las lejanas, más suave. */
+  pop(size: number, far: number) {
+    const tone = (420 + Math.random() * 260) / (0.45 + size), soft = 0.13 * Math.min(1, 9 / Math.max(4, far));
+    this.sweep(tone, tone * 2.6, 0.055 + size * 0.05, "sine", soft); this.sweep(3200, 900, 0.014, "triangle", soft * 0.35);
+  }
   roar() { this.sweep(190, 52, 0.9, "sawtooth", 0.11); this.sweep(140, 44, 1, "square", 0.05); }
   private pulse = 0; private step = 0;
   /** Base rítmica original, generada nota a nota mientras dura el reto. */
@@ -94,10 +100,10 @@ export class TowerScene {
   private frame = 0; private last = 0; private clock = 0; private width = 1; private height = 1; private visible = true;
   private slow = 0; private quality = 0; private ratio: number;
   private rail: Rail | null = null; private railParts: { group: Obj; front: Obj } | null = null; private calm = -1; private leg = 0; private floor = 0; private halls: ({ group: Obj; lights: Obj[]; gears?: Obj[]; roof?: Obj } | null)[] = [null, null, null];
-  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; puff: number; flown: number } = null;
+  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number } = null;
   private gameItems: Obj; private blockItems: Obj; private greenItems: Obj; private ringItems: Obj;
-  /** Humo azul del propulsor: queda flotando y se deshace. */
-  private smoke: Obj; private puffs: { p: Obj; v: Obj; life: number; size: number }[] = []; private puffAt = 0;
+  /** Burbujas del propulsor: flotan y revientan una por una. */
+  private bubbles: Bubbles;
   /** Palanca del avión: botones en pantalla y dedo o ratón arrastrando. */
   private pad = { x: 0, y: 0 }; private drag = { x: 0, y: 0 };
   private coinItems: Obj; private treatItems: Obj; private confetti: Obj; private bits: { p: Obj; v: Obj; r: Obj; w: number }[] = [];
@@ -144,9 +150,9 @@ export class TowerScene {
     this.gameItems = new InstancedMesh(padGeometry(), blockMaterial, 40); this.blockItems = new InstancedMesh(barrierGeometry(), blockMaterial, 40);
     this.greenItems = new InstancedMesh(new Kit().tube(0.42, 0.42, 0.14, 0, 0, 0, "#2fa84f", [Math.PI / 2, 0, 0], 20).tube(0.32, 0.32, 0.18, 0, 0, 0, "#8dff7a", [Math.PI / 2, 0, 0], 20).box(0.34, 0.09, 0.22, 0, 0.06, 0, "#fffaf0", [0, 0, 0.5]).box(0.34, 0.09, 0.22, 0, -0.08, 0, "#fffaf0", [0, 0, -0.5]).build().geometry, new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 4);
     this.ringItems = new InstancedMesh(ringGeometry(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 24);
-    this.smoke = new InstancedMesh(new IcosahedronGeometry(1, 2), new MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }), 110);
-    for (let i = 0; i < 110; i++) { this.puffs.push({ p: V(), v: V(), life: 0, size: 1 }); this.smoke.setColorAt(i, new Color(["#4aa8ff", "#7cc6ff", "#2f86f0", "#b5e2ff"][i % 4])); }
-    for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems, this.smoke, this.confetti]) { mesh.count = 0; mesh.frustumCulled = false; this.scene.add(mesh); }
+    this.bubbles = new Bubbles((at, size, far) => { if (far >= 0) this.sound.pop(size, far); this.arcade.burst(at, 3, ["#d9f6ff", "#ffffff", "#8fd4ff"], 2.4 + size * 3, 0.05 + size * 0.05, 0.5); });
+    this.scene.add(this.bubbles.mesh);
+    for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems, this.confetti]) { mesh.count = 0; mesh.frustumCulled = false; this.scene.add(mesh); }
     const paint = ["#d9483b", "#f2b632", "#2f8f93", "#f7f0df", "#f59bb0", "#5fae7b"], tint = new Color();
     for (let i = 0; i < 150; i++) this.confetti.setColorAt(i, tint.set(paint[i % paint.length]));
 
@@ -328,7 +334,7 @@ export class TowerScene {
       return { car };
     });
     this.arcade.open();
-    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random), cars, done, told: 0, begun: this.clock, path: [], jolt: 0, gone: false, puff: 0, flown: 0 }; this.lever(0, 0); });
+    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random), cars, done, told: 0, begun: this.clock, path: [], jolt: 0, gone: false, flown: 0 }; this.lever(0, 0); });
   }
   steer(direction: number) {
     if (!this.ride) return;
@@ -342,8 +348,8 @@ export class TowerScene {
     this.sound.rush(0);
     this.cast.forEach((a) => this.scene.add(a.root));
     ride.cars.forEach(({ car }) => this.free(car));
-    for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems, this.smoke]) mesh.count = 0;
-    this.puffs.forEach((p) => { p.life = 0; });
+    for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems]) mesh.count = 0;
+    this.bubbles.clear();
     this.arcade.stopShow(); if (this.railParts) this.railParts.group.visible = true;
     this.view = "arrived"; this.snap = true; this.arrange(); this.celebrate();
     ride.done(ride.run.score);
@@ -387,7 +393,7 @@ export class TowerScene {
       }
       if (c.plane) {
         const grow = Math.min(1, ride.flown * 1.6 - i * 0.15); c.plane.scale.setScalar(Math.max(0.01, grow < 1 ? Math.max(0, grow) * (1 + Math.sin(Math.max(0, grow) * Math.PI) * 0.35) : 1));
-        const flame = c.plane.getObjectByName("flame"); if (flame) flame.scale.set(1, 1, 0.8 + Math.abs(Math.sin(this.clock * 37)) * 0.35 + (run.turbo ? 0.9 : 0) + (run.loop ? 0.5 : 0));
+        const flame = c.plane.getObjectByName("flame"); if (flame) flame.scale.set(1, 1, 0.22 + Math.abs(Math.sin(this.clock * 37)) * 0.1 + (run.turbo ? 0.25 : 0));
       }
       const a = this.cast[i], drop = -run.at(run.s - i * carGap).t.y, up = Math.max(run.loop || run.roll ? 1 : run.flight ? 0.35 + Math.abs(run.vy) * 0.08 : run.y > 0.1 ? 0.75 : 0, Math.min(1, (drop - 0.15) * 3));
       a.armL.rotation.x = a.armR.rotation.x = -0.9 - up * 2; a.armL.rotation.z = -up * 0.35; a.armR.rotation.z = up * 0.35;
@@ -397,12 +403,9 @@ export class TowerScene {
     if (run.flight && !ride.gone && run.s > cars.length * carGap + 1) { ride.gone = true; this.railParts!.group.visible = false; for (let i = 1; i < 8; i++) this.arcade.burst(this.rail!.at((i / 8) * this.rail!.length).p, 26, ["#d9483b", "#f2b632", "#ffd9a0"], 9, 0.5); this.sound.boom(); }
     const tail = cars[cars.length - 1].car, back = tail.localToWorld(V(0, 0.45, run.flight ? -2.6 : -1));
     if (run.flight) {
-      ride.puff += dt * 46;
-      for (; ride.puff > 1; ride.puff--) { const q = this.puffs[this.puffAt]; this.puffAt = (this.puffAt + 1) % this.puffs.length; q.p.copy(back).add(V((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, 0)); q.v.set(Math.random() - 0.5, Math.random() * 0.7, Math.random() - 0.5); q.life = 1; q.size = 0.4 + Math.random() * 0.28; }
-      if (run.turbo || run.loop) this.arcade.burst(back, 1, ["#d9f6ff", "#5fb8ff"], 2, 0.2, 0);
+      this.bubbles.blow(dt, back, run.at(run.s).t, run.turbo || run.loop ? 105 : 76);
     } else if (run.turbo) this.arcade.burst(back, 2, ["#ff8fc0", "#fff1dc", "#9fe0c0"], 2.4, 0.26, 0.2);
-    this.puffs.forEach((q, i) => { q.life = Math.max(0, q.life - dt / 1.9); q.p.addScaledVector(q.v, dt); const h = this.holder; h.position.copy(q.p); h.quaternion.identity(); h.scale.setScalar(q.life ? q.size * (1 + (1 - q.life) * 1.1) * Math.max(0, Math.min(1, (this.camera.position.distanceTo(q.p) - 3.2) / 6)) * Math.min(1, q.life * 2.4, (1 - q.life) * 14 + 0.3) : 0); h.updateMatrix(); this.smoke.setMatrixAt(i, h.matrix); });
-    this.smoke.count = run.flight ? this.puffs.length : 0; this.smoke.instanceMatrix.needsUpdate = true;
+    if (run.flight) this.bubbles.step(dt, this.clock, this.camera.position);
     this.arcade.wind((s) => run.at(s), run.s, run.flight ? 0.7 + (run.turbo ? 0.3 : 0) : (run.v - 7) / 9);
     const holder = this.holder, count = { coin: 0, ice: 0, game: 0, block: 0, green: 0, ring: 0 }, meshes = { coin: this.coinItems, ice: this.treatItems, game: this.gameItems, block: this.blockItems, green: this.greenItems, ring: this.ringItems };
     for (const item of run.items) {
