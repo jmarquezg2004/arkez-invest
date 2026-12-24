@@ -20,11 +20,43 @@ import msft from "./msft-story.webp";
 import tt from "./tt-story.webp";
 import amzn from "./amzn-story.webp";
 import googl from "./googl-story.webp";
+import metaArt from "./meta-story.webp";
+import tslaArt from "./tsla-story.webp";
+import brkArt from "./brk-story.webp";
+import jpmArt from "./jpm-story.webp";
+import vArt from "./v-story.webp";
+import maArt from "./ma-story.webp";
+import nflxArt from "./nflx-story.webp";
+import avgoArt from "./avgo-story.webp";
+import llyArt from "./lly-story.webp";
+import jnjArt from "./jnj-story.webp";
+import pgArt from "./pg-story.webp";
+import pepArt from "./pep-story.webp";
+import mcdArt from "./mcd-story.webp";
+import nkeArt from "./nke-story.webp";
+import disArt from "./dis-story.webp";
+import costArt from "./cost-story.webp";
+import hdArt from "./hd-story.webp";
+import amdArt from "./amd-story.webp";
+import orclArt from "./orcl-story.webp";
+import crmArt from "./crm-story.webp";
+import pyplArt from "./pypl-story.webp";
+import uberArt from "./uber-story.webp";
+import bacArt from "./bac-story.webp";
+import pfeArt from "./pfe-story.webp";
+import sbuxArt from "./sbux-story.webp";
+import meliArt from "./meli-story.webp";
+import cibArt from "./cib-story.webp";
+import ecArt from "./ec-story.webp";
+import tsmArt from "./tsm-story.webp";
+import babaArt from "./baba-story.webp";
+import pltrArt from "./pltr-story.webp";
 
 const artwork: Record<string, StaticImageData> = {
   "NASDAQ:INTC": intc, "NASDAQ:NVDA": nvda, "NASDAQ:MU": mu,
   "NYSE:KO": ko, "NYSE:BB": bb, "NASDAQ:SPCX": spcx, "NYSE:TGLS": tgls, "NASDAQ:ODD": odd, "NASDAQ:TTD": ttd, "NYSE:KSS": kss, "NYSE:NU": nu, "NASDAQ:AAPL": aapl, "AMEX:SPY": spy,
   "NASDAQ:WMT": wmt, "NASDAQ:MSFT": msft, "NYSE:TT": tt, "NASDAQ:AMZN": amzn, "NASDAQ:GOOGL": googl,
+  "NASDAQ:META": metaArt, "NASDAQ:TSLA": tslaArt, "NYSE:BRK-B": brkArt, "NYSE:JPM": jpmArt, "NYSE:V": vArt, "NYSE:MA": maArt, "NASDAQ:NFLX": nflxArt, "NASDAQ:AVGO": avgoArt, "NYSE:LLY": llyArt, "NYSE:JNJ": jnjArt, "NYSE:PG": pgArt, "NASDAQ:PEP": pepArt, "NYSE:MCD": mcdArt, "NYSE:NKE": nkeArt, "NYSE:DIS": disArt, "NASDAQ:COST": costArt, "NYSE:HD": hdArt, "NASDAQ:AMD": amdArt, "NYSE:ORCL": orclArt, "NYSE:CRM": crmArt, "NASDAQ:PYPL": pyplArt, "NYSE:UBER": uberArt, "NYSE:BAC": bacArt, "NYSE:PFE": pfeArt, "NASDAQ:SBUX": sbuxArt, "NASDAQ:MELI": meliArt, "NYSE:CIB": cibArt, "NYSE:EC": ecArt, "NYSE:TSM": tsmArt, "NYSE:BABA": babaArt, "NASDAQ:PLTR": pltrArt,
 };
 
 export type GeneratedCompanyStory = CompanyStoryData & { image?: string; artStyle?: string; exchange?: string };
@@ -35,7 +67,7 @@ export function CompanyStory({ symbol, locale, generated }: {
   const id = useId();
   const story = companyStoryFor(symbol) ?? generated;
   if (!story) return null;
-  const image = artwork[symbol];
+  const image = artwork[symbol.replace(/\.(?=[A-Z]$)/, "-")];
   const imageSrc = image?.src ?? (symbol === "NYSE:DELL" && generated?.image === "/brand/visual-stories/dell-business.webp" ? generated.image : undefined);
   const copy = story[locale];
   return <figure className="avs avs-company-comic" data-panels="4" data-generated-art={generated ? "" : undefined} data-company-story={symbol} aria-labelledby={id} data-arkez-localized>
