@@ -195,6 +195,7 @@ export function FamilyTower() {
     await wipe(() => { setOutcome(null); if (next.phase === "ready") scene.current?.celebrate(); });
   }
   async function board() {
+    if (loading) return;
     const riding = startRide(game!), id = ++run.current;
     immerse();
     await wipe(() => { setGame(riding); setRide(null); });
@@ -294,7 +295,7 @@ export function FamilyTower() {
           <p className="tw-tag">{t(floors[floor].name)}</p>
           <Title text={t(T("¡Piso abierto!", "Floor unlocked!"))} />
           <p className="tw-how">{t(openText[floor][calmness(game) > 0.7 ? 0 : 1])}</p>
-          <button type="button" className="tw-main tw-big" data-focus onClick={() => void board()}>{t(calmRide ? T("Subir en ascensor", "Take the elevator") : T("Subir a la montaña rusa", "Board the roller coaster"))}</button>
+          <button type="button" className="tw-main tw-big" data-focus disabled={loading} onClick={() => void board()}>{t(calmRide ? T("Subir en ascensor", "Take the elevator") : T("Subir a la montaña rusa", "Board the roller coaster"))}</button>
           <label className="tw-check"><input type="checkbox" checked={calmRide} onChange={(e) => setCalmRide(e.target.checked)} /> {t(T("Prefiero el ascensor tranquilo", "I prefer the calm elevator"))}</label>
         </div>}
 
