@@ -428,3 +428,17 @@ test("el radar de comercio trae población e impuesto al consumo de cada comprad
     assert.ok(countries[row.iso]?.tax, `sin impuesto al consumo: ${row.iso}`);
   }
 });
+
+test("cada página del sitio integrado tiene un título propio en la pestaña", () => {
+  const root = new URL("prototipos/arkez-integrado/", output);
+  const titles = new Map();
+  for (const entry of readdirSync(root, { recursive: true })) {
+    if (!String(entry).endsWith("index.html")) continue;
+    const html = readFileSync(new URL(String(entry).split(sep).join("/"), root), "utf8");
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "";
+    assert.ok(!/Vista previa del sitio completo/.test(title), entry);
+    assert.ok(!titles.has(title), `${entry} repite el título de ${titles.get(title)}: ${title}`);
+    titles.set(title, entry);
+  }
+  assert.ok(titles.size > 40);
+});

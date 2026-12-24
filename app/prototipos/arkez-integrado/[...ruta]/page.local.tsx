@@ -4,6 +4,8 @@ import { StoryLibrary } from "../visual-stories/story-library";
 import { ArtImage } from "@/arkez-visual-engine/components/art";
 import type { Art } from "@/arkez-visual-engine/catalog";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { pageTitles } from "../page-titles";
 import { pages } from "@/lib/content";
 import { ContentPage } from "@/components/content-page";
 import { CommercialPages } from "@/components/commercial-pages";
@@ -50,6 +52,12 @@ export const dynamicParams = false;
 
 export function generateStaticParams() {
   return [...publicRoutes, ...researchRoutes, ...learnRoutes].map((path) => ({ ruta: path.split("/").filter(Boolean) }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ ruta: string[] }> }): Promise<Metadata> {
+  const { ruta } = await params;
+  const title = pageTitles[`/${ruta.join("/")}/`];
+  return title ? { title } : {};
 }
 
 export default async function Page({ params }: { params: Promise<{ ruta: string[] }> }) {

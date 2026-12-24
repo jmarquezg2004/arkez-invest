@@ -14,7 +14,7 @@ import "./edition.css";
 import { IntegratedShell } from "./shell";
 
 export const metadata: Metadata = {
-  title: "Arkez Invest · Vista previa del sitio completo",
+  title: { default: "Entiende tu dinero, decide con criterio", template: "%s · Arkez Invest" },
   robots: { index: false, follow: false },
 };
 
