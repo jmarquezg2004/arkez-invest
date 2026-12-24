@@ -5,7 +5,7 @@ import * as game from "../app/prototipos/arkez-integrado/family-tower-logic.ts";
 import { Play, playTime } from "../app/prototipos/arkez-integrado/family-tower-play.ts";
 import { levelsOf, magic, makePlay, market, MarketPlay } from "../app/prototipos/arkez-integrado/family-tower-market.ts";
 import { jars, lineGap, lineZ, shop as shopRules, stampZ, WorkPlay } from "../app/prototipos/arkez-integrado/family-tower-workshop.ts";
-import { bank, BankPlay, hall, rope } from "../app/prototipos/arkez-integrado/family-tower-bank.ts";
+import { bank, BankPlay, hall, makePlay as makeAny, rope } from "../app/prototipos/arkez-integrado/family-tower-bank.ts";
 import { Rail } from "../app/prototipos/arkez-integrado/family-tower-rail.ts";
 import { flightFrom, Ride, wing } from "../app/prototipos/arkez-integrado/family-tower-ride.ts";
 
@@ -221,7 +221,7 @@ test("Mercado: en la magia de precios solo una caja es la más barata, nunca se 
     }
     assert.equal(rounds.size, magic.rounds);
   }
-  const good = shop("magic", "habil"), still = shop("magic", "quieto"); assert.equal(good.result.vault, data.purseStart + magic.rounds * market.saves); assert.equal(still.result.won, false); assert.equal(still.result.vault, data.purseStart - magic.rounds * market.fooled);
+  const good = shop("magic", "habil"), still = shop("magic", "quieto"); assert.equal(good.result.vault, data.purseStart + magic.rounds * market.saves); assert.equal(still.result.won, false); assert.equal(still.result.vault, data.purseStart);
 });
 
 test("Mercado: los niños no ven cuotas ni premios falsos; una partida del sótano anterior se conserva", () => {
@@ -278,7 +278,7 @@ test("Taller: trabajar bien deja la caja sana; quedarse quieto, tocar sin mirar 
   const left = (bot) => { let ok = 0, sum = 0; const each = [0, 0, 0]; for (let seed = 1; seed <= 30; seed++) { let vault = data.shopStart; shopKinds.forEach((kind, i) => { vault = bot === "salta" ? new WorkPlay(kind, { vault, cost: 0, mode: "kids", rng: rngOf(seed) }).skip().vault : work(kind, bot, { vault, seed: seed * 17 + i }).result.vault; each[i] += vault / 30; }); sum += vault; ok += vault >= data.shopGoal ? 1 : 0; } return { ok: ok / 30, mean: sum / 30, each: each.map(Math.round).join() }; };
   const good = left("habil"), fresh = left("novato"), still = left("quieto"), mash = left("machacon"), skip = left("salta");
   if (process.env.BALANCE) { console.log({ good, fresh, still, mash, skip }); for (const mode of ["kids", "teens"]) for (const kind of bankKinds) { let won = 0; for (let seed = 1; seed < 31; seed++) { const { result: r, play } = deposit(kind, "habil", { mode, seed }); won += kind === "stack" ? !r.wrong.length && r.sold >= r.missed.length * 2 && r.fixed > 7 : kind === "swing" ? r.sold >= 8 && r.wrong.length + r.missed.length < 3 : r.won; if (seed < 4) console.log(mode, kind, r.sold, r.fixed, r.wrong.length, r.missed.length, play.trips, play.caught); } console.log(mode, kind, "won", won); } }
-  assert.ok(good.ok >= 0.95, JSON.stringify(good)); assert.ok(fresh.ok >= 0.35 && fresh.ok <= 0.85, JSON.stringify(fresh));
+  assert.ok(good.ok >= 0.95, JSON.stringify(good)); assert.ok(fresh.ok >= 0.6, JSON.stringify(fresh));
   assert.ok(fresh.mean > skip.mean * 1.5, JSON.stringify({ fresh, skip })); assert.ok(still.ok <= 0.05 && mash.ok <= 0.1, JSON.stringify({ still, mash }));
 });
 
@@ -294,8 +294,8 @@ test("Taller: cada reto dura menos de 40 s y sale igual en un equipo lento", () 
 
 test("Taller: pagar tarde cuesta más, vender da ganancia real y los niños no ven trampas de jóvenes", () => {
   assert.ok(shopRules.late > 0 && shopRules.price > shopRules.drink);
-  const late = work("plan", "quieto", { vault: 90 }); assert.ok(late.events.some((e) => e.type === "late" && e.amount === -(shopRules.bill + shopRules.late))); assert.ok(late.events.some((e) => e.type === "waste"));
-  const { events, result } = work("serve", "habil"), sum = events.reduce((n, e) => n + (["throw", "sold"].includes(e.type) ? e.amount : 0), 0); assert.equal(result.vault, data.shopStart + sum);
+  const late = work("plan", "quieto", { vault: 90 }); assert.ok(late.events.some((e) => e.type === "late" && e.amount === -shopRules.late)); assert.ok(late.events.some((e) => e.type === "waste"));
+  const { events, result } = work("serve", "habil"), sum = events.reduce((n, e) => n + (["sold", "unpaid", "waste"].includes(e.type) ? e.amount : 0), 0); assert.equal(result.vault, data.shopStart + sum); assert.ok(events.filter((e) => e.type === "sold").every((e) => e.amount === shopRules.price - shopRules.drink));
   const teens = new Set([...data.tricks, ...data.bills].filter((w) => w.teens).map((w) => w.id));
   for (let seed = 1; seed < 25; seed++) for (const kind of ["serve", "plan"]) { const play = new WorkPlay(kind, { vault: 60, cost: 0, mode: "kids", rng: rngOf(seed) }); while (!play.done) { for (const t of play.things) assert.ok(!teens.has(t.item) && !teens.has(t.trick)); play.step(1 / 30); } }
 });
@@ -393,10 +393,12 @@ test("Banco: el rótulo dice la verdad: quien pasa cuando dice «Pasa» nunca es
   for (const kind of ["stack", "swing"]) { const p = new BankPlay(kind, { vault: 30, cost: 0, mode: "kids", rng: rngOf(2) }); let shown = 0; for (let i = 0; i < 400; i++) { p.step(1 / 60); if (p.shown) { shown++; assert.ok(["suelta", "salta"].includes(p.cue)); } } assert.ok(shown > 60, `${kind} ${shown}`); }
 });
 
-test("Torre: quien juega gana de 1 a 3 estrellas; solo saltar deja cero", () => {
-  for (const kind of bankKinds) for (const bot of Object.keys(tellers)) { const n = game.starsOf(kind, deposit(kind, bot).result); assert.ok(n >= 1 && n <= 3); if (bot === "habil") assert.equal(n, 3, kind); }
+test("Puntajes: las estrellas salen del dinero ganado y nunca lo contradicen", () => {
+  [[run, bots], [shop, shoppers], [work, workers], [deposit, tellers]].forEach(([play, all], at) => { for (const { kind } of data.plans[at]) for (const bot of Object.keys(all)) for (let seed = 1; seed < 7; seed++) {
+    const { result: r } = play(kind, bot, { vault: 40, seed: seed * 17 }), n = game.starsOf(kind, r), net = r.vault - 40, [two, three] = data.starAt[kind];
+    assert.equal(n, net >= three ? 3 : net >= two ? 2 : net > 0 ? 1 : 0); if (bot === "habil") assert.ok(n >= 2, `${kind} ${net}`);
+  } });
   assert.equal(game.starsOf("stack", new BankPlay("stack", { vault: 30, cost: 0, mode: "kids", rng: rngOf(1) }).skip()), 0);
-  for (const kinds of data.plans.slice(0, 3)) for (const { kind } of kinds) assert.equal(game.starsOf(kind, { vault: 0, treats: 9, missed: ["a", "b", "c", "d"], wrong: ["a", "b", "c", "d"], fixed: 0, won: false }), 1);
 });
 
 test("Controles: solo flechas; ninguna instrucción habla de la barra espaciadora", () => {
@@ -405,8 +407,43 @@ test("Controles: solo flechas; ninguna instrucción habla de la barra espaciador
 
 test("Torre: una partida del taller ya empezada se conserva al crecer la torre", () => {
   const t = atShop(2), v5 = { ...t, version: 5, players: t.players.map(({ account, tall, punctual, safe, waited, ...p }) => p) }, back = game.restore(JSON.stringify(v5));
-  assert.equal(back.floor, 2); assert.equal(back.version, 7); assert.equal(back.players[1].till, data.shopStart); assert.equal(back.players[1].account, 0);
+  assert.equal(back.floor, 2); assert.equal(back.version, 8); assert.equal(back.players[1].till, data.shopStart); assert.equal(back.players[1].account, 0);
   const s = atBank(2); assert.deepEqual(game.restore(JSON.stringify(s)), s);
+});
+
+// ---------- Puntajes ----------
+const everyone = [["rain", "tunnel", "boss"], marketKinds, shopKinds, bankKinds], players = [[run, bots], [shop, shoppers], [work, workers], [deposit, tellers]];
+test("Puntajes: en los 12 retos bien suma, mal resta, saltar vale 0 y la cuenta siempre cuadra", () => {
+  const investing = shopRules.invest;
+  everyone.forEach((kinds, at) => { const [play, all] = players[at]; for (const kind of kinds) for (const mode of ["kids", "teens"]) {
+    const mean = {};
+    for (const bot of Object.keys(all)) { let sum = 0; for (let seed = 1; seed <= 8; seed++) {
+      const { result: r, events } = play(kind, bot, { vault: 40, mode, seed: seed * 13 }), who = `${kind} ${bot} ${seed}`;
+      assert.equal(r.vault, 40 + r.earned - r.lost - r.invested, who); assert.ok(r.vault >= 40, `${who}: ${r.vault}`);
+      // Lo que se lee en pantalla suma exactamente lo que cambió.
+      const shown = events.reduce((n, e) => n + (["hit", "wave", "land", "spawn", "pump"].includes(e.type) ? 0 : e.type === "invest" ? -investing : e.amount ?? 0), 0); assert.equal(shown, r.vault - 40, who);
+      sum += r.vault - 40;
+    } mean[bot] = sum / 8; }
+    assert.ok(mean.habil >= 10 && mean.habil > mean.quieto * 1.5, `${kind} ${mode} ${JSON.stringify(mean)}`);
+    if (process.env.BALANCE) console.log(kind, mode, JSON.stringify(mean));
+    const none = makeAny(kind, { vault: 40, cost: 14, mode, rng: rngOf(3) }).skip(); assert.equal(none.vault, 40); assert.equal(none.earned, 0);
+  } });
+});
+test("Puntajes: acertar nunca resta y equivocarse nunca suma", () => {
+  const good = ["coin", "fixed", "bargain", "found", "seal", "sold", "grow", "paid", "stack", "slice", "year", "ontime", "tardy", "debtfree", "deposit", "interest"], bad = ["treat", "missed", "ouch", "away", "stumble", "dear", "fooled", "spoil", "unpaid", "waste", "late", "rush"];
+  everyone.forEach((kinds, at) => { const [play, all] = players[at]; for (const kind of kinds) for (const bot of Object.keys(all)) for (let seed = 1; seed < 6; seed++) for (const e of play(kind, bot, { vault: 40, seed: seed * 31 }).events) {
+    if (good.includes(e.type)) assert.ok(e.amount > 0, `${kind} ${e.type}`); if (bad.includes(e.type)) assert.ok(!(e.amount > 0), `${kind} ${e.type}`);
+  } });
+});
+test("Taller: ningún cliente se queda pegado al mostrador: paga y se va, o se cansa y se va", () => {
+  for (const bot of Object.keys(workers)) for (const mode of ["kids", "teens"]) for (let seed = 1; seed < 8; seed++) {
+    const play = new WorkPlay("serve", { vault: 20, cost: 0, mode, rng: rngOf(seed) }), since = new Map();
+    while (!play.done) { workers[bot](play); play.step(1 / 60); for (const g of play.things) if (g.kind === "guest" && g.z >= lineZ - 0.01) { since.set(g.id, since.get(g.id) ?? play.time); assert.ok(play.time - since.get(g.id) < 3.2, `${bot} ${g.id}`); } }
+  }
+});
+test("Mercado: una partida de la versión anterior a mitad de piso empieza el mercado de nuevo, con lo demás intacto", () => {
+  const t = atMarket(2), v7 = { ...t, version: 7, week: 2, turn: 1, players: t.players.map((p) => ({ ...p, purse: 38, listed: true })) }, back = game.restore(JSON.stringify(v7));
+  assert.deepEqual([back.version, back.week, back.turn], [8, 1, 0]); assert.ok(back.players.every((p, i) => p.purse === 0 && !p.listed && p.vault === t.players[i].vault));
 });
 
 // ---------- Montaña rusa ----------

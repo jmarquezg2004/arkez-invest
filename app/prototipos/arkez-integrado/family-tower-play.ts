@@ -1,5 +1,5 @@
 // Simulación de los tres retos jugables. Pura: sin 3D ni pantalla, para poder probarla con jugadores automáticos.
-import { dangers, wants, vaultTarget, type Mode } from "./family-tower-data.ts";
+import { dangers, wants, type Mode } from "./family-tower-data.ts";
 
 export type PlayKind = "rain" | "tunnel" | "boss" | "carts" | "climb" | "magic" | "belt" | "serve" | "plan" | "stack" | "swing" | "guard";
 export type Thing = {
@@ -11,6 +11,10 @@ export type Thing = {
   price?: number; pack?: number; sale?: boolean; level?: number; paid?: boolean;
   /** Cliente que no va a pagar. */
   trick?: string;
+  /** Cliente que se va sin comprar. */
+  away?: boolean;
+  /** Diferencia con el otro precio del mismo estante. */
+  save?: number;
   /** Segundos que lleva esperando en el mostrador. */
   wait?: number;
   /** Ancho del pedazo que se cae de la torre de intereses. */
@@ -20,9 +24,9 @@ export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" |
   | "list" | "stumble" | "bargain" | "dear" | "spring" | "peek" | "lids" | "swap" | "pickit" | "found" | "fooled"
   | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "sun" | "gloom" | "pump" | "rush" | "grow" | "invest"
   | "release" | "stack" | "slice" | "topple" | "year" | "ontime" | "tardy" | "fallen" | "grab" | "fee" | "debtfree" | "bag" | "deposit" | "interest" | "seen" | "dawn"; x: number; y: number; z: number; amount?: number; item?: string };
-export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number; interest?: number };
+export type PlayResult = { vault: number; treats: number; missed: string[]; wrong: string[]; fixed: number; won: boolean; skipped?: boolean; sold?: number; interest?: number; earned?: number; lost?: number; invested?: number };
 
-export const prices = { big: 5, want: 3, fix: 1, late: 3, bolt: 2, shot: 1 };
+export const prices = { big: 5, want: 3, fix: 2, late: 3, bolt: 2, shot: 1 };
 export const playTime: Record<PlayKind, number> = { rain: 22, tunnel: 25, boss: 30, carts: 26, climb: 30, magic: 35, belt: 26, serve: 28, plan: 28, stack: 26, swing: 28, guard: 28 };
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 export const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v));
@@ -36,6 +40,8 @@ export class Play {
   time = 0; s = 0; speed = 0; combo = 0; done = false; stage = 0;
   vault: number; hp: number; bossX = 0;
   treats = 0; fixed = 0; missed: string[] = []; wrong: string[] = []; won = false;
+  /** Cuentas del reto: lo ganado, lo perdido y lo invertido. Siempre cuadran con el dinero final. */
+  earned = 0; lost = 0; invested = 0;
   private ids = 0; protected next = 0.3; private nextBolt = 1.6; private cool = 0; private gate = 0; protected over = 0; private out: PlayEvent[] = [];
 
   readonly kind: PlayKind;
@@ -91,9 +97,8 @@ export class Play {
     if (this.cool > 0) return;
     this.cool = 0.36;
     if (this.vault < prices.shot) { this.say("empty", { x: this.x, y: 1.6, z: 0 }); return; }
-    this.vault -= prices.shot;
     this.add({ kind: "shot", x: this.x, y: 1.5, z: -0.4 });
-    this.say("throw", { x: this.x, y: 1.5, z: 0 }, -prices.shot);
+    this.say("throw", { x: this.x, y: 1.5, z: 0 });
   }
 
   step(dt: number): PlayEvent[] {
@@ -130,17 +135,20 @@ export class Play {
     if (t.gone || t.kind === "shot" || t.kind === "bolt") return;
     const z = this.kind === "tunnel" ? t.z - this.s : t.z, wide = t.urgent ? 1.5 : t.kind === "coin" ? 1.1 : 1;
     if (this.kind === "tunnel" && t.urgent && z < -1.2) {
-      t.gone = true; this.missed.push(t.item!); this.combo = 0; this.lose(prices.late); this.say("missed", { x: t.x, y: 1.4, z: t.z }, -prices.late, t.item); return;
+      t.gone = true; this.missed.push(t.item!); this.combo = 0; this.say("missed", { x: t.x, y: 1.4, z: t.z }, this.lose(prices.late), t.item); return;
     }
     if (z < -6) { t.gone = true; return; }
     if (Math.abs(z) > (this.kind === "tunnel" ? 0.9 : 0.7) || Math.abs(t.x - this.x) > wide || t.y > this.y + 2.5 || t.y < this.y - 0.75) return;
     t.gone = true;
     const at = { x: t.x, y: t.y, z: t.z };
-    if (t.kind !== "item") { const amount = t.kind === "big" ? prices.big : 1; this.vault += amount; this.combo += 1; this.say("coin", at, amount); return; }
-    if (t.urgent) { this.fixed += 1; this.combo += 1; this.lose(prices.fix); this.say("fixed", at, -prices.fix, t.item); return; }
-    this.treats += 1; this.combo = 0; this.wrong.push(t.item!); this.lose(prices.want); this.say("treat", at, -prices.want, t.item);
+    if (t.kind !== "item") { const amount = t.kind === "big" ? prices.big : 1; this.combo += 1; this.say("coin", at, this.gain(amount)); return; }
+    if (t.urgent) { this.fixed += 1; this.combo += 1; this.say("fixed", at, this.gain(prices.fix), t.item); return; }
+    this.treats += 1; this.combo = 0; this.wrong.push(t.item!); this.say("treat", at, this.lose(prices.want), t.item);
   }
-  protected lose(amount: number) { this.vault = Math.max(0, this.vault - amount); }
+  /** Regla de toda la torre: hacerlo bien suma. */
+  protected gain(amount: number) { this.vault += amount; this.earned += amount; return amount; }
+  /** Hacerlo mal resta, pero solo de lo ganado en este reto: lo que ya se traía no se toca. Devuelve lo que restó de verdad. */
+  protected lose(amount: number) { const cut = Math.max(0, Math.min(amount, this.vault - this.opts.vault)); this.vault -= cut; this.lost += cut; return -cut; }
   private wave(stage: number) { if (this.stage === stage) return; this.stage = stage; this.say("wave", { x: 0, y: 2, z: 0 }, stage); }
 
   private rain() {
@@ -175,18 +183,18 @@ export class Play {
         if (t.kind === "shot") {
           t.z -= 15 * dt; t.x += (this.bossX - t.x) * Math.min(1, dt * 1.8); t.y += dt * 2.4;
           if (t.z < -4.2) { t.gone = true;
-            // Si no le da, la moneda rebota y se puede recoger: fallar cuesta tiempo, no dinero.
-            if (Math.abs(this.bossX - t.x) > 1.6) { this.lob("coin", t.x + (rng() - 0.5) * 3, [t.x, t.y, -4], 0.9, 1.4); continue; }
+            // Fallar cuesta tiempo: ni suma ni resta.
+            if (Math.abs(this.bossX - t.x) > 1.6) continue;
             this.hp = Math.max(0, this.hp - prices.shot); this.combo += 1; this.say("hit", { x: t.x, y: t.y, z: -4 }, this.hp); }
         } else if (t.kind === "bolt" && t.age >= t.fly! - 0.06) {
           t.gone = true;
-          if (Math.abs(t.to! - this.x) < 1 && this.y < 0.9) { this.combo = 0; this.lose(prices.bolt); this.say("ouch", { x: this.x, y: 1.2, z: 0 }, -prices.bolt); }
+          if (Math.abs(t.to! - this.x) < 1 && this.y < 0.9) { this.combo = 0; this.say("ouch", { x: this.x, y: 1.2, z: 0 }, this.lose(prices.bolt)); }
           else this.say("land", { x: t.to!, y: 0, z: 0 });
         }
       }
       if (this.hp <= 0) this.finish(true); else if (this.time >= playTime.boss) this.finish(false);
     } else {
-      // Al vencerlo suelta un botín; si se escapa, se lleva lo que faltaba por pagar.
+      // Al vencerlo suelta un botín; si se escapa, se lleva parte de lo ganado.
       while (this.won && this.next <= this.time && this.time < this.over - 2) { this.lob(this.gate++ === 8 ? "big" : "coin", (rng() * 2 - 1) * this.half, [this.bossX, 2.4, -4], 1 + rng() * 0.5, 2 + rng()); this.next += 0.17; }
       if (this.time >= this.over) this.done = true;
     }
@@ -196,14 +204,11 @@ export class Play {
     for (const t of this.things) if (t.kind === "bolt" || t.kind === "shot") t.gone = true;
     const at = { x: this.bossX, y: 2.4, z: -4 };
     if (won) { this.say("win", at); this.next = this.time + 0.7; this.over = this.time + 6.6; }
-    else { this.lose(this.hp); this.say("away", at, -this.hp); this.over = this.time + 1.4; }
+    else { this.say("away", at, this.lose(this.hp)); this.over = this.time + 1.4; }
     this.stage = 1;
   }
 
-  result(): PlayResult { return { vault: this.vault, treats: this.treats, missed: this.missed, wrong: this.wrong, fixed: this.fixed, won: this.won }; }
-  /** Quien no pueda o no quiera jugar sigue sin quedarse atascado, pero jugar, aun empezando, siempre rinde más. */
-  skip(): PlayResult {
-    const paid = this.opts.vault >= this.opts.cost, gain = this.kind === "boss" ? 6 - Math.min(this.opts.vault, this.opts.cost) : 6;
-    return { vault: Math.min(vaultTarget, this.opts.vault + gain), treats: 0, missed: [], wrong: [], fixed: 0, won: this.kind === "boss" && paid, skipped: true };
-  }
+  result(): PlayResult { return { vault: this.vault, treats: this.treats, missed: this.missed, wrong: this.wrong, fixed: this.fixed, won: this.won, earned: this.earned, lost: this.lost, invested: this.invested }; }
+  /** Saltar un reto no suma ni resta. El piso igual se abre, así que nadie se queda atascado. */
+  skip(): PlayResult { return { vault: this.opts.vault, treats: 0, missed: [], wrong: [], fixed: 0, won: false, skipped: true, earned: 0, lost: 0, invested: 0 }; }
 }

@@ -89,9 +89,9 @@ export class BankPlay extends Play {
       this.topX += off / 2; this.wide = Math.max(1.8, over);
     }
     const gain = clean ? bank.block : bank.chip;
-    this.layer(false); this.placed += 1; this.fixed += 1; this.saved += gain; this.vault += gain; this.say(clean ? "stack" : "slice", { ...at, x: this.topX }, gain);
+    this.layer(false); this.placed += 1; this.fixed += 1; this.saved += gain; this.gain(gain); this.say(clean ? "stack" : "slice", { ...at, x: this.topX }, gain);
     if (this.placed % bank.blocksPerYear === 0) {
-      const interest = Math.max(1, Math.round(this.saved * bank.rate)); this.years += 1; this.interest += interest; this.layer(true); this.saved += interest; this.vault += interest;
+      const interest = Math.max(1, Math.round(this.saved * bank.rate)); this.years += 1; this.interest += interest; this.layer(true); this.saved += interest; this.gain(interest);
       this.say("year", { x: this.topX, y: this.top, z: 0 }, interest);
     }
   }
@@ -142,9 +142,9 @@ export class BankPlay extends Play {
     const at = { x: this.px, y: this.py, z: 0 }; this.from = [this.px, this.py]; this.k = 0; this.rest = 0.25; this.learned();
     if (this.angle < rope.green) { this.move = "slip"; this.wrong.push("impago"); this.combo = 0; this.say("fallen", at); return; }
     const good = !this.overdue, gain = good ? bank.earn : bank.late;
-    this.vault += gain; this.fixed += 1; if (good) { this.onTime += 1; this.combo += 1; } else this.combo = 0;
+    this.gain(gain); this.fixed += 1; if (good) { this.onTime += 1; this.combo += 1; } else this.combo = 0;
     this.say(good ? "ontime" : "tardy", at, gain); this.at += 1; this.laps = 0; this.move = "fly";
-    if (this.at >= rope.count) { this.stage = 1; this.won = true; this.vault += bank.last; this.over = this.time + 2.8; this.say("debtfree", at, bank.last); }
+    if (this.at >= rope.count) { this.stage = 1; this.won = true; this.gain(bank.last); this.over = this.time + 2.8; this.say("debtfree", at, bank.last); }
   }
 
   // ---------- Ahorro a salvo: llevar el ahorro a la cuenta y pasar solo con la luz apagada ----------
@@ -164,9 +164,9 @@ export class BankPlay extends Play {
       }
     });
     if (!this.carrying && this.x < hall.from + hall.near) { this.carrying = true; this.say("bag", { x: hall.from, y: 1.2, z: 0 }); }
-    if (this.carrying && this.x > hall.to - hall.near) { this.carrying = false; this.trips += 1; this.fixed += 1; this.combo += 1; this.saved += bank.bag; this.vault += bank.bag; this.say("deposit", { x: hall.to, y: 1.6, z: -0.6 }, bank.bag); }
+    if (this.carrying && this.x > hall.to - hall.near) { this.carrying = false; this.trips += 1; this.fixed += 1; this.combo += 1; this.saved += bank.bag; this.gain(bank.bag); this.say("deposit", { x: hall.to, y: 1.6, z: -0.6 }, bank.bag); }
     // La cuenta paga sola sobre lo que ya está guardado: lo primero que se guarda es lo que más rinde.
-    if (this.time >= this.pay) { this.pay += 5; const n = Math.round(this.saved * bank.rate); if (n > 0) { this.saved += n; this.vault += n; this.interest += n; this.say("interest", { x: hall.to, y: 2.6, z: -1 }, n); } }
+    if (this.time >= this.pay) { this.pay += 5; const n = Math.round(this.saved * bank.rate); if (n > 0) { this.saved += n; this.gain(n); this.interest += n; this.say("interest", { x: hall.to, y: 2.6, z: -1 }, n); } }
     if (this.time >= 25.4) { this.stage = 1; this.won = this.trips >= 3; for (const l of this.lamps) l.on = false; this.say("dawn", { x: hall.to, y: 2, z: -1 }); }
   }
 
@@ -175,7 +175,6 @@ export class BankPlay extends Play {
   protected override touch() {}
 
   override result(): PlayResult { return { ...super.result(), interest: this.interest, sold: this.kind === "stack" ? this.perfect : this.kind === "swing" ? this.onTime : this.trips }; }
-  override skip(): PlayResult { return { vault: this.opts.vault + 4, treats: 0, missed: [], wrong: [], fixed: 0, won: false, skipped: true }; }
 }
 /** Un reto de cualquier piso. */
 export const makePlay = (kind: PlayKind, opts: ConstructorParameters<typeof Play>[1]): Play => ["stack", "swing", "guard"].includes(kind) ? new BankPlay(kind, opts) : makeShopPlay(kind, opts);

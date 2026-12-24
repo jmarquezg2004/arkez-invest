@@ -24,10 +24,10 @@ const openText = [
   [T("Tu ahorro quedó a salvo y creció: la caída será corta.", "Your savings are safe and growing: the drop will be short."), T("A la cuenta le faltó tiempo o cuidado: la caída será más honda.", "The account needed more time or care: the drop will be deeper.")],
 ];
 const shortText = [
-  (n: number) => T(`Faltaron $${n}: vendes juguetes que ya no usas y completas la bóveda.`, `You were $${n} short: you sell toys you no longer use and fill the vault.`),
-  (n: number) => T(`Faltaron $${n}: devuelves compras que no necesitabas y así sobra para tu meta.`, `You were $${n} short: you return things you didn't need, so there's money left for your goal.`),
-  (n: number) => T(`Faltaron $${n}: vendes lo que sobró del taller y vuelves a abrir con lo justo.`, `You were $${n} short: you sell the workshop's leftovers and reopen with just enough.`),
-  (n: number) => T(`Faltaron $${n}: dejas el ahorro quieto otro plazo y los intereses lo completan.`, `You were $${n} short: you leave your savings alone for another term and the interest makes up the rest.`),
+  (n: number) => T(`Para abrir el piso faltan $${n}: los consigues vendiendo juguetes que ya no usas.`, `You need $${n} more to open the floor: you get it by selling toys you no longer use.`),
+  (n: number) => T(`Para abrir el piso faltan $${n}: los recuperas devolviendo compras que no necesitabas.`, `You need $${n} more to open the floor: you get it back by returning things you didn't need.`),
+  (n: number) => T(`Para abrir el piso faltan $${n}: los consigues vendiendo lo que sobró del taller.`, `You need $${n} more to open the floor: you get it by selling the workshop's leftovers.`),
+  (n: number) => T(`Para abrir el piso faltan $${n}: dejas el ahorro quieto otro plazo y los intereses lo completan.`, `You need $${n} more to open the floor: you leave your savings alone for another term and the interest makes up the rest.`),
 ];
 const levers: readonly (readonly [string, number, number, Text])[] = [["▲", 0, 1, T("Subir", "Up")], ["◀", -1, 0, T("Izquierda", "Left")], ["▶", 1, 0, T("Derecha", "Right")], ["▼", 0, -1, T("Bajar", "Down")]];
 const talk = [
@@ -38,7 +38,7 @@ const talk = [
 ];
 type Pick = { avatar: string; goal: string };
 /** Lo que pasó en el reto recién jugado; se muestra unos segundos y sigue solo. */
-type Outcome = { floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number; stars: number; detail: Text | null };
+type Outcome = { skipped: boolean; floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number; stars: number; detail: Text | null };
 
 export function FamilyTower() {
   const { locale } = useLanguage();
@@ -142,28 +142,30 @@ export function FamilyTower() {
     const { vault: after, missed, wrong, won, skipped } = result as Parameters<typeof finishPlay>[1], next = finishPlay(before, result);
     const target = goalOf(before.floor), short = before.week === weeks ? Math.max(0, target - after) : 0, slip = before.floor >= 2 ? wrong[0] ?? missed[0] : missed[0] ?? wrong[0];
     const lesson: Text | null = skipped ? null : kind === "boss" ? (won ? surprise!.talk : T("Con más ahorro, el próximo imprevisto asusta menos.", "With more savings, the next surprise is less scary."))
-      : kind === "carts" && missed.length ? T(`Faltó ${missed.length === 1 ? "1 producto" : `${missed.length} productos`}: a última hora costaron el doble.`, `${missed.length === 1 ? "1 item was" : `${missed.length} items were`} missing: buying last minute cost double.`)
-      : kind === "climb" && !won ? T("Lo que faltó se compró con prisa, y con prisa se paga más.", "The rest was bought in a rush, and rushing costs more.")
+      : kind === "carts" && missed.length ? T(`${missed.length === 1 ? "Faltó" : "Faltaron"} ${missed.length === 1 ? "1 producto" : `${missed.length} productos`}: comprar a última hora te costó más.`, `${missed.length === 1 ? "1 item was" : `${missed.length} items were`} missing: buying last minute cost you more.`)
+      : kind === "climb" && !won ? T("Cada estante que alcanzas con el precio bajo es dinero que te queda.", "Every shelf you reach at the low price is money you keep.")
       : [...dangers, ...wants, ...groceries, ...marketWants, ...bills, ...tricks, ...slips, ...spies, ...stumbles, saleTrap].find((i) => i.id === slip)?.why ?? null;
+    const stars = starsOf(kind, result), good = stars > 1;
     const title = skipped ? T("Reto saltado", "Challenge skipped") : {
-      rain: T("¡Qué lluvia!", "What a storm!"),
-      tunnel: missed.length ? T("¡Saliste del túnel!", "Out of the tunnel!") : T("¡Todo arreglado!", "All fixed!"),
+      rain: good ? T("¡Qué lluvia!", "What a storm!") : T("¡Pasó la lluvia!", "The storm is over!"),
+      tunnel: good && !missed.length ? T("¡Todo arreglado!", "All fixed!") : T("¡Saliste del túnel!", "Out of the tunnel!"),
       boss: won ? T("¡Imprevisto vencido!", "Surprise defeated!") : T("Se escapó", "It got away"),
       carts: missed.length ? T("¡Cerró la caja!", "Checkout closed!") : T("¡Lista completa!", "List complete!"),
       climb: won ? T("¡Llegaste a la cima!", "You reached the top!") : T("¡Se acabó el tiempo!", "Time's up!"),
-      belt: wrong.length + missed.length < 4 ? T("¡Pedido listo!", "Order ready!") : T("¡Se paró la fábrica!", "The factory stopped!"),
-      serve: missed.length > 3 ? T("¡Se fue la gente!", "The crowd left!") : T("¡Fila atendida!", "Line served!"),
+      belt: good ? T("¡Pedido listo!", "Order ready!") : T("¡Se paró la fábrica!", "The factory stopped!"),
+      serve: good ? T("¡Fila atendida!", "Line served!") : T("¡Se fue la gente!", "The crowd left!"),
       plan: won ? T("¡Tu plan funcionó!", "Your plan worked!") : T("Faltó ahorro", "Not enough savings"),
-      stack: (missed.length + wrong.length) < 4 ? T("¡Qué torre!", "What a tower!") : T("Torre con recortes", "A trimmed tower"),
+      stack: good ? T("¡Qué torre!", "What a tower!") : T("Torre pequeña", "A small tower"),
       swing: won ? T("¡Deuda pagada!", "Loan paid off!") : T("Quedaron cuotas", "Payments still due"),
       guard: won ? T("¡Cuenta segura!", "Account secured!") : T("¡Amaneció!", "Morning came!"),
       magic: won ? T("¡Buen ojo!", "Good eye!") : T("¡Qué truco!", "What a trick!"),
     }[kind];
-    const { fixed, sold = 0, interest = 0 } = result as Parameters<typeof finishPlay>[1];
-    const detail: Text | null = skipped ? null : kind === "stack" ? T(`🧱 ${fixed} bloques · 📈 $${interest} de intereses`, `🧱 ${fixed} blocks · 📈 $${interest} in interest`)
+    const { fixed, sold = 0, interest = 0, earned = 0, lost = 0, invested = 0 } = result as Parameters<typeof finishPlay>[1];
+    const detail: Text | null = skipped ? T("Sin jugar no suma ni resta.", "Not played: nothing added, nothing lost.") : kind === "stack" ? T(`🧱 ${fixed} bloques · 📈 $${interest} de intereses`, `🧱 ${fixed} blocks · 📈 $${interest} in interest`)
       : kind === "swing" ? T(`📅 ${sold} de ${payments} cuotas a tiempo`, `📅 ${sold} of ${payments} payments on time`)
-      : kind === "guard" ? T(`💰 ${fixed} viajes · 📈 $${interest} de intereses`, `💰 ${fixed} trips · 📈 $${interest} in interest`) : null;
-    setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, title, stars: starsOf(kind, result), detail });
+      : kind === "guard" ? T(`💰 ${fixed} viajes · 📈 $${interest} de intereses`, `💰 ${fixed} trips · 📈 $${interest} in interest`)
+      : T(`✅ Ganaste $${earned}${lost ? ` · ❌ Perdiste $${lost}` : ""}${invested ? ` · ⚙️ Invertiste $${invested}` : ""}`, `✅ Earned $${earned}${lost ? ` · ❌ Lost $${lost}` : ""}${invested ? ` · ⚙️ Invested $${invested}` : ""}`);
+    setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, skipped: !!skipped, title, stars, detail });
     setGame(next); setPlaying(false);
     if (short) { await wait(1500); if (id !== run.current) return; scene.current?.toys(after, target); }
     await wait(short ? 4200 : lesson ? 4200 : 2800); if (id !== run.current) return;
@@ -208,6 +210,7 @@ export function FamilyTower() {
             <Face id={player.avatar} />
             <Meter floor={floor} money={info?.vault ?? vault} t={t} />
           </div>
+          {info?.live && <p className="tw-level tw-now">{t(T("Este reto", "This challenge"))}: <b>+${Math.max(0, info.vault - vault)}</b></p>}
           {info?.live && <div className="tw-time" data-low={info.time < 5 || undefined}><i style={{ transform: `scaleX(${info.time / playTime[plan.kind]})` }} /></div>}
           {plan.kind === "boss" && info && info.stage === 0 && surprise && <div className="tw-boss"><span>{surprise.icon} ${info.hp}</span><b><i style={{ transform: `scaleX(${info.hp / surprise.cost})` }} /></b></div>}
           {plan.kind === "magic" && info?.live && <p className="tw-level">🎩 {info.level}/{info.levels} {info.choose && <b>{t(T("¡Escoge!", "Pick one!"))}</b>}</p>}
@@ -232,11 +235,11 @@ export function FamilyTower() {
 
         {game && !playing && outcome && <div className="tw-over" role="status" key={`o${game.floor}${game.turn}${game.week}${game.phase}`}>
           <Title text={t(outcome.title)} focus />
-          <p className="tw-stars" role="img" aria-label={t(T(`${outcome.stars} de 3 estrellas`, `${outcome.stars} of 3 stars`))}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= outcome.stars || undefined}>★</i>)}</p>
-          {/* Gastar en lo necesario no es perder: se muestra lo que queda, nunca un número en contra. */}
-          <p className="tw-gain" data-left={outcome.gain < 0 || undefined}>{outcome.gain < 0 ? t(T(`Te quedan $${outcome.vault}`, `You have $${outcome.vault} left`)) : `+$${outcome.gain}`}</p>
+          {!outcome.skipped && <p className="tw-stars" role="img" aria-label={t(T(`${outcome.stars} de 3 estrellas`, `${outcome.stars} of 3 stars`))}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= outcome.stars || undefined}>★</i>)}</p>}
+          {/* Lo que cambió en este reto: ganado menos perdido. Nunca baja de cero. */}
+          <p className="tw-gain" data-zero={!outcome.gain || undefined}>+${outcome.gain}</p>
           {outcome.detail && <p className="tw-detail">{t(outcome.detail)}</p>}
-          <div className="tw-over-line"><Face id={outcome.avatar} /><Meter floor={outcome.floor} money={outcome.short ? goalOf(outcome.floor) : outcome.vault} t={t} /></div>
+          <div className="tw-over-line"><Face id={outcome.avatar} /><Meter floor={outcome.floor} money={outcome.vault} t={t} /></div>
           {outcome.short > 0 && <p className="tw-note">{["🧸", "↩️", "🏷️", "⏳"][outcome.floor]} {t(shortText[outcome.floor](outcome.short))}</p>}
           {outcome.lesson && !outcome.short && <p className="tw-note">{t(outcome.lesson)}</p>}
         </div>}
@@ -245,12 +248,13 @@ export function FamilyTower() {
           <p className="tw-tag"><Face id={player.avatar} /> {t(game.players.length > 1 ? T(`Te toca, ${nameOf(player.avatar)}`, `Your turn, ${nameOf(player.avatar)}`) : T(`Vamos, ${nameOf(player.avatar)}`, `Let's go, ${nameOf(player.avatar)}`))} · {t(T(`Reto ${game.week} de ${weeks}`, `Challenge ${game.week} of ${weeks}`))}</p>
           <Title text={t(plan.name)} />
           {surprise && <p className="tw-tag tw-gold">{surprise.icon} {t(surprise.title)} · ${surprise.cost}</p>}
-          {game.floor === 1 && game.week === 1 && <p className="tw-tag tw-gold">👛 {t(T(`$${wallets[1].start} para la compra · que sobren $${wallets[1].goal}`, `$${wallets[1].start} to shop · keep $${wallets[1].goal}`))}</p>}
+          {game.floor === 1 && game.week === 1 && <p className="tw-tag tw-gold">👛 {t(T(`Ahorra $${wallets[1].goal} comprando bien`, `Save $${wallets[1].goal} by shopping smart`))}</p>}
           {game.floor === 2 && game.week === 1 && <p className="tw-tag tw-gold">🧰 {t(T(`$${wallets[2].start} para abrir · hazlos crecer a $${wallets[2].goal}`, `$${wallets[2].start} to open · grow it to $${wallets[2].goal}`))}</p>}
           {game.floor === 3 && game.week === 1 && <p className="tw-tag tw-gold">🏦 {t(T(`$${wallets[3].start} para abrir la cuenta · hazlos crecer a $${wallets[3].goal}`, `$${wallets[3].start} to open the account · grow it to $${wallets[3].goal}`))}</p>}
           <p className="tw-how">{t(how!)}</p>
           <ul className="tw-keys">{plan.keys.map(([key, does]) => <li key={key}><kbd>{key}</kbd> {t(does)}</li>)}</ul>
-          <p className="tw-prize">🎁 {t(plan.prize)}</p>
+          <p className="tw-prize">✅ {t(plan.prize)}</p>
+          <p className="tw-prize tw-loss">{plan.loss.es.startsWith("Fallar") ? "💚" : "❌"} {t(plan.loss)}</p>
           <button type="button" className="tw-main tw-big" data-focus disabled={loading} onClick={() => void play()}>{t(T("¡Jugar!", "Play!"))}</button>
         </div>}
 
@@ -303,8 +307,8 @@ function Title({ text, focus }: { text: string; focus?: boolean }) {
 /** Bóveda con sus 3 semanas de gastos, o billetera con la marca de lo que debe sobrar. */
 function Meter({ floor, money, t }: { floor: number; money: number; t: (x: Text) => string }) {
   const wallet = wallets[floor];
-  if (wallet) return <div className="tw-meter tw-purse" role="img" aria-label={t(floor === 1 ? T(`Billetera: $${money}. Deben sobrar $${wallet.goal}`, `Wallet: $${money}. Keep $${wallet.goal}`) : floor === 3 ? T(`Cuenta: $${money}. La meta es $${wallet.goal}`, `Account: $${money}. The goal is $${wallet.goal}`) : T(`Caja del negocio: $${money}. Al final debe haber $${wallet.goal}`, `Business till: $${money}. End with $${wallet.goal}`))}>
-    <span aria-hidden="true">{wallet.icon}</span><div><span data-low={(floor === 1 && money < wallet.goal) || undefined}><i style={{ transform: `scaleX(${Math.min(1, money / wallet.top)})` }} /></span><em style={{ left: `${(wallet.goal / wallet.top) * 100}%` }} /></div>
+  if (wallet) return <div className="tw-meter tw-purse" role="img" aria-label={t(floor === 1 ? T(`Ahorro: $${money}. La meta es $${wallet.goal}`, `Savings: $${money}. The goal is $${wallet.goal}`) : floor === 3 ? T(`Cuenta: $${money}. La meta es $${wallet.goal}`, `Account: $${money}. The goal is $${wallet.goal}`) : T(`Caja del negocio: $${money}. Al final debe haber $${wallet.goal}`, `Business till: $${money}. End with $${wallet.goal}`))}>
+    <span aria-hidden="true">{wallet.icon}</span><div><span ><i style={{ transform: `scaleX(${Math.min(1, money / wallet.top)})` }} /></span><em style={{ left: `${(wallet.goal / wallet.top) * 100}%` }} /></div>
     <b key={money}>${money}</b>
   </div>;
   return <div className="tw-meter" role="img" aria-label={t(T(`Bóveda: $${money} de $${vaultTarget}`, `Vault: $${money} of $${vaultTarget}`))}>

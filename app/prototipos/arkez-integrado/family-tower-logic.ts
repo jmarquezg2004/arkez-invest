@@ -1,6 +1,6 @@
 // Reglas de La Torre del Ahorro. Funciones puras: no tocan la pantalla ni el 3D.
 // Cada piso son 3 retos jugables y siempre se abre: ninguna partida puede quedar dando vueltas.
-import { avatars, goals, payments, plans, surprises, vaultTarget, wallets, weeks, type Badge, type Mode } from "./family-tower-data.ts";
+import { avatars, goals, payments, plans, starAt, surprises, vaultTarget, wallets, weeks, type Badge, type Mode } from "./family-tower-data.ts";
 import type { PlayKind, PlayResult } from "./family-tower-play.ts";
 
 export type Player = {
@@ -13,7 +13,7 @@ export type Player = {
   account: number; tall: boolean; punctual: boolean; safe: boolean | null; waited: boolean;
   right: boolean | null; covered: boolean | null; rescued: boolean; stars: number; railCoins: number; railTreats: number; railGames: number; flights: number;
 };
-export type Tower = { version: 7; floor: number; mode: Mode; players: Player[]; turn: number; week: number; phase: "play" | "ready" | "ride" | "arrived"; used: string[]; surprise: string | null };
+export type Tower = { version: 8; floor: number; mode: Mode; players: Player[]; turn: number; week: number; phase: "play" | "ready" | "ride" | "arrived"; used: string[]; surprise: string | null };
 const freshMarket = { purse: 0, cravings: 0, listed: false, compared: false, firm: null, returned: false };
 const freshShop = { till: 0, steady: false, served: false, paid: null, reopened: false };
 const freshBank = { account: 0, tall: false, punctual: false, safe: null, waited: false };
@@ -25,7 +25,7 @@ export type Rng = () => number;
 export function newTower(mode: Mode, picks: readonly { avatar: string; goal: string }[]): Tower {
   if (picks.length < 1 || picks.length > 4) throw new RangeError("De 1 a 4 jugadores");
   return {
-    version: 7, floor: 0, mode, turn: 0, week: 1, phase: "play", used: [], surprise: null,
+    version: 8, floor: 0, mode, turn: 0, week: 1, phase: "play", used: [], surprise: null,
     players: picks.map(({ avatar, goal }) => ({ avatar, goal, vault: 0, treats: 0, ...freshMarket, ...freshShop, ...freshBank, right: null, covered: null, rescued: false, ...freshStars, ...freshRail })),
   };
 }
@@ -47,24 +47,10 @@ function draw(next: Tower, rng: Rng) {
   next.used.push(card.id); next.surprise = card.id;
 }
 
-/** Premio de cada reto: de 1 a 3 estrellas. Quien juega siempre gana al menos una; solo saltarlo deja cero. */
+/** Premio de cada reto: las estrellas salen del dinero ganado, así que nunca lo contradicen. Sin ganancia no hay estrellas. */
 export function starsOf(kind: PlayKind, r: PlayResult): number {
-  if (r.skipped) return 0;
-  const { missed: { length: missed }, wrong: { length: wrong }, fixed, treats, won, sold = 0 } = r, rank = (three: boolean, two: boolean) => three ? 3 : two ? 2 : 1;
-  switch (kind) {
-    case "rain": return rank(treats < 2 && r.vault > 12, treats < 5 && r.vault > 6);
-    case "tunnel": return rank(missed === 0 && treats < 2, missed < 3);
-    case "boss": return won ? 3 : 1;
-    case "carts": return rank(missed === 0 && treats < 2, missed < 3);
-    case "climb": return rank(won && wrong < 3, won);
-    case "magic": return rank(won && wrong === 0, won);
-    case "belt": return rank(fixed > missed * 2 && wrong < 3, fixed > missed);
-    case "serve": return rank(sold > missed * 3, sold > missed);
-    case "plan": return rank(won && missed === 0, won);
-    case "stack": return rank(fixed >= 9 && sold * 2 >= fixed, fixed >= 5);
-    case "swing": return rank(won && missed < 2, fixed >= payments / 2);
-    default: return rank(fixed >= 4, fixed >= 2);
-  }
+  const net = r.skipped ? 0 : (r.earned ?? 0) - (r.lost ?? 0) - (r.invested ?? 0), [two, three] = starAt[kind];
+  return net >= three ? 3 : net >= two ? 2 : net > 0 ? 1 : 0;
 }
 
 /** Guarda lo jugado y pasa al siguiente jugador, semana o piso. Si al final falta dinero, la venta de juguetes (o devolver compras) lo completa. */
@@ -148,8 +134,12 @@ export function restore(raw: string | null): Tower | null {
   try {
     const t = JSON.parse(raw ?? "null") as Tower | null;
     // Las partidas de cuando la torre tenía menos pisos siguen sirviendo.
-    if (t && [3, 4, 5, 6].includes(t.version as number) && Array.isArray(t.players)) { t.version = 7; t.floor ??= 0; t.players = t.players.map((p) => ({ ...freshMarket, ...freshShop, ...freshBank, ...freshStars, ...freshRail, ...p })); }
-    if (!t || t.version !== 7 || !plans[t.floor] || !Array.isArray(t.players) || t.players.length < 1 || t.players.length > 4 || !t.players[t.turn]) return null;
+    if (t && [3, 4, 5, 6, 7].includes(t.version as number) && Array.isArray(t.players)) {
+      t.version = 8; t.floor ??= 0; t.players = t.players.map((p) => ({ ...freshMarket, ...freshShop, ...freshBank, ...freshStars, ...freshRail, ...p }));
+      // El mercado ahora cuenta lo ahorrado, no lo gastado: quien iba a mitad de ese piso lo empieza de nuevo.
+      if (t.floor === 1 && t.phase === "play") { t.week = 1; t.turn = 0; t.surprise = null; t.players = t.players.map((p) => ({ ...p, ...freshMarket, ...freshStars })); }
+    }
+    if (!t || t.version !== 8 || !plans[t.floor] || !Array.isArray(t.players) || t.players.length < 1 || t.players.length > 4 || !t.players[t.turn]) return null;
     if (!["play", "ready", "ride", "arrived"].includes(t.phase) || !Array.isArray(t.used) || !Number.isInteger(t.week) || t.week < 1 || t.week > weeks) return null;
     if (!t.players.every((p) => avatars.some((a) => a.id === p.avatar) && goals.some((g) => g.id === p.goal) && [p.vault, p.treats, p.railCoins, p.railTreats, p.purse, p.cravings, p.till, p.account, p.stars, p.railGames, p.flights].every(Number.isFinite))) return null;
     if (t.phase === "play" && kindOf(t) === "boss" && !surpriseOf(t)) return null;

@@ -1,9 +1,9 @@
 // Simulación de los tres retos de El Mercado. Pura, igual que family-tower-play.ts: sin 3D ni pantalla.
-// Aquí «vault» es la billetera: lo que queda del dinero del mercado.
+// Aquí «vault» es lo que se va ahorrando en la compra.
 import { groceries, marketWants } from "./family-tower-data.ts";
-import { Play, prices, type PlayKind, type PlayResult, type Thing } from "./family-tower-play.ts";
+import { Play, prices, type PlayKind, type Thing } from "./family-tower-play.ts";
 
-export const market = { list: 6, food: 2, want: 3, jar: 1, corner: 4, gap: 2.9, rush: 3, saves: 6, fooled: 3 };
+export const market = { list: 6, food: 2, want: 3, jar: 1, corner: 2, gap: 2.9, saves: 6, fooled: 3 };
 export const levelsOf = (mode: "kids" | "teens") => mode === "teens" ? 12 : 10;
 /** Magia de precios: puestos de las cajas, rondas y qué tan atrás están. */
 export const magic = { spots: [-2.7, 0, 2.7], rounds: 4, z: -3, arc: 1.5 };
@@ -52,7 +52,7 @@ export class MarketPlay extends Play {
     while (this.rowAt < this.s + 100) this.layRow();
     if (this.time < 26) return;
     // Lo que no alcanzó a comprar sale más caro en la tienda de la esquina.
-    for (const n of this.need) if (!this.got.includes(n)) { this.missed.push(n); this.lose(market.corner); }
+    for (const n of this.need) if (!this.got.includes(n)) { this.missed.push(n); this.say("missed", { x: this.x, y: 1.4, z: this.s }, this.lose(market.corner), n); }
     this.done = true;
   }
 
@@ -64,7 +64,7 @@ export class MarketPlay extends Play {
       const item = food[l % food.length], low = 1 + Math.round(rng()), high = low + 2 + Math.round(rng()), side = rng() < 0.5 ? -1 : 1, drift = (rng() - 0.5) * 0.8;
       for (const cheap of [true, false]) {
         const unit = cheap ? low : high, pack = mode === "teens" && l > 2 ? (cheap ? 4 : 2) + Math.floor(rng() * 3) : 1;
-        this.add({ kind: "step", item, urgent: cheap, x: (cheap ? side : -side) * 2.1 + drift, y: l * market.gap, z: 0, price: unit, pack, sale: !cheap && rng() < 0.5, level: l });
+        this.add({ kind: "step", item, urgent: cheap, x: (cheap ? side : -side) * 2.1 + drift, y: l * market.gap, z: 0, price: unit, pack, sale: !cheap && rng() < 0.5, level: l, save: high - low });
       }
     }
   }
@@ -84,15 +84,16 @@ export class MarketPlay extends Play {
     if (t.paid) { this.say("land", { x: this.x, y: t.y, z: 0 }); return; }
     t.paid = true; this.level = Math.max(this.level, t.level!);
     for (const o of this.things) if (o.kind === "step" && !o.paid && o.level! <= t.level!) o.gone = true;
-    this.lose(t.price!); this.fixed += 1; this.combo = t.urgent ? this.combo + 1 : 0;
+    this.fixed += 1; this.combo = t.urgent ? this.combo + 1 : 0;
     if (!t.urgent) { this.wrong.push(t.item!); }
-    this.say(t.urgent ? "bargain" : "dear", { x: t.x, y: t.y, z: 0 }, -t.price!, t.item);
+    // El precio bajo ahorra la diferencia; el alto la cuesta.
+    this.say(t.urgent ? "bargain" : "dear", { x: t.x, y: t.y, z: 0 }, t.urgent ? this.gain(t.save!) : this.lose(t.save!), t.item);
     if (this.level === this.levels) { this.won = true; this.stage = 1; this.over = this.time + 1.7; this.say("win", { x: this.x, y: this.y + 1.5, z: 0 }); }
   }
   private climb() {
     if (this.stage === 1) { if (this.time >= this.over) this.done = true; return; }
     if (this.time < 30) return;
-    this.lose((this.levels - this.level) * market.rush); this.done = true;
+    this.done = true;
   }
 
   // ---------- Magia de precios: recordar el precio de antes aunque lo tapen con «¡OFERTA!» ----------
@@ -128,8 +129,8 @@ export class MarketPlay extends Play {
   private reveal(box: Box | null) {
     this.act3 = "open"; this.until = this.time + 1.25; for (const b of this.boxes) b.open = true;
     const best = this.boxes.find((b) => b.best)!, at = { x: (box ?? best).x, y: 2.2, z: magic.z };
-    if (box?.best) { this.right += 1; this.fixed += 1; this.combo += 1; this.vault += market.saves; this.say("found", at, market.saves, box.item); return; }
-    this.combo = 0; this.wrong.push("oferta"); this.lose(market.fooled); this.say("fooled", at, -market.fooled, best.item);
+    if (box?.best) { this.right += 1; this.fixed += 1; this.combo += 1; this.say("found", at, this.gain(market.saves), box.item); return; }
+    this.combo = 0; this.wrong.push("oferta"); this.say("fooled", at, this.lose(market.fooled), best.item);
   }
 
   /** Saltar en el pasillo, impulso extra en la escalada y abrir la caja en la magia. */
@@ -150,23 +151,18 @@ export class MarketPlay extends Play {
     if (Math.abs(z) > (this.kind === "carts" ? 0.9 : 0.7)) return;
     if (t.kind === "block") {
       if (off > 1.2 || this.y > 0.85) return;
-      t.gone = true; this.slowed = 0.8; this.combo = 0; this.lose(market.jar); this.say("stumble", at, -market.jar); return;
+      t.gone = true; this.slowed = 0.8; this.combo = 0; this.say("stumble", at, this.lose(market.jar)); return;
     }
     if (off > (t.urgent ? 1.45 : t.kind === "item" ? 1 : 1.15) || t.y > this.y + 2.5 || t.y < this.y - 0.75) return;
     t.gone = true;
-    if (t.kind === "coin" || t.kind === "big") { const amount = t.kind === "big" ? prices.big : 1; this.vault += amount; this.combo += 1; this.say("coin", at, amount); return; }
+    if (t.kind === "coin" || t.kind === "big") { const amount = t.kind === "big" ? prices.big : 1; this.combo += 1; this.say("coin", at, this.gain(amount)); return; }
     if (!t.urgent) { this.want(t, at); return; }
     this.combo += 1;
     if (this.got.includes(t.item!)) return;
-    this.got.push(t.item!); this.fixed += 1; this.lose(market.food); this.say("fixed", at, -market.food, t.item);
+    this.got.push(t.item!); this.fixed += 1; this.say("fixed", at, this.gain(market.food), t.item);
     if (this.got.length === this.need.length) this.say("list", at);
   }
-  private want(t: Thing, at: { x: number; y: number; z: number }) { this.treats += 1; this.combo = 0; this.wrong.push(t.item!); this.lose(market.want); this.say("treat", at, -market.want, t.item); }
-
-  override skip(): PlayResult {
-    const cost = this.kind === "carts" ? market.list * market.corner : this.kind === "climb" ? this.levels * market.rush : 6;
-    return { vault: Math.max(0, this.opts.vault - cost), treats: 0, missed: [], wrong: [], fixed: 0, won: false, skipped: true };
-  }
+  private want(t: Thing, at: { x: number; y: number; z: number }) { this.treats += 1; this.combo = 0; this.wrong.push(t.item!); this.say("treat", at, this.lose(market.want), t.item); }
 }
 /** Un reto del sótano o del mercado. */
 export const makePlay = (kind: PlayKind, opts: ConstructorParameters<typeof Play>[1]): Play | MarketPlay => ["carts", "climb", "magic"].includes(kind) ? new MarketPlay(kind, opts) : new Play(kind, opts);

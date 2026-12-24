@@ -9,7 +9,7 @@ import { playTime, type Play, type PlayEvent, type PlayKind, type PlayResult, ty
 import { magic, MarketPlay } from "./family-tower-market";
 import { BankPlay, makePlay } from "./family-tower-bank";
 import { BankShow, drawBank, type Pen } from "./family-tower-bank-stage";
-import { belts, jars, WorkPlay } from "./family-tower-workshop";
+import { belts, jars, shop, WorkPlay } from "./family-tower-workshop";
 import { drawShop, makeBelts, makeCounter, makeJars } from "./family-tower-shop";
 import { drawProduct, makeCart, makeMagicBox, makeShelf, makeTheatre } from "./family-tower-stage";
 import type { Actor, Sound } from "./family-tower-scene";
@@ -20,6 +20,8 @@ export type Shot = { eye: Obj; look: Obj; up: Obj; fov: number; speed: number };
 export type ArcadeSetup = { kind: PlayKind; vault: number; cost: number; mode: Mode; title: string; sale: string; pack(n: number, total: number): string; label(id: string): string };
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+/** Lo que se lee en pantalla es siempre lo que de verdad cambió en la cuenta. */
+const cash = (n = 0) => n > 0 ? `+$${n} ✓` : n < 0 ? `−$${-n}` : "✕";
 const clamp = (k: number) => Math.max(0, Math.min(1, k));
 const ease = (k: number) => 1 - (1 - clamp(k)) ** 3;
 /** Rebote elástico: llega, se pasa un poco y se acomoda. */
@@ -87,7 +89,7 @@ export class Arcade {
   private coins: Obj; private bits: Obj; private streaks: Obj; private tube: Obj; private dashes: Obj; private tubeBase = -1;
   private dots: { p: Obj; v: Obj; life: number; max: number; size: number; spin: number; heavy: number }[] = []; private dot = 0;
   private rings: { mesh: Obj; t: number; time: number; size: number }[] = []; private texts: { sprite: Obj; t: number; at: Obj }[] = [];
-  private flying: { from: Obj; t: number; time: number; coin: boolean; mesh?: Obj; end(): void }[] = [];
+  private flying: { from: Obj; t: number; time: number; coin: boolean; mesh?: Obj; to?(): Obj; end(): void }[] = [];
   private shown = new Map<number, Obj>(); private models = new Map<string, Obj>(); private words = new Map<string, Obj>(); private marks: Obj[] = [];
   private portal: Obj; private storm: Beast; private stageSet: Obj = null; private boxes: { box: Obj; lid: Obj; item: string }[] = []; private beast: Beast; private cart: Obj; private goods: Obj; private carried = 0; private rig: { group: Obj; heads: Obj[] } | null = null; private hits = [0, 0, 0]; private counter: Obj = null; private jars: ReturnType<typeof makeJars> | null = null; private signs: (Obj | null)[] = [null, null, null, null]; private signText = ["", "", "", ""]; private yaw = 0; private gloom = 0; readonly bank: Obj = V(-1.9, room.floor + 1.8, -4.6); private board: Obj; private parade: Obj[] = []; private done: ((r: PlayResult) => void) | null = null;
   private bankShow: BankShow | null = null; private pen: Pen | null = null;
@@ -318,43 +320,46 @@ export class Arcade {
       this.burst(at, e.amount! > 1 ? 40 : 9, ["#ffd766", "#f2b632", "#fff3d6"], e.amount! > 1 ? 9 : 5); this.wave(at, "#ffd766", e.amount! > 1 ? 4 : 1.5); this.punch = 0.5; s.coin(Math.min(14, play.combo));
       this.say(`+$${e.amount}`, "#ffd766", at); if (e.amount! > 1) { this.slow = 0.35; this.shake = 0.35; s.good(); }
       if (this.hall) this.flying.push({ from: at, t: 0, time: 0.5, coin: true, end: () => { this.vault.setCoins(Math.min(30, Math.round(play.vault / 2))); } });
-    } else if (e.type === "treat") { this.burst(at, 34, ["#ff8fc0", "#fff3d6", "#8a6ff0"], 8, 0.2); this.wave(at, "#ff5f9f", 3); this.say(`−$${-e.amount!}`, "#ff8fa8", at); this.shake = 0.7; s.bad(); }
-    else if (e.type === "fixed") { this.burst(at, 46, ["#5ff0e0", "#9fffd0", "#ffffff"], 10, 0.2); this.wave(at, "#5ff0e0", 4.5); this.wave(at, "#ffffff", 3); this.say("✓", "#8dffcf", at); this.slow = play.kind === "tunnel" ? 0.22 : 0.1; this.punch = 0.8; s.good(); }
-    else if (e.type === "missed") { this.say(`−$${-e.amount!}`, "#ff6b5e", this.spot(play.x, 2.6, play.s)); this.burst(this.spot(play.x, 1.4, play.s), 18, ["#e8322c", "#50616e"], 6); this.shake = 0.8; s.bad(); }
-    else if (e.type === "ouch") { this.say(`−$${-e.amount!}`, "#ff6b5e", this.spot(e.x, 2.6, 0)); this.burst(at, 30, ["#fffaf0", "#e8322c", "#ffd766"], 8); this.shake = 0.9; this.punch = 1; s.bad(); }
+    } else if (e.type === "treat") { this.burst(at, 34, ["#ff8fc0", "#fff3d6", "#8a6ff0"], 8, 0.2); this.wave(at, "#ff5f9f", 3); this.say(cash(e.amount), "#ff8fa8", at); this.shake = 0.7; s.bad(); }
+    else if (e.type === "fixed") { this.burst(at, 46, ["#5ff0e0", "#9fffd0", "#ffffff"], 10, 0.2); this.wave(at, "#5ff0e0", 4.5); this.wave(at, "#ffffff", 3); this.say(cash(e.amount), "#8dffcf", at); this.slow = play.kind === "tunnel" ? 0.22 : 0.1; this.punch = 0.8; s.good(); }
+    else if (e.type === "missed") { this.say(cash(e.amount), "#ff6b5e", this.spot(play.x, 2.6, play.s)); this.burst(this.spot(play.x, 1.4, play.s), 18, ["#e8322c", "#50616e"], 6); this.shake = 0.8; s.bad(); }
+    else if (e.type === "ouch") { this.say(cash(e.amount), "#ff6b5e", this.spot(e.x, 2.6, 0)); this.burst(at, 30, ["#fffaf0", "#e8322c", "#ffd766"], 8); this.shake = 0.9; this.punch = 1; s.bad(); }
     else if (e.type === "jump") { this.burst(at, 7, ["#fff3d6"], 3, 0.12); s.note(330, 0, 0.12, "sine", 0.07); s.note(520, 0.05, 0.12, "sine", 0.06); }
     else if (e.type === "land") { this.burst(at, e.amount ? 26 : 9, ["#fff3d6", "#d9c7a2"], e.amount ? 8 : 3.5, 0.13); this.wave(at, "#fff3d6", e.amount ? 3 : 1.6, true); if (e.amount) { this.shake = 0.5; s.boom(); } }
     else if (e.type === "throw") { this.punch = 0.5; s.note(700, 0, 0.08, "square", 0.04); }
-    else if (e.type === "empty") { this.say("$0", "#ff8fa8", this.spot(e.x, 2.6, 0)); s.note(150, 0, 0.1, "square", 0.04); }
+    else if (e.type === "empty") { this.say("✕", "#ff8fa8", this.spot(e.x, 2.6, 0)); s.note(150, 0, 0.1, "square", 0.04); }
     else if (e.type === "hit") { this.beastHurt = 1; this.burst(at, 24, ["#ffd766", "#6a5bc0", "#a58cff"], 8, 0.22); this.wave(at, "#ffcc33", 2.6); this.shake = 0.3; s.note(140, 0, 0.2, "square", 0.07); s.coin(4); }
     else if (e.type === "spawn" && play.kind === "rain") this.burst(at, 5, party, 3, 0.12);
     else if (e.type === "wave") { this.shake = 0.8; this.punch = 1; s.boom(); for (const x of [-4.5, 0, 4.5]) this.burst(this.spot(x, 4, -2), 22, e.amount === 2 ? ["#ffd766", "#fff3d6"] : ["#ff8fc0", "#8a6ff0"], 8, 0.2); if (e.amount === 2) this.vault.door.rotation.y = -1.95; }
     else if (e.type === "list") { this.slow = 0.8; this.shake = 0.5; this.burst(at, 90, party, 13, 0.26); this.wave(at, "#8dffcf", 8); s.good(); s.whoosh(); }
-    else if (e.type === "stumble") { this.say(`−$${-e.amount!}`, "#ff8fa8", at); this.burst(at, 30, ["#c98a4b", "#ffd766", "#b8763a"], 9, 0.24); this.shake = 0.9; s.boom(); }
-    else if (e.type === "bargain") { this.say(`−$${-e.amount!} ✓`, "#8dffcf", this.spot(e.x, e.y + 1.4, 0.8)); this.burst(at, 24, ["#8dffcf", "#ffd766", "#ffffff"], 8, 0.18); this.wave(at, "#8dffcf", 3.4, true); s.coin(Math.min(14, play.combo + 2)); }
-    else if (e.type === "dear") { this.say(`−$${-e.amount!}`, "#ff6b5e", this.spot(e.x, e.y + 1.4, 0.8)); this.burst(at, 24, ["#e8322c", "#fffaf0"], 7, 0.2); this.shake = 0.6; s.bad(); }
+    else if (e.type === "stumble") { this.say(cash(e.amount), "#ff8fa8", at); this.burst(at, 30, ["#c98a4b", "#ffd766", "#b8763a"], 9, 0.24); this.shake = 0.9; s.boom(); }
+    else if (e.type === "bargain") { this.say(cash(e.amount), "#8dffcf", this.spot(e.x, e.y + 1.4, 0.8)); this.burst(at, 24, ["#8dffcf", "#ffd766", "#ffffff"], 8, 0.18); this.wave(at, "#8dffcf", 3.4, true); s.coin(Math.min(14, play.combo + 2)); }
+    else if (e.type === "dear") { this.say(cash(e.amount), "#ff6b5e", this.spot(e.x, e.y + 1.4, 0.8)); this.burst(at, 24, ["#e8322c", "#fffaf0"], 7, 0.2); this.shake = 0.6; s.bad(); }
     else if (e.type === "spring") { this.burst(at, 34, ["#5ff0e0", "#ffffff"], 10, 0.24); this.wave(at, "#5ff0e0", 4, true); s.whoosh(); }
     else if (e.type === "peek") { this.wave(at, "#ffd766", 6); this.punch = 0.5; s.good(); }
     else if (e.type === "lids") { for (const x of magic.spots) this.burst(this.spot(x, 2.6, magic.z), 16, ["#ffd766", "#ff5f9f", "#ffffff"], 6, 0.18); this.shake = 0.35; s.boom(); s.note(180, 0, 0.2, "square", 0.06); }
     else if (e.type === "swap") { this.burst(at, 8, ["#c79bff", "#ffd766"], 4, 0.14); s.whoosh(); s.note(300 + play.time * 9, 0, 0.12, "triangle", 0.07); }
     else if (e.type === "pickit") { this.punch = 0.7; s.go(); }
     else if (e.type === "found") { this.burst(at, 80, party, 12, 0.26); this.wave(at, "#8dffcf", 6); this.say(`✓ +$${e.amount}`, "#8dffcf", this.spot(e.x, 3.4, magic.z + 1)); this.slow = 0.12; s.good(); s.coin(Math.min(14, play.combo + 3)); }
-    else if (e.type === "fooled") { this.burst(at, 40, ["#e8322c", "#ff5f9f", "#50616e"], 9, 0.24); this.say(`−$${-e.amount!}`, "#ff6b5e", this.spot(e.x, 3.4, magic.z + 1)); this.shake = 0.7; s.boom(); s.bad(); }
+    else if (e.type === "fooled") { this.burst(at, 40, ["#e8322c", "#ff5f9f", "#50616e"], 9, 0.24); this.say(cash(e.amount), "#ff6b5e", this.spot(e.x, 3.4, magic.z + 1)); this.shake = 0.7; s.boom(); s.bad(); }
     else if (e.type === "seal") { const best = e.item === "perfect"; this.hits[belts.indexOf(e.x)] = 1; this.burst(at, best ? 26 : 12, best ? ["#7dffd0", "#ffe14d", "#ffffff"] : ["#ffe14d", "#ffffff"], best ? 9 : 5, 0.18); this.wave(at, best ? "#7dffd0" : "#ffe14d", best ? 3.4 : 2); this.say(`+$${e.amount}${best ? " ★" : ""}`, best ? "#8dffcf" : "#ffd766", at); this.shake = 0.18; this.punch = 0.7; s.note(120, 0, 0.12, "square", 0.09); s.coin(Math.min(14, play.combo)); this.flying.push({ from: at, t: 0, time: 0.6, coin: true, end: () => {} }); }
-    else if (e.type === "spoil") { this.hits[belts.indexOf(e.x)] = 1; this.burst(at, 40, ["#a8c46a", "#8b97a3", "#ff3f4f"], 9, 0.24); this.say(`−$${-e.amount!}`, "#ff6b5e", at); this.shake = 0.9; s.boom(); s.bad(); }
+    else if (e.type === "spoil") { this.hits[belts.indexOf(e.x)] = 1; this.burst(at, 40, ["#a8c46a", "#8b97a3", "#ff3f4f"], 9, 0.24); this.say(cash(e.amount), "#ff6b5e", at); this.shake = 0.9; s.boom(); s.bad(); }
     else if (e.type === "whiff") { if (play.kind === "belt") this.hits[belts.indexOf(e.x)] = 1; s.note(150, 0, 0.09, "square", 0.05); }
     else if (e.type === "slip") { this.burst(at, 12, ["#ffe14d", "#fff8d8"], 5); s.note(210, 0, 0.16, "sine", 0.07); }
-    else if (e.type === "sold") { const up = this.spot(e.x, 1.4, e.z); this.burst(up, 28, ["#ffe14d", "#8dffcf", "#ffffff"], 8, 0.2); this.wave(up, "#8dffcf", 3); this.say(`+$${e.amount}`, "#8dffcf", up); this.punch = 0.4; s.coin(Math.min(14, play.combo + 2)); }
-    else if (e.type === "unpaid") { const up = this.spot(e.x, 1.4, e.z); this.burst(up, 26, ["#ff3f7f", "#50616e"], 7, 0.2); this.say("$0", "#ff8fa8", up); this.shake = 0.6; s.bad(); }
+    else if (e.type === "sold") { const up = this.spot(e.x, 1.4, e.z); this.burst(up, 28, ["#ffe14d", "#8dffcf", "#ffffff"], 8, 0.2); this.wave(up, "#8dffcf", 3); this.say(`$${shop.price} − $${shop.drink} = +$${e.amount}`, "#8dffcf", up); this.punch = 0.4;
+      // Las monedas del cliente vuelan hasta el avatar.
+      for (let i = 0; i < 3; i++) this.flying.push({ from: up.clone(), t: -i * 0.12, time: 0.55, coin: true, to: () => this.spot(play.x, 1.3, 0), end: () => s.coin(4 + i) });
+      s.coin(Math.min(14, play.combo + 2)); }
+    else if (e.type === "unpaid") { const up = this.spot(e.x, 1.4, e.z); this.burst(up, 26, ["#ff3f7f", "#50616e"], 7, 0.2); this.say(cash(e.amount), "#ff8fa8", up); this.shake = 0.6; s.bad(); }
     else if (e.type === "dodge") { this.say("✓", "#8dffcf", this.spot(e.x, 2, -1.4)); s.note(520, 0, 0.1, "sine", 0.06); }
-    else if (e.type === "angry") { const up = this.spot(e.x, 1.6, -1.4); this.burst(up, 26, ["#e8604c", "#50616e"], 7, 0.22); this.shake = 0.6; s.note(180, 0, 0.24, "sawtooth", 0.06); }
-    else if (e.type === "waste") s.note(160, 0, 0.12, "square", 0.04);
-    else if (e.type === "paid") { this.burst(at, 34, ["#8dffcf", "#ffd766", "#ffffff"], 10, 0.22); this.wave(at, "#8dffcf", 4); this.say(`−$${-e.amount!} ✓`, "#8dffcf", at); this.slow = 0.08; s.good(); }
-    else if (e.type === "late") { this.burst(at, 24, ["#e8322c", "#fffaf0"], 9, 0.22); this.say(`−$${-e.amount!}`, "#ff6b5e", at); this.shake = 0.8; s.bad(); }
-    else if (e.type === "invest") { this.hits[belts.indexOf(e.x)] = 1; this.burst(at, 70, ["#ffd766", "#62c457", "#ffffff"], 12, 0.26); this.wave(at, "#62c457", 7); this.say(this.setup.label("doble"), "#8dffcf", at); this.slow = 0.35; this.shake = 0.5; s.good(); s.whoosh(); }
+    else if (e.type === "angry") { const up = this.spot(e.x, 1.6, -1.4); this.burst(up, 26, ["#fff3d6", "#c9d3da"], 5, 0.18); this.say(this.setup.label("sefue"), "#ffe58a", up); s.note(180, 0, 0.24, "sawtooth", 0.06); }
+    else if (e.type === "waste") { s.note(160, 0, 0.12, "square", 0.04); if (play.kind === "serve") this.say(cash(e.amount), "#ff8fa8", this.spot(e.x, 1.6, -5)); }
+    else if (e.type === "paid") { this.burst(at, 34, ["#8dffcf", "#ffd766", "#ffffff"], 10, 0.22); this.wave(at, "#8dffcf", 4); this.say(cash(e.amount), "#8dffcf", at); this.slow = 0.08; s.good(); }
+    else if (e.type === "late") { this.burst(at, 24, ["#e8322c", "#fffaf0"], 9, 0.22); this.say(cash(e.amount), "#ff6b5e", at); this.shake = 0.8; s.bad(); }
+    else if (e.type === "invest") { this.hits[belts.indexOf(e.x)] = 1; this.burst(at, 70, ["#ffd766", "#62c457", "#ffffff"], 12, 0.26); this.wave(at, "#62c457", 7); this.say(`−$${shop.invest} → ${this.setup.label("doble")}`, "#8dffcf", at); this.slow = 0.35; this.shake = 0.5; s.good(); s.whoosh(); }
     else if (e.type === "gloom") { this.shake = 0.8; this.say(this.setup.label("malmes"), "#ff8fa8", V(0, SKY + 4.4, 0)); this.slow = 0.4; s.roar(); }
-    else if (e.type === "pump") { const to = this.spot(jars[0].x, 3.4, -1.6); this.burst(at, 10, ["#2fb7b0", "#ffd766"], 5, 0.18); this.burst(to, 12, ["#ffd766", "#ffffff"], 5, 0.18); this.say("+$2", "#8dffcf", to); s.coin(6); }
-    else if (e.type === "rush") { this.burst(at, 16, ["#ff6b5e", "#ffd766"], 6, 0.18); this.say("−$1", "#ff6b5e", at); s.note(200, 0, 0.18, "sawtooth", 0.05); }
+    else if (e.type === "pump") { const to = this.spot(jars[0].x, 3.4, -1.6); this.burst(at, 10, ["#2fb7b0", "#ffd766"], 5, 0.18); this.burst(to, 12, ["#ffd766", "#ffffff"], 5, 0.18); this.say("✓", "#8dffcf", to); s.coin(6); }
+    else if (e.type === "rush") { this.burst(at, 16, ["#ff6b5e", "#ffd766"], 6, 0.18); this.say(cash(e.amount), "#ff6b5e", at); s.note(200, 0, 0.18, "sawtooth", 0.05); }
     else if (e.type === "grow") { this.burst(at, 18, ["#62c457", "#ffd766"], 6, 0.2); this.say(`+$1 ${this.setup.label("crece")}`, "#b6ff9a", at); s.coin(10); }
     else if (e.type === "sun") { this.shake = 0.6; this.slow = 0.6; for (const x of [-4, 0, 4]) this.burst(V(x, SKY + 4, -1), 40, party, 12, 0.28); this.wave(V(0, SKY + 3, -1), "#ffd766", 10); s.good(); s.whoosh(); }
     else if (e.type === "release") { this.punch = 0.6; s.note(420, 0, 0.1, "sine", 0.07); s.whoosh(); }
@@ -408,7 +413,14 @@ export class Arcade {
         if (t.paid && m.children.length < 2) m.add(this.model("tapa"));
         this.place(m, t.x, t.y + 0.2, t.z); m.scale.setScalar((t.item === "mejora" ? 0.95 + Math.sin(this.clock * 9) * 0.07 : 0.72) * born * (t.paid ? 1.08 : 1)); m.rotation.z = Math.sin(this.clock * 9 + t.id) * (t.item === "rota" ? 0.14 : 0.04); continue;
       }
-      if (t.kind === "guest") { const hop = Math.abs(Math.sin(this.clock * (t.wait ? 4 + t.wait * 5 : 7) + t.id)) * (t.wait ? 0.08 : 0.16); this.place(m, t.x, t.y + hop + 0.05, t.z); m.children[0].rotation.set(0, t.paid ? this.clock * 9 : Math.sin(this.clock * 7 + t.id) * 0.12, Math.sin(this.clock * 7 + t.id) * 0.09); m.children[1].visible = !t.paid; m.scale.setScalar(Math.max(0.001, 1.35 * pop((t.z + 17.4) / 2.5 + (t.paid ? 1 : 0)) * (t.paid ? 1 - clamp((t.age - 0.3) / 0.3) : 1))); continue; }
+      if (t.kind === "guest") {
+        // Al caminar da saltitos; en el mostrador espera quieto, apenas respirando.
+        const waiting = t.wait && !t.paid, hop = waiting ? 0 : Math.abs(Math.sin(this.clock * 7 + t.id)) * 0.16, sway = waiting || t.away ? 0 : Math.sin(this.clock * 7 + t.id) * 0.1, bye = t.paid ? clamp((t.age - 0.15) / 0.4) : 0;
+        this.place(m, t.x, t.y + (t.away ? 0 : hop) + 0.05, t.z); m.children[0].rotation.set(0, t.away ? Math.PI * clamp(t.age / 0.25) : t.paid ? this.clock * 9 : sway, sway);
+        // Solo el primero de la fila muestra su letrero: así no se tapan.
+        m.children[1].visible = !t.paid && !play.things.some((o) => o.kind === "guest" && !o.paid && !o.gone && o.x === t.x && o.z > t.z);
+        m.scale.set(1, 1, 1).multiplyScalar(Math.max(0.001, 1.35 * pop((t.z + 17.4) / 2.5 + (t.paid ? 1 : 0)) * (1 - bye))); if (waiting) m.scale.y *= 1 + Math.sin(this.clock * 2.4 + t.id) * 0.012; continue;
+      }
       if (t.kind === "drink") { this.place(m, t.x, t.y + 0.1, t.z); m.children[0].rotation.set(0, this.clock * 12, 0.15); m.scale.setScalar(0.6); continue; }
       if (t.kind === "bill") { this.place(m, t.x, t.y + 0.2, t.z); m.children[0].rotation.set(0, Math.sin(this.clock * 2 + t.id) * 0.25, t.from ? this.clock * 5 : 0); m.scale.setScalar(1.1 + Math.sin(this.clock * 6 + t.id) * 0.03); continue; }
       const body = m.children[0], wild = t.kind === "bolt";
@@ -418,7 +430,7 @@ export class Arcade {
     }
     this.shown.forEach((m, id) => { if (!seen.has(id)) { m.removeFromParent(); this.shown.delete(id); } });
     for (; mark < this.marks.length; mark++) this.marks[mark].visible = false;
-    for (const f of this.flying) if (f.coin) { const k = clamp(f.t / f.time); this.spare.position.lerpVectors(f.from, this.bank, k * k); this.spare.position.y += Math.sin(k * Math.PI) * 1.2; this.spare.quaternion.identity(); this.spare.rotateY(k * 14); put(this.spare, 1.2 - k * 0.5); }
+    for (const f of this.flying) if (f.coin) { const k = clamp(f.t / f.time); this.spare.position.lerpVectors(f.from, f.to?.() ?? this.bank, k * k); this.spare.position.y += Math.sin(k * Math.PI) * 1.2; this.spare.quaternion.identity(); this.spare.rotateY(k * 14); put(this.spare, 1.2 - k * 0.5); }
     this.coins.count = coins; this.coins.instanceMatrix.needsUpdate = true;
   }
 
