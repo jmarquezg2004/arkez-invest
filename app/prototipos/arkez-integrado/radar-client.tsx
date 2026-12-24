@@ -270,7 +270,7 @@ export function BacktestLab() {
         <polyline points={path(hold.equity)} fill="none" stroke="#5b4f45" strokeWidth="1.5" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
         <polyline points={path(result.equity)} fill="none" stroke={won ? "#1f6f78" : "#7a2333"} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
       </svg>
-      <figcaption><span className="rx-key rx-key-main" />Estrategia <span className="rx-key rx-key-hold" />Comprar y mantener · {dateLabel(result.dates[0])} – {dateLabel(result.dates.at(-1)!)}</figcaption>
+      <figcaption><span className="rx-key rx-key-main" style={{ borderTopColor: won ? "#1f6f78" : "#7a2333" }} />Estrategia <span className="rx-key rx-key-hold" />Comprar y mantener · {dateLabel(result.dates[0])} – {dateLabel(result.dates.at(-1)!)}</figcaption>
     </figure>
   </div>;
 }
