@@ -2,22 +2,21 @@
 
 export type Mode = "kids" | "teens";
 export type Text = { es: string; en: string };
-export type Station = "vault" | "treat" | "work";
 
 const T = (es: string, en: string): Text => ({ es, en });
 
-/** Cada semana entran $25, $10 pagan los gastos fijos y quedan 3 monedas de $5 para decidir. */
-export const income = 25;
-export const weeklyCost = 10;
-export const coinValue = 5;
-export const coinsPerWeek = (income - weeklyCost) / coinValue;
-/** El piso dura exactamente 3 semanas. Cada una trae algo distinto. */
+/** Gastos de una semana y tamaño del colchón: 3 semanas. Todo es dinero de juego. */
+export const weeklyCost = 20;
 export const weeks = 3;
 export const vaultTarget = weeklyCost * weeks;
-export const weekPlan: readonly { icon: string; name: Text }[] = [
-  { icon: "🪙", name: T("Guarda", "Save") },
-  { icon: "🧠", name: T("Reto", "Challenge") },
-  { icon: "☔", name: T("Sorpresa", "Surprise") },
+/** Un reto jugable por semana. */
+export const weekPlan: readonly { kind: "rain" | "tunnel" | "boss"; name: Text; how: Text; hint: Text }[] = [
+  { kind: "rain", name: T("Lluvia de monedas", "Coin storm"), how: T("Atrapa monedas para la bóveda. Cada antojo que toques te cuesta $3.", "Catch coins for the vault. Every craving you touch costs $3."),
+    hint: T("Muévete: desliza, ratón o flechas · Salta: toca o espacio", "Move: drag, mouse or arrows · Jump: tap or space") },
+  { kind: "tunnel", name: T("Túnel de emergencias", "Emergency tunnel"), how: T("Choca con lo urgente para arreglarlo a tiempo. Esquiva los antojos.", "Crash into what's urgent to fix it in time. Dodge the cravings."),
+    hint: T("Muévete: desliza, ratón o flechas · Salta: toca o espacio", "Move: drag, mouse or arrows · Jump: tap or space") },
+  { kind: "boss", name: T("El Imprevisto", "The Unexpected"), how: T("Tu ahorro es tu fuerza: lánzale monedas y esquiva sus facturas.", "Your savings are your strength: throw coins at it and dodge its bills."),
+    hint: T("Muévete: desliza, ratón o flechas · Lanza: toca o espacio", "Move: drag, mouse or arrows · Throw: tap or space") },
 ];
 
 export type Species = "zorro" | "panda" | "conejo" | "tigre" | "rana" | "pinguino" | "gato" | "dino";
@@ -43,50 +42,45 @@ export const goals: readonly { id: string; name: Text; icon: string }[] = [
   { id: "futuro", name: T("Mi futuro", "My future"), icon: "🌳" },
 ];
 
-/** Reto de la semana 2: ¿esto se paga con la bóveda? */
-export type Quiz = { id: string; teens?: boolean; ask: Text; emergency: boolean; why: Text };
-export const quizzes: readonly Quiz[] = [
-  { id: "nevera", ask: T("Se dañó la nevera y la comida se va a perder.", "The fridge broke and the food will spoil."), emergency: true,
-    why: T("Es urgente, necesario y nadie lo planeó.", "It's urgent, necessary and nobody planned it.") },
-  { id: "videojuego", ask: T("Salió un videojuego nuevo y todos lo quieren.", "A new video game came out and everyone wants it."), emergency: false,
-    why: T("Es un deseo. Se ahorra aparte, sin tocar la bóveda.", "It's a want. Save for it separately and leave the vault alone.") },
-  { id: "gafas", ask: T("Se rompieron las gafas que necesitas para leer.", "The glasses you need for reading broke."), emergency: true,
-    why: T("Sin gafas no puedes estudiar: no puede esperar.", "You can't study without them, so it can't wait.") },
-  { id: "navidad", ask: T("Llega diciembre y hay que comprar regalos.", "December is coming and there are gifts to buy."), emergency: false,
-    why: T("Diciembre llega todos los años: eso se planea.", "December comes every year, so you can plan for it.") },
-  { id: "gotera", ask: T("Hay una gotera sobre tu cama.", "The roof is leaking over your bed."), emergency: true,
-    why: T("Si esperas, el daño crece y sale más caro.", "If you wait, the damage grows and costs more.") },
-  { id: "tenis", ask: T("Tus tenis sirven, pero hay unos más bonitos en oferta.", "Your sneakers are fine, but nicer ones are on sale."), emergency: false,
-    why: T("Una oferta no convierte un deseo en emergencia.", "A sale doesn't turn a want into an emergency.") },
-  { id: "empleo", teens: true, ask: T("En casa alguien se quedó sin trabajo este mes.", "Someone at home lost their job this month."), emergency: true,
-    why: T("Para eso existe el colchón: compra tiempo mientras vuelve el ingreso.", "That's what a cushion is for: it buys time until income returns.") },
-  { id: "duplica", teens: true, ask: T("Un perfil promete duplicar tu dinero, pero solo hoy.", "A profile promises to double your money, today only."), emergency: false,
-    why: T("La prisa y la ganancia garantizada son señales de estafa.", "Rush and guaranteed gains are signs of a scam.") },
-  { id: "concierto", teens: true, ask: T("Quedan las últimas entradas para el concierto.", "The last concert tickets are selling out."), emergency: false,
-    why: T("Que se acabe pronto no lo hace necesario.", "Selling out fast doesn't make it necessary.") },
+/** Lo que vuela en los retos. «why» se muestra al final si el jugador se equivocó con ese objeto. */
+export type Item = { id: string; teens?: boolean; name: Text; why: Text };
+export const dangers: readonly Item[] = [
+  { id: "nevera", name: T("Nevera dañada", "Broken fridge"), why: T("La nevera era urgente: si esperas, la comida se pierde.", "The fridge was urgent: wait and the food spoils.") },
+  { id: "gotera", name: T("Gotera", "Roof leak"), why: T("La gotera era urgente: si esperas, el arreglo sale más caro.", "The leak was urgent: wait and the repair costs more.") },
+  { id: "gafas", name: T("Gafas rotas", "Broken glasses"), why: T("Las gafas eran urgentes: sin ellas no puedes estudiar.", "The glasses were urgent: you can't study without them.") },
+  { id: "botiquin", name: T("Medicina", "Medicine"), why: T("La medicina no puede esperar.", "Medicine can't wait.") },
+  { id: "empleo", teens: true, name: T("Sin empleo", "Lost job"), why: T("Quedarse sin empleo es justo para lo que existe el colchón.", "Losing a job is exactly what the cushion is for.") },
+];
+export const wants: readonly Item[] = [
+  { id: "helado", name: T("Helado gigante", "Giant ice cream"), why: T("El helado era un gusto: rico, pero no urgente.", "The ice cream was a treat: tasty, not urgent.") },
+  { id: "consola", name: T("Videojuego nuevo", "New video game"), why: T("El videojuego se ahorra aparte, sin tocar la bóveda.", "Save for the video game separately and leave the vault alone.") },
+  { id: "tenis", name: T("Tenis en oferta", "Sneakers on sale"), why: T("Una oferta no convierte un deseo en emergencia.", "A sale doesn't turn a want into an emergency.") },
+  { id: "regalo", name: T("Regalos", "Gifts"), why: T("Los regalos de diciembre se planean: llegan todos los años.", "December gifts can be planned: they come every year.") },
+  { id: "duplica", teens: true, name: T("¡Duplica hoy!", "Double it today!"), why: T("Prisa y ganancia garantizada son señales de estafa.", "Rush and guaranteed gains are signs of a scam.") },
+  { id: "entrada", teens: true, name: T("Últimas entradas", "Last tickets"), why: T("Que se acabe pronto no lo hace necesario.", "Selling out fast doesn't make it necessary.") },
 ];
 
 export type Surprise = { id: string; teens?: boolean; icon: string; title: Text; cost: number; talk: Text };
 export const surprises: readonly Surprise[] = [
-  { id: "bici", icon: "🚲", title: T("Se pinchó la bici", "Your bike got a flat"), cost: 6,
+  { id: "bici", icon: "🚲", title: T("Se pinchó la bici", "Your bike got a flat"), cost: 12,
     talk: T("¿Para qué sirve tener un colchón guardado?", "Why is it useful to keep a cushion?") },
-  { id: "dentista", icon: "🦷", title: T("Visita al dentista", "Dentist visit"), cost: 8,
+  { id: "dentista", icon: "🦷", title: T("Visita al dentista", "Dentist visit"), cost: 16,
     talk: T("¿Qué gastos de la casa llegan sin avisar?", "Which household expenses arrive without warning?") },
-  { id: "mascota", icon: "🐶", title: T("La mascota se enfermó", "Your pet got sick"), cost: 7,
+  { id: "mascota", icon: "🐶", title: T("La mascota se enfermó", "Your pet got sick"), cost: 14,
     talk: T("¿Qué pasaría si no hubiera nada guardado?", "What would happen with nothing saved?") },
-  { id: "celular", teens: true, icon: "📱", title: T("Se rompió la pantalla del celular", "Your phone screen cracked"), cost: 12,
+  { id: "celular", teens: true, icon: "📱", title: T("Se rompió la pantalla del celular", "Your phone screen cracked"), cost: 24,
     talk: T("¿Reparar o reemplazar? ¿Cómo lo decidimos?", "Repair or replace? How do we decide?") },
-  { id: "suscripcion", teens: true, icon: "🧾", title: T("Cobraron una suscripción olvidada", "A forgotten subscription was charged"), cost: 9,
+  { id: "suscripcion", teens: true, icon: "🧾", title: T("Cobraron una suscripción olvidada", "A forgotten subscription was charged"), cost: 18,
     talk: T("¿Qué suscripciones pagamos y no usamos?", "Which subscriptions do we pay for but not use?") },
 ];
 
 export type Badge = "colchon" | "sorpresa" | "cabeza" | "medida" | "rescate";
 export const badges: Record<Badge, { icon: string; name: Text; text: Text }> = {
   colchon: { icon: "🛡️", name: T("Colchón listo", "Cushion ready"), text: T("Llenó la bóveda sin ayuda extra", "Filled the vault with no extra help") },
-  sorpresa: { icon: "☔", name: T("A prueba de sorpresas", "Surprise-proof"), text: T("La bóveda pagó el imprevisto completo", "The vault covered the whole surprise") },
-  cabeza: { icon: "🧠", name: T("Cabeza fría", "Cool head"), text: T("Supo reconocer una emergencia", "Knew what counts as an emergency") },
+  sorpresa: { icon: "☔", name: T("A prueba de sorpresas", "Surprise-proof"), text: T("Venció al Imprevisto con sus ahorros", "Beat the Unexpected with savings") },
+  cabeza: { icon: "🧠", name: T("Cabeza fría", "Cool head"), text: T("Atendió todas las urgencias del túnel", "Handled every emergency in the tunnel") },
   rescate: { icon: "🧸", name: T("Rescate a tiempo", "Just in time"), text: T("Vendió juguetes para completar la bóveda", "Sold toys to finish filling the vault") },
-  medida: { icon: "🍦", name: T("Gusto con medida", "Treats in moderation"), text: T("Un antojo y la meta cumplida", "One treat and the goal still met") },
+  medida: { icon: "🍦", name: T("Gusto con medida", "Treats in moderation"), text: T("Uno o dos antojos y la meta cumplida", "One or two treats and the goal still met") },
 };
 
 export const floors: readonly { id: string; name: Text; ready?: boolean }[] = [

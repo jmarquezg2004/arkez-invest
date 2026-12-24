@@ -3,14 +3,8 @@ import {
   BoxGeometry, CanvasTexture, Color, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, PointLight, RepeatWrapping, SRGBColorSpace,
 } from "three";
 import { Kit, glowMaterial, metalMaterial, type Obj } from "./family-tower-kit";
-import type { Station } from "./family-tower-data";
 
 export const room = { floor: -5.2, halfW: 7.2, back: -4.6, front: 5.2 };
-export const stations: Record<Station, { x: number; z: number; face: number; tag: [number, number, number] }> = {
-  vault: { x: -1.7, z: -1.7, face: Math.PI, tag: [-1.7, -0.75, -3.6] },
-  treat: { x: 4.3, z: 1.1, face: Math.PI, tag: [4.3, -1.55, -0.6] },
-  work: { x: -5.1, z: 1.7, face: Math.PI, tag: [-5.1, -2.9, 0] },
-};
 
 /** Azar fijo: la ciudad sale igual en cada visita. */
 function seeded(seed: number) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
