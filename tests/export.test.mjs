@@ -418,3 +418,13 @@ test("el radar de estrechos cita al FMI PortWatch y no recomienda", () => {
   assert.match(source, /portwatch\.imf\.org/);
   assert.match(source, /no una recomendación de inversión ni de negocio/);
 });
+
+test("el radar de comercio trae población e impuesto al consumo de cada comprador", () => {
+  const dir = new URL("../app/prototipos/arkez-integrado/", import.meta.url);
+  const trade = JSON.parse(readFileSync(new URL("trade-radar-data.json", dir), "utf8"));
+  const { countries } = JSON.parse(readFileSync(new URL("trade-radar-countries.json", dir), "utf8"));
+  for (const product of trade.products) for (const row of product.buyers) {
+    assert.ok(countries[row.iso]?.population?.value > 0, `sin población: ${row.iso}`);
+    assert.ok(countries[row.iso]?.tax, `sin impuesto al consumo: ${row.iso}`);
+  }
+});

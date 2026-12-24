@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Banana, Bean, BatteryCharging, Beef, Car, Coffee, Cog, Coins, Cpu, Droplets, Flame, Flower2, Fuel, HardDrive, Laptop, Leaf, Pickaxe, Pill, Plane, Shrimp, Smartphone, Sprout, Stethoscope, Syringe, Truck, Wine, type LucideIcon } from "lucide-react";
 import world from "./world-map.json";
 import data from "./trade-radar-data.json";
+import countryData from "./trade-radar-countries.json";
 import { useLanguage } from "./language";
 import { consultPath } from "./routes";
 
@@ -29,6 +30,8 @@ const productLook: Record<string, [keyof typeof sectors, LucideIcon]> = {
 };
 
 type Tariff = { rate: number; year: number; eu: boolean } | null | "pendiente";
+type CountryInfo = { population: { value: number; year: number; source: string } | null; tax: { rate: number | null; name: string; note?: string } | null };
+const countryInfo = countryData.countries as Record<string, CountryInfo>;
 type Row = { iso: string; value: number; share: number; growth: number | null; tariff?: Tariff; estimated?: boolean };
 type Product = Omit<(typeof data.products)[number], "sellers" | "buyers" | "groups"> & { sellers: Row[]; buyers: Row[]; groups: string[] };
 type Group = "mundo" | "latam";
@@ -82,6 +85,13 @@ export function TradeRadar() {
   const shown = hover ?? pinned;
   const card = shown && countries[shown] ? (() => {
     const c = countries[shown]; const r = byIso.get(shown);
+    const info = countryInfo[shown];
+    const perPerson = r && info?.population ? r.value / info.population.value : null;
+    const tariffRate = r && typeof r.tariff === "object" && r.tariff ? r.tariff.rate : null;
+    const taxRate = info?.tax?.rate ?? null;
+    // Costo de entrada: el impuesto al consumo se cobra sobre el valor del producto más el arancel.
+    const landed = side === "buyers" && tariffRate !== null && taxRate !== null ? 100 * (1 + tariffRate / 100) * (1 + taxRate / 100) : null;
+    const perMoney = (v: number) => v >= 100 ? `US$ ${fmt(v, 0)}` : `US$ ${fmt(v, 2)}`;
     const [x, y] = c.at; const half = "min(9rem, 42vw)";
     const style = { left: `clamp(${half}, ${x / 10}%, calc(100% - ${half}))`, top: `${y / 5}%`, transform: y < 200 ? "translate(-50%, 22px)" : undefined };
     return <div className="tr-card" style={style} role="status">
@@ -92,9 +102,13 @@ export function TradeRadar() {
         <div><dt>{es ? "Parte del total" : "Share of total"}</dt><dd>{fmt(r.share, 1)} %</dd></div>
         <div><dt>{es ? `Desde ${data.base}` : `Since ${data.base}`}</dt><dd className={r.growth === null ? "" : r.growth >= 0 ? "tr-up" : "tr-down"}>{r.growth === null ? (es ? "sin dato" : "no data") : `${r.growth > 0 ? "+" : ""}${fmt(r.growth, 0)} %`}</dd></div>
         {r.estimated && <div><dt>{es ? "Dato" : "Figure"}</dt><dd>{es ? "estimado" : "estimated"}</dd></div>}
+        {perPerson !== null && <div><dt>{side === "buyers" ? (es ? "Compra por habitante" : "Bought per person") : (es ? "Venta por habitante" : "Sold per person")}</dt><dd>{perMoney(perPerson)}</dd></div>}
         {side === "buyers" && <div><dt>{es ? "Arancel general (hasta 2024)" : "General tariff (to 2024)"}</dt><dd>{r.tariff === "pendiente" ? (es ? "pendiente" : "pending") : r.tariff ? `${fmt(r.tariff.rate, 1)} %` : (es ? "sin dato" : "no data")}</dd></div>}
+        {side === "buyers" && info?.tax && <div><dt>{es ? `Impuesto al consumo (${info.tax.name})` : "Consumption tax"}</dt><dd>{info.tax.rate === null ? (es ? "varía" : "varies") : `${fmt(info.tax.rate, 1)} %`}</dd></div>}
+        {landed !== null && <div className="tr-landed"><dt>{es ? "US$ 100 de producto llegan costando" : "US$ 100 of product lands at"}</dt><dd>US$ {fmt(landed, 0)}</dd></div>}
       </dl> : <p>{es ? `No está entre los ${rows.length} primeros.` : `Not among the top ${rows.length}.`}</p>}
       {r?.estimated && <p>{es ? "No reporta a la ONU: se estima con lo que sus socios dicen que le compraron o vendieron." : "Does not report to the UN: estimated from what its partners say they bought from or sold to it."}</p>}
+      {r && side === "buyers" && info?.tax?.note && es && <p>{info.tax.note}</p>}
       {r && side === "buyers" && typeof r.tariff === "object" && r.tariff?.eu && <p>{es ? "Arancel común de la Unión Europea." : "Common European Union tariff."}</p>}
     </div>;
   })() : null;
@@ -174,7 +188,7 @@ export function TradeRadar() {
       </div>
     </div>
     <p className="tr-source">{es
-      ? `Fuentes: ONU Comtrade (lo que cada país reporta: ${product.reporters.buyers} compradores y ${product.reporters.sellers} vendedores en ${data.year}; Taiwán, Vietnam, Emiratos y Rusia se estiman con los datos de sus socios) y Banco Mundial WITS-TRAINS para el arancel general (nación más favorecida), el más reciente disponible. Con un tratado de libre comercio el arancel puede ser menor o cero. No incluye aranceles extraordinarios posteriores (como los aranceles adicionales de EE. UU. de 2025 y 2026) ni todos los cobros por tonelada o por cuota: confírmalos con la aduana del país. Datos preparados el ${data.built}. Es información educativa, no una recomendación de inversión ni de negocio.`
-      : `Sources: UN Comtrade (what each country reports: ${product.reporters.buyers} buyers and ${product.reporters.sellers} sellers in ${data.year}; Taiwan, Vietnam, the UAE and Russia are estimated from their partners' data) and World Bank WITS-TRAINS for the general (most-favored-nation) tariff, the latest available. With a free trade agreement the tariff may be lower or zero. It does not include later extraordinary tariffs (such as the additional US tariffs of 2025 and 2026) or every per-ton or quota charge: confirm them with the country's customs. Data prepared on ${data.built}. Educational information, not an investment or business recommendation.`}</p>
+      ? `Fuentes: ONU Comtrade (lo que cada país reporta: ${product.reporters.buyers} compradores y ${product.reporters.sellers} vendedores en ${data.year}; Taiwán, Vietnam, Emiratos y Rusia se estiman con los datos de sus socios) y Banco Mundial WITS-TRAINS para el arancel general (nación más favorecida), el más reciente disponible. La compra por habitante divide el valor por la población del Banco Mundial: mide lo que el país importa, no todo lo que consume, porque no incluye su propia producción. El impuesto al consumo es la tasa general de 2026 según la autoridad tributaria de cada país; algunos productos pagan una tasa reducida o están exentos. El costo de entrada suma arancel e impuesto sobre US$ 100 de producto y no incluye flete, seguro, cambio de moneda ni márgenes. Con un tratado de libre comercio el arancel puede ser menor o cero. No incluye aranceles extraordinarios posteriores (como los aranceles adicionales de EE. UU. de 2025 y 2026) ni todos los cobros por tonelada o por cuota: confírmalos con la aduana del país. Datos preparados el ${data.built}. Es información educativa, no una recomendación de inversión ni de negocio.`
+      : `Sources: UN Comtrade (what each country reports: ${product.reporters.buyers} buyers and ${product.reporters.sellers} sellers in ${data.year}; Taiwan, Vietnam, the UAE and Russia are estimated from their partners' data) and World Bank WITS-TRAINS for the general (most-favored-nation) tariff, the latest available. Per-person figures divide the value by World Bank population: they measure imports, not total consumption. The consumption tax is each country's general 2026 rate; some products pay a reduced rate or are exempt. The landed cost adds tariff and tax on US$ 100 of product, without freight, insurance, exchange rates or margins. With a free trade agreement the tariff may be lower or zero. It does not include later extraordinary tariffs (such as the additional US tariffs of 2025 and 2026) or every per-ton or quota charge: confirm them with the country's customs. Data prepared on ${data.built}. Educational information, not an investment or business recommendation.`}</p>
   </div>;
 }
