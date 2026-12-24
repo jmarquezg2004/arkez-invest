@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Banana, Bean, BatteryCharging, Beef, Car, Coffee, Cog, Coins, Cpu, Droplets, Flame, Flower2, Fuel, HardDrive, Laptop, Leaf, Pickaxe, Pill, Plane, Shrimp, Smartphone, Sprout, Stethoscope, Syringe, Truck, Wine, type LucideIcon } from "lucide-react";
 import world from "./world-map.json";
 import data from "./trade-radar-data.json";
 import { useLanguage } from "./language";
@@ -9,6 +9,25 @@ import { consultPath } from "./routes";
 
 // Radar de comercio: eliges un producto y ves en el mapa quién lo compra y quién lo vende,
 // con su participación, su crecimiento en 5 años y, para los compradores, el arancel general.
+// Sector de cada producto: da el color y el ícono de su ficha.
+const sectors = {
+  tec: { es: "Tecnología", en: "Technology", color: "#6f9cf0" },
+  energia: { es: "Energía", en: "Energy", color: "#e9a53b" },
+  transporte: { es: "Transporte", en: "Transport", color: "#e4715f" },
+  salud: { es: "Salud", en: "Health", color: "#4cc3a4" },
+  metales: { es: "Metales", en: "Metals", color: "#d2a85a" },
+  agro: { es: "Agro y alimentos", en: "Food and farming", color: "#93c35d" },
+} as const;
+const productLook: Record<string, [keyof typeof sectors, LucideIcon]> = {
+  chips: ["tec", Cpu], computadores: ["tec", Laptop], celulares: ["tec", Smartphone], "partes-pc": ["tec", HardDrive],
+  petroleo: ["energia", Droplets], combustibles: ["energia", Fuel], gas: ["energia", Flame],
+  autos: ["transporte", Car], autopartes: ["transporte", Cog], camiones: ["transporte", Truck], turbinas: ["transporte", Plane],
+  medicamentos: ["salud", Pill], vacunas: ["salud", Syringe], "equipo-medico": ["salud", Stethoscope],
+  oro: ["metales", Coins], cobre: ["metales", Pickaxe], litio: ["metales", BatteryCharging],
+  cafe: ["agro", Coffee], cacao: ["agro", Bean], aguacate: ["agro", Leaf], banano: ["agro", Banana], flores: ["agro", Flower2],
+  soya: ["agro", Sprout], carne: ["agro", Beef], camaron: ["agro", Shrimp], vino: ["agro", Wine],
+};
+
 type Tariff = { rate: number; year: number; eu: boolean } | null | "pendiente";
 type Row = { iso: string; value: number; share: number; growth: number | null; tariff?: Tariff; estimated?: boolean };
 type Product = Omit<(typeof data.products)[number], "sellers" | "buyers" | "groups"> & { sellers: Row[]; buyers: Row[]; groups: string[] };
@@ -53,6 +72,8 @@ export function TradeRadar() {
   const name = (iso: string) => countries[iso]?.[es ? "es" : "en"] ?? iso;
   const fmt = (v: number, d = 0) => v.toLocaleString(es ? "es-CO" : "en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
   const money = (v: number) => v >= 1e12 ? `US$ ${fmt(v / 1e12, 2)} ${es ? "bill." : "T"}` : v >= 1e9 ? `US$ ${fmt(v / 1e9, 1)} ${es ? "mil M" : "B"}` : `US$ ${fmt(v / 1e6, 0)} M`;
+  const [look, setLook] = useState("is-cards");
+  useEffect(() => { if (new URLSearchParams(location.search).get("selector") === "mosaico") setLook("is-mosaic"); }, []);
   const listMax = Math.max(...list.map((p) => p.importTotal), 1);
   if (!product) return null;
   const top3 = rows.slice(0, 3).reduce((s, r) => s + r.share, 0);
@@ -82,13 +103,17 @@ export function TradeRadar() {
       <button type="button" aria-pressed={group === "mundo"} onClick={() => { setGroup("mundo"); setPinned(undefined); }}>{es ? "Lo que más se comercia en el mundo" : "Most traded in the world"}</button>
       <button type="button" aria-pressed={group === "latam"} onClick={() => { setGroup("latam"); setPinned(undefined); }}>{es ? "Donde compite Latinoamérica" : "Where Latin America competes"}</button>
     </div>
-    <div className="tr-index" role="group" aria-label={es ? "Producto" : "Product"}>
-      {list.map((p, i) => <button key={p.id} type="button" aria-pressed={p.id === product.id} onClick={() => { setProductId(p.id); setPinned(undefined); }}>
-        <span className="tr-ix-top"><span className="tr-ix-n">{String(i + 1).padStart(2, "0")}</span><span className="tr-ix-hs">{es ? "SA" : "HS"} {p.hs}</span></span>
-        <span className="tr-ix-name">{es ? p.es : p.en}</span>
-        <span className="tr-ix-val">{money(p.importTotal)}</span>
-        <span className="tr-ix-bar" aria-hidden="true"><i style={{ width: `${Math.max(2, p.importTotal / listMax * 100)}%` }} /></span>
-      </button>)}
+    <div className={`tr-index ${look}`} role="group" aria-label={es ? "Producto" : "Product"}>
+      {list.map((p) => {
+        const [sector, Icon] = productLook[p.id] ?? ["tec", Cpu];
+        const sec = sectors[sector];
+        return <button key={p.id} type="button" aria-pressed={p.id === product.id} style={{ "--c": sec.color, flexGrow: Math.round(p.importTotal / listMax * 100) } as React.CSSProperties} onClick={() => { setProductId(p.id); setPinned(undefined); }}>
+          <span className="tr-ix-ic" aria-hidden="true"><Icon size={18} strokeWidth={1.8} /></span>
+          <span className="tr-ix-sec">{es ? sec.es : sec.en}</span>
+          <span className="tr-ix-name">{es ? p.es : p.en}</span>
+          <span className="tr-ix-val">{money(p.importTotal)}</span>
+        </button>;
+      })}
     </div>
     <div className="tr-side" role="group" aria-label={es ? "Qué ver" : "What to show"}>
       <button type="button" aria-pressed={side === "buyers"} onClick={() => setSide("buyers")}>{es ? "Quién compra" : "Who buys"}</button>
