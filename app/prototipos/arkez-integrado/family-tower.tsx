@@ -57,7 +57,7 @@ const talk = [
 type Pick = { avatar: string; goal: string };
 /** key: con el comodín ya en la mano. final: partida de ejemplo ya terminada. */
 type Jump = { floor: number; week: number; ride: boolean; key?: boolean; final?: boolean; fall?: boolean };
-/** Lo que pasó en el reto recién jugado; se muestra unos segundos y sigue solo. */
+/** Lo que pasó en el reto recién jugado. Se queda en pantalla hasta que alguien sigue o repite. */
 type Outcome = { key?: boolean; skipped: boolean; floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number; stars: number; detail: Text | null };
 
 export function FamilyTower() {
@@ -83,6 +83,10 @@ export function FamilyTower() {
   const stage = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLDivElement>(null);
   const run = useRef(0);
+  /** Respuesta a «¿seguir o repetir?» al final de cada reto. */
+  const choose = useRef<((again: boolean) => void) | null>(null);
+  /** Partida justo antes del último viaje en tren, para poder repetirlo desde la llegada. */
+  const [lastRide, setLastRide] = useState<Tower | null>(null);
   /** Vuelta de la escena: sube cada vez que el teléfono corta el 3D y hay que armarla en un lienzo nuevo. */
   const [round, setRound] = useState(0), [back, setBack] = useState(false), cuts = useRef(0);
   /** Subiendo con el comodín, para mostrarlo en grande. */
@@ -183,7 +187,7 @@ export function FamilyTower() {
   }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function open(resume: Tower | null) {
-    cuts.current = 0; setBack(false); setGilded(false); setKeyNews(null); setFell(0); setOpened(true); setLoading(true); setGame(resume); setOutcome(null); setPlaying(false); setWiping(0); first.current = true;
+    cuts.current = 0; setBack(false); setGilded(false); setKeyNews(null); setLastRide(null); setFell(0); setOpened(true); setLoading(true); setGame(resume); setOutcome(null); setPlaying(false); setWiping(0); first.current = true;
     try {
       await build();
     } catch { setFlat(true); }
@@ -211,15 +215,16 @@ export function FamilyTower() {
     if (!jump) setSaved(game && (game.phase !== "arrived" || canClimb(game)) ? restore(JSON.stringify(game)) : null); setPlaying(false); setOutcome(null); setInfo(null); setRide(null); setOpened(false);
   }
 
-  async function play() {
+  /** Juega el reto que toca, o repite el anterior desde la partida que había antes de jugarlo: vale solo el último intento. */
+  async function play(from: Tower | null = game) {
     setFell(0);
-    const s = scene.current, before = game; if (!s || !before || playing || !claim()) return; setBack(false);
+    const s = scene.current, before = from; if (!s || !before || playing || !claim()) return; setBack(false);
     const id = ++run.current, kind = kindOf(before), player = before.players[before.turn], surprise = surpriseOf(before);
     immerse(); s.sound.wake(); setInfo(null);
     let result: Parameters<typeof finishPlay>[1] | null = null;
     await new Promise<void>((over) => { void wipe(() => {
       if (id !== run.current) return;
-      setPlaying(true);
+      setOutcome(null); setGame(before); setPlaying(true);
       void s.play({
         kind, vault: moneyOf(before, player), cost: surprise?.cost ?? 0, mode: before.mode, sale: t(T("¡OFERTA!", "SALE!")), title: surprise ? `${surprise.icon} ${t(surprise.title)} · $${surprise.cost}` : "",
         label: (item) => t(items.find((i) => i.id === item)!.name),
@@ -270,8 +275,10 @@ export function FamilyTower() {
     setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, skipped: !!skipped, title, stars, detail, key: before.pass === "none" && next.pass === "held" });
     if (before.pass === "none" && next.pass === "held") setKeyNews("won");
     setGame(next); setPlaying(false);
-    if (short) { await wait(1500); if (id !== run.current) return; scene.current?.toys(after, target); }
-    await wait(short ? 4200 : lesson ? 4200 : 2800); if (id !== run.current) return;
+    if (short) void wait(1500).then(() => { if (id === run.current && choose.current) scene.current?.toys(after, target); });
+    // Nada avanza solo: hay tiempo de leer y de decidir si se repite.
+    const again = await new Promise<boolean>((done) => { choose.current = done; }); choose.current = null; if (id !== run.current) return;
+    if (again) { if (before.pass === "none") setKeyNews(null); void play(before); return; }
     await wipe(() => { setOutcome(null); if (next.phase === "ready") scene.current?.celebrate(); });
     if (next.phase === "fall" && id === run.current) await drop(next);
   }
@@ -288,13 +295,16 @@ export function FamilyTower() {
     if (loading || !claim()) return; setBack(false);
     const riding = startRide(from), id = ++run.current;
     immerse();
-    await wipe(() => { setGame(riding); setRide(null); setGilded(gold); });
+    setLastRide(lift || gold ? null : from);
+    await wipe(() => { if (from !== game) scene.current?.setView("room"); setGame(riding); setRide(null); setGilded(gold); });
     if (id !== run.current) return;
     const rail = await scene.current?.startRide(calmness(riding), lift, riding.pass === "none" && riding.floor < 4, gold) ?? [];
     if (id !== run.current) return;
     const arrived = finishRide(riding, rail); if (riding.pass === "none" && arrived.pass === "held") setKeyNews("found");
     setGame(arrived); setRide(null); setGilded(false); frame(); surface();
   }
+  /** Repite el viaje recién terminado: lo que se ganó en él se borra y vale el nuevo. */
+  function rideAgain() { if (!lastRide) return; if (lastRide.pass === "none") setKeyNews(null); void board(lastRide, false); }
   /** Usa la llave, también con el reto a medias: ese reto se abandona sin sumar ni restar. */
   function useKey() {
     const from = game; ask(false); if (!from || !canPass(from)) return;
@@ -388,7 +398,7 @@ export function FamilyTower() {
         </div>}
 
         {game && !playing && outcome && <div className="tw-over" role="status" key={`o${game.floor}${game.turn}${game.week}${game.phase}`}>
-          <Title text={t(outcome.title)} focus />
+          <Title text={t(outcome.title)} />
           {!outcome.skipped && <p className="tw-stars" role="img" aria-label={t(T(`${outcome.stars} de 3 estrellas`, `${outcome.stars} of 3 stars`))}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= outcome.stars || undefined}>★</i>)}</p>}
           {/* Lo que cambió en este reto: ganado menos perdido. Nunca baja de cero. */}
           <p className="tw-gain" data-zero={outcome.gain <= 0 || undefined}>{outcome.gain < 0 ? "−" : "+"}${Math.abs(outcome.gain)}</p>
@@ -397,6 +407,11 @@ export function FamilyTower() {
           <div className="tw-over-line"><Face id={outcome.avatar} /><Meter floor={outcome.floor} money={outcome.vault} t={t} /></div>
           {outcome.short > 0 && <p className="tw-note">{["🧸", "↩️", "🏷️", "⏳", "🌱", "🤝"][outcome.floor]} {t(shortText[outcome.floor](outcome.short))}</p>}
           {outcome.lesson && !outcome.short && <p className="tw-note">{t(outcome.lesson)}</p>}
+          <div className="tw-again">
+            <button type="button" className="tw-main" data-focus onClick={() => choose.current?.(false)}>{t(T("Seguir", "Continue"))}</button>
+            <button type="button" className="tw-soft" onClick={() => choose.current?.(true)}><span aria-hidden="true">🔁 </span>{t(T("Repetir", "Play again"))}</button>
+            <small>{t(T("Si repites, vale el nuevo resultado.", "If you play again, the new result counts."))}</small>
+          </div>
         </div>}
 
         {game?.phase === "play" && !playing && !outcome && !landing && plan && player && <div className="tw-over" key={`c${game.floor}${game.turn}${game.week}`}>
@@ -476,7 +491,7 @@ export function FamilyTower() {
 
       {!full && !flat && <div className="tw-panel">
         {!game ? <Setup t={t} mode={mode} setMode={setMode} picks={picks} setPicks={setPicks} onStart={begin} disabled={loading} />
-          : <Arrived news={keyNews} game={game} t={t} onRestart={restart} onNext={climb} />}
+          : <Arrived news={keyNews} game={game} t={t} onRestart={restart} onNext={climb} onAgain={lastRide && !loading ? rideAgain : null} />}
       </div>}
     </div>
     {game?.phase === "arrived" && game.floor === 5 ? <>
@@ -488,9 +503,9 @@ export function FamilyTower() {
 }
 
 /** Título en movimiento: cada letra entra por su cuenta; el lector de pantalla lo lee entero. */
-function Title({ text, focus }: { text: string; focus?: boolean }) {
+function Title({ text }: { text: string }) {
   let n = 0;
-  return <h3 className="tw-title" tabIndex={-1} data-focus={focus || undefined} aria-label={text}>{text.split(" ").map((word, w) => <span key={w} aria-hidden="true">{[...word].map((letter) => <i key={n} style={{ animationDelay: `${n++ * 28}ms` }}>{letter}</i>)}</span>)}</h3>;
+  return <h3 className="tw-title" aria-label={text}>{text.split(" ").map((word, w) => <span key={w} aria-hidden="true">{[...word].map((letter) => <i key={n} style={{ animationDelay: `${n++ * 28}ms` }}>{letter}</i>)}</span>)}</h3>;
 }
 
 /** Bóveda con sus 3 semanas de gastos, o billetera con la marca de lo que debe sobrar. */
@@ -612,7 +627,7 @@ function Ended({ game, t, onRestart }: { game: Tower; t: (x: Text) => string; on
   </>;
 }
 
-function Arrived({ game, news, t, onRestart, onNext }: { game: Tower; news: "found" | "won" | null; t: (x: Text) => string; onRestart(): void; onNext(): void }) {
+function Arrived({ game, news, t, onRestart, onNext, onAgain }: { game: Tower; news: "found" | "won" | null; t: (x: Text) => string; onRestart(): void; onNext(): void; onAgain: (() => void) | null }) {
   const { floor } = game, more = canClimb(game), next = floors[floor + 1];
   if (!next) return <Ended game={game} t={t} onRestart={onRestart} />;
   return <>
@@ -629,6 +644,7 @@ function Arrived({ game, news, t, onRestart, onNext }: { game: Tower; news: "fou
       : <p className="tw-mail">🗝️ {t(T("Todavía tienes la llave: úsala en cualquier reto, hasta el piso 4.", "You still have the key: use it in any challenge, up to floor 4."))}</p>)}
     <p className="tw-talk">💬 {t(talk[floor])}</p>
     {more && <button type="button" className="tw-main" onClick={onNext}>{t(enter[floor + 1]!)}</button>}
+    {onAgain && <button type="button" className="tw-soft" onClick={onAgain}><span aria-hidden="true">🔁 </span>{t(T("Repetir el viaje", "Ride again"))}</button>}
     <ol className="tw-floors" reversed>{[...floors].reverse().map((f, i) => { const at = floors.length - 1 - i; return <li key={f.id} data-on={at <= floor || undefined}>{t(f.name)} <span>{at <= floor ? "✓" : f.ready ? t(T("Sigue", "Up next")) : t(T("En construcción", "Under construction"))}</span></li>; })}</ol>
     <button type="button" className="tw-soft" onClick={onRestart}>{t(more ? T("Empezar de nuevo", "Start over") : T("Jugar otra vez", "Play again"))}</button>
   </>;
