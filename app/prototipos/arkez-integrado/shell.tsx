@@ -21,7 +21,7 @@ const menu: (MenuGroup | MenuLink)[] = [
     { label: "3. Formas de invertir", level: 1, href: learnHref("mapa"), note: "25 opciones, de la cuenta remunerada al capital privado" },
     { label: "4. Visual Stories", level: 1, href: visualStoriesPath, note: "Historias ilustradas por tema" },
   ] }, { title: "En familia", links: [
-    { label: "La Ciudad del Ahorro", level: 1, href: learnHref("familia"), note: "Juego de mesa para jugar con tus hijos" },
+    { label: "La Torre del Ahorro", level: 1, href: learnHref("familia"), note: "Juego para aprender a ahorrar en familia" },
   ] }] },
   { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
     { label: "Catálogo de empresas", level: 2, href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
