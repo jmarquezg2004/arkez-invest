@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "./language";
 import { badges, goals, type Badge, type Text } from "./family-tower-data";
 import { audiences, countries, goalPlans, guide, routeFor, routeCredits, routeNotice, stages, type Audience, type Country, type Product, type ProductKind, type Source } from "./family-routes-data";
-import { learnHref } from "./routes";
+import { learnHref, researchAccountPath } from "./routes";
 
 const T = (es: string, en: string): Text => ({ es, en });
 const ask = T("Verificar con el regulador", "Check with the regulator");
@@ -24,6 +24,9 @@ const shelter = (kind: ProductKind) => kind === "bond" ? T("No es un depósito: 
 export function FamilyRoute({ goal: first, who: whose = "kid", won, quiet }: { goal: string; who?: Audience; won: readonly Badge[]; quiet?: boolean }) {
   const { locale } = useLanguage(), t = (x: Text) => x[locale];
   const [country, setCountry] = useState(""), [goal, setGoal] = useState(first), [who, setWho] = useState<Audience>(whose);
+  /** Solo en la vista previa la ruta ya se puede pedir en «Mi cuenta». */
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(/(?:^|\.)arkez-invest-staging\.pages\.dev$|^(?:127\.0\.0\.1|localhost)$/.test(location.hostname)), []);
   const root = useRef<HTMLElement>(null), place = countries.find((c) => c.id === country), plan = goalPlans[goal], aim = audiences.find((a) => a.id === who)!, wish = goals.find((g) => g.id === goal)!;
   useEffect(() => { if (quiet) return; root.current?.scrollIntoView({ block: "start", behavior: "instant" }); root.current?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true }); }, [quiet]);
   const { steps: path, others, missing } = routeFor(country, goal, who, won);
@@ -59,8 +62,9 @@ export function FamilyRoute({ goal: first, who: whose = "kid", won, quiet }: { g
       <div><h4>{t(T("Hazlo por tu cuenta", "Do it yourself"))}</h4><ol>{steps.map((s, i) => <li key={i}>{t(s)}</li>)}</ol></div>
       <div><h4>{t(T("Pídeselo a Arkez Invest", "Ask Arkez Invest"))}</h4>
         <p>{t(T("Una ruta educativa escrita para tu familia: tu país, tu meta y los pasos en orden, con fuentes y fechas.", "An educational route written for your family: your country, your goal and the steps in order, with sources and dates."))}</p>
-        <p>{t(T(`Cuesta ${routeCredits} créditos (USD ${routeCredits / 10}) y se pide desde la página de planes. Aquí no se cobra nada.`, `It costs ${routeCredits} credits (USD ${routeCredits / 10}) and you request it from the plans page. Nothing is charged here.`))}</p>
-        <a className="tw-route-go" href={learnHref("planes")}>{t(T("Ver planes y créditos", "See plans and credits"))}</a></div>
+        <p>{t(T(`Trae un calendario por meses según tu plazo. Cuesta ${routeCredits} créditos (USD ${routeCredits / 10}). Aquí no se cobra nada.`, `It comes with a month-by-month calendar for your time frame. It costs ${routeCredits} credits (USD ${routeCredits / 10}). Nothing is charged here.`))}</p>
+        {open && <a className="tw-route-go" href={`${researchAccountPath}?ruta=${country}.${goal}.${who}#ruta`}>{t(T("Pedirla en mi cuenta", "Order it in my account"))}</a>}
+        <a className={open ? undefined : "tw-route-go"} href={learnHref("planes")}>{t(T("Ver planes y créditos", "See plans and credits"))}</a></div>
     </div>
   </section>;
 }
@@ -93,7 +97,7 @@ function Option({ kind, product: p, place, stage, badge, t, locale }: Tell & { k
   </div>;
 }
 
-function Origin({ sources, t, locale }: Tell & { sources: (Source | undefined)[] }) {
+export function Origin({ sources, t, locale }: Tell & { sources: (Source | undefined)[] }) {
   const list = sources.filter((s, i): s is Source => !!s && sources.findIndex((o) => o?.url === s.url) === i);
   const day = new Date(`${list[0].date}T12:00:00Z`).toLocaleDateString(locale === "es" ? "es-CO" : "en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   return <span className="tw-route-source">{t(T("Fuente oficial", "Official source"))}: {list.map((s, i) => <span key={s.url}>{i > 0 && " · "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></span>)}. {t(T("Consultada el", "Checked on"))} {day}.{list.some((s) => s.check === "search") && <b> {t(T("Confírmalo en la fuente.", "Confirm it at the source."))}</b>}</span>;

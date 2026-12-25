@@ -34,7 +34,7 @@ export function FamilyPage() {
         <ol>
           <li>Solo se usan las flechas: ◀ y ▶ mueven, ▲ y ▼ hacen la acción que indica la pantalla.</li>
           <li>Lo bien hecho suma y el error resta, pero solo de lo ganado en ese reto. Saltar un reto vale cero.</li>
-          <li>Cada piso tiene tres retos y siempre se abre. Si falta dinero, el juego muestra cómo completarlo.</li>
+          <li>Cada piso tiene tres retos. En los niveles de 13 años en adelante hacen falta 3 de sus 9 estrellas por jugador: con menos, el equipo baja por un tubo al piso anterior y repite. De cada piso se cae una sola vez.</li>
           <li>Si juegan varios, cada uno lleva su avatar, su meta y su dinero, y pasan los controles en cada turno.</li>
           <li>Hay tres niveles: 7 a 12, 13 a 17 y adultos. Cada uno pide más rapidez y cuentas más difíciles.</li>
           <li>La llave dorada es un premio: se gana con 3 estrellas en un reto o atrapándola en un viaje. Sirve una sola vez para saltarse uno de los pisos 1 a 4, pero es un atajo: cuesta 500 puntos, y lo que no se juega no suma.</li>
