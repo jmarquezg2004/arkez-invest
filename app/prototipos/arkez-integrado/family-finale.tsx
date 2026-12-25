@@ -32,6 +32,7 @@ export function Finale({ game, ranking, counts, sample, t, face }: { game: Tower
         <dt>💰 {t(T("Dinero ganado en los retos", "Money earned in challenges"))}: ${n(p.won)} × {pointsFor.money}</dt><dd>{n(points.money)}</dd>
         <dt>⭐ {t(T("Estrellas", "Stars"))}: {starsTotal(p)} {t(T("de", "of"))} {topStars} × {pointsFor.star}</dt><dd>{n(points.stars)}</dd>
         <dt>🎢 {t(T("Monedas de los viajes", "Coins from the rides"))}: ${n(p.railCoins)} × {pointsFor.ride}</dt><dd>{n(points.ride)}</dd>
+        {points.key > 0 && <><dt>🗝️ {t(T("Usaste la llave: es un atajo", "You used the key: it's a shortcut"))}</dt><dd>−{n(points.key)}</dd></>}
       </dl>
       <p>🏗️ {t(T("Todo lo que juntaste en la torre", "Everything you built up in the tower"))}: <b>${n(wealthOf(p))}</b></p>
       <p><b>{t(T("Tus mejores decisiones al ahorrar e invertir", "Your best saving and investing decisions"))}</b></p>

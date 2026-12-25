@@ -325,6 +325,8 @@ export const floors: readonly { id: string; name: Text; ready?: boolean }[] = [
 // ---------- Final de la torre ----------
 /** Cómo se cuentan los puntos: se explica en pantalla con estas mismas cifras. */
 export const pointsFor = { money: 10, star: 100, ride: 10 };
+/** Lo que cuesta usar la llave: es un atajo. Se descuenta del récord de cada jugador. */
+export const keyCost = 500;
 export const topStars = 54;
 /** Lo que paga a cada jugador el ascensor de la fiesta: fijo, algo más que un viaje normal en tren. */
 export const liftPay = 40;

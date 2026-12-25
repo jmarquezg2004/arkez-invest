@@ -369,3 +369,4 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 @media (max-height:625px) and (max-aspect-ratio:6/5) { .tw .tw-joker { padding:.4rem .7rem; } .tw .tw-joker p { display:none; } .tw .tw-over:has(.tw-joker) { gap:.35rem; padding-top:3.4rem; } .tw .tw-over:has(.tw-joker) .tw-title { font-size:1.7rem; } }
 /* La llave mientras se juega: debajo de los botones de arriba. */
 .tw button.tw-privilege.tw-keybtn { position:absolute; z-index:3; right:max(.7rem,env(safe-area-inset-right)); top:calc(max(.7rem,env(safe-area-inset-top)) + 3.2rem); min-height:2.75rem; padding:.2rem .9rem; font-size:.95rem; }
+.tw .tw-keyhint { font-size:.85rem; }

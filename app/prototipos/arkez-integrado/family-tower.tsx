@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "./language";
-import { avatars, boatsBad, boatsGood, bridges, gardenWords, gusts, weeds, viewWords, badges, bankWords, bills, dangers, floors, goals, groceries, levelNames, topStars, liftPay, marketWants, payments, plans, planWords, priceWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Badge, type Mode, type Text } from "./family-tower-data";
+import { keyCost, avatars, boatsBad, boatsGood, bridges, gardenWords, gusts, weeds, viewWords, badges, bankWords, bills, dangers, floors, goals, groceries, levelNames, topStars, liftPay, marketWants, payments, plans, planWords, priceWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Badge, type Mode, type Text } from "./family-tower-data";
 import { addMarks, badgesOf, bestOf, calmness, canClimb, canPass, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, pointsOf, rankOf, readRanking, restore, sampleEnd, starsOf, startRide, starsTotal, surpriseOf, towerAt, usePass, type Mark, type Tower } from "./family-tower-logic";
 import type { PlayInfo, RideInfo, TowerScene } from "./family-tower-scene";
 import { magic, steps } from "./family-tower-market";
@@ -58,7 +58,7 @@ type Pick = { avatar: string; goal: string };
 /** key: con el comodín ya en la mano. final: partida de ejemplo ya terminada. */
 type Jump = { floor: number; week: number; ride: boolean; key?: boolean; final?: boolean };
 /** Lo que pasó en el reto recién jugado; se muestra unos segundos y sigue solo. */
-type Outcome = { skipped: boolean; floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number; stars: number; detail: Text | null };
+type Outcome = { key?: boolean; skipped: boolean; floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number; stars: number; detail: Text | null };
 
 export function FamilyTower() {
   const { locale } = useLanguage();
@@ -86,8 +86,8 @@ export function FamilyTower() {
   const [round, setRound] = useState(0), [back, setBack] = useState(false), cuts = useRef(0);
   /** Subiendo con el comodín, para mostrarlo en grande. */
   const [gilded, setGilded] = useState(false);
-  /** La llave de este viaje: encontrada en la vía o regalada por Isa. */
-  const [keyNews, setKeyNews] = useState<"found" | "gift" | null>(null);
+  /** Llave recién ganada: atrapada en la vía o por un reto perfecto. */
+  const [keyNews, setKeyNews] = useState<"found" | "won" | null>(null);
   const [prizes, setPrizes] = useState(false), [asking, setAsking] = useState(false);
   /** Abre o cierra la pregunta de la llave; el reto se detiene mientras tanto. */
   function ask(on: boolean) { if (scene.current) scene.current.hold = on; setAsking(on); }
@@ -180,7 +180,7 @@ export function FamilyTower() {
   }, [round]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function open(resume: Tower | null) {
-    cuts.current = 0; setBack(false); setGilded(false); setOpened(true); setLoading(true); setGame(resume); setOutcome(null); setPlaying(false); setWiping(0); first.current = true;
+    cuts.current = 0; setBack(false); setGilded(false); setKeyNews(null); setOpened(true); setLoading(true); setGame(resume); setOutcome(null); setPlaying(false); setWiping(0); first.current = true;
     try {
       await build();
     } catch { setFlat(true); }
@@ -198,7 +198,7 @@ export function FamilyTower() {
   function immerse() { if (matchMedia("(pointer: coarse)").matches) void stage.current?.requestFullscreen?.().catch(() => {}); }
   function surface() { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); }
   function begin() { if (!claim()) return; immerse(); void wipe(() => { setGame(newTower(mode, picks)); scene.current?.setFloor(0); scene.current?.setView("room"); }); }
-  function climb() { if (!claim()) return; const up = nextFloor(game!); immerse(); void wipe(() => { setGame(up); scene.current?.setFloor(up.floor); scene.current?.setView("room"); }); }
+  function climb() { if (!claim()) return; const up = nextFloor(game!); setKeyNews(null); immerse(); void wipe(() => { setGame(up); scene.current?.setFloor(up.floor); scene.current?.setView("room"); }); }
   function leave() {
     run.current += 1; frame(); surface(); scene.current?.dispose(); scene.current = null;
     if (!jump) setSaved(game && (game.phase !== "arrived" || canClimb(game)) ? restore(JSON.stringify(game)) : null); setPlaying(false); setOutcome(null); setInfo(null); setRide(null); setOpened(false);
@@ -259,7 +259,8 @@ export function FamilyTower() {
       : kind === "belt" ? T(`🍋 ${fixed} tapadas: +$${earned}${wrong.length ? ` · 💔 ${wrong.length} ${wrong.length === 1 ? "rota" : "rotas"}: −$${lost}` : ""}`, `🍋 ${fixed} capped: +$${earned}${wrong.length ? ` · 💔 ${wrong.length} broken: −$${lost}` : ""}`)
       : kind === "climb" || kind === "magic" ? T(`✅ ${fixed} de ${kind === "climb" ? steps.count : magic.rounds} al precio más bajo${lost ? ` · ❌ Pagaste de más $${lost}` : ""}`, `✅ ${fixed} of ${kind === "climb" ? steps.count : magic.rounds} at the lowest price${lost ? ` · ❌ Overpaid $${lost}` : ""}`)
       : T(`✅ Ganaste $${earned}${lost ? ` · ❌ Perdiste $${lost}` : ""}`, `✅ Earned $${earned}${lost ? ` · ❌ Lost $${lost}` : ""}`);
-    setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, skipped: !!skipped, title, stars, detail });
+    setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, skipped: !!skipped, title, stars, detail, key: before.pass === "none" && next.pass === "held" });
+    if (before.pass === "none" && next.pass === "held") setKeyNews("won");
     setGame(next); setPlaying(false);
     if (short) { await wait(1500); if (id !== run.current) return; scene.current?.toys(after, target); }
     await wait(short ? 4200 : lesson ? 4200 : 2800); if (id !== run.current) return;
@@ -274,7 +275,7 @@ export function FamilyTower() {
     if (id !== run.current) return;
     const rail = await scene.current?.startRide(calmness(riding), lift, riding.pass === "none" && riding.floor < 4, gold) ?? [];
     if (id !== run.current) return;
-    const arrived = finishRide(riding, rail); setKeyNews(riding.pass === "none" && arrived.pass === "held" ? rail.some((r) => r.key) ? "found" : "gift" : null);
+    const arrived = finishRide(riding, rail); if (riding.pass === "none" && arrived.pass === "held") setKeyNews("found");
     setGame(arrived); setRide(null); setGilded(false); frame(); surface();
   }
   /** Usa la llave, también con el reto a medias: ese reto se abandona sin sumar ni restar. */
@@ -373,6 +374,7 @@ export function FamilyTower() {
           {!outcome.skipped && <p className="tw-stars" role="img" aria-label={t(T(`${outcome.stars} de 3 estrellas`, `${outcome.stars} of 3 stars`))}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= outcome.stars || undefined}>★</i>)}</p>}
           {/* Lo que cambió en este reto: ganado menos perdido. Nunca baja de cero. */}
           <p className="tw-gain" data-zero={outcome.gain <= 0 || undefined}>{outcome.gain < 0 ? "−" : "+"}${Math.abs(outcome.gain)}</p>
+          {outcome.key && <p className="tw-tag tw-gold">🗝️ {t(T("¡Tres estrellas! Ganaste la llave", "Three stars! You won the key"))}</p>}
           {outcome.detail && <p className="tw-detail">{t(outcome.detail)}</p>}
           <div className="tw-over-line"><Face id={outcome.avatar} /><Meter floor={outcome.floor} money={outcome.vault} t={t} /></div>
           {outcome.short > 0 && <p className="tw-note">{["🧸", "↩️", "🏷️", "⏳", "🌱", "🤝"][outcome.floor]} {t(shortText[outcome.floor](outcome.short))}</p>}
@@ -383,7 +385,8 @@ export function FamilyTower() {
           <p className="tw-tag"><Face id={player.avatar} /> {t(game.players.length > 1 ? T(`Te toca, ${nameOf(player.avatar)}`, `Your turn, ${nameOf(player.avatar)}`) : T(`Vamos, ${nameOf(player.avatar)}`, `Let's go, ${nameOf(player.avatar)}`))} · {t(T(`Reto ${game.week} de ${weeks}`, `Challenge ${game.week} of ${weeks}`))}</p>
           {back && <p className="tw-tag tw-gold">{t(backText)}</p>}
           <Title text={t(plan.name)} />
-          {canPass(game) && <div className="tw-joker"><p><b>🗝️ {t(T("Tienes la llave.", "You have the key."))}</b> {t(T("¿Muy difícil este piso? Sáltatelo. Sirve una sola vez y lo que no juegues no da estrellas.", "Is this floor too hard? Skip it. It works only once, and what you don't play gives no stars."))}</p>
+          {game.pass === "none" && (floor < 4 || floor === 4 && (game.week < weeks || turn < game.players.length - 1)) && <p className="tw-tag tw-keyhint">🗝️ {t(T("Con ⭐⭐⭐ ganas la llave", "Get ⭐⭐⭐ to win the key"))}</p>}
+          {canPass(game) && <div className="tw-joker"><p><b>🗝️ {t(T("Tienes la llave.", "You have the key."))}</b> {t(T(`Te salta este piso, pero es un atajo: cuesta ${keyCost} puntos. Sirve una sola vez.`, `It skips this floor, but it's a shortcut: it costs ${keyCost} points. It works only once.`))}</p>
             <button type="button" className="tw-privilege" disabled={loading} onClick={useKey}>🗝️ {t(floor === 4 ? T("Usar la llave: subir a la azotea", "Use the key: go up to the rooftop") : T(`Usar la llave: subir al piso ${floor + 1}`, `Use the key: go up to floor ${floor + 1}`))}</button></div>}
           {surprise && <p className="tw-tag tw-gold">{surprise.icon} {t(surprise.title)} · ${surprise.cost}</p>}
           {game.floor === 1 && game.week === 1 && <p className="tw-tag tw-gold">👛 {t(T(`Ahorra $${wallets[1].goal} comprando bien`, `Save $${wallets[1].goal} by shopping smart`))}</p>}
@@ -441,7 +444,7 @@ export function FamilyTower() {
         </div>}
         {/* Siempre en el mismo sitio, también jugando. */}
         {playing && info?.live && game && canPass(game) && <button type="button" className="tw-privilege tw-keybtn" onClick={() => ask(true)}>🗝️ {t(T("Usar llave", "Use key"))}</button>}
-        {asking && <KeyAsk floor={floor} t={t} onUse={useKey} onClose={() => ask(false)} />}
+        {asking && <KeyAsk team={(game?.players.length ?? 1) > 1} floor={floor} t={t} onUse={useKey} onClose={() => ask(false)} />}
         {prizes && game && <Prizes game={game} t={t} onClose={() => setPrizes(false)} />}
         {wiping > 0 && <div className="tw-wipe" key={wiping} aria-hidden="true"><i /><i /><i /><i /></div>}
       </div>
@@ -537,7 +540,7 @@ function Prizes({ game, t, onClose }: { game: Tower; t: (x: Text) => string; onC
   const opened = (f: number) => f < game.floor || f === game.floor && game.phase !== "play";
   return <dialog ref={box} className="tw-prizes" aria-labelledby="tw-prizes-title" onClose={onClose} onClick={(e) => { if (e.target === box.current) box.current?.close(); }}><div>
     <h3 id="tw-prizes-title" tabIndex={-1}>🏆 {t(T("Mis premios", "My prizes"))}</h3>
-    <p className="tw-mail" data-key={game.pass}><b>🗝️ {t(T("Llave comodín", "Joker key"))}: {t(game.pass === "held" ? T("la tienes", "you have it") : game.pass === "used" ? T("ya la usaste", "already used") : T("sin encontrar", "not found yet"))}</b><br />{t(game.pass === "held" ? game.floor > 3 && game.phase !== "play" || game.floor > 4 ? T("En la azotea no se usa: ahí se llega por mérito.", "It can't be used on the rooftop: you get there on merit.") : T("Úsala en los pisos 1 a 4, antes de un reto o jugándolo, con el botón «Usar la llave». Subes de una vez al piso siguiente.", "Use it on floors 1 to 4, before or during a challenge, with the “Use the key” button. You go straight up to the next floor.") : game.pass === "used" ? T("Subiste un piso con ella. Solo hay una por torre.", "You went up a floor with it. There is only one per tower.") : T("La recibes al subir al piso 1: la encuentras en el viaje o te la regala Isa.", "You get it when you go up to floor 1: you find it on the ride or Isa gives it to you."))}</p>
+    <p className="tw-mail" data-key={game.pass}><b>🗝️ {t(T("Llave", "Key"))}: {t(game.pass === "held" ? T("la tienes", "you have it") : game.pass === "used" ? T("ya la usaste", "already used") : T("sin ganar", "not won yet"))}</b><br />{t(game.pass === "held" ? game.floor > 3 && game.phase !== "play" || game.floor > 4 ? T("En la azotea no se usa: ahí se llega por mérito.", "It can't be used on the rooftop: you get there on merit.") : T(`Úsala en los pisos 1 a 4, antes de un reto o jugándolo, con el botón «Usar la llave». Subes de una vez al piso siguiente, pero cuesta ${keyCost} puntos.`, `Use it on floors 1 to 4, before or during a challenge, with the “Use the key” button. You go straight up to the next floor, but it costs ${keyCost} points.`) : game.pass === "used" ? T(`Subiste un piso con ella y costó ${keyCost} puntos. Solo hay una por torre.`, `You went up a floor with it and it cost ${keyCost} points. There is only one per tower.`) : T("Se gana de dos formas: con 3 estrellas en un reto o atrapándola en un viaje en tren.", "There are two ways to win it: earn 3 stars in a challenge or catch it on a train ride."))}</p>
     {game.players.map((p) => { const rank = rankOf(p), won = plans.flatMap((_, f) => opened(f) ? badgesOf(p, f) : []); return <section key={p.avatar}>
       <p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b> · {rank.icon} {t(rank.name)}</p>
       <p>⭐ <b>{starsTotal(p)}</b>/{topStars} · 🎯 <b>{pointsOf(p).total.toLocaleString(t(T("es-CO", "en-US")))}</b> {t(T("puntos", "points"))} · 🎢 <b>${p.railCoins}</b></p>
@@ -549,13 +552,13 @@ function Prizes({ game, t, onClose }: { game: Tower; t: (x: Text) => string; onC
 }
 
 /** Pregunta antes de gastar la llave en pleno reto. */
-function KeyAsk({ floor, t, onUse, onClose }: { floor: number; t: (x: Text) => string; onUse(): void; onClose(): void }) {
+function KeyAsk({ team, floor, t, onUse, onClose }: { team: boolean; floor: number; t: (x: Text) => string; onUse(): void; onClose(): void }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => { box.current?.showModal(); }, []);
   return <dialog ref={box} className="tw-prizes" aria-labelledby="tw-key-title" onClose={onClose}><div>
     <h3 id="tw-key-title">🗝️ {t(floor === 4 ? T("¿Subir ya a la azotea?", "Go up to the rooftop now?") : T(`¿Subir ya al piso ${floor + 1}?`, `Go up to floor ${floor + 1} now?`))}</h3>
-    <p>{t(T("Te saltas lo que falta de este piso. La llave sirve una sola vez y lo que no juegues no da estrellas.", "You skip the rest of this floor. The key works only once, and what you don't play gives no stars."))}</p>
-    <button type="button" className="tw-main" onClick={onUse}>🗝️ {t(T("Sí, usar la llave", "Yes, use the key"))}</button>
+    <p>{t(T(`Es un atajo: ${team ? "cada jugador pierde" : "pierdes"} ${keyCost} puntos, y lo que no juegues no da estrellas. La llave sirve una sola vez.`, `It's a shortcut: ${team ? "each player loses" : "you lose"} ${keyCost} points, and what you don't play gives no stars. The key works only once.`))}</p>
+    <button type="button" className="tw-main" onClick={onUse}>🗝️ {t(T(`Usarla: −${keyCost} puntos`, `Use it: −${keyCost} points`))}</button>
     <button type="button" className="tw-soft" onClick={() => box.current?.close()}>{t(T("Seguir jugando", "Keep playing"))}</button>
   </div></dialog>;
 }
@@ -584,7 +587,7 @@ function Ended({ game, t, onRestart }: { game: Tower; t: (x: Text) => string; on
   </>;
 }
 
-function Arrived({ game, news, t, onRestart, onNext }: { game: Tower; news: "found" | "gift" | null; t: (x: Text) => string; onRestart(): void; onNext(): void }) {
+function Arrived({ game, news, t, onRestart, onNext }: { game: Tower; news: "found" | "won" | null; t: (x: Text) => string; onRestart(): void; onNext(): void }) {
   const { floor } = game, more = canClimb(game), next = floors[floor + 1];
   if (!next) return <Ended game={game} t={t} onRestart={onRestart} />;
   return <>
@@ -593,11 +596,11 @@ function Arrived({ game, news, t, onRestart, onNext }: { game: Tower; news: "fou
     <ul className="tw-results">{game.players.map((p) => { const goal = goals.find((g) => g.id === p.goal)!; return <li key={p.avatar}>
       <p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b> <span>{floor === 4 ? <>🧺 {t(T("Cartera", "Portfolio"))} ${p.folio}</> : floor === 3 ? <>🏦 {t(T("Cuenta", "Account"))} ${p.account}</> : floor === 2 ? <>🧰 {t(T("Caja", "Till"))} ${p.till}</> : floor ? <>{goal.icon} {t(T("Para tu meta", "For your goal"))} ${p.purse}</> : <>{t(T("Bóveda", "Vault"))} ${p.vault}</>}{p.stars ? ` · ⭐ ${p.stars}/9` : ""}</span></p>
       <p className="tw-trip">🪙 {t(T("Este viaje", "This ride"))}: <b>+${p.trip}</b> · {t(T("Todos tus viajes", "All your rides"))}: <b>${p.railCoins}</b></p>
-      {p.lifted === floor && <p>🗝️ {t(T("Subiste con la llave: este piso no da logros, y lo que no jugaste no suma.", "You came up with the key: this floor gives no badges, and what you didn't play adds nothing."))}</p>}
+      {p.lifted === floor && <p>🗝️ {t(T(`Subiste con la llave: −${keyCost} puntos. Este piso no da logros, y lo que no jugaste no suma.`, `You came up with the key: −${keyCost} points. This floor gives no badges, and what you didn't play adds nothing.`))}</p>}
       <ul>{badgesOf(p, floor).map((id) => <li key={id}><span aria-hidden="true">{badges[id].icon}</span> <b>{t(badges[id].name)}.</b> {t(badges[id].text)}.</li>)}</ul>
     </li>; })}</ul>
-    {game.pass === "held" && floor < 4 && (news ? <div className="tw-keycard"><span aria-hidden="true">🗝️</span><p><b>{t(news === "gift" ? T("¡Isa te regala la llave!", "Isa gives you the key!") : T("¡Encontraste la llave!", "You found the key!"))}</b></p>
-      <ul><li><b>{t(T("Para qué:", "What for:"))}</b> {t(T("saltarte un piso difícil.", "skipping a hard floor."))}</li><li><b>{t(T("Cuándo:", "When:"))}</b> {t(T("en cualquier reto de los pisos 1 a 4. Una sola vez.", "in any challenge on floors 1 to 4. Only once."))}</li><li><b>{t(T("Cómo:", "How:"))}</b> {t(T("toca el botón «Usar la llave». Sale antes de cada reto y también arriba a la derecha mientras juegas.", "tap the “Use the key” button. It shows before each challenge and also at the top right while you play."))}</li></ul></div>
+    {game.pass === "held" && floor < 4 && (news ? <div className="tw-keycard"><span aria-hidden="true">🗝️</span><p><b>{t(news === "won" ? T("¡Ganaste la llave con 3 estrellas!", "You won the key with 3 stars!") : T("¡Atrapaste la llave!", "You caught the key!"))}</b></p>
+      <ul><li><b>{t(T("Para qué:", "What for:"))}</b> {t(T(`saltarte un piso difícil. Es un atajo: cuesta ${keyCost} puntos.`, `skipping a hard floor. It's a shortcut: it costs ${keyCost} points.`))}</li><li><b>{t(T("Cuándo:", "When:"))}</b> {t(T("en cualquier reto de los pisos 1 a 4. Una sola vez.", "in any challenge on floors 1 to 4. Only once."))}</li><li><b>{t(T("Cómo:", "How:"))}</b> {t(T("toca el botón «Usar la llave». Sale antes de cada reto y también arriba a la derecha mientras juegas.", "tap the “Use the key” button. It shows before each challenge and also at the top right while you play."))}</li></ul></div>
       : <p className="tw-mail">🗝️ {t(T("Todavía tienes la llave: úsala en cualquier reto, hasta el piso 4.", "You still have the key: use it in any challenge, up to floor 4."))}</p>)}
     <p className="tw-talk">💬 {t(talk[floor])}</p>
     {more && <button type="button" className="tw-main" onClick={onNext}>{t(enter[floor + 1]!)}</button>}
