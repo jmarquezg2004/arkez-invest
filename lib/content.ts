@@ -353,6 +353,7 @@ export const pages: Readonly<Record<string, ContentPage>> = {
     sections: [
       { title: "Uso informativo", body: "El sitio presenta información sobre educación, formación y consultoría financiera y ofrece recursos educativos generales. La vista previa permite revisar estos contenidos antes de su publicación." },
       { title: "Decisiones de inversión", body: "Verifica los datos con las fuentes originales y valora tus circunstancias y el riesgo antes de invertir." },
+      { title: "Premio de La Torre del Ahorro", body: "En esta vista previa, una persona mayor de 18 años con cuenta puede ganar 5 créditos al mes si completa La Torre del Ahorro en nivel Adultos con al menos 30 de 54 estrellas y los reclama en Mi cuenta. Se entrega una sola vez por cuenta al mes, sin compra, y hasta 2.000 créditos al mes entre todas las cuentas. Los créditos solo se usan en Arkez: no se cambian por dinero ni se transfieren. El premio es una prueba y puede cambiar o terminar; los créditos ya entregados se conservan." },
     ],
   },
   "/legal/riesgos/": {

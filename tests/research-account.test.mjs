@@ -576,6 +576,8 @@ test("premio de la torre: la página muestra las mismas reglas que cobra el serv
   const server = readFileSync(new URL("../scripts/research-credits.mjs", import.meta.url), "utf8"), page = await import("../app/prototipos/arkez-integrado/tower-reward-data.ts");
   const rule = (name) => Number(server.match(new RegExp("towerReward = \\{[^}]*" + name + ": (\\d+)"))[1]);
   assert.equal(rule("stars"), page.rewardStars); assert.equal(rule("credits"), page.rewardCredits); assert.equal(rule("top"), 54);
+  const terms = readFileSync(new URL("../lib/content.ts", import.meta.url), "utf8").match(/Premio de La Torre del Ahorro", body: "([^"]+)"/)[1];
+  assert.ok(terms.includes(`ganar ${rule("credits")} créditos`) && terms.includes(`${rule("stars")} de ${rule("top")} estrellas`) && terms.includes(`${rule("pool").toLocaleString("es-CO")} créditos`) && terms.includes("18 años"));
   const game = readFileSync(new URL("../app/prototipos/arkez-integrado/family-tower.tsx", import.meta.url), "utf8"); assert.doesNotMatch(game, /fetch\(/, "el juego no se conecta a nada");
 });
 
