@@ -373,6 +373,8 @@ export class TowerScene {
     return this.arcade.start(setup, this.cast, this.active).then((result) => { this.view = "room"; this.snap = true; this.arrange(); const a = this.cast[this.active]; if (a) a.cheer = 1.6; return result; });
   }
   skipPlay() { this.arcade.skip(); }
+  /** Deja el reto a medias, sin resultado. */
+  dropPlay() { this.hold = false; this.arcade.stop(); }
   toys(from: number, to: number) { this.arcade.toys(from, to, this.floor === 3); }
   celebrate() {
     this.cast.forEach((a) => { a.cheer = 2.4; }); this.isa.cheer = 2.4; this.sound.good();
@@ -689,7 +691,10 @@ export class TowerScene {
     // Un fallo suelto no apaga el juego; si se repite, se arma la escena de nuevo.
     try { this.draw(now); this.faults = 0; } catch (error) { if (!this.faults) console.error(error); if (++this.faults > 20) this.lose(); }
   };
+  /** Pausa el reto mientras se decide si usar la llave: queda la última imagen quieta. */
+  hold = false;
   private draw(now: number) {
+    if (this.hold) { this.last = 0; return; }
     const raw = this.last ? (now - this.last) / 1000 : 0.016, dt = Math.min(0.06, raw);
     this.last = now; this.clock += dt;
     this.adapt(raw);

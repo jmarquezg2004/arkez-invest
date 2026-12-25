@@ -37,7 +37,7 @@ export function FamilyPage() {
           <li>Cada piso tiene tres retos y siempre se abre. Si falta dinero, el juego muestra cómo completarlo.</li>
           <li>Si juegan varios, cada uno lleva su avatar, su meta y su dinero, y pasan los controles en cada turno.</li>
           <li>Hay tres niveles: 7 a 12, 13 a 17 y adultos. Cada uno pide más rapidez y cuentas más difíciles.</li>
-          <li>En los viajes hay una llave dorada: sirve una sola vez para saltarse uno de los pisos 1 a 4, y lo que no se juega no suma.</li>
+          <li>En el primer viaje hay una llave dorada, y si no la tomas te la regalamos en el piso 1: sirve una sola vez para saltarse uno de los pisos 1 a 4, y lo que no se juega no suma.</li>
           <li>Al llegar a cada piso, conversen la pregunta 💬. Vale más que las estrellas.</li>
         </ol>
         <p><a href="?ruta=1">Para mamá, papá o tutor: ver la ruta en la vida real</a></p>

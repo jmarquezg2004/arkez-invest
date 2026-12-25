@@ -205,4 +205,6 @@ export function routeFor(country: string, goal: string, who: Audience = "kid", w
   const open = found.products.filter((p) => !p.for || p.for.includes(who));
   return { steps, others: open.filter((p) => !used.has(p)), missing: (Object.keys(guide) as ProductKind[]).filter((k) => !open.some((p) => p.kind === k)) };
 }
+/** Lo que cuesta la ruta escrita para una familia. 1 crédito = USD 0,10. El juego nunca lo cobra. */
+export const routeCredits = 30;
 export const routeNotice = T("Esto es una ruta general educativa, no asesoría financiera, legal ni tributaria. Requisitos sujetos a cambio: verifica con la entidad y el regulador.", "This is a general educational route, not financial, legal or tax advice. Requirements may change: check with the institution and the regulator.");

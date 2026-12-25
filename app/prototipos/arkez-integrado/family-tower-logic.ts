@@ -48,6 +48,7 @@ export function newTower(mode: Mode, picks: readonly { avatar: string; goal: str
 export function towerAt(mode: Mode, picks: readonly { avatar: string; goal: string }[], floor: number, week = 1, ride = false, rng: Rng = Math.random): Tower {
   const t = newTower(mode, picks); t.floor = Math.max(0, Math.min(plans.length - 1, Math.floor(floor) || 0)); t.week = ride ? weeks : Math.max(1, Math.min(weeks, Math.floor(week) || 1));
   for (const p of t.players) for (let f = 0; f <= t.floor; f++) { const from = wallets[f]?.start ?? 0; p[pocket[f]] = f < t.floor || ride ? goalOf(f) : Math.round(from + (goalOf(f) - from) * (t.week - 1) / weeks); }
+  if (t.floor > 0 && t.floor < 5) t.pass = "held";
   if (ride) t.phase = "ready"; else if (kindOf(t) === "boss") draw(t, rng);
   return t;
 }
@@ -125,14 +126,12 @@ export function finishRide(tower: Tower, rail: readonly { coins: number; treats:
   if (tower.phase !== "ride") return tower;
   const next = structuredClone(tower);
   next.players.forEach((p, i) => { p.trip = rail[i]?.coins ?? 0; p.railCoins += rail[i]?.coins ?? 0; p.railTreats += rail[i]?.treats ?? 0; p.railGames += rail[i]?.games ?? 0; p.flights += rail[i]?.flew ? 1 : 0; });
-  // Quien no la encuentra en los dos primeros viajes la recibe de Isa: nadie se queda sin probarla.
-  if (next.pass === "none" && (rail.some((r) => r?.key) || next.floor >= giftFloor && next.floor < 4)) next.pass = "held";
+  // Quien no la encuentra en el primer viaje la recibe de Isa: desde el piso 1 todos tienen su llave.
+  if (next.pass === "none" && next.floor < 4) next.pass = "held";
   next.phase = "arrived";
   return next;
 }
 
-/** Al subir desde este piso, Isa regala la llave a quien no la tenga. */
-export const giftFloor = 1;
 /** El comodín sirve una sola vez, antes de cualquier reto de los pisos 1 a 4. Al sótano y a la azotea se llega por mérito. */
 export const canPass = (t: Tower) => t.pass === "held" && t.phase === "play" && t.floor > 0 && t.floor < plans.length - 1;
 /** Ascensor de privilegios: el piso queda abierto con su meta justa. Lo ya jugado se conserva; lo que falta no da estrellas ni puntos. */
@@ -241,6 +240,8 @@ export function restore(raw: string | null): Tower | null {
     if (!["play", "ready", "ride", "arrived"].includes(t.phase) || !Array.isArray(t.used) || !Number.isInteger(t.week) || t.week < 1 || t.week > weeks) return null;
     if (!t.players.every((p) => avatars.some((a) => a.id === p.avatar) && goals.some((g) => g.id === p.goal) && [p.vault, p.treats, p.railCoins, p.railTreats, p.purse, p.cravings, p.till, p.account, p.folio, p.crop, p.trip, p.stars, p.railGames, p.flights, p.won, p.lifted, ...(Array.isArray(p.tally) && p.tally.length === plans.length ? p.tally : [NaN])].every(Number.isFinite))) return null;
     if (t.phase === "play" && kindOf(t) === "boss" && !surpriseOf(t)) return null;
+    // Las partidas guardadas de antes también reciben su llave.
+    if (t.pass === "none" && t.floor < 5 && (t.floor || t.phase === "arrived")) t.pass = "held";
     return t.phase === "ride" ? { ...t, phase: "ready" } : t;
   } catch { return null; }
 }
