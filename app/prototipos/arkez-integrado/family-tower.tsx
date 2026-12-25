@@ -8,8 +8,10 @@ import type { PlayInfo, RideInfo, TowerScene } from "./family-tower-scene";
 import { magic, steps } from "./family-tower-market";
 import { span } from "./family-tower-garden";
 import { playTime } from "./family-tower-play";
+import { readReward, rewardCredits, rewardKeys, rewardStars } from "./tower-reward-data";
 import { Confetti, Finale } from "./family-finale";
 import { FamilyRoute } from "./family-route";
+import { researchAccountPath } from "./routes";
 import poster from "./illustrations/torre-ahorro.webp";
 import faces from "./illustrations/torre-avatares.webp";
 
@@ -85,6 +87,8 @@ export function FamilyTower() {
   const [jump, setJump] = useState<Jump | null>(null);
   const [ranking, setRanking] = useState<Mark[]>([]);
   const [party3, setParty3] = useState(0);
+  /** Un adulto entró desde «Mi cuenta» con un pase para ganar créditos. El juego no se conecta a nada: solo deja aquí sus estrellas. */
+  const [paid, setPaid] = useState(false);
   /** Deja el juego a la vista. Al salir de pantalla completa el navegador mueve la página un poco después: por eso se repite. */
   const frame = () => {
     const show = () => (stage.current ?? cover.current)?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -97,6 +101,7 @@ export function FamilyTower() {
     setCalmRide(calmMotion());
     const ask = new URLSearchParams(location.search), to = ask.get("piso");
     const level = ({ ninos: "kids", jovenes: "teens", adultos: "adults" } as Record<string, Mode>)[ask.get("nivel") ?? ""]; if (level) setMode(level);
+    if (ask.get("pase") && readReward().pass) { setMode("adults"); setPaid(true); frame(); }
     if (ask.get("ruta")) setAdult({ goal: "cercano", won: [] });
     if (to !== null && /^[0-5]$/.test(to)) { setJump({ floor: +to, week: Math.max(1, Math.min(weeks, Number(ask.get("reto")) || 1)), ride: ask.get("reto") === "viaje" && +to < 5, key: ask.get("reto") === "comodin" && +to > 0 && +to < 5, final: ask.get("reto") === "final" }); frame(); }
     return () => { run.current += 1; scene.current?.dispose(); scene.current = null; };
@@ -244,6 +249,7 @@ export function FamilyTower() {
   /** Fin de la torre: desde la azotea ya no hay más viaje, solo la celebración. */
   async function finish() {
     if (loading) return; const done = finishRide(startRide(game!), []);
+    if (!jump && done.mode === "adults" && readReward().pass) try { const was = readReward().stars ?? 0; localStorage.setItem(rewardKeys.result, String(Math.max(was, ...done.players.map(starsTotal)))); } catch {}
     if (!jump) { let list = ranking; try { list = readRanking(localStorage.getItem(rankingKey)); } catch {} list = addMarks(list, done); setRanking(list); try { localStorage.setItem(rankingKey, JSON.stringify(list)); } catch {} }
     await wipe(() => { setGame(done); scene.current?.setView("arrived"); }); frame(); surface(); cheer();
   }
@@ -267,6 +273,7 @@ export function FamilyTower() {
           <div className="tw-row" role="group" aria-label={t(T("Nivel", "Level"))}>{(["kids", "teens", "adults"] as const).map((m) => <button key={m} type="button" className="tw-soft" aria-pressed={mode === m} onClick={() => setMode(m)}>{t(levelNames[m])}</button>)}</div>
           <nav className="tw-row" aria-label={t(T("Ir a otro piso", "Go to another floor"))}>{plans.map((_, i) => <button key={i} type="button" className="tw-soft" aria-pressed={i === jump.floor} onClick={() => setJump({ floor: i, week: 1, ride: false })}>{t(floors[i].name).split(" · ")[0]}</button>)}</nav>
         </> : <div className="tw-row">
+          {paid && <p className="tw-tag tw-gold">🎁 {t(T(`Juegas por ${rewardCredits} créditos: termina en nivel Adultos con ${rewardStars} estrellas`, `Playing for ${rewardCredits} credits: finish at the Adults level with ${rewardStars} stars`))}</p>}
           {saved && <button type="button" className="tw-main" onClick={() => void open(saved)}>{t(T("Seguir la partida", "Resume game"))}</button>}
           <button type="button" className={saved ? "tw-soft" : "tw-main"} onClick={() => void open(null)}>{t(saved ? T("Empezar de nuevo", "Start over") : T("Jugar en 3D", "Play in 3D"))}</button>
         </div>}
@@ -465,6 +472,7 @@ const jumpTo = (id: string) => { const at = document.getElementById(id); at?.scr
 
 /** Fin de la torre, junto al 3D: corto. El detalle y las opciones reales quedan abajo. */
 function Ended({ game, t, onRestart }: { game: Tower; t: (x: Text) => string; onRestart(): void }) {
+  const prize = game.mode === "adults" ? readReward().stars : null;
   const goal = goals.find((g) => g.id === game.players[0].goal)!;
   return <>
     <p className="tw-kicker">{t(T("La Torre del Ahorro", "Savings Tower"))} · {t(levelNames[game.mode])}</p>
@@ -472,6 +480,8 @@ function Ended({ game, t, onRestart }: { game: Tower; t: (x: Text) => string; on
     <ul className="tw-results">{game.players.map((p) => { const rank = rankOf(p); return <li key={p.avatar}><p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b></p>
       <p className="tw-record-total"><b>{pointsOf(p).total.toLocaleString(t(T("es-CO", "en-US")))}</b> {t(T("puntos", "points"))}</p>
       <p>{rank.icon} {t(rank.name)} · ⭐ {starsTotal(p)}/{topStars}</p></li>; })}</ul>
+    {prize !== null && <div className="tw-mail"><p><b>🎁 {t(prize >= rewardStars ? T(`¡Ganaste ${rewardCredits} créditos!`, `You earned ${rewardCredits} credits!`) : T(`Te faltaron ${rewardStars - prize} estrellas para los créditos`, `You were ${rewardStars - prize} stars short of the credits`))}</b></p>
+      {prize >= rewardStars ? <a className="tw-claim" href={researchAccountPath + "#torre"}>{t(T("Reclamar en mi cuenta", "Claim in my account"))}</a> : <p>{t(T("Tu pase sigue activo: juega otra vez y mejora tu marca.", "Your pass is still active: play again and beat your mark."))}</p>}</div>}
     <button type="button" className="tw-soft" onClick={() => jumpTo("final")}>{t(T("Ver récord y logros", "See record and badges"))}</button>
     <div className="tw-mail"><p><b>📬 {t(T("Tu torre tiene un mensaje", "Your tower has a message"))}</b></p>
       <p>{t(game.mode === "adults" ? T("Lo que practicaste existe de verdad. Mira las opciones del mercado para tu meta:", "What you practiced is real. See the market options for your goal:") : T("Lo que practicaste existe de verdad. Llama a mamá, papá o tutor y miren juntos las opciones para tu meta:", "What you practiced is real. Call a parent or guardian and look together at the options for your goal:"))} {goal.icon} {t(goal.name)}.</p>
