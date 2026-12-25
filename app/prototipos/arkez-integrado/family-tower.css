@@ -93,7 +93,14 @@ body:has(.tw-stage) .isa-launch { display:none; }
 
 /* Inmersión: el juego ocupa toda la ventana y los textos flotan sobre la escena. */
 .tw .tw-stage[data-full] { position:fixed; inset:0; z-index:1000; display:block; border:0; background:#1b1440; user-select:none; -webkit-user-select:none; }
-.tw .tw-stage[data-full] .tw-screen { height:100dvh; border:0; }
+/* --tw-visible lo mide el juego: en varios Android 100dvh cuenta también la franja que tapan las barras del sistema. */
+.tw .tw-stage[data-full] .tw-screen { height:var(--tw-visible,100%); border:0; }
+/* Aire bajo los botones. En pantallas táctiles libra la barra de Atrás / Inicio, que puede quedar encima del juego. */
+.tw-stage { --tw-lift:max(1rem,env(safe-area-inset-bottom)); --tw-side:.9rem; }
+@media (pointer:coarse) { .tw-stage { --tw-lift:max(3.6rem,calc(env(safe-area-inset-bottom) + 1rem)); } }
+@media (pointer:coarse) and (max-height:480px) and (min-aspect-ratio:6/5) { .tw-stage { --tw-lift:max(1.4rem,calc(env(safe-area-inset-bottom) + .6rem)); --tw-side:max(3.4rem,env(safe-area-inset-left),env(safe-area-inset-right)); } }
+.tw .tw-stage[data-full] .tw-ride { padding:.7rem var(--tw-side) var(--tw-lift); }
+.tw .tw-stage[data-full] .tw-over { padding-bottom:max(var(--tw-lift),1.6rem); }
 html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden; }
 .tw-tools { position:absolute; right:max(.7rem,env(safe-area-inset-right)); top:max(.7rem,env(safe-area-inset-top)); display:flex; gap:.45rem; z-index:3; }
 .tw .tw-tools button { width:2.75rem; min-height:2.75rem; padding:0; border-radius:50%; }
@@ -113,7 +120,7 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw-boss b { flex:1; height:1rem; border:2px solid var(--tw-ink); border-radius:1rem; background:#2b2457; overflow:hidden; }
 .tw-boss i { background:#a58cff; }
 .tw-combo { position:absolute; right:1.2rem; top:22%; font-size:clamp(2.2rem,7vw,4rem); font-weight:900; font-style:italic; color:#ffd766; -webkit-text-stroke:.35rem var(--tw-ink); paint-order:stroke fill; animation:tw-slam .3s cubic-bezier(.2,1.6,.4,1); }
-.tw-hud-pads { position:absolute; left:.9rem; right:.9rem; bottom:max(1rem,env(safe-area-inset-bottom)); display:flex; justify-content:space-between; align-items:end; }
+.tw-hud-pads { position:absolute; left:var(--tw-side); right:var(--tw-side); bottom:var(--tw-lift); display:flex; justify-content:space-between; align-items:end; }
 .tw-hud-pads button { pointer-events:auto; touch-action:none; }
 .tw .tw-hud-pads .tw-skip { font-size:.92rem; border-radius:2rem; }
 .tw .tw-hud-pads .tw-act { width:5.4rem; height:5.4rem; font-size:2.2rem; line-height:1; border-width:3px; border-radius:50%; background:var(--tw-gold); }
@@ -316,3 +323,8 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw-cover-card .tw-row[role="group"], .tw-cover-card nav.tw-row, .tw-cover-card nav .tw-row { grid-template-columns:repeat(3,minmax(0,1fr)) !important; }
 .tw-cover-card:has(nav) .tw-row button { min-height:2.75rem; padding:.3rem .5rem; font-size:.92rem; }
 .tw-cover-card button[aria-pressed="true"] { background:var(--tw-gold); }
+/* Acostado, «Saltar reto» va junto al botón de acción y los rótulos se encogen: el centro queda libre para jugar. */
+@media (max-height:480px) and (min-aspect-ratio:6/5) {
+  .tw .tw-hud-pads .tw-skip { margin-left:auto; margin-right:.8rem; max-width:6.6rem; padding:.4rem .6rem; font-size:.8rem; line-height:1.15; }
+  .tw .tw-hud .tw-level { max-width:10.5rem; font-size:.8rem; line-height:1.2; border-radius:1rem; }
+}

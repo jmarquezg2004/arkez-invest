@@ -118,6 +118,16 @@ export function FamilyTower() {
     const s = scene.current; if (!s || loading || playing || view !== "room") return;
     s.setActive(turn); if (!floor && !outcome?.short) s.setVault(vault);
   }, [turn, vault, loading, playing, view, outcome, floor]);
+  // Alto que de verdad se ve: cambia con la barra del navegador, la pantalla completa y el giro del teléfono.
+  const filled = !!game && game.phase !== "arrived";
+  useEffect(() => {
+    const el = stage.current; if (!el || !filled) return;
+    const seen = window.visualViewport, measure = () => el.style.setProperty("--tw-visible", `${Math.floor(Math.min(innerHeight, seen && seen.scale < 1.01 ? seen.height : innerHeight, el.clientHeight || innerHeight))}px`);
+    // Android avisa del cambio antes de terminar de mover las barras: se mide otra vez al asentarse.
+    const later: ReturnType<typeof setTimeout>[] = [], settle = () => { measure(); for (const ms of [120, 400, 900]) later.push(setTimeout(measure, ms)); };
+    settle(); window.addEventListener("resize", settle); seen?.addEventListener("resize", settle); document.addEventListener("fullscreenchange", settle);
+    return () => { later.forEach(clearTimeout); window.removeEventListener("resize", settle); seen?.removeEventListener("resize", settle); document.removeEventListener("fullscreenchange", settle); el.style.removeProperty("--tw-visible"); };
+  }, [filled]);
   // Teclado y lector de pantalla siguen cada pantalla nueva.
   const step = playing ? "play" : outcome ? "outcome" : game ? `${game.floor}-${game.phase}-${game.turn}-${game.week}` : "setup", first = useRef(true);
   useEffect(() => {
