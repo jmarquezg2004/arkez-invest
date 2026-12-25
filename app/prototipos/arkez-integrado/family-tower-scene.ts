@@ -17,6 +17,8 @@ import { laneWidth, makeCar, Rail, stop } from "./family-tower-rail";
 import { Bubbles } from "./family-tower-bubbles";
 import { carGap, loopSize, Ride, rideShot, type RideEvent, type RideScore } from "./family-tower-ride";
 import { barrierGeometry, board, makePlane, makeRunway, makeStation, keyGeometry, makeWorkshop, padGeometry, ringGeometry, type Station } from "./family-tower-shop";
+import { climbAt, earnedAt, launch, signTimes } from "./family-tower-lift";
+import { makeLaunch } from "./family-tower-launch";
 
 export type { PlayInfo } from "./family-tower-arcade";
 export type RideInfo = { progress: number; driver: number; coins: number; treats: number; games: number; shield: boolean; turbo: boolean; flying: boolean; fresh: boolean; key: boolean; /** Comodín a la vista: hacia dónde moverse (-1, 0, 1). En el aire, también arriba o abajo. */ near: { x: number; y: number } | null; /** En el ascensor de la fiesta: no hay mandos, solo el contador. */ party?: boolean };
@@ -24,6 +26,8 @@ export type SceneOptions = {
   reduced: boolean;
   onPlay(info: PlayInfo): void;
   onRide(info: RideInfo): void;
+  /** Cierra las puertas del ascensor sobre la pantalla; termina cuando ya la tapan. Se abren solas. */
+  onDoors(): Promise<void>;
   /** El teléfono cortó el 3D o algo falló varias veces seguidas: la pantalla vuelve a armar la escena. */
   onLost(): void;
   /** Versión liviana, después de un corte: sin sombras y con menos nitidez. */
@@ -238,9 +242,11 @@ export class TowerScene {
   private lift: Obj; private shaft: Obj; private coinShape = coinGeometry(); private coinPaint: Obj;
   private observers: { disconnect(): void }[] = []; private abort = new AbortController();
 
+  /** Teléfono o tableta: la tarjeta gráfica es lo que más pronto se queda corta. */
+  private phone = matchMedia("(pointer: coarse)").matches || innerWidth < 800;
   constructor(private canvas: HTMLCanvasElement, private opts: SceneOptions) {
     this.renderer = new WebGLRenderer({ canvas, antialias: !opts.lite, powerPreference: opts.lite ? "default" : "high-performance" });
-    this.ratio = Math.min(devicePixelRatio || 1, opts.lite ? 1.25 : innerWidth < 800 ? 1.75 : 2);
+    this.ratio = Math.min(devicePixelRatio || 1, opts.lite ? 1.25 : this.phone ? 1.5 : 2);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.98;
@@ -280,7 +286,7 @@ export class TowerScene {
     this.ringItems = new InstancedMesh(ringGeometry(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 24);
     this.wake = new InstancedMesh(new BoxGeometry(0.62, 0.03, 0.95), new MeshBasicMaterial({ color: "#5ff0e0", transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }), 14); this.wake.count = 0; this.wake.frustumCulled = false; this.scene.add(this.wake);
     this.keyItems = new InstancedMesh(keyGeometry(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 2);
-    this.bubbles = new Bubbles((at, size, far) => { if (far >= 0) this.sound.pop(size, far); this.arcade.burst(at, 3, ["#d9f6ff", "#ffffff", "#8fd4ff"], 2.4 + size * 3, 0.05 + size * 0.05, 0.5); });
+    this.bubbles = new Bubbles(this.phone ? 2 : 4, (at, size, far) => { if (far >= 0) this.sound.pop(size, far); this.arcade.burst(at, 3, ["#d9f6ff", "#ffffff", "#8fd4ff"], 2.4 + size * 3, 0.05 + size * 0.05, 0.5); });
     this.scene.add(this.bubbles.mesh);
     for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems, this.keyItems, this.confetti]) { mesh.count = 0; mesh.frustumCulled = false; this.scene.add(mesh); }
     const paint = ["#d9483b", "#f2b632", "#2f8f93", "#f7f0df", "#f59bb0", "#5fae7b"], tint = new Color();
@@ -539,7 +545,7 @@ export class TowerScene {
   /** Con el comodín la cabina es dorada, lleva la llave encima, suelta chispas y la cámara sube con ella. */
   private gold = false; private crown: Obj = null; private disco: ReturnType<typeof partyCabin> | null = null; private leap = -9; private heard = 0;
   /** En la fiesta del ascensor, un toque hace saltar a todos. */
-  dance() { if (this.view !== "lift" || this.gold || this.clock - this.leap < 0.35) return; this.leap = this.clock; this.sound.coin(Math.floor(Math.random() * 8)); this.arcade.burst(V(-10, this.lift.position.y + 1.6, 8.8), 26, bulbs, 7, 0.2, 0.8); }
+  dance() { if (this.view !== "lift" || this.gold || this.clock - this.leap < 0.35) return; this.leap = this.clock; this.sound.coin(Math.floor(Math.random() * 8)); this.arcade.burst(this.cage ? this.cage.eye.clone().add(V(0, 0.6, -3.4)) : V(-10, this.lift.position.y + 1.6, 8.8), 26, bulbs, 7, this.cage ? 0.13 : 0.2, 0.8); }
   /** Mientras se baja por el tubo: por dónde va, y si la cámara ya está adentro. */
   slide: { eye: Obj; look: Obj; up: Obj; inside: boolean; rush: number; clean: (() => void) | null } | null = null;
   /** Baja a todo el equipo por el tubo al piso anterior, con música de error. Primero se ve de frente la boca; al soltarse, se cae en primera persona. */
@@ -633,14 +639,57 @@ export class TowerScene {
       const coins = gold ? 0 : Math.round(liftPay * k * k); if (!gold && coins !== paid) { if (paid >= 0) this.sound.coin(coins % 12); paid = coins; this.opts.onRide({ progress: k, driver: 0, coins, treats: 0, games: 0, shield: false, turbo: false, flying: false, fresh: false, key: false, near: null, party: true }); }
       if (gold) { this.crown.getObjectByName("key").rotation.y = this.clock * 2.4; this.arcade.burst(V(-10 + (Math.random() - 0.5) * 2.4, y - 0.1, 8.6), 2, ["#ffd766", "#fff3a6", "#ffffff"], 2.6, 0.2, 0.5); }
     };
-    place(0);
+    const finish = () => { this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.gold = false; this.cast.forEach((a) => { a.root.rotation.set(0, 0, 0); a.head.visible = a.shadow.visible = a.legL.visible = a.legR.visible = a.body.children[0].visible = true; }); this.arcade.stopShow(); this.arrange(); this.celebrate(); return result; };
+    // Con movimiento reducido, la cabina sube despacio y la cámara se queda quieta afuera.
+    if (this.opts.reduced) { place(0); return this.stage(gold ? 5.2 : 7, place).then(finish); }
+    return this.shoot(gold, place).then(finish);
+  }
+  /** Un tramo de animación. Si el teléfono va muy lento, termina igual. */
+  private stage(time: number, step: (k: number) => void): Promise<void> {
     return new Promise((done) => {
-      let over = false;
-      const finish = () => { if (over) return; over = true; this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.gold = false; this.cast.forEach((a) => { a.root.rotation.z = 0; }); this.arcade.stopShow(); this.arrange(); this.celebrate(); done(result); };
-      // El ascensor sí se mueve, despacio y con la cámara quieta.
-      this.tweens.push({ t: 0, time: gold ? 5.2 : 7, step: place, end: finish });
-      setTimeout(finish, 10000);
+      let over = false; const end = () => { if (over) return; over = true; done(); };
+      this.tweens.push({ t: 0, time, step: (k) => { if (!over) step(k); }, end }); setTimeout(end, time * 2200);
     });
+  }
+  /** Dentro del ascensor: por dónde va la cabina y hacia dónde se mira. */
+  private cage: { eye: Obj; look: Obj; rush: number } | null = null;
+  /** El viaje completo: el equipo baila en la cabina, se cierran las puertas y, por dentro, sale disparado por el pozo hasta el mirador. */
+  private async shoot(gold: boolean, outside: (k: number) => void) {
+    // El pozo por dentro va separado de la fachada: así ninguna piedra se mete en la cabina.
+    const { signal } = this.abort, X = -14, Z = 7.6; outside(0);
+    await this.stage(2, () => outside(0)); if (signal.aborted) return;
+    await this.opts.onDoors(); if (signal.aborted) return;
+    const from = this.lift.position.y, ride = makeLaunch(gold, gold ? ["★", "★ ★", "★ ★ ★"] : signTimes.map((k) => `${this.opts.gain.toUpperCase()} +$${earnedAt(k, liftPay)}`), this.coinShape, this.coinPaint);
+    ride.group.position.set(X, from, Z); this.scene.add(ride.group); this.shaft.visible = this.lift.visible = false;
+    const me = this.cast[this.active] ?? this.cast[0], mates = this.cast.filter((a) => a !== me), isa = this.isa, home = isa.root.position.clone(), turn = isa.root.rotation.y;
+    // Isa acompaña cuando hay sitio: nadie sube solo.
+    if (mates.length < 2) mates.push(isa);
+    const cage = this.cage = { eye: V(), look: V(), rush: 0 }; let paid = 0, shot = false; this.snap = true;
+    const place = (k: number) => {
+      const y = climbAt(k), fast = clamp01(Math.abs(climbAt(k + 0.004) - climbAt(k - 0.004)) / 0.008 / (launch.height * 2.9)), float = smooth(clamp01((k - launch.top + 0.03) / 0.08)) * (1 - smooth(clamp01((k - launch.fall + 0.03) / 0.05))), c = this.clock, up = Math.max(0, 1 - Math.abs((c - this.leap) / 0.3 - 1));
+      if (!shot && k > launch.start) { shot = true; this.sound.whoosh(); this.sound.boom(); }
+      ride.step(c, y, fast, float); cage.rush = fast; this.sound.rush(4 + fast * 20); this.sound.groove(c - this.heard, float > 0.5 ? 0.8 : 1.25 + fast * 0.4); this.heard = c;
+      // Arriba la mirada gira hacia la torre y la ciudad, y vuelve.
+      const sway = Math.sin(c * 1.7) * 0.05 + Math.sin(clamp01((k - launch.top) / (launch.fall - launch.top)) * Math.PI) * 0.62 * float;
+      // Los compañeros bailan al frente; arriba, sin peso, flotan y giran despacio.
+      const base = from + y, press = shot ? 1 - fast * 0.1 : 0.94;
+      const snug = this.camera.aspect < 1 && mates.length > 1, build = snug ? 0.7 : 0.86, gap = snug ? 0.74 : 0.98;
+      mates.forEach((a, i) => {
+        const side = i - (mates.length - 1) / 2, hop = Math.abs(Math.sin(c * 6.2 + i * 0.7)) * 0.16 * (1 - float) + up * 0.5;
+        a.root.visible = true; a.shadow.visible = false; a.cheer = 0.4; a.root.scale.set(build, build * press, build);
+        a.root.position.set(X + side * gap + Math.sin(sway) * 1.6 * float, base + 0.06 + hop + float * (0.75 + Math.sin(c * 1.6 + i * 2) * 0.28), Z - 0.95 + Math.abs(side) * 0.22);
+        a.root.rotation.set(Math.sin(c * 1.1 + i) * 0.35 * float, Math.sin(c * 3.1 + i) * 0.45 * (1 - float) + Math.sin(c * 0.9 + i) * 0.9 * float, Math.sin(c * 6.2 + i) * 0.09 * (1 - float) + Math.sin(c * 0.8 + i * 1.7) * 0.4 * float);
+      });
+      // La mirada: al frente con el equipo, arriba durante el disparo, la ciudad desde el mirador y de vuelta al frente.
+      const lift = smooth(clamp01((k - launch.start) / 0.09)) * (1 - smooth(clamp01((k - launch.top + 0.14) / 0.13))), tip = -0.02 + lift * 0.62 - float * 0.46, shake = fast * fast * 0.035;
+      cage.eye.set(X + Math.sin(c * 47) * shake, base + 1.62 + float * 0.3 + up * 0.22 + Math.sin(c * 53) * shake, Z + 1.42); cage.look.copy(cage.eye).add(V(Math.sin(sway) * 5, Math.tan(tip) * 5, -Math.cos(sway) * 5));
+      if (me) { me.head.visible = false; me.shadow.visible = false; me.root.visible = lift > 0.15; me.body.children[0].visible = me.legL.visible = me.legR.visible = false; me.cheer = 0.4; const tall = this.camera.aspect < 1, size = tall ? 0.42 : 0.6; me.root.scale.setScalar(size); me.root.position.set(cage.eye.x, cage.eye.y - size * 1.32 + (tall ? 0.16 : 0.04), cage.eye.z - (tall ? 0.42 : 0.2)); me.root.rotation.set(-tip * 0.8, Math.PI + sway, 0); }
+      if (!gold) { const coins = earnedAt(k, liftPay); if (coins !== paid) { this.sound.coin(coins % 12); paid = coins; } this.opts.onRide({ progress: k, driver: 0, coins, treats: 0, games: 0, shield: false, turbo: false, flying: false, fresh: false, key: false, near: null, party: true }); }
+      if (float > 0.3 && Math.random() < 0.5) this.arcade.burst(V(X + (Math.random() - 0.5) * 4, base + 1 + Math.random() * 3, Z - 3 + Math.random() * 1.5), 2, gold ? ["#ffd766", "#fff3a6", "#ffffff"] : bulbs, 1.6, 0.16, 0.05);
+    };
+    place(0); await this.stage(8.6, place);
+    if (!signal.aborted) { this.sound.rush(0); this.sound.go(); await this.opts.onDoors(); }
+    this.cage = null; this.drop(ride.group); isa.root.position.copy(home); isa.root.rotation.set(0, turn, 0); isa.root.scale.setScalar(1); isa.shadow.visible = true;
   }
   /** Luces, música y lluvia de monedas alrededor de la cabina. */
   private revel(y: number) {
@@ -826,6 +875,7 @@ export class TowerScene {
         // Presentación del turno: el avatar en primer plano y la cámara dando la vuelta despacio.
         const a = this.opts.reduced ? 0.2 : Math.sin(this.clock * 0.35) * 0.42, d = aspect < 1 ? 7.4 : 6;
         eye = V(Math.sin(a) * d + px * 0.4, room.floor + 1.7 + py * 0.2, 1.4 + Math.cos(a) * d); look = V(aspect < 1.2 ? 0 : 1.7, room.floor + (aspect < 1 ? 0.7 : 1.5), 0.6); fov = 46;
+      } else if (this.view === "lift" && this.cage) { eye = this.cage.eye.clone(); look = this.cage.look.clone(); fov = (aspect < 1 ? 84 : 68) + this.cage.rush * 22; speed = 60;
       } else if (this.view === "lift" && this.gold) { const y = this.lift.position.y; eye = V(-7.6, y + 2.9, 8.6 + 9 * Math.max(1, 0.8 / aspect)); look = V(-9.7, y + 2.8, 7.6); fov = 44; speed = 8;
       } else if (this.view === "lift") { const y = this.lift.position.y; eye = V(-9.4, y + 2.4, 8.6 + 7.4 * Math.max(1, 0.8 / aspect)); look = V(-10, y + 2.2, 7.6); fov = 46; speed = 8; }
       else if (this.view === "tube" && this.slide) { const { inside, up } = this.slide; eye = this.slide.eye.clone(); look = this.slide.look.clone(); cam.up.copy(up); fov = inside ? (aspect < 1 ? 88 : 72) + this.slide.rush * (aspect < 1 ? 26 : 34) : 46; speed = inside ? 60 : 24; }
@@ -868,33 +918,42 @@ export class TowerScene {
   hold = false;
   private draw(now: number) {
     if (this.hold) { this.last = 0; return; }
-    const raw = this.last ? (now - this.last) / 1000 : 0.016, dt = Math.min(0.06, raw);
+    const raw = this.last ? (now - this.last) / 1000 : 0.016, dt = Math.min(0.2, raw);
     this.last = now; this.clock += dt;
-    this.adapt(raw);
+    this.adapt(raw); this.shade();
     this.stepKeys();
     for (const t of [...this.tweens]) {
       t.t += dt; t.step(Math.min(1, t.t / t.time));
       if (t.t >= t.time) { this.tweens.splice(this.tweens.indexOf(t), 1); t.end?.(); }
     }
-    if (this.ride) this.stepRide(dt);
+    // El viaje sigue el reloj aunque el teléfono dibuje pocos cuadros: se avanza en pasos cortos, nunca en cámara lenta.
+    for (let rest = dt; rest > 1e-4 && this.ride; rest -= 0.05) this.stepRide(Math.min(0.05, rest));
     this.cast.forEach((a, i) => this.stepActor(a, dt, this.ride !== null || this.view === "play" && i === this.active));
-    this.arcade.step(dt, this.cast[this.active]);
+    for (let rest = dt; rest > 1e-4; rest -= 0.06) this.arcade.step(Math.min(0.06, rest), this.cast[this.active]);
     const factory = this.view === "play" && this.arcade.play?.kind === "belt", roof = this.halls[2]?.roof;
-    if (roof) roof.visible = !factory; this.isa.root.position.x = factory ? 4.9 : 1.9;
+    if (roof) roof.visible = !factory; if (!this.cage) this.isa.root.position.x = factory ? 4.9 : 1.9;
     this.stepActor(this.isa, dt, false);
     if (!this.opts.reduced) { this.world.sky.rotation.y += dt * 0.004; this.halls[this.floor]?.gears?.forEach((g, i) => { g.rotation.z += dt * (i % 2 ? -0.9 : 0.55); }); }
     this.stepConfetti(dt); this.stepLight(dt); this.stepCamera(dt);
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** Si el equipo va lento, baja nitidez y luego deja fijas las sombras. */
+  /** Si el equipo va lento casi un segundo seguido, baja la nitidez un escalón; el segundo escalón deja fijas las sombras. */
   private adapt(raw: number) {
-    if (raw > 0.5 || this.quality > 3) return;
-    this.slow = this.slow * 0.96 + (raw > 0.026 ? 0.04 : 0);
-    if (this.slow < 0.7) return;
-    this.slow = 0; this.quality += 1;
-    if (this.quality <= 2) { this.ratio = Math.max(1, this.ratio * 0.75); this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(this.width, this.height, false); }
-    else { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; }
+    if (raw > 0.5 || this.quality >= 4) return;
+    // Los dos últimos escalones se notan: solo si va por debajo de 28 cuadros por segundo.
+    this.slow = raw > (this.quality < 2 ? 0.025 : 0.036) ? this.slow + raw : Math.max(0, this.slow - raw * 1.5);
+    if (this.slow < 0.9) return;
+    this.slow = -0.4; this.quality += 1; if (this.quality === 2) return;
+    this.ratio = Math.min(this.ratio, [0, 1.15, 0, 0.95, 0.8][this.quality]); this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(this.width, this.height, false);
+  }
+  /** Sombras vivas o fijas. En los viajes desde un teléfono quedan fijas: redibujarlas en cada cuadro casi duplica el trabajo. */
+  private shade() {
+    const map = this.renderer.shadowMap, live = this.quality < 2 && !(this.phone && this.traveling); if (!map.enabled || live === map.autoUpdate) return;
+    map.autoUpdate = live; if (live) return;
+    // La última sombra se toma sin el equipo: si no, quedaría pintada donde estaba.
+    const movers = [...this.cast.map((a) => a.root), ...(this.ride?.cars.map((c) => c.car) ?? [])], seen = movers.map((o) => o.visible);
+    movers.forEach((o) => { o.visible = false; }); map.needsUpdate = true; this.renderer.render(this.scene, this.camera); movers.forEach((o, i) => { o.visible = seen[i]; });
   }
 
   dispose() {

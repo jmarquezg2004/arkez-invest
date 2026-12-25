@@ -45,9 +45,10 @@ export class Bubbles {
   readonly mesh: Obj;
   private list: Bubble[] = []; private next = 0; private flow = 0; private quiet = 0; private info: Obj; private matrix: Obj = new Matrix4();
   private readonly onPop: (at: Obj, size: number, far: number) => void;
-  constructor(onPop: (at: Obj, size: number, far: number) => void) {
+  /** detail: 4 en computador; 2 en teléfono, con la quinta parte de los triángulos. */
+  constructor(detail: number, onPop: (at: Obj, size: number, far: number) => void) {
     this.onPop = onPop;
-    const shape = new IcosahedronGeometry(1, 4); this.info = new InstancedBufferAttribute(new Float32Array(TOTAL * 2), 2); shape.setAttribute("info", this.info);
+    const shape = new IcosahedronGeometry(1, detail); this.info = new InstancedBufferAttribute(new Float32Array(TOTAL * 2), 2); shape.setAttribute("info", this.info);
     this.mesh = new InstancedMesh(shape, new ShaderMaterial({ vertexShader, fragmentShader, uniforms: { time: { value: 0 } }, transparent: true, depthWrite: false }), TOTAL);
     for (let i = 0; i < TOTAL; i++) { this.list.push({ p: new Vector3(), v: new Vector3(), age: 9, end: 0, size: 1, pop: 0, sway: 0 }); this.info.setXY(i, Math.random(), 0); }
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;

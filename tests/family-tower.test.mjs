@@ -10,6 +10,7 @@ import { bank, BankPlay, hall, rope } from "../app/prototipos/arkez-integrado/fa
 import { LookoutPlay, nests, plank, sea, wave } from "../app/prototipos/arkez-integrado/family-tower-lookout.ts";
 import { field, GardenPlay, makePlay as makeAny, pots, span } from "../app/prototipos/arkez-integrado/family-tower-garden.ts";
 import { audiences, countries, goalPlans, guide, routeFor, routeNotice } from "../app/prototipos/arkez-integrado/family-routes-data.ts";
+import { climbAt, earnedAt, launch, signTimes } from "../app/prototipos/arkez-integrado/family-tower-lift.ts";
 import { Rail, stop } from "../app/prototipos/arkez-integrado/family-tower-rail.ts";
 import { PerspectiveCamera, Vector3 } from "three";
 import { flightFrom, layItems, Ride, rideShot, wing } from "../app/prototipos/arkez-integrado/family-tower-ride.ts";
@@ -835,4 +836,18 @@ test("si el teléfono corta el 3D, el juego lo rearma y no guarda en memoria los
   assert.match(scene, /webglcontextlost/); assert.match(scene, /this\.drop\(hall\.group\)/); assert.match(page, /onLost: revive/); assert.match(page, /<canvas key=\{round\}/);
   // La leyenda va en la tarjeta de salida, nunca encima de la pista.
   const ride = page.slice(page.indexOf('className="tw-ride-top"'), page.indexOf('className="tw-ride-pads"')); assert.doesNotMatch(ride, /tw-legend|<li/);
+});
+
+test("Repetir: sin límite, salvo por créditos, que es una vez por reto y jugador", () => {
+  const picks = [{ avatar: "zorro", goal: "cercano" }, { avatar: "panda", goal: "viaje" }], t = game.newTower("adults", picks), done = { vault: 5, treats: 0, missed: [], wrong: [], won: true, fixed: 3, earned: 5, lost: 0 };
+  assert.ok(game.canRepeat(t, true)); const second = game.repeatPlay(t);
+  assert.equal(second.players[0].vault, 0); assert.equal(second.again, "0-1-0-0"); assert.ok(!game.canRepeat(second, true)); assert.ok(game.canRepeat(second, false));
+  const next = game.finishPlay(second, done, () => 0.5); assert.equal(next.turn, 1); assert.ok(game.canRepeat(next, true));
+  // Cerrar y volver a entrar no devuelve la repetición, y caer por el tubo sí da un reto nuevo.
+  assert.ok(!game.canRepeat(game.restore(JSON.stringify(second)), true)); assert.ok(game.canRepeat({ ...second, falls: [1] }, true));
+});
+test("Ascensor: sube sin saltos, flota arriba y paga completo antes de abrir las puertas", () => {
+  let last = climbAt(0), top = 0; for (let k = 0.002; k <= 1; k += 0.002) { const y = climbAt(k); assert.ok(Math.abs(y - last) < 0.8, `salto en ${k}: ${y - last}`); last = y; top = Math.max(top, y); }
+  assert.ok(top >= launch.height && climbAt(1) < launch.height); assert.equal(earnedAt(launch.fall, data.liftPay), data.liftPay); assert.equal(earnedAt(0, data.liftPay), 0);
+  const seen = signTimes.map((k) => earnedAt(k, data.liftPay)); assert.ok(seen.every((v, i) => v > (seen[i - 1] ?? 0)), String(seen)); assert.ok(signTimes.every((k) => climbAt(k) + 4.4 < launch.height));
 });

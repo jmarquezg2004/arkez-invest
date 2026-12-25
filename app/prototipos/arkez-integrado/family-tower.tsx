@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "./language";
 import { holdStars, keyCost, avatars, boatsBad, boatsGood, bridges, gardenWords, gusts, weeds, viewWords, badges, bankWords, bills, dangers, floors, goals, groceries, levelNames, topStars, liftPay, marketWants, payments, plans, planWords, priceWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Badge, type Mode, type Text } from "./family-tower-data";
-import { addMarks, badgesOf, bestOf, calmness, canClimb, canFall, fallFloor, starsHere, canPass, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, pointsOf, rankOf, readRanking, restore, sampleEnd, starsOf, startRide, starsTotal, surpriseOf, towerAt, usePass, type Mark, type Tower } from "./family-tower-logic";
+import { addMarks, badgesOf, bestOf, calmness, canClimb, canFall, fallFloor, starsHere, canPass, canRepeat, repeatPlay, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, pointsOf, rankOf, readRanking, restore, sampleEnd, starsOf, startRide, starsTotal, surpriseOf, towerAt, usePass, type Mark, type Tower } from "./family-tower-logic";
 import type { PlayInfo, RideInfo, TowerScene } from "./family-tower-scene";
 import { magic, steps } from "./family-tower-market";
 import { span } from "./family-tower-garden";
@@ -58,7 +58,7 @@ type Pick = { avatar: string; goal: string };
 /** key: con el comodín ya en la mano. final: partida de ejemplo ya terminada. */
 type Jump = { floor: number; week: number; ride: boolean; key?: boolean; final?: boolean; fall?: boolean };
 /** Lo que pasó en el reto recién jugado. Se queda en pantalla hasta que alguien sigue o repite. */
-type Outcome = { key?: boolean; skipped: boolean; floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number; stars: number; detail: Text | null };
+type Outcome = { key?: boolean; /** Si juega por créditos y si todavía puede repetir. */ credits: boolean; again: boolean; skipped: boolean; floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number; stars: number; detail: Text | null };
 
 export function FamilyTower() {
   const { locale } = useLanguage();
@@ -83,6 +83,8 @@ export function FamilyTower() {
   const stage = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLDivElement>(null);
   const run = useRef(0);
+  /** Puertas del ascensor: cada cierre es una animación nueva. */
+  const [doors, setDoors] = useState(0);
   /** Respuesta a «¿seguir o repetir?» al final de cada reto. */
   const choose = useRef<((again: boolean) => void) | null>(null);
   /** Partida justo antes del último viaje en tren, para poder repetirlo desde la llegada. */
@@ -100,7 +102,7 @@ export function FamilyTower() {
   function ask(on: boolean) { if (scene.current) scene.current.hold = on; setAsking(on); }
   /** Un toque doble no arranca dos veces la misma pantalla. */
   const busy = useRef(0), claim = () => { const now = performance.now(); if (now - busy.current < 700) return false; busy.current = now; return true; };
-  /** Enlace directo a un piso: ?piso=4, ?piso=4&reto=2 o ?piso=3&reto=viaje, ?piso=2&reto=comodin o ?piso=5&reto=final. &nivel=adultos cambia el nivel. No toca la partida guardada. */
+  /** Enlace directo a un piso: ?piso=4, ?piso=4&reto=2 o ?piso=3&reto=viaje, ?piso=3&reto=ascensor, ?piso=2&reto=comodin o ?piso=5&reto=final. &nivel=adultos cambia el nivel. No toca la partida guardada. */
   /** Pantalla del adulto: se abre al completar la torre o con ?ruta=1. */
   const [adult, setAdult] = useState<{ goal: string; won: Badge[] } | null>(null);
   const [jump, setJump] = useState<Jump | null>(null);
@@ -117,12 +119,12 @@ export function FamilyTower() {
 
   useEffect(() => {
     try { setSaved(restore(localStorage.getItem(storageKey))); setRanking(readRanking(localStorage.getItem(rankingKey))); } catch {}
-    setCalmRide(calmMotion());
     const ask = new URLSearchParams(location.search), to = ask.get("piso");
+    setCalmRide(calmMotion() || ask.get("reto") === "ascensor");
     const level = ({ ninos: "kids", jovenes: "teens", adultos: "adults" } as Record<string, Mode>)[ask.get("nivel") ?? ""]; if (level) setMode(level);
     if (ask.get("pase") && readReward().pass) { setMode("adults"); setPaid(true); frame(); }
     if (ask.get("ruta")) setAdult({ goal: "cercano", won: [] });
-    if (to !== null && /^[0-5]$/.test(to)) { setJump({ floor: +to, week: Math.max(1, Math.min(weeks, Number(ask.get("reto")) || 1)), ride: ask.get("reto") === "viaje" && +to < 5, key: ask.get("reto") === "comodin" && +to > 0 && +to < 5, final: ask.get("reto") === "final", fall: ask.get("reto") === "tubo" && +to > 0 }); if (ask.get("reto") === "tubo" && level !== "adults") setMode("teens"); frame(); }
+    if (to !== null && /^[0-5]$/.test(to)) { setJump({ floor: +to, week: Math.max(1, Math.min(weeks, Number(ask.get("reto")) || 1)), ride: ["viaje", "ascensor"].includes(ask.get("reto") ?? "") && +to < 5, key: ask.get("reto") === "comodin" && +to > 0 && +to < 5, final: ask.get("reto") === "final", fall: ask.get("reto") === "tubo" && +to > 0 }); if (ask.get("reto") === "tubo" && level !== "adults") setMode("teens"); frame(); }
     return () => { run.current += 1; scene.current?.dispose(); scene.current = null; };
   }, []);
   useEffect(() => {
@@ -169,7 +171,7 @@ export function FamilyTower() {
   async function build() {
     const { TowerScene } = await import("./family-tower-scene");
     if (!canvas.current) return;
-    scene.current = new TowerScene(canvas.current, { reduced: calmMotion(), lite: cuts.current > 0, onPlay: setInfo, onRide: setRide, onLost: revive, gain: t(T("interés", "interest")), joker: t(T("¡La llave!", "The key!")), signs: floors.map((f) => t(f.name).split(" · ")[0].toUpperCase()) });
+    scene.current = new TowerScene(canvas.current, { reduced: calmMotion(), lite: cuts.current > 0, onPlay: setInfo, onRide: setRide, onDoors: async () => { setDoors((n) => n + 1); await wait(430); }, onLost: revive, gain: t(T("interés", "interest")), joker: t(T("¡La llave!", "The key!")), signs: floors.map((f) => t(f.name).split(" · ")[0].toUpperCase()) });
     scene.current.sound.on = sound; scene.current.sound.wake();
   }
   /** El teléfono cortó el 3D: se arma otra vez, más liviano, y se repite el reto o el viaje que iba a medias. Nada de lo ganado se pierde. */
@@ -272,13 +274,14 @@ export function FamilyTower() {
       : kind === "belt" ? T(`🍋 ${fixed} tapadas: +$${earned}${wrong.length ? ` · 💔 ${wrong.length} ${wrong.length === 1 ? "rota" : "rotas"}: −$${lost}` : ""}`, `🍋 ${fixed} capped: +$${earned}${wrong.length ? ` · 💔 ${wrong.length} broken: −$${lost}` : ""}`)
       : kind === "climb" || kind === "magic" ? T(`✅ ${fixed} de ${kind === "climb" ? steps.count : magic.rounds} al precio más bajo${lost ? ` · ❌ Pagaste de más $${lost}` : ""}`, `✅ ${fixed} of ${kind === "climb" ? steps.count : magic.rounds} at the lowest price${lost ? ` · ❌ Overpaid $${lost}` : ""}`)
       : T(`✅ Ganaste $${earned}${lost ? ` · ❌ Perdiste $${lost}` : ""}`, `✅ Earned $${earned}${lost ? ` · ❌ Lost $${lost}` : ""}`);
-    setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, skipped: !!skipped, title, stars, detail, key: before.pass === "none" && next.pass === "held" });
+    const paying = !jump && before.mode === "adults" && !!readReward().pass;
+    setOutcome({ floor: before.floor, turn: before.turn, avatar: player.avatar, gain: after - moneyOf(before, player), vault: after, lesson, short, skipped: !!skipped, title, stars, detail, credits: paying, again: canRepeat(before, paying), key: before.pass === "none" && next.pass === "held" });
     if (before.pass === "none" && next.pass === "held") setKeyNews("won");
     setGame(next); setPlaying(false);
     if (short) void wait(1500).then(() => { if (id === run.current && choose.current) scene.current?.toys(after, target); });
     // Nada avanza solo: hay tiempo de leer y de decidir si se repite.
     const again = await new Promise<boolean>((done) => { choose.current = done; }); choose.current = null; if (id !== run.current) return;
-    if (again) { if (before.pass === "none") setKeyNews(null); void play(before); return; }
+    if (again) { if (before.pass === "none") setKeyNews(null); void play(repeatPlay(before)); return; }
     await wipe(() => { setOutcome(null); if (next.phase === "ready") scene.current?.celebrate(); });
     if (next.phase === "fall" && id === run.current) await drop(next);
   }
@@ -295,7 +298,7 @@ export function FamilyTower() {
     if (loading || !claim()) return; setBack(false);
     const riding = startRide(from), id = ++run.current;
     immerse();
-    setLastRide(lift || gold ? null : from);
+    setLastRide(lift || gold ? null : from); setDoors(0);
     await wipe(() => { if (from !== game) scene.current?.setView("room"); setGame(riding); setRide(null); setGilded(gold); });
     if (id !== run.current) return;
     const rail = await scene.current?.startRide(calmness(riding), lift, riding.pass === "none" && riding.floor < 4, gold) ?? [];
@@ -407,10 +410,10 @@ export function FamilyTower() {
           <div className="tw-over-line"><Face id={outcome.avatar} /><Meter floor={outcome.floor} money={outcome.vault} t={t} /></div>
           {outcome.short > 0 && <p className="tw-note">{["🧸", "↩️", "🏷️", "⏳", "🌱", "🤝"][outcome.floor]} {t(shortText[outcome.floor](outcome.short))}</p>}
           {outcome.lesson && !outcome.short && <p className="tw-note">{t(outcome.lesson)}</p>}
-          <div className="tw-again">
+          <div className="tw-again" data-one={!outcome.again || undefined}>
             <button type="button" className="tw-main" data-focus onClick={() => choose.current?.(false)}>{t(T("Seguir", "Continue"))}</button>
-            <button type="button" className="tw-soft" onClick={() => choose.current?.(true)}><span aria-hidden="true">🔁 </span>{t(T("Repetir", "Play again"))}</button>
-            <small>{t(T("Si repites, vale el nuevo resultado.", "If you play again, the new result counts."))}</small>
+            {outcome.again && <button type="button" className="tw-soft" onClick={() => choose.current?.(true)}><span aria-hidden="true">🔁 </span>{t(T("Repetir", "Play again"))}</button>}
+            <small>{t(!outcome.again ? T("Ya usaste tu repetición: por créditos hay una por reto.", "You used your replay: playing for credits, you get one per challenge.") : outcome.credits ? T("Si repites, vale el nuevo resultado. Por créditos, una sola vez.", "If you play again, the new result counts. For credits, only once.") : T("Si repites, vale el nuevo resultado.", "If you play again, the new result counts."))}</small>
           </div>
         </div>}
 
@@ -485,6 +488,7 @@ export function FamilyTower() {
         {playing && info?.live && game && canPass(game) && <button type="button" className="tw-privilege tw-keybtn" onClick={() => ask(true)}>🗝️ {t(T("Usar llave", "Use key"))}</button>}
         {asking && <KeyAsk team={(game?.players.length ?? 1) > 1} floor={floor} t={t} onUse={useKey} onClose={() => ask(false)} />}
         {prizes && game && <Prizes game={game} t={t} onClose={() => setPrizes(false)} />}
+        {doors > 0 && <div className="tw-doors" key={`d${doors}`} data-gold={gilded || undefined} aria-hidden="true"><i /><i /></div>}
         {light && <div className="tw-light" data-light={light} aria-hidden="true" />}
         {wiping > 0 && <div className="tw-wipe" key={wiping} aria-hidden="true"><i /><i /><i /><i /></div>}
       </div>

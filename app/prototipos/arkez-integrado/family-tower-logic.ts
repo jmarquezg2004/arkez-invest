@@ -29,7 +29,9 @@ export type Player = {
 export type Pass = "none" | "held" | "used";
 export type Tower = { version: 11; pass: Pass; floor: number; mode: Mode; players: Player[]; turn: number; week: number; phase: "play" | "ready" | "fall" | "ride" | "arrived"; used: string[]; surprise: string | null;
   /** Pisos de los que ya se cayó por el tubo. De cada uno se cae una sola vez: así nadie queda dando vueltas. */
-  falls: number[] };
+  falls: number[];
+  /** Jugando por créditos: último reto que ya gastó su única repetición. */
+  again?: string };
 const freshMarket = { purse: 0, cravings: 0, listed: false, compared: false, firm: null, returned: false };
 const freshShop = { till: 0, steady: false, served: false, paid: null, reopened: false };
 const freshBank = { account: 0, tall: false, punctual: false, safe: null, waited: false };
@@ -125,6 +127,12 @@ export function finishPlay(tower: Tower, result: PlayResult, rng: Rng = Math.ran
   return next;
 }
 
+/** Identifica un turno de un reto. Lleva las caídas: tras bajar por el tubo, el mismo reto se juega de nuevo y es otro. */
+const turnId = (t: Tower) => [t.floor, t.week, t.turn, t.falls.length].join("-");
+/** Se repite sin límite, salvo quien juega por créditos: una sola vez por reto. */
+export const canRepeat = (t: Tower, forCredits: boolean) => !forCredits || t.again !== turnId(t);
+/** La partida como estaba antes del reto, con esta repetición ya anotada. */
+export const repeatPlay = (t: Tower): Tower => ({ ...t, again: turnId(t) });
 /** Estrellas de todo el equipo en el piso donde va. */
 export const starsHere = (t: Tower) => t.players.reduce((sum, p) => sum + p.stars, 0);
 /** El tubo existe para jóvenes y adultos, del piso 1 a la azotea, y una sola vez por piso. */

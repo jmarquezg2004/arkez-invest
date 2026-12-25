@@ -389,3 +389,18 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
   .tw .tw-over:has(.tw-again) .tw-note { padding:.25rem .7rem; font-size:.8rem; line-height:1.2; }
   .tw .tw-again { gap:.25rem .6rem; } .tw .tw-again button { min-height:2.75rem; padding:.2rem .7rem; font-size:1rem; } .tw .tw-again small { font-size:.75rem; }
 }
+.tw .tw-again[data-one] { grid-template-columns:1fr; }
+/* Puertas del ascensor: se cierran sobre la pantalla, la escena cambia detrás y se abren. */
+.tw-doors { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
+.tw-doors i { position:absolute; top:0; bottom:0; width:50.2%; background:repeating-linear-gradient(90deg,rgb(255 255 255 / .1) 0 2px,transparent 2px 3.2rem),linear-gradient(#8a6ff0,#5b3fc4); border:.5rem solid #ff5f9f; box-shadow:inset 0 0 0 .22rem var(--tw-ink); animation:tw-door-left 1.25s both; }
+.tw-doors i:first-child { left:0; } .tw-doors i:last-child { right:0; animation-name:tw-door-right; }
+.tw-doors[data-gold] i { background:repeating-linear-gradient(90deg,rgb(122 35 49 / .2) 0 2px,transparent 2px 3.2rem),linear-gradient(#ffe58a,#e2a21f); border-color:#a3222f; }
+@keyframes tw-door-left { 0% { transform:translateX(-101%); animation-timing-function:cubic-bezier(.6,0,.9,.6); } 30%,52% { transform:none; animation-timing-function:cubic-bezier(.5,0,.2,1); } 100% { transform:translateX(-101%); } }
+@keyframes tw-door-right { 0% { transform:translateX(101%); animation-timing-function:cubic-bezier(.6,0,.9,.6); } 30%,52% { transform:none; animation-timing-function:cubic-bezier(.5,0,.2,1); } 100% { transform:translateX(101%); } }
+/* Teléfono acostado: los letreros del ascensor y del tubo van a la esquina y dejan ver el viaje. */
+@media (max-height:480px) and (min-aspect-ratio:6/5) {
+  .tw-gilded { justify-items:start; width:max-content; max-width:46%; gap:.25rem; padding:.7rem 1rem; text-align:left; background:none; }
+  .tw .tw-gilded .tw-title { font-size:1.25rem; } .tw .tw-gilded .tw-tag { padding:.15rem .6rem; font-size:.78rem; }
+  .tw button.tw-party, .tw button.tw-party:hover { align-items:flex-start; padding:.7rem 1rem; text-align:left; background:none; }
+  .tw .tw-party-top { justify-items:start; text-shadow:0 1px 4px #1b1440; } .tw .tw-party-top strong { font-size:1.2rem; } .tw .tw-party-top b { font-size:2.4rem; } .tw .tw-party-top span { max-width:12rem; font-size:.8rem; }
+}
