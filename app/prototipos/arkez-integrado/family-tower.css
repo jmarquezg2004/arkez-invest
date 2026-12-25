@@ -366,3 +366,4 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw .tw-of { height:.7rem; margin:.4rem 0 0; overflow:hidden; background:var(--tw-sand); border:2px solid var(--tw-ink); border-radius:1rem; }
 .tw .tw-of i { display:block; height:100%; background:var(--tw-gold); }
 @media (max-height:480px) and (min-aspect-ratio:6/5) { .tw .tw-joker { padding:.35rem .6rem; } .tw .tw-joker p { display:none; } .tw .tw-joker button.tw-privilege { min-height:2.75rem; padding:.2rem 1rem; } }
+@media (max-height:625px) and (max-aspect-ratio:6/5) { .tw .tw-joker { padding:.4rem .7rem; } .tw .tw-joker p { display:none; } .tw .tw-over:has(.tw-joker) { gap:.35rem; padding-top:3.4rem; } .tw .tw-over:has(.tw-joker) .tw-title { font-size:1.7rem; } }
