@@ -82,7 +82,7 @@ export const pageDescriptions: Record<string, string> = {
   "/herramientas/plataformas/": "¿No entiendes una plataforma o un producto? Encuentra la herramienta que responde tu pregunta o pide que te la expliquemos.",
   "/herramientas/radar-comercio/": "A quién le vende y a quién le compra cada país, con aranceles, impuestos y escenarios de qué pasa si sube un arancel.",
   "/herramientas/brujula/": "Guerras, elecciones, pandemias, crisis e inventos: qué hicieron el S&P 500, el Nasdaq, el Nikkei y el COLCAP después, en puntos reales.",
-  "/explore/indices/": "Qué es un índice bursátil en tres viñetas y fichas del S&P 500, Nasdaq, Euro Stoxx 50, Nikkei 225, Ibovespa y MSCI COLCAP.",
+  "/explore/indices/": "Qué es un índice bursátil en tres viñetas y 19 fichas: MSCI World, S&P 500, Nasdaq, DAX, Nikkei, Hang Seng, Ibovespa, COLCAP y más.",
   "/innovacion/": "Inteligencia artificial, finanzas descentralizadas y nuevas formas de invertir, explicadas con sus riesgos.",
   "/legal/privacidad/": "Qué datos guarda Arkez Invest, para qué los usa y cómo puedes pedir que se borren.",
   "/legal/riesgos/": "Los riesgos de invertir y por qué Arkez Invest es educación financiera, no asesoría de inversión personalizada.",

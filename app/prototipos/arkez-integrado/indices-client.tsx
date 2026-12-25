@@ -4,17 +4,35 @@ import raw from "./indices-data.json";
 import { useLanguage } from "./language";
 
 // Fichas de los principales índices del mundo y la Visual Story corta "¿Qué es un índice?".
-type Card = { id: string; name: string; date: string; level: number; y1: number; y5: number; spark: number[] };
+type Card = { id: string; region: string; name: string; date: string; level: number; day: number; y1: number; y5: number; spark: number[] };
 const data = raw as unknown as { source: string; asOf: string; indices: Card[] };
+type Fact = { what: [string, string]; companies: string; since: string; weight: [string, string]; by: string; url: string };
 
-const facts: Record<string, { region: [string, string]; what: [string, string]; companies: string; since: string; weight: [string, string] }> = {
-  spx: { region: ["EE. UU.", "US"], what: ["Las 500 empresas más grandes de EE. UU.", "The 500 largest US companies"], companies: "500", since: "1957", weight: ["Por tamaño (capitalización)", "By size (market cap)"] },
-  ndq: { region: ["EE. UU.", "US"], what: ["Todas las de la bolsa Nasdaq; pesa mucho la tecnología", "Every Nasdaq-listed stock; tech weighs heavily"], companies: "3.000+", since: "1971", weight: ["Por tamaño (capitalización)", "By size (market cap)"] },
-  sx5e: { region: ["Zona euro", "Euro area"], what: ["Las 50 empresas más grandes de los países del euro", "The 50 largest companies in euro countries"], companies: "50", since: "1998", weight: ["Por tamaño, con tope por empresa", "By size, with a cap per company"] },
-  nky: { region: ["Japón", "Japan"], what: ["225 empresas grandes de la bolsa de Tokio", "225 large companies on the Tokyo exchange"], companies: "225", since: "1950", weight: ["Por precio de la acción", "By share price"] },
-  bvsp: { region: ["Brasil", "Brazil"], what: ["Las acciones más negociadas de la bolsa B3 de São Paulo", "The most traded stocks on São Paulo's B3"], companies: "~85", since: "1968", weight: ["Por tamaño y negociación", "By size and trading"] },
-  colcap: { region: ["Colombia", "Colombia"], what: ["Las acciones más grandes y negociadas de la Bolsa de Valores de Colombia", "The largest, most traded stocks on the Colombian exchange"], companies: "~20", since: "2008", weight: ["Por tamaño, con tope por empresa", "By size, with a cap per company"] },
+// Cada ficha enlaza a la página oficial de quien calcula el índice. Precios: Yahoo Finance.
+const size: [string, string] = ["Por tamaño (capitalización)", "By size (market cap)"];
+const capped: [string, string] = ["Por tamaño, con tope por empresa", "By size, with a cap per company"];
+const facts: Record<string, Fact> = {
+  spx: { what: ["Las 500 empresas más grandes de EE. UU.", "The 500 largest US companies"], companies: "500", since: "1957", weight: size, by: "S&P Dow Jones Indices", url: "https://www.spglobal.com/spdji/en/indices/equity/sp-500/" },
+  dji: { what: ["30 compañías emblemáticas de EE. UU.", "30 iconic US companies"], companies: "30", since: "1896", weight: ["Por precio de la acción", "By share price"], by: "S&P Dow Jones Indices", url: "https://www.spglobal.com/spdji/en/indices/equity/dow-jones-industrial-average/" },
+  ndx: { what: ["Las 100 empresas no financieras más grandes del Nasdaq", "The 100 largest non-financial Nasdaq companies"], companies: "100", since: "1985", weight: capped, by: "Nasdaq", url: "https://indexes.nasdaqomx.com/Index/Overview/NDX" },
+  ndq: { what: ["Todas las acciones del Nasdaq; pesa mucho la tecnología", "Every Nasdaq-listed stock; tech weighs heavily"], companies: "3.000+", since: "1971", weight: size, by: "Nasdaq", url: "https://indexes.nasdaqomx.com/Index/Overview/COMP" },
+  rut: { what: ["2.000 empresas pequeñas de EE. UU.", "2,000 small US companies"], companies: "2.000", since: "1984", weight: size, by: "FTSE Russell", url: "https://www.lseg.com/en/ftse-russell/indices/russell-us" },
+  sx5e: { what: ["Las 50 empresas más grandes de la zona euro", "The 50 largest euro-area companies"], companies: "50", since: "1998", weight: capped, by: "STOXX", url: "https://www.stoxx.com/index/sx5e/" },
+  dax: { what: ["Las 40 empresas más grandes de la bolsa de Fráncfort", "The 40 largest companies on the Frankfurt exchange"], companies: "40", since: "1988", weight: capped, by: "STOXX", url: "https://www.stoxx.com/index/dax/" },
+  ftse: { what: ["Las 100 empresas más valiosas de la bolsa de Londres", "The 100 most valuable companies on the London exchange"], companies: "100", since: "1984", weight: size, by: "FTSE Russell", url: "https://www.lseg.com/en/ftse-russell/indices/uk" },
+  cac: { what: ["40 grandes empresas de la bolsa de París", "40 large companies on the Paris exchange"], companies: "40", since: "1987", weight: capped, by: "Euronext", url: "https://live.euronext.com/en/product/indices/FR0003500008-XPAR" },
+  ibex: { what: ["Las 35 empresas más negociadas de la bolsa española", "The 35 most traded companies on the Spanish exchange"], companies: "35", since: "1992", weight: size, by: "BME", url: "https://www.bolsasymercados.es/bme-exchange/es/Indices/Ibex" },
+  nky: { what: ["225 empresas grandes de la bolsa de Tokio", "225 large companies on the Tokyo exchange"], companies: "225", since: "1950", weight: ["Por precio de la acción", "By share price"], by: "Nikkei", url: "https://indexes.nikkei.co.jp/en/nkave/index/profile?idx=nk225" },
+  hsi: { what: ["Las empresas más grandes que cotizan en Hong Kong", "The largest companies listed in Hong Kong"], companies: "80+", since: "1969", weight: capped, by: "Hang Seng Indexes", url: "https://www.hsi.com.hk/eng/indexes/all-indexes/hsi" },
+  sse: { what: ["Todas las acciones de la bolsa de Shanghái", "Every stock on the Shanghai exchange"], companies: "2.000+", since: "1991", weight: size, by: "Shanghai Stock Exchange", url: "https://english.sse.com.cn/markets/indices/overview/" },
+  nifty: { what: ["50 empresas grandes de la Bolsa Nacional de India", "50 large companies on India's National Stock Exchange"], companies: "50", since: "1996", weight: size, by: "NSE Indices", url: "https://www.niftyindices.com/indices/equity/broad-based-indices/nifty--50" },
+  sensex: { what: ["30 empresas grandes de la bolsa de Bombay", "30 large companies on the Bombay exchange"], companies: "30", since: "1986", weight: size, by: "BSE", url: "https://www.bseindia.com/sensex/code/16/" },
+  msci: { what: ["Grandes y medianas empresas de 23 países desarrollados", "Large and mid-size companies from 23 developed countries"], companies: "1.300+", since: "1969", weight: size, by: "MSCI", url: "https://www.msci.com/indexes/index/990100" },
+  colcap: { what: ["Las acciones más grandes y negociadas de la Bolsa de Valores de Colombia", "The largest, most traded stocks on the Colombian exchange"], companies: "~20", since: "2008", weight: capped, by: "MSCI", url: "https://www.msci.com/indexes/index/737809" },
+  bvsp: { what: ["Las acciones más negociadas de la bolsa B3 de São Paulo", "The most traded stocks on São Paulo's B3"], companies: "80+", since: "1968", weight: ["Por tamaño y negociación", "By size and trading"], by: "B3", url: "https://www.b3.com.br/en_us/market-data-and-indices/indices/broad-indices/ibovespa.htm" },
+  ipc: { what: ["Las 35 empresas más grandes de la Bolsa Mexicana de Valores", "The 35 largest companies on the Mexican exchange"], companies: "35", since: "1978", weight: size, by: "S&P Dow Jones Indices", url: "https://www.spglobal.com/spdji/en/indices/equity/sp-bmv-ipc/" },
 };
+const regions: [string, string, string][] = [["us", "Estados Unidos", "United States"], ["eu", "Europa", "Europe"], ["asia", "Asia y Pacífico", "Asia-Pacific"], ["latam", "Global y América Latina", "Global and Latin America"]];
 
 function useT() {
   const { locale } = useLanguage();
@@ -49,15 +67,36 @@ export function IndexStory() {
   </div>;
 }
 
+const signed = (n: number, num: (n: number, d?: number) => string, d = 1) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${num(Math.abs(n), d)} %`;
+
+export function IndexFeature() {
+  const { t, num, date } = useT();
+  const c = data.indices.find((i) => i.id === "msci")!, f = facts.msci;
+  return <article className="ix-feature">
+    <div><p className="lx-kicker">{t("El mundo en un índice", "The world in one index")}</p><h2>MSCI World</h2>
+      <p className="ix-feature-lead">{t("Unas 1.300 grandes y medianas empresas de 23 países desarrollados en un solo número. EE. UU. pesa cerca del 70 %, así que también se mueve mucho con Wall Street.", "About 1,300 large and mid-size companies from 23 developed countries in a single number. The US weighs close to 70%, so it also moves a lot with Wall Street.")}</p>
+      <b className="ix-feature-level">{num(c.level, 2)}</b> <span className="ix-unit">{t("puntos", "points")} · {date(c.date)}</span>
+      <dl className="ix-feature-stats"><div><dt>{t("Día", "Day")}</dt><dd className={c.day >= 0 ? "bj-up" : "bj-down"}>{signed(c.day, num, 2)}</dd></div>
+        <div><dt>{t("1 año", "1 year")}</dt><dd className={c.y1 >= 0 ? "bj-up" : "bj-down"}>{signed(c.y1, num)}</dd></div>
+        <div><dt>{t("5 años", "5 years")}</dt><dd className={c.y5 >= 0 ? "bj-up" : "bj-down"}>{signed(c.y5, num)}</dd></div></dl>
+      <p className="bj-fine">{t("Fuente oficial", "Official source")}: <a href={f.url} target="_blank" rel="noreferrer">MSCI</a>. {t("Precio: Yahoo Finance.", "Price: Yahoo Finance.")}</p></div>
+    <svg viewBox="0 0 400 200" className="ix-feature-chart" role="img" aria-label={t("MSCI World: últimos 5 años", "MSCI World: last 5 years")}><path d={path(c.spark, 400, 200)} /></svg>
+  </article>;
+}
+
 export function IndexCards() {
   const { en, t, num, date } = useT();
-  return <><div className="ix-cards">{data.indices.map((c) => { const f = facts[c.id]; const i = en ? 1 : 0; return <article key={c.id} className="ix-card">
-    <p className="lx-kicker">{f.region[i]}</p><h3>{c.name}</h3><p className="ix-what">{f.what[i]}</p>
-    <b className="ix-level">{num(c.level, c.level < 10000 ? 2 : 0)}</b><span className="ix-unit">{t("puntos", "points")}</span>
-    <svg viewBox="0 0 200 50" className="ix-spark" role="img" aria-label={t(`${c.name}: últimos 5 años`, `${c.name}: last 5 years`)}><path d={path(c.spark, 200, 50)} /></svg>
-    <dl><dt>{t("Empresas", "Companies")}</dt><dd>{f.companies}</dd><dt>{t("Desde", "Since")}</dt><dd>{f.since}</dd><dt>{t("Pondera", "Weighting")}</dt><dd>{f.weight[i]}</dd>
-      <dt>{t("1 año", "1 year")}</dt><dd className={c.y1 >= 0 ? "bj-up" : "bj-down"}>{c.y1 >= 0 ? "+" : "−"}{num(Math.abs(c.y1), 1)} %</dd>
-      <dt>{t("5 años", "5 years")}</dt><dd className={c.y5 >= 0 ? "bj-up" : "bj-down"}>{c.y5 >= 0 ? "+" : "−"}{num(Math.abs(c.y5), 1)} %</dd></dl>
-  </article>; })}</div>
-  <p className="bj-fine">{t(`Puntos en moneda local al ${date(data.asOf)}; los puntos no se comparan entre índices porque cada uno empezó en un número distinto: se comparan los porcentajes. Variación del COLCAP medida con el ETF iCOLCAP. Fuente: Yahoo Finance. Educativo, no es una recomendación.`, `Points in local currency as of ${date(data.asOf)}; points can't be compared across indices because each started at a different number: compare the percentages. COLCAP change measured with the iCOLCAP ETF. Source: Yahoo Finance. Educational, not a recommendation.`)}</p></>;
+  const i = en ? 1 : 0;
+  return <>{regions.map(([id, es, english]) => <section key={id} className="ix-region" aria-label={en ? english : es}>
+    <h3>{en ? english : es}</h3>
+    <div className="ix-cards">{data.indices.filter((c) => c.region === id).map((c) => { const f = facts[c.id]; return <article key={c.id} className="ix-card">
+      <h4>{c.name}</h4><p className="ix-what">{f.what[i]}</p>
+      <b className="ix-level">{num(c.level, c.level < 10000 ? 2 : 0)}</b><span className="ix-unit">{t("puntos", "points")} · <span className={c.day >= 0 ? "bj-up" : "bj-down"}>{signed(c.day, num, 2)}</span></span>
+      <svg viewBox="0 0 200 50" className="ix-spark" role="img" aria-label={t(`${c.name}: últimos 5 años`, `${c.name}: last 5 years`)}><path d={path(c.spark, 200, 50)} /></svg>
+      <dl><dt>{t("Empresas", "Companies")}</dt><dd>{f.companies}</dd><dt>{t("Desde", "Since")}</dt><dd>{f.since}</dd><dt>{t("Pondera", "Weighting")}</dt><dd>{f.weight[i]}</dd>
+        <dt>{t("1 año", "1 year")}</dt><dd className={c.y1 >= 0 ? "bj-up" : "bj-down"}>{signed(c.y1, num)}</dd>
+        <dt>{t("5 años", "5 years")}</dt><dd className={c.y5 >= 0 ? "bj-up" : "bj-down"}>{signed(c.y5, num)}</dd></dl>
+      <a className="ix-source" href={f.url} target="_blank" rel="noreferrer">{t("Fuente oficial", "Official source")}: {f.by}</a>
+    </article>; })}</div></section>)}
+  <p className="bj-fine">{t(`Puntos en moneda local al ${date(data.asOf)} (el último cierre de cada bolsa). Los puntos no se comparan entre índices porque cada uno empezó en un número distinto: se comparan los porcentajes. El COLCAP a 1 y 5 años se mide con el ETF iCOLCAP. Precios: Yahoo Finance; descripción de cada índice: su proveedor oficial. Educativo, no es una recomendación.`, `Points in local currency as of ${date(data.asOf)} (each exchange's latest close). Points can't be compared across indices because each started at a different number: compare the percentages. COLCAP 1- and 5-year change measured with the iCOLCAP ETF. Prices: Yahoo Finance; index descriptions: each official provider. Educational, not a recommendation.`)}</p></>;
 }

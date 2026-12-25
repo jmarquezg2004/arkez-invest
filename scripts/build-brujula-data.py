@@ -2,7 +2,7 @@
 
 Usage: python3 scripts/build-brujula-data.py <directory with SYMBOL.json files>
 Each file is the response of query1.finance.yahoo.com/v8/finance/chart/%5ESYMBOL?period1=-1325635200&period2=<today>&interval=1d
-(GSPC, IXIC, STOXX50E, N225, BVSP) plus ICOLCAP.CL (the iShares ETF that tracks the MSCI COLCAP) and COLCAP.json,
+(GSPC, IXIC, STOXX50E, N225, BVSP and, for the cards, the symbols listed in CARDS) plus ICOLCAP.CL (the iShares ETF that tracks the MSCI COLCAP) and COLCAP.json,
 the ?range=5d response for ^737809-COP-STRD (MSCI COLCAP in COP), used only for today's index level.
 Writes app/prototipos/arkez-integrado/brujula-data.json and indices-data.json.
 
@@ -123,22 +123,34 @@ brujula = {"source": "Yahoo Finance, cierres diarios", "asOf": as_of, "before": 
            "categories": [{"id": c, "es": es, "en": en} for c, es, en in CATEGORIES], "events": events}
 (out_dir / "brujula-data.json").write_text(json.dumps(brujula, ensure_ascii=False, separators=(",", ":")) + "\n")
 
-# Index cards: today's level, 1 and 5 years, a weekly 5-year sparkline.
-colcap_level = json.loads((source / "COLCAP.json").read_text())["chart"]["result"][0]["meta"]["regularMarketPrice"]
+# Index cards: today's level, day / 1-year / 5-year change and a weekly 5-year sparkline, grouped by region.
+# Cards also need DJI, NDX, RUT, GDAXI, FTSE, FCHI, IBEX, HSI, 000001.SS, NSEI, BSESN, MXX and 990100-USD-STRD (MSCI World).
+CARDS = [
+    ("us", [("spx", "GSPC", "S&P 500"), ("dji", "DJI", "Dow Jones"), ("ndx", "NDX", "Nasdaq 100"), ("ndq", "IXIC", "Nasdaq Composite"), ("rut", "RUT", "Russell 2000")]),
+    ("eu", [("sx5e", "STOXX50E", "Euro Stoxx 50"), ("dax", "GDAXI", "DAX 40"), ("ftse", "FTSE", "FTSE 100"), ("cac", "FCHI", "CAC 40"), ("ibex", "IBEX", "IBEX 35")]),
+    ("asia", [("nky", "N225", "Nikkei 225"), ("hsi", "HSI", "Hang Seng"), ("sse", "000001.SS", "SSE Composite"), ("nifty", "NSEI", "Nifty 50"), ("sensex", "BSESN", "BSE Sensex")]),
+    ("latam", [("msci", "990100-USD-STRD", "MSCI World"), ("colcap", "ICOLCAP.CL", "MSCI COLCAP"), ("bvsp", "BVSP", "Ibovespa"), ("ipc", "MXX", "S&P/BMV IPC")]),
+]
+colcap_meta = json.loads((source / "COLCAP.json").read_text())["chart"]["result"][0]["meta"]
 cards = []
-for key, _, name in INDICES:
-    rows = data[key]
-    last_d, last_v = rows[-1]
-    def back(years):
-        target = dt.date.fromisoformat(last_d).replace(year=dt.date.fromisoformat(last_d).year - years).isoformat()
-        return [v for d, v in rows if d <= target][-1]
-    five = [v for d, v in rows if d >= dt.date.fromisoformat(last_d).replace(year=dt.date.fromisoformat(last_d).year - 5).isoformat()]
-    cards.append({"id": key, "name": name, "date": last_d,
-                  "level": round(colcap_level if key == "colcap" else last_v, 2),
-                  "y1": pct(last_v, back(1)), "y5": pct(last_v, back(5)),
-                  "spark": [round(v / five[0] * 100, 1) for v in five[::5]] + [round(last_v / five[0] * 100, 1)]})
-(out_dir / "indices-data.json").write_text(json.dumps({"source": "Yahoo Finance", "asOf": as_of, "indices": cards}, ensure_ascii=False, separators=(",", ":")) + "\n")
-print(as_of, len(events), "eventos", sum(len(e["series"]) for e in events), "series")
-for e in events:
-    s = e["series"].get("spx") or next(iter(e["series"].values()), None)
-    print(e["id"], list(e["series"]), s and s["bd"], s and s["lo"][2], s and s["h"]["m12"], s and s["rec"])
+for region, items in CARDS:
+    for key, file, name in items:
+        rows = list(data.get(key) or load(file))
+        meta = json.loads((source / f"{file}.json").read_text())["chart"]["result"][0]["meta"]
+        meta_d = dt.datetime.fromtimestamp(meta["regularMarketTime"], dt.UTC).date().isoformat()
+        if key != "colcap" and meta.get("regularMarketPrice") and meta_d > rows[-1][0]:
+            rows.append((meta_d, meta["regularMarketPrice"]))  # Today's close, not yet in the daily series.
+        last_d, last_v = rows[-1]
+        end = dt.date.fromisoformat(last_d)
+        def back(years):
+            return [v for d, v in rows if d <= end.replace(year=end.year - years).isoformat()][-1]
+        five = [v for d, v in rows if d >= end.replace(year=end.year - 5).isoformat()]
+        card = {"id": key, "region": region, "name": name, "date": last_d, "level": round(last_v, 2), "day": round((last_v / rows[-2][1] - 1) * 100, 2),
+                "y1": pct(last_v, back(1)), "y5": pct(last_v, back(5)),
+                "spark": [round(v / five[0] * 100, 1) for v in five[::5]] + [round(last_v / five[0] * 100, 1)]}
+        if key == "colcap":  # Level and day change of the index itself; 1 and 5 years from the iCOLCAP ETF.
+            card.update(level=round(colcap_meta["regularMarketPrice"], 2), day=round(colcap_meta["regularMarketChangePercent"], 2),
+                        date=dt.datetime.fromtimestamp(colcap_meta["regularMarketTime"], dt.UTC).date().isoformat())
+        cards.append(card)
+(out_dir / "indices-data.json").write_text(json.dumps({"source": "Yahoo Finance", "asOf": max(c["date"] for c in cards), "indices": cards}, ensure_ascii=False, separators=(",", ":")) + "\n")
+print(as_of, len(events), "eventos", len(cards), "índices")

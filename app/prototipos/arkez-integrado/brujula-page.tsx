@@ -1,6 +1,6 @@
 import { Hero } from "./learn";
 import { Brujula } from "./brujula-client";
-import { IndexCards, IndexStory } from "./indices-client";
+import { IndexCards, IndexFeature, IndexStory } from "./indices-client";
 import { brujulaRoute, indicesRoute, learnHref } from "./routes";
 import { base } from "./routes";
 import stormArt from "./illustrations/tormenta.webp";
@@ -33,9 +33,10 @@ export function BrujulaPage() {
 export function IndicesPage() {
   return <main className="lx bj-page">
     <Hero kicker="Explora · Índices del mundo" title={<>¿Qué es un <em>índice</em> y cuáles mueven el mundo?</>} image={basketArt}
-      lead="Cuando dicen que «la bolsa subió», casi siempre hablan de un índice. Aquí te explicamos qué es en tres viñetas y te mostramos los principales del mundo, de Nueva York a Bogotá.">
+      lead="Cuando dicen que «la bolsa subió», casi siempre hablan de un índice. Aquí te explicamos qué es en tres viñetas y te mostramos los principales del mundo, del MSCI World al COLCAP.">
       <div className="lx-hero-actions"><a className="lx-btn" href="#indices">Ver los índices</a><a className="lx-btn lx-btn-ghost" href={base + brujulaRoute}>Brújula histórica</a></div>
     </Hero>
+    <section className="lx-band lx-band-teal ix-feature-band" id="msci-world"><div className="container-shell"><IndexFeature /></div></section>
     <section className="lx-band" id="que-es"><div className="container-shell">
       <p className="lx-kicker">Visual Story · en tres viñetas</p>
       <h2>¿Qué es un índice bursátil?</h2>
@@ -43,8 +44,8 @@ export function IndicesPage() {
     </div></section>
     <section className="lx-band lx-band-paper2" id="indices"><div className="container-shell">
       <p className="lx-kicker">Los principales del mundo</p>
-      <h2>Seis índices para seguir el mercado</h2>
-      <p className="lx-sub">Estados Unidos, Europa, Japón y América Latina. ¿Quieres ver qué hizo cada uno después de una guerra, una elección o una pandemia? Ábrelo en la <a href={base + brujulaRoute}>Brújula histórica</a>.</p>
+      <h2>19 índices para seguir el mercado</h2>
+      <p className="lx-sub">Estados Unidos, Europa, Asia y América Latina, cada uno con el enlace a quien lo calcula. Seis de ellos también están en la <a href={base + brujulaRoute}>Brújula histórica</a>, para ver qué hicieron después de guerras, elecciones o pandemias.</p>
       <IndexCards />
     </div></section>
   </main>;

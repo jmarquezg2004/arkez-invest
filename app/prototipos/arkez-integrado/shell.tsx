@@ -26,7 +26,7 @@ const menu: (MenuGroup | MenuLink)[] = [
   { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
     { label: "Catálogo de empresas", level: 2, href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
     { label: "Unboxing de empresas", level: 1, href: learnHref("unboxing"), note: "Una empresa en Visual Story: la primera gratis, luego 5 créditos" },
-    { label: "Índices del mundo", level: 1, href: learnHref("indices"), note: "Qué es un índice: S&P 500, Nasdaq, Euro Stoxx, Nikkei, Ibovespa y COLCAP" },
+    { label: "Índices del mundo", level: 1, href: learnHref("indices"), note: "Qué es un índice: MSCI World, S&P 500, DAX, Nikkei, COLCAP y 14 más" },
     { label: "Cadena de valor de la IA", level: 2, href: aiChainPath, note: "De la energía a los chips y la nube" },
     { label: "Mapa de relaciones de IA", level: 2, href: aiMapPath, note: "Quién le compra y le vende a quién" },
     { label: "Actualidad", level: 1, href: base + newsLink.href, note: "Noticias con su fuente original" },
