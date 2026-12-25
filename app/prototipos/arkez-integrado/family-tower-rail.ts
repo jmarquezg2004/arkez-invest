@@ -4,31 +4,31 @@ import { Kit, metalMaterial, type Obj } from "./family-tower-kit.ts";
 
 export const laneWidth = 1.45;
 const SAMPLES = 640;
-const g = 9.8, grip = 15;
+const g = 9.8, grip = 12;
 
 export type Frame = { p: Obj; t: Obj; up: Obj; right: Obj };
 type Point = readonly [number, number, number];
 
-/** Espiral que se cierra al bajar: cada vuelta queda por dentro y por debajo de la anterior. Entra por delante (z mayor) y sale por detrás. */
-function spiral(cx: number, cz: number, dir: number, y0: number, y1: number, turns = 2.5): Point[] {
-  const n = Math.round(turns * 8);
-  return Array.from({ length: n + 1 }, (_, i) => { const k = i / n, r = 5.7 + 4.8 * (1 - k) ** 1.4, a = Math.PI / 2 + dir * k * turns * Math.PI * 2; return [cx + Math.cos(a) * r, y0 + (y1 - y0) * k, cz + Math.sin(a) * r] as const; });
+/** Espiral ancha que se cierra al bajar. Cada vuelta queda por dentro de la anterior, nunca debajo: así ninguna tapa la vista y la vía se ve entera hasta la meta. Entra por delante (z mayor) y sale por detrás. */
+function spiral(cx: number, dir: number, y0: number, y1: number): Point[] {
+  const turns = 1.5, n = 12;
+  return Array.from({ length: n + 1 }, (_, i) => { const k = i / n, r = 12.6 - 7 * k, cz = 21.4 - 3.9 * k, a = Math.PI / 2 + dir * k * turns * Math.PI * 2; return [cx + Math.cos(a) * r, y0 + (y1 - y0) * k, cz + Math.sin(a) * r] as const; });
 }
 /** Recta de la estación: paralela al balcón y a la altura del andén, para que se vea dónde frena. */
 export const stop = { z: 10.5, end: 7.4 };
 const halt = (dir: number, y: number): Point[] => [[-dir * 1.5, y + 0.3, stop.z + 1], [dir * 2.2, y, stop.z], [dir * stop.end, y, stop.z]];
 /** Sale hacia un lado, sube por encima de la azotea, cae y remata con una espiral sobre la plaza. */
-const highRoute = (low: number, swirl = 17.4, turns = 2.5): Point[] => [[-3.5, 0.8, 9.4], [-9, 1, 9.8], [-14.6, 2.2, 10], [-18.8, 4.6, 6.4], [-19.8, 8, -0.5], [-18, 12.6, -8.5], [-12, 17.4, -14], [-3, 21.8, -15.6], [6, 25, -14.4], [13.4, 26.6, -9.6],
-  [17.8, 25.2, -2.6], [20, (25.2 + low) / 2, 4.4], [20.4, low, 13], [18.4, low * 0.7 + 3.4, 21.5], [12.6, low * 0.35 + 10, swirl + 10.6], [5, low * 0.1 + 15, swirl + 13.2], ...spiral(-5.6, 20, 1, swirl, 6.7, turns), ...halt(1, 5.35)];
+const highRoute = (low: number, swirl = 17.4): Point[] => [[-3.5, 0.8, 9.4], [-9, 1, 9.8], [-14.6, 2.2, 10], [-18.8, 4.6, 6.4], [-19.8, 8, -0.5], [-18, 12.6, -8.5], [-12, 17.4, -14], [-3, 21.8, -15.6], [6, 25, -14.4], [13.4, 26.6, -9.6],
+  [17.8, 25.2, -2.6], [20, (25.2 + low) / 2, 4.4], [20.4, low, 13], [18.4, low * 0.7 + 3.4, 21.5], [12.6, low * 0.35 + 10, 28.6], [5, low * 0.1 + 15, 33.6], ...spiral(-5.6, 1, swirl, 6.7), ...halt(1, 5.35)];
 /** Trazado de cada subida. low = altura al final de la caída. */
 const routes = [
   (low: number): Point[] => [[4.5, -4.3, 12], [10, -4.3, 12.2], [15.6, -3.4, 13], [19.8, -0.9, 11.2], [21, 2, 6], [19.8, 5.4, -1.5], [15.8, 9.8, -10], [8, 13.4, -14.6], [-1, 16.6, -15.2], [-9.5, 18.2, -13.4],
-    [-15, 17.6, -7], [-18, (17.6 + low) / 2 + 0.5, 0], [-19, low + 0.2, 9], [-17.4, low * 0.7 + 3, 18], [-12, low * 0.35 + 8, 26], [-4.4, low * 0.1 + 12, 30.2], ...spiral(5.8, 20, -1, 14, 2.1), ...halt(-1, 0.75)],
+    [-15, 17.6, -7], [-18, (17.6 + low) / 2 + 0.5, 0], [-19, low + 0.2, 9], [-17.4, low * 0.7 + 3, 18], [-12, low * 0.35 + 8, 26.6], [-4.4, low * 0.1 + 12, 33], ...spiral(5.8, -1, 14, 2.1), ...halt(-1, 0.75)],
   highRoute,
-  (low: number): Point[] => highRoute(low - 4.6).map(([x, y, z]) => [-x, y + 4.6, z] as const),
-  // Las dos últimas son las más altas y rematan con una vuelta más.
-  (low: number): Point[] => highRoute(low - 2, 21, 3.5).map(([x, y, z]) => [x, y + 9.2, z] as const),
-  (low: number): Point[] => highRoute(low - 2, 21, 3.5).map(([x, y, z]) => [-x, y + 13.8, z] as const),
+  (low: number): Point[] => highRoute(low - 4.2).map(([x, y, z]) => [-x, y + 4.6, z] as const),
+  // Las dos últimas son las más altas.
+  (low: number): Point[] => highRoute(low - 2, 21).map(([x, y, z]) => [x, y + 9.2, z] as const),
+  (low: number): Point[] => highRoute(low - 2, 21).map(([x, y, z]) => [-x, y + 13.8, z] as const),
 ];
 
 /** Camino suave con peralte: sirve para la vía y para el vuelo. */
@@ -89,7 +89,7 @@ export class Rail extends Track {
   speed(s: number) {
     const lift = 3 + Math.min(1, s / 10) * 6;
     let v = s < this.crest ? lift : Math.sqrt(64 + 2 * g * 0.6 * Math.max(0, this.crestY - this.at(s).p.y));
-    v = Math.min(v, 16, this.bend(s), Math.sqrt(2 * 6.5 * Math.max(0, this.length - 1.2 - s)) + 0.5);
+    v = Math.min(v, 14.5, this.bend(s), Math.sqrt(2 * 6.5 * Math.max(0, this.length - 1.2 - s)) + 0.5);
     return v;
   }
   /** En las curvas cerradas el tren afloja, y empieza a hacerlo antes de entrar: así da tiempo de ver y escoger carril. */
@@ -98,13 +98,6 @@ export class Rail extends Track {
     if (!this.limits.length) for (let i = 0; i <= this.length; i++) { const a = this.at(Math.max(0, i - 3)), b = this.at(Math.min(this.length, i + 3)); this.limits.push(Math.max(9, Math.sqrt(grip * 6 / Math.max(0.05, a.t.angleTo(b.t))))); }
     let v = 16; for (let d = 0; d <= 14; d += 1) v = Math.min(v, Math.sqrt(this.limits[Math.min(this.limits.length - 1, Math.floor(s) + d)] ** 2 + 2 * 7 * d));
     return v;
-  }
-  private fall = -1;
-  /** Altura por encima de la cual la vía ya no se dibuja: en el remate en espiral, las vueltas recorridas quedarían entre la cámara y lo que viene. */
-  veil(s: number) {
-    if (this.fall < 0) { let i = SAMPLES; while (i > 0 && this.pts[i - 1].y > this.pts[i].y - 0.05) i--; this.fall = (i / SAMPLES) * this.length; }
-    const k = Math.min(1, (s - this.fall) / 12);
-    return k <= 0 ? 99 : (this.crestY + 2) * (1 - k) + (this.at(s).p.y + 2.4) * k;
   }
   build(): { group: Obj; front: Obj } {
     const group = new Group(), front = new Group();

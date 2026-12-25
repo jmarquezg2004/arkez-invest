@@ -174,7 +174,7 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
   .tw .tw-over .tw-title { font-size:clamp(2.6rem,6vw,6rem); }
 }
 /* Celular pequeño de pie. */
-@media (max-height:700px) and (max-aspect-ratio:6/5) {
+@media (max-height:860px) and (max-aspect-ratio:6/5) {
   .tw-over { gap:.45rem; padding-top:4.6rem; padding-bottom:1.2rem; }
   .tw .tw-over .tw-title { font-size:2.1rem; }
   .tw .tw-over .tw-how { font-size:1rem; line-height:1.25; }

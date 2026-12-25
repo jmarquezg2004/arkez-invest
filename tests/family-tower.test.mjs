@@ -649,6 +649,13 @@ test("Tren: lo que viene se ve con tiempo de moverse, también en las curvas y e
   }
 });
 
+test("Tren: en la espiral final ninguna vuelta va encima de otra hasta la recta de llegada, así la vía se dibuja entera hasta la meta", () => {
+  for (const leg of [0, 1, 2, 3, 4]) for (const calm of [0, 0.5, 1]) {
+    const rail = new Rail(calm, leg), dots = Array.from({ length: Math.floor(rail.length) }, (_, s) => rail.at(s).p);
+    for (let i = Math.floor(rail.length * 0.62); i < dots.length - 26; i++) for (let j = 0; j < dots.length - 26; j++) { if (Math.abs(i - j) < 12 || j < rail.length * 0.4) continue; const far = Math.hypot(dots[i].x - dots[j].x, dots[i].z - dots[j].z); assert.ok(far > 2.4, `subida ${leg}, ${calm}: ${i} y ${j} a ${far.toFixed(1)}`); }
+  }
+});
+
 test("Tren: la moneda verde hace volar alrededor de la torre, sin chocar, hasta el piso siguiente", () => {
   for (const leg of [0, 1, 2, 3, 4]) for (const calm of [0, 0.5, 1]) {
     const { r, count, t } = ride("vuela", { leg, calm, players: 4 });

@@ -25,7 +25,7 @@ function hide(list: RideItem[], length: number, fits: (i: RideItem) => boolean) 
   for (const [from, to] of [[0.08, 0.45], [0.5, 0.92]]) { const at = spots.find((i) => i.kind === "coin" && i.s > length * from && i.s < length * to); if (at) at.kind = "key"; }
 }
 export function layItems(rail: Rail, rng: () => number, key = false): RideItem[] {
-  const list: RideItem[] = [], { length } = rail, greens = [0.2, 0.47].map((k) => k * length);
+  const list: RideItem[] = [], { length } = rail, greens = [0.2, 0.535].map((k) => k * length);
   let last = 0;
   for (let s = 24, n = 0; s < length - 36; s += Math.max(17, rail.speed(s) * 1.7), n++) {
     // La gran caída va limpia: desde la cima no se alcanza a ver qué espera abajo.
@@ -179,13 +179,11 @@ export class Ride {
   }
 }
 
-/** Al salir de una caída, la vía recién recorrida queda alta detrás del vagón y se cruza con la cámara. Dice hasta dónde recortarla: 99 si no estorba. */
-export function wakeCut(run: Ride, eye: Obj): number {
-  if (run.flight) return 99;
-  const here = run.at(run.s), base = here.p.clone().addScaledVector(here.up, 0.8), sight = eye.clone().sub(base), flat = Math.max(1, Math.hypot(sight.x, sight.z)); let above = -9;
-  for (let d = 3; d <= 14; d += 1) { if (run.s - d < 0) break; const p = run.at(run.s - d).p, far = Math.hypot(p.x - base.x, p.z - base.z); if (far < flat + 2) above = Math.max(above, p.y + 0.5 - base.y - sight.y * Math.min(1, far / flat)); }
-  const k = Math.max(0, Math.min(1, (above + 1.6) / 1.2));
-  return k ? 2.2 + (1 - k) * 12 : 99;
+/** Puntos de la vía cada dos metros, guardados: la cámara los consulta en cada cuadro. */
+const strings = new WeakMap<Track, Obj[]>();
+function beads(track: Track): Obj[] {
+  let list = strings.get(track); if (!list) { list = Array.from({ length: Math.floor(track.length / 2) + 1 }, (_, i) => track.at(i * 2).p); strings.set(track, list); }
+  return list;
 }
 /** Ajustes de la cámara del viaje, para pantalla ancha y para teléfono de pie. Salieron de medir con cuánto tiempo se ve cada objeto. */
 export const lens = {
@@ -202,6 +200,24 @@ export function rideShot(run: Ride, cars: number, aspect: number): { eye: Obj; l
   // Cuesta arriba la cámara no se hunde: quedaría por debajo de la vía.
   const behind = way.clone().lerp(here.t, fly ? 0 : c.swing).normalize(); if (!fly && behind.y > 0) behind.y *= 0.4;
   const eye = here.p.clone().addScaledVector(behind, -back).addScaledVector(up, (fly ? 2.8 : c.high) + cars * 0.35 + run.y * (fly ? 0.62 : 0.4) + hump * c.hill).addScaledVector(here.right, side * (fly ? 0.62 : 0.5));
+  // Al salir de una caída, la vía recién recorrida queda alta por detrás: la cámara pasa por encima de ella, no a través.
+  if (!fly) {
+    const car = here.p.clone().addScaledVector(here.up, 0.8), dx = eye.x - car.x, dz = eye.z - car.z, flat = Math.max(1, Math.hypot(dx, dz)); let lift = 0;
+    for (let d = 3; d <= 22 && run.s - d > 0; d += 1) {
+      const p = run.at(run.s - d).p, k = ((p.x - car.x) * dx + (p.z - car.z) * dz) / (flat * flat), off = Math.abs((p.x - car.x) * dz - (p.z - car.z) * dx) / flat;
+      if (k < 0.25 || off > 3.4) continue;
+      const need = (p.y + 1.1 - car.y) / Math.min(1, k) - (eye.y - car.y); lift = Math.max(lift, need * Math.min(1, (3.4 - off) / 1) * Math.max(0, Math.min(1, (1.7 - k) / 0.6)));
+    }
+    eye.y += Math.min(9, lift);
+    // Si otro tramo pasa por encima, como la llegada sobre la salida, la cámara va por debajo de él.
+    const wide = Math.max(1, Math.hypot(eye.x - car.x, eye.z - car.z)), ux = (eye.x - car.x) / wide, uz = (eye.z - car.z) / wide; let roof = 999;
+    beads(run.track).forEach((p, i) => {
+      if (Math.abs(i * 2 - run.s) < 26 || p.y < car.y + 2.4) return;
+      const along = (p.x - car.x) * ux + (p.z - car.z) * uz, off = Math.abs((p.x - car.x) * uz - (p.z - car.z) * ux); if (along < 0.8 || along > wide + 3.4 || off > 5) return;
+      roof = Math.min(roof, car.y + (p.y - 1.5 - car.y) / Math.min(1, along / wide) + Math.max(0, off - 3) * 3);
+    });
+    if (eye.y > roof) eye.y = Math.max(car.y + 1.5, roof);
+  }
   // La cámara tampoco se mete en el edificio.
   if (!fly && Math.abs(eye.x) < 9.8 && eye.y < 25.5 && eye.z > -1 && eye.z < 9) eye.z = 9;
   const look = here.p.clone().addScaledVector(way, c.look).addScaledVector(up, 0.7 + run.y * (fly ? 0.85 : 0.5) + turn * 2.4).addScaledVector(here.right, side * (fly ? 0.85 : 0.35));
