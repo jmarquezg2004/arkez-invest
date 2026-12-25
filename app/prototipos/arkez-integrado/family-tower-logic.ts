@@ -1,6 +1,6 @@
 // Reglas de La Torre del Ahorro. Funciones puras: no tocan la pantalla ni el 3D.
 // Cada piso son 3 retos jugables y siempre se abre: ninguna partida puede quedar dando vueltas.
-import { avatars, goals, payments, plans, pointsFor, ranks, rigor, starAt, surprises, vaultTarget, wallets, weeks, type Badge, type Mode } from "./family-tower-data.ts";
+import { avatars, goals, keyCost, payments, plans, pointsFor, ranks, rigor, starAt, surprises, vaultTarget, wallets, weeks, type Badge, type Mode } from "./family-tower-data.ts";
 import type { PlayKind, PlayResult } from "./family-tower-play.ts";
 
 export type Player = {
@@ -48,7 +48,6 @@ export function newTower(mode: Mode, picks: readonly { avatar: string; goal: str
 export function towerAt(mode: Mode, picks: readonly { avatar: string; goal: string }[], floor: number, week = 1, ride = false, rng: Rng = Math.random): Tower {
   const t = newTower(mode, picks); t.floor = Math.max(0, Math.min(plans.length - 1, Math.floor(floor) || 0)); t.week = ride ? weeks : Math.max(1, Math.min(weeks, Math.floor(week) || 1));
   for (const p of t.players) for (let f = 0; f <= t.floor; f++) { const from = wallets[f]?.start ?? 0; p[pocket[f]] = f < t.floor || ride ? goalOf(f) : Math.round(from + (goalOf(f) - from) * (t.week - 1) / weeks); }
-  if (t.floor > 0 && t.floor < 5) t.pass = "held";
   if (ride) t.phase = "ready"; else if (kindOf(t) === "boss") draw(t, rng);
   return t;
 }
@@ -117,6 +116,8 @@ export function finishPlay(tower: Tower, result: PlayResult, rng: Rng = Math.ran
   if (next.turn === next.players.length) { next.turn = 0; next.week += 1; }
   if (next.week > weeks) { next.week = weeks; next.phase = "ready"; next.surprise = null; }
   else if (kindOf(next) === "boss") draw(next, rng);
+  // Un reto perfecto gana la llave, si todavía queda dónde usarla.
+  if (next.pass === "none" && got === 3 && (next.floor < 4 || next.floor === 4 && next.phase === "play")) next.pass = "held";
   return next;
 }
 
@@ -126,15 +127,15 @@ export function finishRide(tower: Tower, rail: readonly { coins: number; treats:
   if (tower.phase !== "ride") return tower;
   const next = structuredClone(tower);
   next.players.forEach((p, i) => { p.trip = rail[i]?.coins ?? 0; p.railCoins += rail[i]?.coins ?? 0; p.railTreats += rail[i]?.treats ?? 0; p.railGames += rail[i]?.games ?? 0; p.flights += rail[i]?.flew ? 1 : 0; });
-  // Quien no la encuentra en el primer viaje la recibe de Isa: desde el piso 1 todos tienen su llave.
-  if (next.pass === "none" && next.floor < 4) next.pass = "held";
+  // La llave se gana: hay que atraparla en la vía o sacar tres estrellas en un reto.
+  if (next.pass === "none" && next.floor < 4 && rail.some((r) => r?.key)) next.pass = "held";
   next.phase = "arrived";
   return next;
 }
 
 /** El comodín sirve una sola vez, antes de cualquier reto de los pisos 1 a 4. Al sótano y a la azotea se llega por mérito. */
 export const canPass = (t: Tower) => t.pass === "held" && t.phase === "play" && t.floor > 0 && t.floor < plans.length - 1;
-/** Ascensor de privilegios: el piso queda abierto con su meta justa. Lo ya jugado se conserva; lo que falta no da estrellas ni puntos. */
+/** Ascensor de privilegios: el piso queda abierto con su meta justa. Lo ya jugado se conserva; lo que falta no da estrellas ni puntos, y usarla descuenta del récord. */
 export function usePass(tower: Tower): Tower {
   if (!canPass(tower)) return tower;
   const next = structuredClone(tower); next.pass = "used"; next.week = weeks; next.turn = 0; next.phase = "ready"; next.surprise = null;
@@ -145,7 +146,7 @@ export function usePass(tower: Tower): Tower {
 // ---------- Récord y clasificación ----------
 export const starsTotal = (p: Player) => p.tally.reduce((a, b) => a + b, 0);
 /** Los puntos, por partes, para poder mostrarlos: dinero de los retos, estrellas y monedas de los viajes. */
-export const pointsOf = (p: Player) => { const money = p.won * pointsFor.money, stars = starsTotal(p) * pointsFor.star, ride = p.railCoins * pointsFor.ride; return { money, stars, ride, total: money + stars + ride }; };
+export const pointsOf = (p: Player) => { const money = p.won * pointsFor.money, stars = starsTotal(p) * pointsFor.star, ride = p.railCoins * pointsFor.ride, sum = money + stars + ride, key = p.lifted < 0 ? 0 : Math.min(sum, keyCost); return { money, stars, ride, key, total: sum - key }; };
 export const rankOf = (p: Player) => [...ranks].reverse().find((r) => starsTotal(p) >= r.from)!;
 /** Los pisos con menos estrellas primero: de ahí salen las recomendaciones. */
 export const weakest = (players: readonly Player[], n = 3) => plans.map((_, f) => ({ f, stars: players.reduce((sum, p) => sum + p.tally[f], 0) })).sort((a, b) => a.stars - b.stars || a.f - b.f).slice(0, n).map((x) => x.f);
@@ -240,8 +241,6 @@ export function restore(raw: string | null): Tower | null {
     if (!["play", "ready", "ride", "arrived"].includes(t.phase) || !Array.isArray(t.used) || !Number.isInteger(t.week) || t.week < 1 || t.week > weeks) return null;
     if (!t.players.every((p) => avatars.some((a) => a.id === p.avatar) && goals.some((g) => g.id === p.goal) && [p.vault, p.treats, p.railCoins, p.railTreats, p.purse, p.cravings, p.till, p.account, p.folio, p.crop, p.trip, p.stars, p.railGames, p.flights, p.won, p.lifted, ...(Array.isArray(p.tally) && p.tally.length === plans.length ? p.tally : [NaN])].every(Number.isFinite))) return null;
     if (t.phase === "play" && kindOf(t) === "boss" && !surpriseOf(t)) return null;
-    // Las partidas guardadas de antes también reciben su llave.
-    if (t.pass === "none" && t.floor < 5 && (t.floor || t.phase === "arrived")) t.pass = "held";
     return t.phase === "ride" ? { ...t, phase: "ready" } : t;
   } catch { return null; }
 }

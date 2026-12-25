@@ -722,7 +722,7 @@ test("Niveles: cada uno corre más rápido y pide más dinero por estrella; hay 
 test("Niveles: en los tres un buen jugador puede sacar 3 estrellas en cada reto", () => {
   everyone.forEach((kinds, at) => { const [play] = players[at]; for (const kind of kinds) for (const mode of ["kids", "teens", "adults"]) { let best = 0; for (let seed = 1; seed <= 16 && best < 3; seed++) for (const bot of ["habil", "novato"]) best = Math.max(best, game.starsOf(kind, play(kind, bot, { vault: 40, mode, seed: seed * 13 }).result, mode)); assert.ok(best >= 3, `${kind} ${mode}: ${best}`); } });
 });
-test("Llave: pasa dos veces en medio de las monedas, se toma sin saltar, Isa la regala si falta, llega también por enlace directo o partida guardada, y sirve una vez en cualquier reto de los pisos 1 a 4", () => {
+test("Llave: pasa dos veces en medio de las monedas, se gana al atraparla o con tres estrellas, nadie la regala, sirve una vez en cualquier reto de los pisos 1 a 4 y descuenta puntos", () => {
   const rail = new Rail(0.5, 1);
   for (let seed = 1; seed < 30; seed++) { const all = layItems(rail, rngOf(seed), true), has = all.filter((i) => i.kind === "key"); assert.equal(has.length, 2); for (const k of has) { assert.equal(k.high, 0); assert.ok(!all.some((i) => i !== k && i.s === k.s && i.lane === k.lane)); assert.equal(all.filter((i) => i.kind === "coin" && i.lane === k.lane && Math.abs(i.s - k.s) === 1.5).length, 2); } assert.equal(layItems(rail, rngOf(seed)).filter((i) => i.kind === "key").length, 0); }
   for (const how of ["salta", "vuela"]) for (const leg of [0, 1, 2, 3]) {
@@ -731,21 +731,24 @@ test("Llave: pasa dos veces en medio de las monedas, se toma sin saltar, Isa la 
       if (r.score[0].key) got++; }
     assert.ok(got >= 6, `${how} ${leg}: ${got} de 8`); if (process.env.BALANCE) console.log("llave", how, leg, got);
   }
-  const t = floor("habil", 2), found = game.finishRide(game.startRide(t), [{ coins: 1, treats: 0, key: true }, { coins: 0, treats: 0 }]); assert.equal(found.pass, "held");
-  const market = game.nextFloor(found); assert.equal(game.canPass(market), true); assert.equal(game.canPass(game.nextFloor(game.finishRide(game.startRide(t), []))), true, "si no la toma, Isa se la da");
+  const t = { ...floor("habil", 2), pass: "none" }, found = game.finishRide(game.startRide(t), [{ coins: 1, treats: 0, key: true }, { coins: 0, treats: 0 }]); assert.equal(found.pass, "held");
+  const market = game.nextFloor(found); assert.equal(game.canPass(market), true); assert.equal(game.canPass(game.nextFloor(game.finishRide(game.startRide(t), []))), false, "si no la toma, no la tiene");
   assert.equal(game.finishRide(game.startRide({ ...t, pass: "used" }), []).pass, "used");
-  for (const f of [1, 2, 3, 4]) for (const w of [1, 2, 3]) { const direct = game.towerAt("kids", picks(1), f, w); assert.equal(game.canPass(direct), true, `enlace ${f}-${w}`); assert.equal(game.canPass(game.restore(JSON.stringify({ ...direct, pass: "none" }))), true, "partida guardada"); assert.equal(game.restore(JSON.stringify({ ...direct, pass: "used" })).pass, "used"); }
+  for (const f of [1, 2, 3, 4]) for (const w of [1, 2, 3]) { const direct = game.towerAt("kids", picks(1), f, w); assert.equal(game.canPass(direct), false, `enlace ${f}-${w}`); assert.equal(game.restore(JSON.stringify(direct)).pass, "none"); assert.equal(game.canPass({ ...direct, pass: "held" }), true); }
+  // Un reto perfecto la gana; uno saltado, no. En la última jugada del piso 4 ya no serviría.
+  const great = { vault: 60, treats: 0, missed: [], wrong: [], won: true, fixed: 99, sold: 99, earned: 60, lost: 0, interest: 60 };
+  for (const f of [0, 1, 2, 3, 4]) for (const w of [1, 2, 3]) { const at = game.towerAt("kids", picks(1), f, w), kind = game.kindOf(at); if (game.starsOf(kind, great, "kids") !== 3) continue; assert.equal(game.finishPlay(at, great).pass, f === 4 && w === 3 ? "none" : "held", `${f}-${w}`); assert.equal(game.finishPlay(at, { ...great, skipped: true }).pass, "none"); assert.equal(game.finishPlay({ ...at, pass: "used" }, great).pass, "used"); }
   // También a mitad de piso: lo ya jugado se conserva.
   const half = { ...structuredClone(market), week: 3, turn: 1 }; half.players[0].tally[1] = 5; assert.equal(game.canPass(half), true); const jumped = game.usePass(half); assert.equal(jumped.phase, "ready"); assert.equal(jumped.players[0].tally[1], 5); assert.equal(jumped.turn, 0);
   const lifted = game.usePass(market); assert.equal(lifted.pass, "used"); assert.equal(lifted.phase, "ready"); assert.equal(game.usePass(lifted), lifted);
-  lifted.players.forEach((p, i) => { assert.equal(p.purse, data.purseGoal); assert.equal(p.tally[1], 0); assert.deepEqual(game.badgesOf(p, 1), []); assert.ok(game.badgesOf(p, 0).length); assert.equal(game.pointsOf(p).total, game.pointsOf(market.players[i]).total); });
+  lifted.players.forEach((p, i) => { assert.equal(p.purse, data.purseGoal); assert.equal(p.tally[1], 0); assert.deepEqual(game.badgesOf(p, 1), []); assert.ok(game.badgesOf(p, 0).length); const full = game.pointsOf(market.players[i]).total; assert.equal(game.pointsOf(p).key, Math.min(full, data.keyCost)); assert.equal(game.pointsOf(p).total, Math.max(0, full - data.keyCost)); });
   const up = game.nextFloor(game.finishRide(game.startRide(lifted), [{ coins: 0, treats: 0, key: true }])); assert.equal(up.floor, 2); assert.equal(up.pass, "used"); assert.equal(game.canPass(up), false);
   for (const f of [0, 5]) assert.equal(game.canPass({ ...game.towerAt("kids", picks(1), f, 1), pass: "held" }), false, "sótano y azotea se ganan jugando");
   assert.deepEqual(game.restore(JSON.stringify(lifted)), lifted);
 });
 test("Gran final: el récord suma toda la torre y cada parte cuadra", () => {
   const t = run5("habil", 2), end = game.finishRide(game.startRide(t), []);
-  for (const p of end.players) { const x = game.pointsOf(p); assert.equal(x.total, x.money + x.stars + x.ride); assert.equal(x.stars, game.starsTotal(p) * 100); assert.equal(p.tally.length, 6); assert.ok(p.tally.every((n) => n >= 0 && n <= 9)); assert.ok(game.starsTotal(p) <= data.topStars); }
+  for (const p of end.players) { const x = game.pointsOf(p); assert.equal(x.total, x.money + x.stars + x.ride - x.key); assert.equal(x.stars, game.starsTotal(p) * 100); assert.equal(p.tally.length, 6); assert.ok(p.tally.every((n) => n >= 0 && n <= 9)); assert.ok(game.starsTotal(p) <= data.topStars); }
   const at = (n) => game.rankOf({ tally: [n, 0, 0, 0, 0, 0] }).name.es; assert.deepEqual([0, 20, 35, 54].map(at), data.ranks.map((r) => r.name.es));
   assert.deepEqual(game.weakest([{ tally: [9, 2, 9, 1, 9, 3] }]), [3, 1, 5]); assert.ok(!game.bestOf(run5("quieto").players[0]).includes("repone"));
   for (const s of data.studies) for (const x of [s.topic, s.kids, s.teens, s.adults, s.page]) assert.ok(x.es && x.en); assert.equal(data.studies.length, 6);
