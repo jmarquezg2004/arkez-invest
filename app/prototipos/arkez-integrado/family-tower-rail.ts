@@ -4,7 +4,7 @@ import { Kit, metalMaterial, type Obj } from "./family-tower-kit.ts";
 
 export const laneWidth = 1.45;
 const SAMPLES = 640;
-const g = 9.8, grip = 12;
+const g = 9.8, grip = 15;
 
 export type Frame = { p: Obj; t: Obj; up: Obj; right: Obj };
 type Point = readonly [number, number, number];
@@ -87,9 +87,9 @@ export class Track {
 export class Rail extends Track {
   constructor(calm: number, leg = 0) { super(routes[leg](leg ? -0.6 + calm * 8.6 : -1.2 + calm * 7.8)); }
   speed(s: number) {
-    const lift = 3 + Math.min(1, s / 10) * 6;
+    const lift = 3 + Math.min(1, s / 10) * 7.2;
     let v = s < this.crest ? lift : Math.sqrt(64 + 2 * g * 0.6 * Math.max(0, this.crestY - this.at(s).p.y));
-    v = Math.min(v, 14.5, this.bend(s), Math.sqrt(2 * 6.5 * Math.max(0, this.length - 1.2 - s)) + 0.5);
+    v = Math.min(v, 17, this.bend(s), Math.sqrt(2 * 6.5 * Math.max(0, this.length - 1.2 - s)) + 0.5);
     return v;
   }
   /** En las curvas cerradas el tren afloja, y empieza a hacerlo antes de entrar: así da tiempo de ver y escoger carril. */

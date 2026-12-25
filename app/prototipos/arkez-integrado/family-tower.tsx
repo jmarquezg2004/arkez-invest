@@ -74,6 +74,7 @@ export function FamilyTower() {
   const [info, setInfo] = useState<PlayInfo | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [wiping, setWiping] = useState(0);
+  const [light, setLight] = useState<"in" | "out" | null>(null), [landing, setLanding] = useState(false);
   const [ride, setRide] = useState<RideInfo | null>(null);
   const [calmRide, setCalmRide] = useState(false);
   const [sound, setSound] = useState(true);
@@ -171,7 +172,7 @@ export function FamilyTower() {
   function revive() {
     run.current += 1; scene.current?.dispose(); scene.current = null;
     if (++cuts.current > 4) { setFlat(true); return; }
-    setPlaying(false); setInfo(null); setOutcome(null); setRide(null); setGilded(false); setWiping(0); setBack(true); setLoading(true);
+    setPlaying(false); setInfo(null); setOutcome(null); setRide(null); setGilded(false); setWiping(0); setLight(null); setLanding(false); setBack(true); setLoading(true);
     setGame((g) => g?.phase === "ride" ? { ...g, phase: "ready" } : g?.phase === "fall" ? fallFloor(g) : g); setRound((n) => n + 1);
   }
   useEffect(() => {
@@ -276,9 +277,11 @@ export function FamilyTower() {
   }
   /** Piso perdido: el equipo baja por el tubo al anterior y lo juega de nuevo. */
   async function drop(from: Tower) {
-    const id = ++run.current; immerse(); scene.current?.setFloor(from.floor); await scene.current?.fallTube(); if (id !== run.current) return;
-    const down = fallFloor(from);
-    await wipe(() => { if (id !== run.current) return; setFell(from.floor); setGame(down); scene.current?.setFloor(down.floor); scene.current?.setView("room"); });
+    const id = ++run.current; immerse(); scene.current?.setFloor(from.floor); await scene.current?.fallTube(() => { if (id === run.current) setLight("in"); }); if (id !== run.current) { setLight(null); return; }
+    // Se sale a un sitio claro: todo queda en blanco, se arma la sala detrás y los ojos se acostumbran.
+    const down = fallFloor(from); setLight("in"); setLanding(true); setFell(from.floor); setGame(down); scene.current?.setFloor(down.floor); scene.current?.setView("room");
+    await wait(260); if (id === run.current) { setLight("out"); await scene.current?.land(); }
+    setLanding(false); await wait(700); if (id === run.current) setLight(null);
   }
   /** Al piso siguiente: en tren o en ascensor. Con el comodín, el piso se abre solo y se sube en el ascensor. */
   async function board(from: Tower = game!, lift = calmRide, gold = false) {
@@ -396,7 +399,7 @@ export function FamilyTower() {
           {outcome.lesson && !outcome.short && <p className="tw-note">{t(outcome.lesson)}</p>}
         </div>}
 
-        {game?.phase === "play" && !playing && !outcome && plan && player && <div className="tw-over" key={`c${game.floor}${game.turn}${game.week}`}>
+        {game?.phase === "play" && !playing && !outcome && !landing && plan && player && <div className="tw-over" key={`c${game.floor}${game.turn}${game.week}`}>
           <p className="tw-tag"><Face id={player.avatar} /> {t(game.players.length > 1 ? T(`Te toca, ${nameOf(player.avatar)}`, `Your turn, ${nameOf(player.avatar)}`) : T(`Vamos, ${nameOf(player.avatar)}`, `Let's go, ${nameOf(player.avatar)}`))} · {t(T(`Reto ${game.week} de ${weeks}`, `Challenge ${game.week} of ${weeks}`))}</p>
           {back && <p className="tw-tag tw-gold">{t(backText)}</p>}
           {fell > 0 && <p className="tw-tag tw-red">🕳️ {t(T(`Bajaste ${fell === 5 ? "de la azotea" : `del piso ${fell}`}. Lo de esos dos pisos se juega de nuevo`, `You dropped from ${fell === 5 ? "the rooftop" : `floor ${fell}`}. Those two floors are played again`))}</p>}
@@ -467,6 +470,7 @@ export function FamilyTower() {
         {playing && info?.live && game && canPass(game) && <button type="button" className="tw-privilege tw-keybtn" onClick={() => ask(true)}>🗝️ {t(T("Usar llave", "Use key"))}</button>}
         {asking && <KeyAsk team={(game?.players.length ?? 1) > 1} floor={floor} t={t} onUse={useKey} onClose={() => ask(false)} />}
         {prizes && game && <Prizes game={game} t={t} onClose={() => setPrizes(false)} />}
+        {light && <div className="tw-light" data-light={light} aria-hidden="true" />}
         {wiping > 0 && <div className="tw-wipe" key={wiping} aria-hidden="true"><i /><i /><i /><i /></div>}
       </div>
 

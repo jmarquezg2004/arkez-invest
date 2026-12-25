@@ -213,6 +213,11 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw .tw-level { width:max-content; margin-top:.5rem; padding:.2rem .8rem; font-weight:800; color:var(--tw-ink); background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:2rem; }
 
 /* Transición de formas de color. */
+/* Salida del tubo: la luz crece hasta cubrir todo y luego se aclara la sala. */
+.tw-light { position:absolute; inset:0; pointer-events:none; z-index:2; background:radial-gradient(circle at 50% 46%,#fffdf4 0 45%,#fff3d2 100%); animation:tw-dazzle .95s ease-in both; }
+.tw-light[data-light="out"] { animation:tw-adjust 1.5s ease-out both; }
+@keyframes tw-dazzle { 0% { opacity:0; } 60% { opacity:.55; } 100% { opacity:1; } }
+@keyframes tw-adjust { 0% { opacity:1; backdrop-filter:blur(14px) brightness(1.7); } 100% { opacity:0; backdrop-filter:blur(0) brightness(1); } }
 .tw-wipe { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:2; }
 .tw-wipe i { position:absolute; left:50%; top:50%; width:150vmax; height:150vmax; margin:-75vmax; border-radius:50%; background:var(--tw-gold); transform:scale(0); animation:tw-iris 1.15s cubic-bezier(.7,0,.25,1) both; }
 .tw-wipe i:nth-child(2) { background:#e8604c; animation-delay:.06s; }

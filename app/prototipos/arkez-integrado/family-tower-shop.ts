@@ -148,7 +148,7 @@ export function makeRunway(floor: string): Obj {
   group.add(k.build({ ink: true }), g.build({ material: glowMaterial, cast: false })); const name = board(floor, 5.2, 1.3); name.position.set(0, 0.02, 7); name.rotation.x = -Math.PI / 2; group.add(name); return group;
 }
 /** Letrero con el nombre del piso. */
-function board(text: string, w: number, h: number): Obj {
+export function board(text: string, w: number, h: number): Obj {
   const c = document.createElement("canvas"), x = c.getContext("2d")!; c.width = 512; c.height = Math.round(512 * h / w);
   x.fillStyle = "#1d1410"; x.fillRect(0, 0, c.width, c.height); x.fillStyle = "#ffe58a"; x.fillRect(8, 8, c.width - 16, c.height - 16); x.fillStyle = "#1d1410"; x.textAlign = "center"; x.textBaseline = "middle";
   let size = c.height * 0.66; do { x.font = `800 ${size}px system-ui, sans-serif`; size -= 4; } while (x.measureText(text).width > c.width - 48); x.fillText(text, c.width / 2, c.height * 0.53);
