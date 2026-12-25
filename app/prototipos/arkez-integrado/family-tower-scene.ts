@@ -19,11 +19,15 @@ import { carGap, loopSize, Ride, type RideEvent, type RideScore } from "./family
 import { barrierGeometry, makePlane, makeRunway, makeStation, keyGeometry, makeWorkshop, padGeometry, ringGeometry, type Station } from "./family-tower-shop";
 
 export type { PlayInfo } from "./family-tower-arcade";
-export type RideInfo = { progress: number; driver: number; coins: number; treats: number; games: number; shield: boolean; turbo: boolean; flying: boolean; early: boolean; fresh: boolean; key: boolean };
+export type RideInfo = { progress: number; driver: number; coins: number; treats: number; games: number; shield: boolean; turbo: boolean; flying: boolean; fresh: boolean; key: boolean; /** Comodín a la vista: hacia dónde moverse (-1, 0, 1). En el aire, también arriba o abajo. */ near: { x: number; y: number } | null };
 export type SceneOptions = {
   reduced: boolean;
   onPlay(info: PlayInfo): void;
   onRide(info: RideInfo): void;
+  /** El teléfono cortó el 3D o algo falló varias veces seguidas: la pantalla vuelve a armar la escena. */
+  onLost(): void;
+  /** Versión liviana, después de un corte: sin sombras y con menos nitidez. */
+  lite?: boolean;
   /** Rótulo de los aros: «interés». */
   gain: string; joker: string;
   /** Letrero de la estación de cada piso. */
@@ -98,6 +102,15 @@ export class Sound {
   close() { void this.ctx?.close().catch(() => {}); this.ctx = null; }
 }
 
+/** Cabina del ascensor de privilegios: dorada, con la llave girando encima. */
+function goldCabin(): Obj {
+  const kit = new Kit().box(2.3, 0.2, 2, 0, 0, 0, "#f2b632").box(2.5, 0.24, 2.2, 0, 2.75, 0, "#ffd766").box(1.7, 0.2, 1.5, 0, 2.95, 0, "#fff3a6");
+  for (const x of [-1.05, 1.05]) for (const z of [-0.9, 0.9]) kit.box(0.16, 2.7, 0.16, x, 1.4, z, "#ffd766");
+  kit.box(2, 0.1, 0.1, 0, 0.95, -0.9, "#7a2331").box(1.7, 0.06, 1.5, 0, 0.13, 0, "#a3222f");
+  const cabin: Obj = new Group(), key: Obj = new Mesh(keyGeometry(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false })); key.name = "key"; key.position.y = 4.15; cabin.add(kit.build({ ink: true }), key);
+  return cabin;
+}
+
 /** Chispas de las ruedas al frenar. */
 const arcadeSpark = (arcade: Arcade, at: Obj) => arcade.burst(at, 2, ["#ffd766", "#ff8a3c", "#ffffff"], 5, 0.1, 0.8);
 export type Actor = Doll & { shadow: Obj; phase: number; cheer: number; blink: number };
@@ -112,7 +125,7 @@ export class TowerScene {
   private frame = 0; private last = 0; private clock = 0; private width = 1; private height = 1; private visible = true;
   private slow = 0; private quality = 0; private ratio: number;
   private rail: Rail | null = null; private railParts: { group: Obj; front: Obj } | null = null; private calm = -1; private leg = 0; private floor = 0; private halls: ({ group: Obj; lights: Obj[]; gears?: Obj[]; roof?: Obj } | null)[] = [null, null, null, null];
-  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number; off: null | ({ p: Obj; q: Obj } | null)[] } = null;
+  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number; off: null | ({ p: Obj; q: Obj } | null)[] } = null;
   /** Donde se llega: estación del tren o pista del avión. Se queda puesta mientras se mira el piso nuevo. */
   private station: Station | null = null; private runway: Obj | null = null; private docked = -1; private curtain = [new Plane(new Vector3(0, -1, 0), 99), new Plane(new Vector3(0, 0, -1), 99)];
   private gameItems: Obj; private blockItems: Obj; private greenItems: Obj; private ringItems: Obj; private keyItems: Obj;
@@ -125,13 +138,13 @@ export class TowerScene {
   private observers: { disconnect(): void }[] = []; private abort = new AbortController();
 
   constructor(private canvas: HTMLCanvasElement, private opts: SceneOptions) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); this.renderer.localClippingEnabled = true;
-    this.ratio = Math.min(devicePixelRatio || 1, innerWidth < 800 ? 1.75 : 2);
+    this.renderer = new WebGLRenderer({ canvas, antialias: !opts.lite, powerPreference: opts.lite ? "default" : "high-performance" }); this.renderer.localClippingEnabled = true;
+    this.ratio = Math.min(devicePixelRatio || 1, opts.lite ? 1.25 : innerWidth < 800 ? 1.75 : 2);
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.98;
     this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = !opts.lite;
     this.renderer.shadowMap.type = PCFShadowMap;
 
     const pmrem = new PMREMGenerator(this.renderer);
@@ -220,6 +233,13 @@ export class TowerScene {
     object.traverse((o: Obj) => { o.geometry?.dispose(); if (o.material && !shared.has(o.material) && o.material.vertexColors === false && !o.material.map) o.material.dispose?.(); });
   }
 
+  /** Suelta de la memoria gráfica un piso o una vía que ya no se usa. Lo que sea compartido se vuelve a subir solo si hace falta. */
+  private drop(object: Obj) {
+    const shared = new Set([blockMaterial, metalMaterial, this.blob, this.coinPaint]);
+    object.removeFromParent();
+    object.traverse((o: Obj) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m && !shared.has(m)) { m.map?.dispose(); m.dispose(); } if (o.isInstancedMesh) o.dispose(); });
+  }
+
   /** Flechas del teclado o de la pantalla. Dedo: se arrastra desde donde está. Un toque corto salta o lanza. */
   private listen() {
     const { signal } = this.abort, canvas = this.canvas;
@@ -267,9 +287,16 @@ export class TowerScene {
     this.sides = side; this.talls = tall;
     document.addEventListener("visibilitychange", () => this.run(), { signal });
     const resize = new ResizeObserver(() => this.resize()); resize.observe(canvas.parentElement!);
-    const seen = new IntersectionObserver(([entry]) => { this.visible = entry.isIntersecting; this.run(); }); seen.observe(canvas);
+    // Pueden llegar varios avisos juntos: vale el último.
+    const seen = new IntersectionObserver((entries) => { this.visible = entries[entries.length - 1].isIntersecting; this.run(); }); seen.observe(canvas);
+    canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.lose(); }, { signal });
+    // Vigía: si el dibujo se detuvo con el juego a la vista, lo despierta.
+    const watch = setInterval(() => { if (document.hidden || performance.now() - this.beat < 1500) return; const r = canvas.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.height) { this.visible = true; this.run(); } }, 1000);
+    signal.addEventListener("abort", () => clearInterval(watch));
     this.observers.push(resize, seen);
   }
+  private beat = 0; private faults = 0; private lost = false;
+  private lose() { if (this.lost) return; this.lost = true; cancelAnimationFrame(this.frame); this.sound.rush(0); this.opts.onLost(); }
   private sides: Record<string, number> = {}; private talls: Record<string, number> = {};
   /** Botones de dirección del avión: se mantienen oprimidos. */
   lever(x: number, y: number) { this.pad = { x, y }; if (x || y) this.sound.wake(); }
@@ -288,7 +315,7 @@ export class TowerScene {
   }
   private run() {
     cancelAnimationFrame(this.frame);
-    if (this.abort.signal.aborted || document.hidden || !this.visible) { this.sound.rush(0); return; }
+    if (this.lost || this.abort.signal.aborted || document.hidden || !this.visible) { this.sound.rush(0); return; }
     this.last = 0; this.frame = requestAnimationFrame(this.tick);
   }
 
@@ -304,6 +331,8 @@ export class TowerScene {
   /** 0 = sótano, 1 = mercado, 2 = taller. Cada sala se construye la primera vez que se entra. */
   setFloor(floor: number) {
     this.floor = floor;
+    // Solo queda en memoria el piso donde se juega.
+    this.halls.forEach((hall, i) => { if (hall && i !== floor) { this.drop(hall.group); this.halls[i] = null; } });
     if (floor && !this.halls[floor]) { this.halls[floor] = [makeMarket, makeWorkshop, makeBank, makeLookout, makeGarden][floor - 1](); this.scene.add(this.halls[floor]!.group); }
     this.arcade.bank.set([-1.9, -1.9, -2.4, -3.4, 0.2, -4.8][floor], room.floor + [1.8, 1.8, 3.4, 2.2, 2.7, 2.8][floor], -4.6);
     this.arrange();
@@ -350,15 +379,15 @@ export class TowerScene {
   private setRail(calm: number) {
     // La vía se esconde al llegar a un piso: hay que volver a mostrarla si se repite la misma subida.
     if (this.calm === calm && this.leg === this.floor) { this.railParts!.group.visible = true; return; }
-    if (this.railParts) this.free(this.railParts.group);
+    if (this.railParts) this.drop(this.railParts.group);
     this.calm = calm; this.leg = this.floor; this.rail = new Rail(calm, this.leg); this.railParts = this.rail.build();
     // La vía se puede recortar: al llegar se abre como un telón y deja ver la estación completa.
     this.railParts.group.traverse((o: Obj) => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = this.curtain; } });
     this.scene.add(this.railParts.group);
   }
-  startRide(calm: number, elevator: boolean, key = false): Promise<RideScore[]> {
+  startRide(calm: number, elevator: boolean, key = false, gold = false): Promise<RideScore[]> {
     const empty = this.cast.map(() => ({ coins: 0, treats: 0, games: 0 }));
-    if (elevator || this.opts.reduced) return this.elevator(empty);
+    if (elevator || this.opts.reduced) return this.elevator(empty, gold);
     this.setRail(calm);
     this.sound.wake();
     this.view = "ride"; this.snap = true; this.arrange();
@@ -370,7 +399,7 @@ export class TowerScene {
       return { car };
     });
     this.arcade.open();
-    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random, key), cars, done, told: 0, begun: this.clock, path: [], jolt: 0, gone: false, flown: 0, off: null }; this.dock(); this.lever(0, 0); });
+    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random, key), cars, done, told: 0, path: [], jolt: 0, gone: false, flown: 0, off: null }; this.dock(); this.lever(0, 0); });
   }
   steer(direction: number) {
     if (!this.ride) return;
@@ -400,20 +429,25 @@ export class TowerScene {
     this.undock(); this.docked = this.floor; this.station = makeStation(this.opts.signs[this.floor + 1], this.dir); this.station.group.position.set(0, 0.45 + this.floor * 4.6, 0); this.scene.add(this.station.group);
   }
   private undock() { if (this.station) this.free(this.station.group); if (this.runway) this.free(this.runway); this.station = this.runway = null; this.docked = -1; }
-  private elevator(result: RideScore[]): Promise<RideScore[]> {
-    this.view = "lift"; this.snap = true; this.arrange(); if (this.railParts) this.railParts.group.visible = false;
+  /** Con el comodín la cabina es dorada, lleva la llave encima, suelta chispas y la cámara sube con ella. */
+  private gold = false; private crown: Obj = null;
+  private elevator(result: RideScore[], gold = false): Promise<RideScore[]> {
+    this.view = "lift"; this.gold = gold; this.lift.children[0].visible = !gold;
+    if (gold && !this.crown) { this.crown = goldCabin(); this.lift.add(this.crown); } if (this.crown) this.crown.visible = gold;
+    if (gold) { this.sound.fanfare(); this.arcade.open(); } this.snap = true; this.arrange(); if (this.railParts) this.railParts.group.visible = false;
     const n = this.cast.length;
     this.cast.forEach((a, i) => { a.root.scale.setScalar(0.92); a.root.rotation.set(0, 0, 0); a.root.position.set(-10 + ((i % 2) - (n > 1 ? 0.5 : 0)) * 1, 0, 7.9 - (i >> 1) * 0.9); });
     const place = (k: number) => {
       const from = this.floor ? 0.1 + (this.floor - 1) * 4.6 : room.floor + 0.16, y = from + (0.1 + this.floor * 4.6 - from) * smooth(k);
-      this.lift.position.y = y; this.cast.forEach((a) => { a.root.position.y = y + 0.08; });
+      this.lift.position.y = y; this.cast.forEach((a) => { a.root.position.y = y + 0.08; if (gold) a.cheer = 0.4; });
+      if (gold) { this.crown.getObjectByName("key").rotation.y = this.clock * 2.4; this.arcade.burst(V(-10 + (Math.random() - 0.5) * 2.4, y - 0.1, 8.6), 2, ["#ffd766", "#fff3a6", "#ffffff"], 2.6, 0.2, 0.5); }
     };
     place(0);
     return new Promise((done) => {
       let over = false;
-      const finish = () => { if (over) return; over = true; this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.arrange(); this.celebrate(); done(result); };
+      const finish = () => { if (over) return; over = true; this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.gold = false; if (gold) this.arcade.stopShow(); this.arrange(); this.celebrate(); done(result); };
       // El ascensor sí se mueve, despacio y con la cámara quieta.
-      this.tweens.push({ t: 0, time: 3.2, step: place, end: finish });
+      this.tweens.push({ t: 0, time: gold ? 5.2 : 3.2, step: place, end: finish });
       setTimeout(finish, 8000);
     });
   }
@@ -472,8 +506,10 @@ export class TowerScene {
       const fixed = item.kind === "block", grow = Math.min(1, (run.s + 72 - item.s) / 10);
       run.place(holder, item.s, run.flight ? item.lane : item.lane * laneWidth, fixed ? 0.05 : 0.85 + item.high + Math.sin(this.clock * 3 + item.s) * 0.06);
       if (item.kind === "ring") holder.rotateZ(this.clock); else if (!fixed) holder.rotateY(this.clock * (item.kind === "game" ? 1.6 : 2.4) + item.s * 0.4);
-      holder.scale.setScalar(grow * (item.kind === "green" ? 1.9 + Math.sin(this.clock * 7) * 0.2 : item.kind === "game" ? 1.15 : item.kind === "block" ? 1 : item.kind === "key" ? 1.15 + Math.sin(this.clock * 6) * 0.12 : item.kind === "ring" ? 1.5 + Math.sin(this.clock * 5 + item.s) * 0.06 : run.flight ? 1.6 : 1.25)); holder.updateMatrix();
+      holder.scale.setScalar(grow * (item.kind === "green" ? 1.9 + Math.sin(this.clock * 7) * 0.2 : item.kind === "game" ? 1.15 : item.kind === "block" ? 1 : item.kind === "key" ? 1.9 + Math.sin(this.clock * 6) * 0.2 : item.kind === "ring" ? 1.5 + Math.sin(this.clock * 5 + item.s) * 0.06 : run.flight ? 1.6 : 1.25)); holder.updateMatrix();
       meshes[item.kind].setMatrixAt(count[item.kind]++, holder.matrix);
+      // El comodín echa una columna de chispas doradas: se ve desde lejos.
+      if (item.kind === "key" && item.s < run.s + 60) this.arcade.burst(holder.position.clone().add(V(0, Math.random() * 7, 0)), 1, ["#ffd766", "#fff3a6", "#ffffff"], 1.2, 0.24, 0);
       if (item.kind === "green" && item.s < run.s + 45) this.arcade.burst(holder.position, 1, ["#8dff7a", "#ffffff"], 2.5, 0.16, 0);
     }
     for (const kind of ["coin", "ice", "game", "block", "green", "ring", "key"] as const) { meshes[kind].count = count[kind]; meshes[kind].instanceMatrix.needsUpdate = true; }
@@ -485,7 +521,12 @@ export class TowerScene {
   private tellRide() {
     const ride = this.ride!, { run } = ride; if (this.clock - ride.told < 0.1) return; ride.told = this.clock;
     const total = (key: "coins" | "treats" | "games") => run.score.reduce((t, r) => t + r[key], 0);
-    this.opts.onRide({ progress: run.progress, driver: run.driver, coins: total("coins"), treats: total("treats"), games: total("games"), shield: run.shield, turbo: run.turbo > 0, flying: !!run.flight, early: this.clock - ride.begun < 6, fresh: !!run.flight && ride.flown < 5, key: run.score.some((r) => r.key) });
+    this.opts.onRide({ progress: run.progress, driver: run.driver, coins: total("coins"), treats: total("treats"), games: total("games"), shield: run.shield, turbo: run.turbo > 0, flying: !!run.flight, fresh: !!run.flight && ride.flown < 4, key: run.score.some((r) => r.key), near: this.keyAhead() });
+  }
+  private keyAhead() {
+    const { run } = this.ride!, key = run.items.find((i) => i.kind === "key" && !i.taken && i.s > run.s && i.s < run.s + 45); if (!key) return null;
+    const toward = (d: number, slack: number) => Math.abs(d) < slack ? 0 : Math.sign(d);
+    return run.flight ? { x: toward(key.lane - run.x, 1), y: toward(key.high - run.y, 1) } : { x: toward(key.lane - run.aim, 0.5), y: 1 };
   }
   /** Ya frenaron: cada avatar salta de su puesto al balcón, uno tras otro. */
   private stepOff(dt: number) {
@@ -581,6 +622,7 @@ export class TowerScene {
         // Presentación del turno: el avatar en primer plano y la cámara dando la vuelta despacio.
         const a = this.opts.reduced ? 0.2 : Math.sin(this.clock * 0.35) * 0.42, d = aspect < 1 ? 7.4 : 6;
         eye = V(Math.sin(a) * d + px * 0.4, room.floor + 1.7 + py * 0.2, 1.4 + Math.cos(a) * d); look = V(aspect < 1.2 ? 0 : 1.7, room.floor + (aspect < 1 ? 0.7 : 1.5), 0.6); fov = 46;
+      } else if (this.view === "lift" && this.gold) { const y = this.lift.position.y; eye = V(-7.6, y + 2.9, 8.6 + 9 * Math.max(1, 0.8 / aspect)); look = V(-9.7, y + 2.8, 7.6); fov = 44; speed = 8;
       } else if (this.view === "lift") { eye = V(-5.5, 0.4 + this.floor * 4.6, 20 * Math.max(1, 1 / aspect)); look = V(-6.5, -0.6 + this.floor * 4.6, 6); }
       else { eye = this.floor ? V(2.4 + px * 0.5, 2.7 + this.top + py * 0.2, 9 + (this.floor > 4 ? 6.4 : 4.6) * Math.max(1, 1.1 / aspect)) : V(3 + px * 0.6, 4 + py * 0.3, 9.5 + 7 * Math.max(1, 1.15 / aspect)); look = V(0, 2.0 + this.top, 5.6); fov = 44; }
     }
@@ -613,7 +655,11 @@ export class TowerScene {
   }
 
   private tick = (now: number) => {
-    this.frame = requestAnimationFrame(this.tick);
+    this.frame = requestAnimationFrame(this.tick); this.beat = performance.now();
+    // Un fallo suelto no apaga el juego; si se repite, se arma la escena de nuevo.
+    try { this.draw(now); this.faults = 0; } catch (error) { if (!this.faults) console.error(error); if (++this.faults > 20) this.lose(); }
+  };
+  private draw(now: number) {
     const raw = this.last ? (now - this.last) / 1000 : 0.016, dt = Math.min(0.06, raw);
     this.last = now; this.clock += dt;
     this.adapt(raw);
@@ -631,7 +677,7 @@ export class TowerScene {
     if (!this.opts.reduced) { this.world.sky.rotation.y += dt * 0.004; this.halls[this.floor]?.gears?.forEach((g, i) => { g.rotation.z += dt * (i % 2 ? -0.9 : 0.55); }); }
     this.stepConfetti(dt); this.stepLight(dt); this.stepCamera(dt);
     this.renderer.render(this.scene, this.camera);
-  };
+  }
 
   /** Si el equipo va lento, baja nitidez y luego deja fijas las sombras. */
   private adapt(raw: number) {
@@ -648,6 +694,6 @@ export class TowerScene {
     this.observers.forEach((o) => o.disconnect()); this.sound.close();
     this.scene.traverse((o: Obj) => { o.geometry?.dispose(); });
     this.scene.environment?.dispose(); this.dome.material.map.dispose();
-    this.arcade.dispose(); this.renderer.dispose();
+    this.arcade.dispose(); this.renderer.dispose(); if (!this.lost) this.renderer.forceContextLoss();
   }
 }
