@@ -4,8 +4,8 @@ import { groceries, marketWants, pace, type Mode } from "./family-tower-data.ts"
 import { Play, prices, type PlayKind, type Thing } from "./family-tower-play.ts";
 
 export const market = { list: 6, food: 2, want: 3, jar: 1, corner: 2, gap: 3.9, saves: 6, fooled: 3 };
-/** Montaña de precios: escalones, separación a los lados, segundos para pensar cada uno y lo que dura el salto. */
-export const steps = { count: 8, wide: 2.3, think: { kids: 4, teens: 3, adults: 6 } as Record<Mode, number>, hop: 0.75, helped: 2 };
+/** Montaña de precios: escalones, separación a los lados, segundos para escoger en cada uno (iguales en todos los niveles) y lo que dura el salto. */
+export const steps = { count: 8, wide: 2.3, think: 2, hop: 0.75, helped: 2 };
 /** Magia de precios: puestos de las cajas, rondas y qué tan atrás están. */
 export const magic = { spots: [-2.7, 0, 2.7], rounds: 4, z: -3, arc: 1.5, think: 8 };
 export type Box = { spot: number; x: number; z: number; from: number; to: number; item: string; price: number; best: boolean; lid: number; open: boolean; /** Nivel adulto: precio antes del descuento y el descuento. */ full?: number; off?: number };
@@ -62,14 +62,15 @@ export class MarketPlay extends Play {
   // ---------- Montaña de precios ----------
   /** El mismo producto en cada escalón, con dos precios a la vista: solo hay que ver cuál es más bajo. */
   /** Segundos para pensar cada escalón. El nivel corre más rápido, así que se compensa: en pantalla duran lo que dice la regla. */
-  get think() { return steps.think[this.opts.mode] * pace[this.opts.mode]; }
+  get think() { return steps.think * pace[this.opts.mode]; }
   private shelves(food: string[]) {
     const { rng, mode } = this.opts, teens = mode !== "kids";
     for (let l = 1; l <= this.levels; l++) {
       const item = food[l % food.length], low = (teens ? 11 : 2) + Math.floor(rng() * (teens ? 8 : 4)), high = low + 2 + Math.round(rng()), side = rng() < 0.5 ? -1 : 1, grown = mode === "adults";
       if (grown) {
         // El barato por unidad casi nunca es el que muestra el número más pequeño.
-        const unit = 2 + Math.floor(rng() * 5), save = high - low, few = 2 + Math.floor(rng() * 2), many = few + 1 + Math.floor(rng() * 3), big = rng() < 0.7;
+        // Cuentas de una mirada: solo hay dos segundos.
+        const unit = 2 + Math.floor(rng() * 4), save = high - low, few = 2, many = 3 + Math.floor(rng() * 3), big = rng() < 0.7;
         for (const cheap of [true, false]) { const units = cheap === big ? many : few, each = cheap ? unit : unit + save; this.add({ kind: "step", item, urgent: cheap, x: (cheap ? side : -side) * steps.wide, y: l * market.gap, z: 0, price: each * units, units, level: l, save }); }
         continue;
       }
@@ -78,7 +79,7 @@ export class MarketPlay extends Play {
   }
   /** Los dos escalones entre los que se escoge ahora. */
   get options() { return this.things.filter((t) => t.kind === "step" && !t.paid && !t.gone && t.level === this.level + 1); }
-  /** Nadie tiene afán: el avatar espera quieto. Una flecha basta para saltar a ese lado. */
+  /** El avatar espera quieto hasta dos segundos. Una flecha basta para saltar a ese lado. */
   override nudge(side: number) {
     if (this.kind !== "climb" || this.done || this.stage || this.hop || this.rest > 0) return;
     const t = this.options.find((o) => Math.sign(o.x) === Math.sign(side)); if (t) this.leap(t);
@@ -91,8 +92,8 @@ export class MarketPlay extends Play {
     const t = this.hop;
     if (!t) {
       this.waited += dt; this.left = Math.max(0, this.think - this.waited);
-      // Si nadie escoge, sube solo por el lado barato: no suma ni resta.
-      if (!this.left) { this.idle = true; this.leap(this.options.find((o) => o.urgent)!); }
+      // Comprar sin mirar sale caro: si se acaba el tiempo, sube por el lado caro y paga la diferencia.
+      if (!this.left) { this.idle = true; this.leap(this.options.find((o) => !o.urgent)!); }
       return;
     }
     this.k = Math.min(1, this.k + dt / steps.hop); const { k, from } = this, was = this.y;
@@ -104,7 +105,7 @@ export class MarketPlay extends Play {
     const at = { x: t.x, y: t.y, z: 0 };
     this.hop = null; this.rest = 0.3; this.waited = 0; this.vy = 0; t.paid = true; this.level = t.level!;
     for (const o of this.things) if (o.kind === "step" && !o.paid && o.level! <= t.level!) o.gone = true;
-    if (this.idle) { this.idle = false; this.combo = 0; this.missed.push(t.item!); this.say("land", at); }
+    if (this.idle) { this.idle = false; this.combo = 0; this.missed.push(t.item!); this.say("timeup", at, this.charge(t.save!), t.item); }
     else {
       this.fixed += t.urgent ? 1 : 0; this.combo = t.urgent ? this.combo + 1 : 0; if (!t.urgent) this.wrong.push(t.item!);
       // El precio bajo ahorra la diferencia; el alto la cuesta.

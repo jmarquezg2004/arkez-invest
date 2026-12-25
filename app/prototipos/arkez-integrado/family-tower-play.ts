@@ -21,7 +21,7 @@ export type Thing = {
   wide?: number;
 };
 export type PlayEvent = { type: "coin" | "treat" | "fixed" | "missed" | "ouch" | "jump" | "land" | "throw" | "empty" | "hit" | "wave" | "win" | "away" | "spawn"
-  | "list" | "stumble" | "bargain" | "dear" | "peek" | "lids" | "swap" | "pickit" | "found" | "fooled"
+  | "list" | "stumble" | "bargain" | "dear" | "timeup" | "peek" | "lids" | "swap" | "pickit" | "found" | "fooled"
   | "seal" | "spoil" | "whiff" | "slip" | "sold" | "unpaid" | "dodge" | "angry" | "waste" | "paid" | "late" | "sun" | "gloom" | "pump" | "rush" | "grow"
   | "release" | "stack" | "slice" | "topple" | "year" | "ontime" | "tardy" | "fallen" | "grab" | "fee" | "debtfree" | "bag" | "deposit" | "interest" | "seen" | "dawn"
   | "toss" | "nest" | "cloud" | "strike" | "hatch" | "refill" | "wipeout" | "news" | "held" | "turn" | "horn" | "dock" | "lost" | "repel" | "shoo" | "scammed"
@@ -153,6 +153,8 @@ export class Play {
   protected gain(amount: number) { this.vault += amount; this.earned += amount; return amount; }
   /** Hacerlo mal resta, pero solo de lo ganado en este reto: lo que ya se traía no se toca. Devuelve lo que restó de verdad. */
   protected lose(amount: number) { const cut = Math.max(0, Math.min(amount, this.vault - this.opts.vault)); this.vault -= cut; this.lost += cut; return -cut; }
+  /** Lo que se cobra del saldo entero, no solo de lo ganado en el reto. Nunca lo deja por debajo de cero. */
+  protected charge(amount: number) { const cut = Math.max(0, Math.min(amount, this.vault)); this.vault -= cut; this.lost += cut; return -cut; }
   private wave(stage: number) { if (this.stage === stage) return; this.stage = stage; this.say("wave", { x: 0, y: 2, z: 0 }, stage); }
 
   private rain() {

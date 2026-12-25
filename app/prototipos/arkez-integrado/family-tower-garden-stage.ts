@@ -57,8 +57,8 @@ export class GardenShow {
     const isle = (flower: string) => { const k = new Kit(2).soft(4.2, 0.7, 4, 0, -0.35, 0, "#7dbb62", 0.2).soft(3.6, 0.9, 3.4, 0, -1, 0, "#b98d62", 0.24).soft(2.4, 1, 2.2, 0, -1.8, 0, "#a07550", 0.24).soft(1.2, 0.9, 1.1, 0, -2.6, 0, "#8a6242", 0.2); for (let i = 0; i < 7; i++) k.soft(0.18, 0.3, 0.18, -1.7 + (i * 1.3) % 3.4, 0.12, -1.6 + (i % 3) * 0.4, i % 2 ? flower : "#fffaf0", 0.05); return k; };
     const home = isle(gold); home.soft(0.24, 1.5, 0.24, -1.4, 0.7, -1, "#8a5a34", 0.06).soft(1.3, 1, 1.2, -1.4, 1.8, -1, leaf, 0.28); const near = new Group(); near.add(home.build({ ink: true })); near.position.set(-span.wide / 2 - 2.1, 0, 0);
     this.far.add(isle("#ff8fc0").build({ ink: true })); this.far.position.set(span.wide / 2 + 2.1, 0, 0);
-    const flag = new Kit(2).tube(0.07, 0.07, 3.4, 1.4, 1.7, -1, ink, [0, 0, 0], 10).soft(1.1, 0.7, 0.08, 0.86, 3, -1, red, 0.05); this.far.add(flag.build({ ink: true }));
-    const prize = (id: string, draw: (k: Kit) => unknown) => { const k = new Kit(2); draw(k); const g = new Group(); g.add(k.build({ ink: true })); g.position.set(0.5, 0.05, 0.1); this.far.add(g); this.bikes[id] = g; };
+    const flag = new Kit(2).tube(0.07, 0.07, 3.4, 0.7, 1.7, -1.2, ink, [0, 0, 0], 10).soft(1.1, 0.7, 0.08, 0.16, 3, -1.2, red, 0.05); this.far.add(flag.build({ ink: true }));
+    const prize = (id: string, draw: (k: Kit) => unknown) => { const k = new Kit(2); draw(k); const g = new Group(); g.add(k.build({ ink: true })); g.position.set(-0.55, 0.05, 0.1); this.far.add(g); this.bikes[id] = g; };
     prize("metabici", (k) => { for (const x of [-0.62, 0.62]) k.tube(0.46, 0.46, 0.1, x, 0.48, 0, ink, [Math.PI / 2, 0, 0], 20).tube(0.32, 0.32, 0.13, x, 0.48, 0, "#d5dde2", [Math.PI / 2, 0, 0], 20); k.soft(1.1, 0.12, 0.12, 0, 0.86, 0, red, 0.04, [0, 0, 0.16]).soft(0.8, 0.12, 0.12, -0.24, 0.62, 0, red, 0.04, [0, 0, -0.7]).soft(0.4, 0.12, 0.24, -0.4, 1.06, 0, ink, 0.05).soft(0.1, 0.6, 0.1, 0.55, 0.98, 0, red, 0.03).soft(0.14, 0.12, 0.6, 0.55, 1.28, 0, gold, 0.04); });
     prize("metaviaje", (k) => k.soft(1.3, 0.9, 0.5, 0, 0.5, 0, "#2fb7b0", 0.12).soft(0.5, 0.14, 0.14, 0, 1.04, 0, ink, 0.04).soft(0.14, 0.94, 0.54, -0.36, 0.5, 0, gold, 0.03).soft(0.14, 0.94, 0.54, 0.36, 0.5, 0, gold, 0.03));
     prize("metalibros", (k) => { [red, "#3a8fd0", gold, "#8a6ff0"].forEach((c, i) => k.soft(1.2 - i * 0.08, 0.26, 0.86, (i % 2) * 0.1, 0.16 + i * 0.28, 0, c, 0.04, [0, i * 0.12, 0]).soft(1.1 - i * 0.08, 0.16, 0.9, (i % 2) * 0.1 + 0.05, 0.16 + i * 0.28, 0, "#fffaf0", 0.02, [0, i * 0.12, 0])); });
@@ -140,14 +140,19 @@ export class GardenShow {
     for (let i = 0; i < 12; i++) put(-16 + i * 3, -5.2 + (still ? 0 : Math.sin(c + i) * 0.2), -1 + (i % 3) * 1.6, 3.6, 1.2, 3.4, i % 2 ? "#ffffff" : "#ffeadf");
     // Tablones: puestos en firme; mientras se escoge, el plan aparece transparente en el aire.
     for (let i = 0; i < play.months; i++) {
-      const on = i < play.laid, x = left + (i + 0.5) * wide, ghost = choose && (play.round < 2 || i === 0); if (!on && !ghost) continue; const over = x + wide / 2 > span.wide / 2 + 0.1;
+      const on = i < play.laid, x = left + (i + 0.5) * wide, ghost = choose && (play.help || i === 0); if (!on && !ghost) continue; const over = x + wide / 2 > span.wide / 2 + 0.1;
       if (on) { put(x, -0.06, 0.3, wide * 0.97, 0.2, 1.7, i % 2 ? "#d9a05b" : wood); for (const z of [-0.5, 1.1]) put(x, 0.1, z, wide * 0.97, 0.12, 0.12, gold); }
-      else { const lift = 0.16 + (still ? 0 : Math.sin(c * 4 + i) * 0.05); put(x, lift, 0.3, wide * 0.9, 0.08, 0.14, over ? "#ffd08a" : mint); for (const s of [-1, 1]) { put(x, lift, 0.3 + s * 0.8, wide * 0.94, 0.08, 0.1, over ? "#ffd08a" : mint); put(x + s * wide * 0.45, lift, 0.3, 0.1, 0.08, 1.6, over ? "#ffd08a" : mint); } }
+      else { const lift = 0.02 + (still ? 0 : Math.sin(c * 4 + i) * 0.05); put(x, lift, 0.3, wide * 0.9, 0.14, 1.7, over ? "#ffb35c" : i % 2 ? "#6fe8bd" : mint); }
     }
+    // Cada tablón lleva escrito lo que se guardó ese mes.
+    for (let i = 0; i < 7; i++) { const x = left + (i + 0.5) * wide, seen = i < play.months && (i < play.laid || choose && (play.help || i === 0)) && x < span.wide / 2 + 3; pen.sign(4 + i, seen ? `$${play.plank}` : "", "#fffaf0", seen ? x : 0, -0.62, 1.5, Math.min(0.8, 0.44 + wide * 0.22)); }
     // Monedas del aporte: una por cada $1, apiladas en la orilla.
     end(); let n = pen.coins.count; for (let i = 0; i < play.plank && choose; i++) { pen.one.position.set(left - 2.1, sky + 0.14 + i * 0.2, 1.3); pen.one.rotation.set(Math.PI / 2, 0, i); pen.one.scale.set(1.6, 1.6, 1.5); pen.one.updateMatrix(); pen.coins.setMatrixAt(n++, pen.one.matrix); } pen.one.scale.setScalar(1); pen.one.rotation.set(0, 0, 0); pen.coins.count = n; pen.coins.instanceMatrix.needsUpdate = true;
-    const { cue } = play; pen.sign(0, `${pen.label(play.place)}: $${play.price}`, "#ffe58a", span.wide / 2 + 0.9, 4.1, 0, 0.72); pen.sign(1, `${play.months} ${pen.label("meses")}`, cream, span.wide / 2 + 0.9, 3.35, 0, 0.56);
-    pen.sign(2, choose || play.act5 === "lay" ? `$${play.plank} ${pen.label("almes")}` : "", "#fffaf0", left - 0.7, 2.95, 0.4, 0.74); pen.sign(3, cue ? pen.label(cue) : "", cue === "pon" ? mint : "#ffe14d", 0.4, -1.1, 1.4, 0.56 + (still ? 0 : Math.abs(Math.sin(c * 6)) * 0.05));
+    // La cuenta, a la vista: lo que cuesta la meta y lo que suman los meses.
+    const { cue } = play, gap = Math.abs(play.price - play.total), sum = `$${play.plank} × ${play.months} ${pen.label("meses")} = `, beat = still ? 0 : Math.abs(Math.sin(c * 6)) * 0.05, shown = play.help || play.act5 !== "choose";
+    pen.sign(0, `${pen.label(play.place)}: $${play.price}`, "#ffe58a", 3.7, 4.5, 0, 1.04);
+    pen.sign(1, play.act5 === "end" && !play.result5 ? "" : sum + (shown ? `$${play.total}` : "?"), shown && play.total === play.price ? mint : cream, 0.6, 6.2, 0, 1.12); pen.sign(2, "", "", 0, 0, 0, 0);
+    pen.sign(3, cue === "divide" ? `$${play.price} ÷ ${play.months} ${pen.label("meses")}` : cue === "pon" ? pen.label(cue) : cue ? `${pen.label(cue)} $${gap}` : "", cue === "pon" ? mint : cue === "quita" ? "#ffb35c" : "#ffe14d", 0, -2.4, 1.4, 1.1 + beat);
     this.back(pen, "#ffc9b8");
   }
 
@@ -170,8 +175,8 @@ export class GardenShow {
   /** Cámara de cada reto; k va de 0 a 1 durante la entrada. */
   shot(play: GardenPlay, narrow: boolean, k: number, sky: number) {
     if (play.kind === "water") return { eye: V((1 - k) * 8 + play.x * 0.14, sky + mix(9, narrow ? 8 : 6, k), mix(4, narrow ? 15.4 : 7.6, k)), look: V(play.x * 0.14, sky + (narrow ? 0.9 : 0.35), -1.2), up: V(0, 1, 0), fov: narrow ? 55 : 54, speed: 5 };
-    // En vertical se mira a lo largo del puente, para que quepan las dos islas.
-    if (play.kind === "bridge") return narrow ? { eye: V(mix(-24, -15.5, k), sky + mix(14, 8.6, k), mix(14, 8.4, k)), look: V(0.6, sky + 0.5, -0.4), up: V(0, 1, 0), fov: 56, speed: 5 } : { eye: V((1 - k) * -9, sky + mix(8, 4.2, k), mix(5, 12.4, k)), look: V(0, sky + 1.2, 0), up: V(0, 1, 0), fov: 54, speed: 5 };
+    // Siempre de frente: la orilla a la izquierda, el vacío al centro y la meta a la derecha.
+    if (play.kind === "bridge") return narrow ? { eye: V((1 - k) * -7, sky + mix(10, 6.8, k), mix(9, 23.4, k)), look: V(0.2, sky + 1.1, 0), up: V(0, 1, 0), fov: 56, speed: 5 } : { eye: V((1 - k) * -7, sky + mix(8, 5, k), mix(6, 13.6, k)), look: V(0, sky + 1.6, 0), up: V(0, 1, 0), fov: 54, speed: 5 };
     return { eye: V((1 - k) * 8 + play.x * 0.1, sky + mix(6, narrow ? 22.5 : 12.2, k), mix(12, narrow ? 15.5 : 8.4, k)), look: V(play.x * 0.1, sky, narrow ? 0.6 : 0.2), up: V(0, 1, 0), fov: narrow ? 56 : 54, speed: 5 };
   }
 }

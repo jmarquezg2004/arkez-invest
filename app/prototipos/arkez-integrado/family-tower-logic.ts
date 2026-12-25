@@ -125,17 +125,20 @@ export function finishRide(tower: Tower, rail: readonly { coins: number; treats:
   if (tower.phase !== "ride") return tower;
   const next = structuredClone(tower);
   next.players.forEach((p, i) => { p.trip = rail[i]?.coins ?? 0; p.railCoins += rail[i]?.coins ?? 0; p.railTreats += rail[i]?.treats ?? 0; p.railGames += rail[i]?.games ?? 0; p.flights += rail[i]?.flew ? 1 : 0; });
-  if (next.pass === "none" && rail.some((r) => r?.key)) next.pass = "held";
+  // Quien no la encuentra en los dos primeros viajes la recibe de Isa: nadie se queda sin probarla.
+  if (next.pass === "none" && (rail.some((r) => r?.key) || next.floor >= giftFloor && next.floor < 4)) next.pass = "held";
   next.phase = "arrived";
   return next;
 }
 
-/** El comodín sirve una sola vez, al empezar un piso que no sea el sótano ni la azotea: ahí hay que llegar por mérito. */
-export const canPass = (t: Tower) => t.pass === "held" && t.phase === "play" && t.week === 1 && t.turn === 0 && t.floor > 0 && t.floor < plans.length - 1;
-/** Ascensor de privilegios: el piso queda abierto con su meta justa, sin estrellas ni puntos. */
+/** Al subir desde este piso, Isa regala la llave a quien no la tenga. */
+export const giftFloor = 1;
+/** El comodín sirve una sola vez, antes de cualquier reto de los pisos 1 a 4. Al sótano y a la azotea se llega por mérito. */
+export const canPass = (t: Tower) => t.pass === "held" && t.phase === "play" && t.floor > 0 && t.floor < plans.length - 1;
+/** Ascensor de privilegios: el piso queda abierto con su meta justa. Lo ya jugado se conserva; lo que falta no da estrellas ni puntos. */
 export function usePass(tower: Tower): Tower {
   if (!canPass(tower)) return tower;
-  const next = structuredClone(tower); next.pass = "used"; next.week = weeks; next.phase = "ready"; next.surprise = null;
+  const next = structuredClone(tower); next.pass = "used"; next.week = weeks; next.turn = 0; next.phase = "ready"; next.surprise = null;
   for (const p of next.players) { p[pocket[next.floor]] = goalOf(next.floor); p.lifted = next.floor; }
   return next;
 }

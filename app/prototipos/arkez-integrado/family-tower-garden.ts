@@ -7,7 +7,7 @@ import { clamp, Play, type PlayKind, type PlayResult } from "./family-tower-play
 /** Riego: materas, segundos, lo que dura el agua, lo que suma cada riego y lo que tarda cada etapa del árbol. */
 export const pots = { spots: [-3.6, -1.2, 1.2, 3.6], time: 28, dry: 9, sip: 0.5, grow: 4.4, top: 3, pay: 2, wilt: 3, cut: 1 };
 /** Puente: rondas, ancho del vacío, segundos para escoger y lo que paga cada resultado. */
-export const span = { rounds: 4, wide: 8, think: 10, exact: 6, over: 3, short: 2, most: 6 };
+export const span = { rounds: 4, wide: 8, think: 10, first: 18, exact: 6, over: 3, short: 2, most: 6 };
 /** Cosecha: medio terreno, puestos para sembrar, ritmo de los frutos y lo que cuesta chocar con la cabra. */
 export const field = { time: 34, x: 6.2, z: 4.5, speed: 5.4, spots: [-3, 0, 3].flatMap((z) => [-4.4, 0, 4.4].map((x) => ({ x, z }))), start: [0, 4, 8], near: 1.95, body: 1.36, grow: 4.5, ripe: 5, fruit: 2, seed: 3, goat: 2 };
 
@@ -18,7 +18,7 @@ export class GardenPlay extends Play {
   // Riego.
   readonly pots: Pot[] = []; ripe = 0; private rest = 0;
   // Puente.
-  round = 0; act5: "choose" | "lay" | "run" | "end" = "choose"; plank = 1; months = 3; price = 6; place: string = bridges[0].id; left = span.think; laid = 0; reach = 0; result5: "exact" | "over" | "short" | "" = ""; exact = 0; private until = 0; private bag: string[] = [];
+  round = 0; act5: "choose" | "lay" | "run" | "end" = "choose"; plank = 1; months = 3; price = 6; place: string = bridges[0].id; left: number = span.first; laid = 0; reach = 0; result5: "exact" | "over" | "short" | "" = ""; exact = 0; private until = 0; private bag: string[] = [];
   // Cosecha.
   readonly plots: Plot[] = []; pz = 1.5; tilt = 0; facing = 0; vz = 0; seeds = 1; planted = 0; picked = 0; stun = 0;
   readonly goats: { x: number; z: number; from: number; way: number }[] = [];
@@ -63,9 +63,13 @@ export class GardenPlay extends Play {
   private deal() {
     const { rng, mode } = this.opts, top = mode === "adults" ? 9 : this.teens ? span.most : 5, was = this.price / this.months;
     this.months = (mode === "adults" ? 4 : 2) + Math.min(this.teens ? 3 : 2, Math.floor(rng() * 2) + (this.round > 1 ? 1 : 0)); let each = 2 + Math.floor(rng() * (top - 1)); if (each === was) each = each === top ? 2 : each + 1;
-    this.price = each * this.months; this.place = this.bag[this.round % this.bag.length]; this.plank = 1; this.left = span.think; this.laid = 0; this.reach = 0; this.result5 = ""; this.act5 = "choose";
+    this.price = each * this.months; this.place = this.bag[this.round % this.bag.length]; this.plank = 1; this.left = this.think; this.laid = 0; this.reach = 0; this.result5 = ""; this.act5 = "choose";
   }
-  /** Hasta dónde llegan los tablones, de 0 a 1 o más. */
+  /** La primera meta da más tiempo: es para entender el juego. */
+  get think() { return this.round ? span.think : span.first; }
+  /** Con ayuda se ve la cuenta completa y todos los tablones: siempre en niños, y en la primera meta de los demás. */
+  get help() { return !this.teens || !this.round; }
+  /** Lo que suman los aportes de todos los meses. */
   get total() { return this.plank * this.months; }
   private bridge(dt: number) {
     if (this.act5 === "choose") {
@@ -121,20 +125,20 @@ export class GardenPlay extends Play {
   }
 
   /** Rótulo que dice qué hacer en este instante. */
-  get cue(): "divide" | "riega" | "izquierda" | "derecha" | "bienregado" | "aporta" | "pon" | "siembra" | "cosecha" | "" {
+  get cue(): "divide" | "riega" | "izquierda" | "derecha" | "bienregado" | "aporta" | "quita" | "pon" | "siembra" | "cosecha" | "" {
     if (this.done) return "";
     if (this.kind === "water") {
       const p = this.mine, dry = this.pots.reduce((a, b) => b.wet < a.wet ? b : a);
       return p.wet < 0.5 ? "riega" : dry.wet < 0.5 ? dry.x < p.x ? "izquierda" : "derecha" : "bienregado";
     }
-    if (this.kind === "bridge") return this.act5 !== "choose" ? "" : this.teens ? "divide" : this.total < this.price ? "aporta" : "pon";
+    if (this.kind === "bridge") return this.act5 !== "choose" ? "" : !this.help ? "divide" : this.total < this.price ? "aporta" : this.total > this.price ? "quita" : "pon";
     return this.seeds && this.plots.some((p) => !p.tree) ? "siembra" : this.plots.some((p) => p.fruit) ? "cosecha" : "";
   }
   override nudge(side: number) { if (this.kind === "bridge" && this.act5 === "choose") { const to = clamp(this.plank + Math.sign(side), 1, this.opts.mode === "adults" ? 11 : this.teens ? 8 : span.most); if (to !== this.plank) { this.plank = to; this.say("dial", { x: -span.wide / 2, y: 1.4, z: 0 }); } } }
   override act() {
     if (this.done) return;
     if (this.kind === "water") this.drench();
-    else if (this.kind === "bridge" && this.act5 === "choose" && span.think - this.left > 0.3) { this.act5 = "lay"; this.until = this.time + 0.1; }
+    else if (this.kind === "bridge" && this.act5 === "choose" && this.think - this.left > 0.3) { this.act5 = "lay"; this.until = this.time + 0.1; }
   }
   override result(): PlayResult { return { ...super.result(), sold: this.kind === "water" ? this.pots.filter((p) => p.level === pots.top).length : this.kind === "bridge" ? this.exact : this.planted }; }
 }
