@@ -354,6 +354,7 @@ export const pages: Readonly<Record<string, ContentPage>> = {
       { title: "Uso informativo", body: "El sitio presenta información sobre educación, formación y consultoría financiera y ofrece recursos educativos generales. La vista previa permite revisar estos contenidos antes de su publicación." },
       { title: "Decisiones de inversión", body: "Verifica los datos con las fuentes originales y valora tus circunstancias y el riesgo antes de invertir." },
       { title: "Premio de La Torre del Ahorro", body: "En esta vista previa, una persona mayor de 18 años con cuenta puede ganar 5 créditos al mes si completa La Torre del Ahorro en nivel Adultos con al menos 30 de 54 estrellas y los reclama en Mi cuenta. Se entrega una sola vez por cuenta al mes, sin compra, y hasta 2.000 créditos al mes entre todas las cuentas. Los créditos solo se usan en Arkez: no se cambian por dinero ni se transfieren. El premio es una prueba y puede cambiar o terminar; los créditos ya entregados se conservan." },
+      { title: "Ruta educativa personalizada", body: "En esta vista previa, una persona mayor de 18 años con cuenta puede pedir una ruta educativa por 30 créditos. Se elige país, meta, para quién es y plazo; no se piden datos de menores. Se entrega al momento en Mi cuenta, y la misma ruta no se cobra dos veces. Si el pedido falla, no se descuentan créditos. Es información general con fuentes oficiales y fecha de consulta: no recomienda entidades, productos ni montos, y no es asesoría financiera, legal ni tributaria." },
     ],
   },
   "/legal/riesgos/": {

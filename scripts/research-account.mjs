@@ -146,7 +146,8 @@ async function researchAccount(request, env) {
     const wallet = await researchCreditSummary(env, user.id);
     const isa = await researchIsaSummary(db, user.id, payments).catch(() => null);
     const tower = await towerStatus(request, env, user.id).catch(() => null);
-    return researchReply(200, { email: user.email, ...(tower && { tower }), stories: stories.map(({ ticker }) => ticker), payments, subscription, wallet, isa,
+    const route = await routeStatus(request, env, user.id).catch(() => null);
+    return researchReply(200, { email: user.email, ...(tower && { tower }), ...(route && { route }), stories: stories.map(({ ticker }) => ticker), payments, subscription, wallet, isa,
       remaining: Math.floor(wallet.available / researchStoryCredits),
       guideSent: Boolean(lead?.guide_sent_at), marketingConsent: lead?.marketing_consent === 1 });
   }
@@ -186,6 +187,11 @@ async function researchAccount(request, env) {
     const user = await researchIdentity(request, env);
     if (!user) return researchReply(401, { error: "account-required" });
     return towerPlay(request, env, user, data);
+  }
+  if (data?.action === "route-buy") {
+    const user = await researchIdentity(request, env);
+    if (!user) return researchReply(401, { error: "account-required" });
+    return routeBuy(request, env, user, data);
   }
   if (data?.action === "consent") {
     const user = await researchIdentity(request, env);

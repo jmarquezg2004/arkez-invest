@@ -327,6 +327,8 @@ export const floors: readonly { id: string; name: Text; ready?: boolean }[] = [
 export const pointsFor = { money: 10, star: 100, ride: 10 };
 /** Lo que cuesta usar la llave: es un atajo. Se descuenta del récord de cada jugador. */
 export const keyCost = 500;
+/** Jóvenes y adultos: con menos estrellas por jugador que estas, de las 9 del piso, se baja por el tubo al piso anterior. */
+export const holdStars = 3;
 export const topStars = 54;
 /** Lo que paga a cada jugador el ascensor de la fiesta: fijo, algo más que un viaje normal en tren. */
 export const liftPay = 40;

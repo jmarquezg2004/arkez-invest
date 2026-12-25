@@ -8,14 +8,15 @@ import { useLanguage } from "./language";
 import { freeGuide, researchPlans } from "./research-plan-data";
 import { creditPrices, type CreditItem } from "./plans-data";
 import { TowerReward, type TowerStatus } from "./tower-reward";
+import { RouteOrder, type RouteStatus } from "./route-order";
 
 type Subscription = { plan: "basico" | "plus"; status: "active" | "paused" | "past_due" | "unpaid" | "canceled" | "incomplete" | "other";
   periodStart: number | null; periodEnd: number | null; cancelAtPeriodEnd: boolean; cancelAt: number | null; endedAt: number | null; resumesAt: number | null; startedAt: number | null };
-type Order = { id: string; item: CreditItem; credits: number; details: string; status: "pending" | "delivered" | "refunded"; created_at: number };
+type Order = { id: string; item: CreditItem | "ruta"; credits: number; details: string; status: "pending" | "delivered" | "refunded"; created_at: number };
 type Wallet = { available: number; freeLeft: number; freeMonthly: number; paid: number; granted: number; renews: number;
-  usage: Partial<Record<CreditItem, { count: number; credits: number }>>; movements: { at: number; delta: number; kind: string; item: CreditItem | "torre" }[]; orders: Order[] };
+  usage: Partial<Record<CreditItem, { count: number; credits: number }>>; movements: { at: number; delta: number; kind: string; item: CreditItem | "torre" | "ruta" }[]; orders: Order[] };
 type Isa = { tier: "free" | "member"; questions: number; left: number; resets: number };
-type Account = { email: string; tower?: TowerStatus | null; remaining: number; isa?: Isa | null; wallet?: Wallet; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
+type Account = { email: string; tower?: TowerStatus | null; route?: RouteStatus | null; remaining: number; isa?: Isa | null; wallet?: Wallet; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
 
 const copy = {
   es: {
@@ -185,7 +186,9 @@ function CreditMenu({ account, locale, onChange }: { account: Account; locale: "
   if (!wallet) return null;
   const plan = account.subscription && account.subscription.status !== "canceled" ? account.subscription.plan : null;
   const date = (ms: number) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(ms);
-  const name = (id: CreditItem | "torre") => id === "torre" ? (locale === "es" ? "La Torre del Ahorro" : "Savings Tower") : locale === "es" ? creditPrices.find((row) => row.id === id)?.item ?? id : itemNames[id];
+  // Las rutas tienen su propia sección.
+  const orders = wallet.orders.filter((order) => order.item !== "ruta");
+  const name = (id: CreditItem | "torre" | "ruta") => id === "ruta" ? (locale === "es" ? "Ruta educativa" : "Educational route") : id === "torre" ? (locale === "es" ? "La Torre del Ahorro" : "Savings Tower") : locale === "es" ? creditPrices.find((row) => row.id === id)?.item ?? id : itemNames[id];
   async function send(item: CreditItem) {
     setSending(true); setMessage(null);
     try {
@@ -230,7 +233,7 @@ function CreditMenu({ account, locale, onChange }: { account: Account; locale: "
       })}</tbody>
     </table></div>
     <div className="acd-logs">
-      {wallet.orders.length > 0 && <div><h3>{text.ordersTitle}</h3><ul>{wallet.orders.map((order) => <li key={order.id}>
+      {orders.length > 0 && <div><h3>{text.ordersTitle}</h3><ul>{orders.map((order) => <li key={order.id}>
         <span>{name(order.item)} · {order.details}</span><span className="acd-status" data-status={order.status}>{text.statuses[order.status]}</span>
         <small>{date(order.created_at)} · {order.credits} cr.</small></li>)}</ul></div>}
       {wallet.movements.length > 0 && <div><h3>{text.movementsTitle}</h3><ul>{wallet.movements.map((move, index) => <li key={index}>
@@ -307,6 +310,7 @@ export function ResearchAccount() {
       <header className="ai-checkout-header"><p className="eyebrow">Arkez Invest</p><h1>{text.title}</h1><p>{text.intro}</p></header>
       {status === "ready" && account && <PlanDashboard account={account} locale={locale} busy={busy} onPortal={() => void openPortal()} />}
       {status === "ready" && account?.tower && <TowerReward tower={account.tower} locale={locale} onChange={() => refresh()} />}
+      {status === "ready" && account?.route && <RouteOrder route={account.route} available={account.wallet?.available ?? 0} locale={locale} onChange={() => refresh()} />}
       {status === "ready" && account && <CreditMenu account={account} locale={locale} onChange={() => refresh()} />}
       <section className="ai-checkout-summary" aria-label={text.payer}>
         {arrival === "simulado" && <p>{text.simulated}</p>}

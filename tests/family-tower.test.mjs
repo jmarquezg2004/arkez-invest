@@ -37,6 +37,8 @@ function run(kind, bot, { vault = 0, cost = 14, mode = "kids", seed = 5, dt = 1 
   while (!play.done) { assert.ok(++steps * dt < 45, `${kind} no termina`); bots[bot](play); events.push(...play.step(dt)); assert.ok(play.vault >= 0 && Math.abs(play.x) <= play.half + 1e-6); }
   return { play, events, seconds: steps * dt, result: play.result() };
 }
+/** Un piso termina abierto o, en jóvenes y adultos con menos de tres estrellas por jugador, en el tubo; la segunda vez siempre se abre. */
+function settle(t) { const low = t.mode !== "kids" && t.floor > 0 && game.starsHere(t) < data.holdStars * t.players.length; assert.equal(t.phase, low ? "fall" : "ready"); return low ? { ...t, phase: "ready" } : t; }
 function floor(bot, n = 1, seed = 5, mode = "kids") {
   let t = game.newTower(mode, picks(n)), plays = 0;
   while (t.phase === "play") {
@@ -183,7 +185,7 @@ test("Mercado: se entra solo después del tren, con billetera aparte y la bóved
 
 test("Mercado: el piso SIEMPRE se abre y sigue El Taller", () => {
   for (const bot of Object.keys(shoppers)) for (const mode of ["kids", "teens", "adults"]) for (const n of [1, 4]) {
-    const t = buy(bot, n, 11, mode);
+    const t = settle(buy(bot, n, 11, mode));
     assert.equal(t.phase, "ready"); assert.ok(t.players.every((p) => p.purse >= data.purseGoal));
     const end = game.finishRide(game.startRide(t), t.players.map(() => ({ coins: 1, treats: 0 })));
     assert.equal(end.phase, "arrived"); assert.equal(game.canClimb(end), true); assert.equal(end.players[0].railCoins, 5);
@@ -271,7 +273,7 @@ function run2(bot, n = 1, seed = 5, mode = "kids") {
 
 test("Taller: el piso SIEMPRE se abre, con caja aparte, y sigue El Banco", () => {
   for (const bot of Object.keys(workers)) for (const mode of ["kids", "teens", "adults"]) for (const n of [1, 4]) {
-    const start = atShop(n, mode), t = run2(bot, n, 11, mode);
+    const start = atShop(n, mode), t = settle(run2(bot, n, 11, mode));
     assert.equal(start.floor, 2); assert.ok(start.players.every((p) => p.till === data.shopStart && p.railGames === 2 && p.flights === 1));
     assert.equal(t.phase, "ready"); assert.ok(t.players.every((p, i) => p.till >= data.shopGoal && p.vault === start.players[i].vault && p.purse === start.players[i].purse));
     assert.equal(game.canClimb(game.finishRide(game.startRide(t), [])), true); assert.ok(game.badgesOf(t.players[0], 2).length);
@@ -374,7 +376,7 @@ function run3(bot, n = 1, seed = 5, mode = "kids") {
 
 test("Banco: el piso SIEMPRE se abre, con cuenta aparte, y sigue El Mirador", () => {
   for (const bot of Object.keys(tellers)) for (const mode of ["kids", "teens", "adults"]) for (const n of [1, 4]) {
-    const start = atBank(n, mode), t = run3(bot, n, 11, mode);
+    const start = atBank(n, mode), t = settle(run3(bot, n, 11, mode));
     assert.equal(start.floor, 3); assert.ok(start.players.every((p) => p.account === data.bankStart));
     assert.equal(t.phase, "ready"); assert.ok(t.players.every((p, i) => p.account >= data.bankGoal && p.till === start.players[i].till && p.vault === start.players[i].vault));
     assert.equal(game.canClimb(game.finishRide(game.startRide(t), [])), true); assert.ok(game.badgesOf(t.players[0], 3).length);
@@ -465,7 +467,7 @@ function run4(bot, n = 1, seed = 5, mode = "kids") {
 }
 test("Mirador: el piso SIEMPRE se abre, con cartera aparte, y de ahí se sube a la azotea", () => {
   for (const bot of Object.keys(lookouts)) for (const mode of ["kids", "teens", "adults"]) for (const n of [1, 4]) {
-    const start = atView(n, mode), t = run4(bot, n, 11, mode); assert.equal(start.floor, 4); assert.ok(start.players.every((p) => p.folio === data.folioStart));
+    const start = atView(n, mode), t = settle(run4(bot, n, 11, mode)); assert.equal(start.floor, 4); assert.ok(start.players.every((p) => p.folio === data.folioStart));
     assert.equal(t.phase, "ready"); assert.ok(t.players.every((p, i) => p.folio >= data.folioGoal && p.account === start.players[i].account)); assert.equal(game.canClimb(game.finishRide(game.startRide(t), [])), true);
   }
   assert.deepEqual(game.badgesOf(run4("habil").players[0], 4), ["cosecha", "canastas", "sangrefria", "vigia"]); assert.deepEqual(game.badgesOf(run4("quieto").players[0], 4), ["repone"]);
@@ -521,7 +523,7 @@ function run5(bot, n = 1, seed = 5, mode = "kids") {
 }
 test("Huerta: la torre SIEMPRE se completa y ahí termina, con todo lo ganado a la vista", () => {
   for (const bot of Object.keys(gardeners)) for (const mode of ["kids", "teens", "adults"]) for (const n of [1, 4]) {
-    const start = atGarden(n, mode), t = run5(bot, n, 11, mode), end = game.finishRide(game.startRide(t), []); assert.equal(start.floor, 5); assert.ok(start.players.every((p) => p.crop === data.gardenStart));
+    const start = atGarden(n, mode), t = settle(run5(bot, n, 11, mode)), end = game.finishRide(game.startRide(t), []); assert.equal(start.floor, 5); assert.ok(start.players.every((p) => p.crop === data.gardenStart));
     assert.equal(t.phase, "ready"); assert.ok(t.players.every((p, i) => p.crop >= data.gardenGoal && p.folio === start.players[i].folio)); assert.equal(end.phase, "arrived"); assert.equal(game.canClimb(end), false);
     for (const p of end.players) { assert.equal(game.wealthOf(p), p.vault + p.purse + p.till + p.account + p.folio + p.crop + p.railCoins); assert.ok(game.badgesOf(p, 5).includes("constructor")); }
   }
@@ -745,6 +747,34 @@ test("Llave: pasa dos veces en medio de las monedas, se gana al atraparla o con 
   const up = game.nextFloor(game.finishRide(game.startRide(lifted), [{ coins: 0, treats: 0, key: true }])); assert.equal(up.floor, 2); assert.equal(up.pass, "used"); assert.equal(game.canPass(up), false);
   for (const f of [0, 5]) assert.equal(game.canPass({ ...game.towerAt("kids", picks(1), f, 1), pass: "held" }), false, "sótano y azotea se ganan jugando");
   assert.deepEqual(game.restore(JSON.stringify(lifted)), lifted);
+});
+test("Tubo: jóvenes y adultos bajan un piso si quedan cortos de estrellas, una sola vez por piso, y nada se cuenta dos veces", () => {
+  const zero = (t) => { const r = { vault: game.moneyOf(t, t.players[t.turn]), treats: 0, missed: [], wrong: [], won: false, fixed: 0, earned: 0, lost: 0 }; return game.finishPlay(t, r, rngOf(3)); };
+  const good = (t) => { const v = game.moneyOf(t, t.players[t.turn]); return game.finishPlay(t, { vault: v + 60, treats: 0, missed: [], wrong: [], won: true, fixed: 99, sold: 99, earned: 60, lost: 0 }, rngOf(3)); };
+  const play = (t, how) => { while (t.phase === "play") t = how(t); return t; }, ride = (t, coins) => game.nextFloor(game.finishRide(game.startRide(t), t.players.map(() => ({ coins, treats: 0 }))));
+  // Los niños nunca caen, ni nadie desde el sótano.
+  for (let f = 0; f < 6; f++) assert.equal(play(game.towerAt("kids", picks(2), f), zero).phase, "ready"); assert.equal(play(game.towerAt("adults", picks(1), 0), zero).phase, "ready");
+  for (const mode of ["teens", "adults"]) for (const n of [1, 3]) for (const f of [1, 2, 3, 4, 5]) {
+    const lost = play(game.towerAt(mode, picks(n), f), zero); assert.equal(lost.phase, "fall"); const down = game.fallFloor(lost); assert.equal(down.floor, f - 1); assert.equal(down.phase, "play"); assert.equal(down.week, 1); assert.deepEqual(down.falls, [f]);
+    assert.equal(down.players.length, n); assert.equal(game.moneyOf(down, down.players[0]), data.wallets[f - 1]?.start ?? 0); assert.deepEqual(game.restore(JSON.stringify(lost)), down, "cerrar a mitad del tubo no lo evita"); assert.deepEqual(game.restore(JSON.stringify(down)), down);
+    assert.equal(play({ ...game.towerAt(mode, picks(n), f), falls: [f] }, zero).phase, "ready", "la segunda vez se abre"); assert.equal(game.fallFloor(down), down);
+  }
+  // Con tres estrellas por jugador basta.
+  assert.equal(play(good(game.towerAt("adults", picks(1), 2)), zero).phase, "ready");
+  // Récord: caer y repetir da lo mismo que haberlo jugado bien a la primera, sin sumar dos veces dinero, estrellas ni viajes.
+  const base = ride(play(game.newTower("adults", picks(1)), good), 20), once = ride(play(base, good), 25), clean = play(once, good), again = play(ride(play(game.fallFloor(play(once, zero)), good), 25), good);
+  assert.deepEqual(game.pointsOf(again.players[0]), game.pointsOf(clean.players[0])); assert.equal(game.starsTotal(again.players[0]), 27); assert.equal(again.players[0].railCoins, 45);
+  // La llave ya gastada en el piso repetido sigue costando, y ese piso vuelve a dar logros.
+  const keyed = game.fallFloor(play(ride(game.usePass({ ...base, pass: "held" }), 0), zero)); assert.equal(keyed.pass, "used"); assert.ok(game.pointsOf(keyed.players[0]).key > 0); assert.ok(game.badgesOf(play(keyed, good).players[0], 1).length);
+  // Quien pierde siempre también llega al final: a lo sumo una caída por piso.
+  let t = game.newTower("adults", picks(2)), rounds = 0; while (!(t.floor === 5 && t.phase === "ready")) { assert.ok(++rounds < 40, "la torre da vueltas"); t = play(t, zero); t = t.phase === "fall" ? game.fallFloor(t) : t.floor === 5 ? t : ride(t, 0); } assert.equal(t.falls.length, 5);
+});
+test("Tubo: quien juega con ganas no cae; quien se queda quieto, sí", () => {
+  const at = [null, [marketKinds, shop, shoppers], [shopKinds, work, workers], [bankKinds, deposit, tellers], [viewKinds, watch, lookouts], [gardenKinds, tend, gardeners]];
+  for (let f = 1; f < 6; f++) for (const bot of Object.keys(at[f][2])) for (const mode of ["teens", "adults"]) {
+    let falls = 0; for (let seed = 1; seed <= 6; seed++) { let t = game.towerAt(mode, picks(1), f); while (t.phase === "play") t = game.finishPlay(t, at[f][1](game.kindOf(t), bot, { vault: game.moneyOf(t, t.players[0]), mode, seed: seed * 71 + t.week }).result, rngOf(seed)); falls += t.phase === "fall" ? 1 : 0; }
+    if (process.env.BALANCE) console.log("tubo", f, bot, mode, falls + "/6"); if (bot === "habil") assert.equal(falls, 0, `piso ${f} ${mode}`); if (bot === "quieto") assert.equal(falls, 6, `piso ${f} ${mode}`);
+  }
 });
 test("Gran final: el récord suma toda la torre y cada parte cuadra", () => {
   const t = run5("habil", 2), end = game.finishRide(game.startRide(t), []);

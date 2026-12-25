@@ -170,3 +170,34 @@ async function towerPlay(request, env, user, data, now = Date.now()) {
   const after = await towerStatus(request, env, user.id, now);
   return researchReply(409, { error: after.state === "open" ? "pass" : after.state });
 }
+
+// ---------- Ruta educativa personalizada ----------
+// La pide un adulto con cuenta. La cuenta guarda solo la elección (país, meta, para quién y plazo): ningún dato de menores. Solo en homologación.
+// Cobro y entrega son una sola escritura: si algo falla, no queda ni el cobro ni el pedido. Una misma ruta se cobra una sola vez por cuenta.
+const routeOrder = { credits: 30, countries: ["co", "mx", "pe", "cl", "ar", "br", "us", "ca", "es"], goals: ["cercano", "viaje", "estudios", "negocio", "futuro"],
+  who: ["kid", "teen", "adult"], months: [3, 6, 12, 24, 36, 60, 120] };
+
+async function routeStatus(request, env, account) {
+  if (!towerOpen(request)) return null;
+  await creditReady(env.RESEARCH_DB);
+  const { results } = await env.RESEARCH_DB.prepare("SELECT details AS code, created_at AS at FROM research_credit_orders WHERE account = ?1 AND item = 'ruta' ORDER BY created_at DESC, id LIMIT 60").bind(account).all();
+  return { credits: routeOrder.credits, orders: results };
+}
+
+async function routeBuy(request, env, user, data, now = Date.now()) {
+  if (!towerOpen(request)) return researchReply(404, { error: "closed" });
+  if (data.adult !== true) return researchReply(403, { error: "adult" });
+  const { country, goal, who, months } = data;
+  if (!routeOrder.countries.includes(country) || !routeOrder.goals.includes(goal) || !routeOrder.who.includes(who) || !routeOrder.months.includes(months)) return researchReply(422, { error: "choice" });
+  const db = env.RESEARCH_DB, code = [country, goal, who, months].join("."), id = "ruta:" + user.id + ":" + code;
+  await creditReady(db);
+  const [spent] = await db.batch([
+    creditSpendStatement(db, { account: user.id, item: "ruta", cost: routeOrder.credits, id, ref: id, now }),
+    db.prepare(`INSERT OR IGNORE INTO research_credit_orders (id, account, email, item, credits, details, status, created_at, updated_at)
+      SELECT ?1, ?2, ?3, 'ruta', ?4, ?5, 'delivered', ?6, ?6 WHERE EXISTS (SELECT 1 FROM research_credit_ledger WHERE id = ?1)`)
+      .bind(id, user.id, user.email, routeOrder.credits, code, now),
+  ]);
+  if (spent.meta.changes) return researchReply(200, { code, charged: routeOrder.credits });
+  const mine = await db.prepare("SELECT 1 AS yes FROM research_credit_orders WHERE id = ?1").bind(id).first();
+  return mine ? researchReply(200, { code, charged: 0 }) : researchReply(402, { error: "credits" });
+}

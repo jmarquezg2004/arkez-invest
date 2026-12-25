@@ -572,6 +572,35 @@ test("premio de la torre: solo adultos con cuenta, una vez al mes, con tiempo m�
   assert.equal((await claim({ pass: mine }))[0], 200); now += 30 * 60_000; assert.deepEqual(await claim({ pass: mine }), [409, { error: "pass" }]);
 });
 
+test("ruta educativa: 30 créditos una sola vez, solo adultos con cuenta, en homologación, y si falla no se cobra", async () => {
+  const h = setup(), { env, researchAccount, sql } = h; await login(h); const site = "https://trabajo.arkez-invest-staging.pages.dev", pick = { country: "co", goal: "viaje", who: "kid", months: 24 };
+  const call = async (body, { at = site, signed = true } = {}) => { const r = await researchAccount(new Request(at + "/api/research/cuenta", { method: "POST", headers: { Origin: at, "Content-Type": "application/json", ...(signed && { Cookie: cookie }) }, body: JSON.stringify({ action: "route-buy", adult: true, ...body }) }), env); return [r.status, await r.json()]; };
+  const read = async (at = site) => (await researchAccount(new Request(at + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
+  assert.equal((await read(origin)).route, undefined); assert.deepEqual(await call(pick, { at: origin }), [404, { error: "closed" }]); assert.equal((await call(pick, { signed: false }))[0], 401);
+  assert.deepEqual(await call({ ...pick, adult: false }), [403, { error: "adult" }]);
+  for (const bad of [{ country: "xx" }, { goal: "otro" }, { who: "todos" }, { months: 7 }, { months: "24" }, { country: ["co"] }]) assert.deepEqual(await call({ ...pick, ...bad }), [422, { error: "choice" }]);
+  // Con los 20 gratis no alcanza: ni cobro ni pedido.
+  assert.deepEqual(await call(pick), [402, { error: "credits" }]); let me = await read(); assert.equal(me.wallet.available, 20); assert.deepEqual(me.route, { credits: 30, orders: [] });
+  sql.prepare("INSERT INTO research_payments VALUES ('in_b', (SELECT account FROM research_leads LIMIT 1), 'basico', ?)").run(Date.now()); assert.equal((await read()).wallet.available, 220);
+  // Si el pedido no se puede guardar, el cobro tampoco queda.
+  sql.exec("CREATE TRIGGER roto BEFORE INSERT ON research_credit_orders BEGIN SELECT RAISE(ABORT, 'falla'); END"); await assert.rejects(call(pick)); sql.exec("DROP TRIGGER roto"); assert.equal((await read()).wallet.available, 220);
+  assert.deepEqual(await call(pick), [200, { code: "co.viaje.kid.24", charged: 30 }]); assert.deepEqual(await call(pick), [200, { code: "co.viaje.kid.24", charged: 0 }]);
+  me = await read(); assert.equal(me.wallet.available, 190); assert.deepEqual(me.route.orders.map((o) => o.code), ["co.viaje.kid.24"]); assert.equal(me.wallet.movements[0].item, "ruta");
+  assert.deepEqual(await call({ ...pick, months: 36 }), [200, { code: "co.viaje.kid.36", charged: 30 }]); assert.equal((await read()).wallet.available, 160);
+});
+
+test("ruta educativa: el servidor ofrece lo mismo que la página, y toda combinación da un calendario con fuentes", async () => {
+  const server = readFileSync(new URL("../scripts/research-credits.mjs", import.meta.url), "utf8"), path = "../app/prototipos/arkez-integrado/", data = await import(path + "family-routes-data.ts"), plan = await import(path + "family-route-plan.ts");
+  const sold = vm.runInNewContext("(" + server.match(/const routeOrder = (\{[\s\S]*?\});/)[1] + ")"), list = (x) => [...x];
+  assert.equal(sold.credits, data.routeCredits); assert.deepEqual(list(sold.countries), data.countries.map((c) => c.id)); assert.deepEqual(list(sold.goals), Object.keys(data.goalPlans)); assert.deepEqual(list(sold.who), data.audiences.map((a) => a.id)); assert.deepEqual(list(sold.months), [...plan.routeMonths]);
+  for (const country of sold.countries) for (const goal of sold.goals) for (const who of sold.who) for (const months of sold.months) {
+    const choice = { country, goal, who, months }, code = plan.routeCode(choice), made = plan.routePlan(choice); assert.deepEqual(plan.readRouteCode(code), choice); assert.ok(made, code); assert.equal(made.stops[0].from, 1); assert.equal(made.stops.at(-1).from, months);
+    made.stops.forEach((s, i) => { assert.ok(s.from <= months && (!i || s.from >= made.stops[i - 1].from), code); if (s.step) { assert.ok(s.step.source.url.startsWith("https://") && s.step.source.date); assert.ok(data.guide[s.step.kind].risk <= plan.riskFor(months)); } });
+  }
+  for (const bad of ["", "co", "co.viaje.kid.7", "co.viaje.kid.24.x", "xx.viaje.kid.24", "co.toString.kid.24"]) assert.equal(plan.readRouteCode(bad), null, bad);
+  assert.equal(plan.perMonth(1000, 100, 12), 75); assert.equal(plan.perMonth(100, 200, 12), 0);
+});
+
 test("premio de la torre: la página muestra las mismas reglas que cobra el servidor", async () => {
   const server = readFileSync(new URL("../scripts/research-credits.mjs", import.meta.url), "utf8"), page = await import("../app/prototipos/arkez-integrado/tower-reward-data.ts");
   const rule = (name) => Number(server.match(new RegExp("towerReward = \\{[^}]*" + name + ": (\\d+)"))[1]);
