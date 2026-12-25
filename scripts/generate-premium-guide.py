@@ -4,6 +4,7 @@ Every figure in tables and charts is computed here, so the PDF can be rebuilt an
 Output: deployment/research/privado/guia-premium-arkez.pdf (outside the public export).
 """
 import io
+import json
 import math
 import os
 from datetime import datetime, timezone
@@ -533,6 +534,34 @@ def chapter(story, kicker, title, lead=None):
     if lead: story.append(P(lead, "lead"))
 
 
+
+# ---------- índices del mundo: descripción breve, proveedor oficial y un ETF de ejemplo ----------
+# Las cifras de nivel y variación salen de indices-data.json (la misma fuente de la página Índices del mundo).
+INDICES_DATA = json.loads((APP / "indices-data.json").read_text())
+INDEX_GUIDE = [  # (id, nombre, qué mide, cómo pondera, quién lo calcula, ETF o fondo de ejemplo)
+    ("spx", "S&P 500", "Unas 500 de las empresas más grandes de EE. UU.", "Tamaño", "S&P Dow Jones Indices", "SPY, IVV, VOO"),
+    ("dji", "Dow Jones", "30 compañías emblemáticas de EE. UU.", "Precio", "S&P Dow Jones Indices", "DIA"),
+    ("ndx", "Nasdaq 100", "Las 100 no financieras más grandes del Nasdaq", "Tamaño con tope", "Nasdaq", "QQQ"),
+    ("ndq", "Nasdaq Composite", "Todas las acciones del Nasdaq (más de 3.000)", "Tamaño", "Nasdaq", "ONEQ"),
+    ("rut", "Russell 2000", "2.000 empresas pequeñas de EE. UU.", "Tamaño", "FTSE Russell", "IWM"),
+    ("sx5e", "Euro Stoxx 50", "Las 50 más grandes de la zona euro", "Tamaño con tope", "STOXX", "FEZ; UCITS sobre el índice"),
+    ("dax", "DAX 40", "Las 40 más grandes de Fráncfort; incluye dividendos", "Tamaño con tope", "STOXX", "iShares Core DAX UCITS"),
+    ("ftse", "FTSE 100", "Las 100 más valiosas de Londres", "Tamaño", "FTSE Russell", "iShares Core FTSE 100 UCITS"),
+    ("cac", "CAC 40", "40 grandes empresas de París", "Tamaño con tope", "Euronext", "Amundi CAC 40 UCITS"),
+    ("ibex", "IBEX 35", "Las 35 más negociadas de España", "Tamaño", "BME", "Amundi IBEX 35 UCITS"),
+    ("nky", "Nikkei 225", "225 empresas grandes de Tokio", "Precio", "Nikkei", "NEXT FUNDS Nikkei 225 (1321)"),
+    ("hsi", "Hang Seng", "Las más grandes que cotizan en Hong Kong", "Tamaño con tope", "Hang Seng Indexes", "Tracker Fund of Hong Kong (2800)"),
+    ("sse", "SSE Composite", "Todas las acciones de Shanghái (más de 2.000)", "Tamaño", "Bolsa de Shanghái", "Sin ETF sencillo que lo copie directo"),
+    ("nifty", "Nifty 50", "50 empresas grandes de la bolsa nacional de India", "Tamaño", "NSE Indices", "Nippon India Nifty BeES"),
+    ("sensex", "BSE Sensex", "30 empresas grandes de la bolsa de Bombay", "Tamaño", "BSE", "Fondos en India sobre el Sensex"),
+    ("msci", "MSCI World", "Unas 1.300 empresas de 23 países desarrollados", "Tamaño", "MSCI", "URTH; UCITS sobre el MSCI World"),
+    ("colcap", "MSCI COLCAP", "Las más grandes y negociadas de Colombia (unas 20)", "Tamaño con tope", "MSCI", "iCOLCAP"),
+    ("bvsp", "Ibovespa", "Las más negociadas de la bolsa B3 de São Paulo", "Tamaño y negociación", "B3", "BOVA11"),
+    ("ipc", "S&P/BMV IPC", "Unas 35 de las más grandes de México", "Tamaño", "S&P Dow Jones Indices", "NAFTRAC"),
+]
+INDEX_CARD = {c["id"]: c for c in INDICES_DATA["indices"]}
+US_IN_WORLD = 0.70  # peso aproximado de EE. UU. en el MSCI World, según la ficha mensual de MSCI
+
 # ---------- content ----------
 def build():
     st = [Cover(), NextPageTemplate("page"), PageBreak(), PartMarker("Cómo usar esta guía")]
@@ -546,7 +575,7 @@ def build():
                   ["2. Cinco conceptos", "Interés compuesto, riesgo, liquidez, costos e inflación, con números", "60 min"],
                   ["3. El mapa", "24 instrumentos comparados por riesgo, liquidez y horizonte", "40 min"],
                   ["4. Cinco grandes inversionistas", "Buffett, Bogle, Graham, Lynch y Dalio: reglas, carteras y errores", "90 min"],
-                  ["5. Construye tu estrategia", "Carteras modelo educativas, núcleo y satélite, tu política escrita", "60 min"],
+                  ["5. Construye tu estrategia", "Carteras modelo educativas, núcleo y satélite, índices y ETF, tu política escrita", "85 min"],
                   ["6. Estrategias en práctica", "Aportes periódicos, rebalanceo, escaleras, ingresos y cripto paso a paso", "75 min"],
                   ["7. El método Arkez", "Fases de Weinstein, entradas antes de la tendencia, tamaño de posición y 12 reglas para no perder dinero", "120 min"],
                   ["8. Radar del inversionista", "Ciclo de tasas, rotación y liquidez, 13F, congresistas, insiders, resultados, lock-ups, vencimientos, dólares y 10 años de pruebas históricas", "150 min"],
@@ -776,7 +805,7 @@ def build():
     part_page(st, 5, "Construye tu estrategia", "Carteras modelo educativas para ver cómo se combinan los instrumentos, y la política escrita que convierte una idea en un plan.",
               "app/prototipos/arkez-integrado/visual-stories/escenas/fondos.webp",
               ["Siete carteras modelo en gráficos circulares.", "Núcleo y satélite: dos partes con reglas distintas.",
-               "Tu política de inversión en una página.", "Un caso completo con números: Isa."])
+               "Índices y ETF: de qué está hecho un fondo y cómo juntarlos sin repetir.", "Tu política de inversión en una página.", "Un caso completo con números: Isa."])
     chapter(st, "PARTE 5 · CAPÍTULO 1", "Siete carteras modelo, para estudiar",
             "Ilustrativas, no recomendaciones. Sirven para entender cómo cambia el riesgo según la mezcla. Adapta instrumentos a tu país y moneda.")
     models = [
@@ -802,7 +831,58 @@ def build():
                      "<b>Instrumentos permitidos y prohibidos:</b> qué sí y qué no vas a usar.", "<b>Aporte:</b> monto y día del mes.",
                      "<b>Rebalanceo:</b> cuándo y cómo.", "<b>Qué harás en una caída de 20 %:</b> escrito hoy, con la cabeza fría."])]
 
-    chapter(st, "PARTE 5 · CAPÍTULO 3", "Un caso completo: Isa")
+    chapter(st, "PARTE 5 · CAPÍTULO 3", "Índices: la materia prima de los ETF",
+            "Un ETF indexado no elige empresas: copia la lista de un índice. Antes de comprar un fondo, mira qué índice copia y qué hay dentro.")
+    rows = [["Índice", "Qué mide", "Pondera", "5 años*", "Ejemplo de fondo que lo copia"]]
+    for i, name, what, weight, _by, etf in INDEX_GUIDE:
+        rows.append([name, what, weight, pct(INDEX_CARD[i]["y5"] / 100, 0), etf])
+    st += [table(rows, [0.17, 0.33, 0.14, 0.09, 0.27], compact=True), Spacer(1, 4),
+           P(f"*Variación de precio en 5 años, en moneda local, al {INDICES_DATA['asOf'][8:10]}-{INDICES_DATA['asOf'][5:7]}-{INDICES_DATA['asOf'][:4]} "
+             "(Yahoo Finance; el COLCAP se mide con el ETF iCOLCAP). Sin dividendos, salvo el DAX, que los incluye. Los fondos son ejemplos para entender, "
+             "no recomendaciones: revisa su ficha oficial y si está disponible en tu país.", "small"),
+           Paragraph("Cómo copia un ETF a su índice", S["h2"]),
+           table([["Concepto", "Qué es", "Qué mirar en la ficha del fondo"],
+                  ["Réplica física", "El fondo compra las acciones del índice (todas o una muestra)", "Si es completa o por muestreo"],
+                  ["Réplica sintética", "Un contrato (swap) con un banco le entrega el resultado del índice", "Quién es la contraparte y qué garantías hay"],
+                  ["Costo anual (TER)", "Lo que el fondo cobra al año sobre tu saldo", "Compara fondos que copian el mismo índice"],
+                  ["Diferencia de seguimiento", "Cuánto se separa el fondo de su índice cada año", "Debe ser pequeña y estable"],
+                  ["Acumulación o distribución", "Reinvierte los dividendos o te los paga", "Cuál encaja con tu plan y tus impuestos"],
+                  ["Domicilio", "País donde está registrado el fondo (EE. UU., Irlanda, Luxemburgo...)", "Cambia la retención sobre dividendos y otros impuestos para no residentes"]],
+                 [0.22, 0.43, 0.35]),
+           Box([P("<b>Regla práctica.</b> Dos fondos que copian el mismo índice tienen casi la misma cartera. Entre ellos, decide por costo total, "
+                  "diferencia de seguimiento, domicilio y facilidad de compra desde tu país. El domicilio puede cambiar lo que pagas de impuestos: "
+                  "consúltalo con un asesor tributario de tu país.", "box")], fill=HexColor("#FFF3D6"), shadow=MUSTARD)]
+
+    chapter(st, "PARTE 5 · CAPÍTULO 4", "Cómo juntar índices sin repetir",
+            "Sumar fondos no siempre diversifica. Si dos índices comparten las mismas empresas, tienes la misma apuesta dos veces.")
+    combos = [  # (nombre, peso EE. UU., nota)
+        ("100 % MSCI World", US_IN_WORLD, "Mundo desarrollado en un fondo; sin emergentes"),
+        ("50 % MSCI World + 50 % S&P 500", .5 * US_IN_WORLD + .5, "Más EE. UU.: casi todo el MSCI World de EE. UU. ya está en el S&P 500"),
+        ("70 % S&P 500 + 30 % Nasdaq 100", 1.0, "Todo EE. UU. y doble dosis de las grandes tecnológicas"),
+        ("85 % MSCI World + 15 % emergentes", .85 * US_IN_WORLD, "Agrega China, India, Brasil y otros que el MSCI World no tiene"),
+        ("80 % MSCI World + 20 % COLCAP", .8 * US_IN_WORLD, "20 % en unas 20 empresas de un solo país, en pesos"),
+    ]
+    st += [art("scripts/guide-art/indices-balanza.webp", W, max_h=170), Spacer(1, 6),
+           P(f"En el MSCI World, EE. UU. pesa cerca del {pct(US_IN_WORLD, 0)} (ficha mensual de MSCI). Con ese dato se calcula cuánto EE. UU. "
+             "queda en cada mezcla. Son mezclas para estudiar, no carteras recomendadas:", "body"),
+           Bars([(n, u, pct(u, 0) + " en EE. UU.") for n, u, _ in combos], color=[TEAL, MAROON, MAROON, TEAL, MUSTARD], maxv=1, label_w=200, row_h=22),
+           Spacer(1, 6),
+           table([["Mezcla", "Lo que de verdad tienes"]] + [[n, note] for n, _, note in combos], [0.42, 0.58], compact=True), Spacer(1, 8)]
+    y5 = sorted(((INDEX_CARD[i]["y5"], n) for i, n, *_ in INDEX_GUIDE), reverse=True)
+    st += [Paragraph("El ganador cambia: no persigas el último", S["h2"]),
+           P(f"En los últimos 5 años el que más subió fue el {y5[0][1]} ({pct(y5[0][0] / 100, 0)}) y el que menos, el {y5[-1][1]} "
+             f"({pct(y5[-1][0] / 100, 0)}). Mirar solo el mejor de los últimos años lleva a comprar caro lo que ya subió. "
+             "Por eso las mezclas se definen por objetivo, moneda y riesgo, no por el ranking reciente.", "body"),
+           Box([P("<b>Cinco reglas para juntar índices</b>", "box"), *bullets([
+               "<b>Un núcleo amplio primero</b> (por ejemplo, un índice global o el S&P 500); lo demás es satélite con peso acotado.",
+               "<b>Revisa el solapamiento</b>: el Nasdaq 100 y el S&P 500 comparten casi todas sus empresas grandes.",
+               "<b>Mira la moneda</b>: un índice de tu país te da exposición a tu moneda; uno global, al dólar y otras.",
+               "<b>Pocas empresas, más riesgo</b>: el COLCAP o el Dow tienen 20 y 30; el MSCI World, unas 1.300.",
+               "<b>Escríbelo en tu política</b>: qué índice va en el núcleo, cuál en el satélite y con qué pesos."])], fill=PANEL, shadow=MAROON),
+           P("Fuentes: S&P Dow Jones Indices, Nasdaq, FTSE Russell, STOXX, Euronext, BME, Nikkei, Hang Seng Indexes, Bolsa de Shanghái, "
+             "NSE Indices, BSE, MSCI y B3 (metodología de cada índice); fichas de los emisores de ETF; precios de Yahoo Finance.", "small"), Spacer(1, 14)]
+
+    chapter(st, "PARTE 5 · CAPÍTULO 5", "Un caso completo: Isa")
     st += [P("<b>Situación.</b> 31 años, ingreso neto USD 2.000, gasto esencial USD 1.270, colchón de USD 3.000 (2,4 meses), sin deudas caras.", "body"),
            *bullets(["Le quedan USD 480 al mes. Primero completa el colchón a 6 meses (USD 7.620): unos 10 meses.",
                      "Después aporta USD 300 el día 5 de cada mes: 60 % ETF global, 30 % bonos o CDs, 10 % satélite.",

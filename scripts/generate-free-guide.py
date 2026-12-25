@@ -236,6 +236,25 @@ def build():
            P(f"La caída supuesta ({pct(LOSS / TOTAL, 0)}) supera lo que Isa acepta ({pct(ACCEPT, 0)}). Si llegara, probablemente vendería en "
              "el peor momento. La solución no es adivinar el mercado: es bajar el peso de lo más volátil hasta que la caída sea soportable.", "body")]
 
+    # ---- Bonus: los índices del mundo
+    st += [G.PartMarker("Los índices del mundo"), NextPageTemplate("page"), PageBreak(), P("BONUS · PARA ENTENDER LAS NOTICIAS", "kicker"),
+           Paragraph("Los índices del mundo, de un vistazo", S["h1"]),
+           P("Cuando dicen «la bolsa subió», casi siempre hablan de un índice: una canasta de empresas que se resume en un número. "
+             "Estos son los 19 que más vas a escuchar.", "lead"),
+           art(f"{ARTDIR}/free-indices.webp", W, max_h=105), Spacer(1, 6)]
+    rows = [["Índice", "Qué mide", "Quién lo calcula"]]
+    for _i, name, what, _w, by, _etf in G.INDEX_GUIDE:
+        rows.append([name, what, by])
+    st += [table(rows, [.22, .52, .26], compact=True), Spacer(1, 8),
+           Box([P("<b>Tres claves para leerlos.</b>", "box"), *bullets([
+               "<b>No compares puntos entre índices</b>: cada uno empezó en un número distinto. Compara porcentajes.",
+               "<b>Mira cómo pondera</b>: la mayoría da más peso a las empresas más grandes; el Dow y el Nikkei, a las de precio más alto.",
+               "<b>Un índice no se compra directo</b>: se sigue con un fondo o ETF que copia su lista. Antes, revisa qué índice copia y cuánto cobra."])],
+               fill=PANEL, shadow=MUSTARD),
+           P("Fuentes: la página oficial de cada proveedor (S&P Dow Jones Indices, Nasdaq, FTSE Russell, STOXX, Euronext, BME, Nikkei, "
+             "Hang Seng Indexes, Bolsa de Shanghái, NSE Indices, BSE, MSCI y B3). Fichas, cifras y una Visual Story por índice en "
+             f"{SITE.split('//')[-1]}/explore/indices/.", "small")]
+
     # ---- Señales de alerta
     st += [G.PartMarker("Señales de alerta"), NextPageTemplate("page"), PageBreak(), P("ANTES DE FIRMAR", "kicker"),
            Paragraph("Siete señales para alejarte", S["h1"]), Spacer(1, 4),
@@ -286,6 +305,7 @@ def build():
                   ["Domingo", "Llena la hoja de decisión con un producto que estés mirando", "30 min"]], [.18, .64, .18]),
            Spacer(1, 14),
            Paragraph("Fuentes: Investor.gov (interés compuesto, fraudes y esquemas Ponzi), FINRA (riesgo de concentración), "
+                     "proveedores oficiales de cada índice (bonus de índices), "
                      "SEC y FINRA BrokerCheck (registro de intermediarios en EE. UU.), FDIC (seguro de depósitos). " + NOTICE,
                      ParagraphStyle("fn", parent=S["small"], textColor=HexColor("#D6E4E4")))]
     return st
