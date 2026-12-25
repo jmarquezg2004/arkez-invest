@@ -1,6 +1,6 @@
 import { Hero } from "./learn";
 import { Brujula } from "./brujula-client";
-import { IndexCards, IndexFeature, IndexStory } from "./indices-client";
+import { IndexCards, IndexComics, IndexFeature, IndexStory } from "./indices-client";
 import { brujulaRoute, indicesRoute, learnHref } from "./routes";
 import { base } from "./routes";
 import stormArt from "./illustrations/tormenta.webp";
@@ -34,7 +34,7 @@ export function IndicesPage() {
   return <main className="lx bj-page">
     <Hero kicker="Explora · Índices del mundo" title={<>¿Qué es un <em>índice</em> y cuáles mueven el mundo?</>} image={basketArt}
       lead="Cuando dicen que «la bolsa subió», casi siempre hablan de un índice. Aquí te explicamos qué es en tres viñetas y te mostramos los principales del mundo, del MSCI World al COLCAP.">
-      <div className="lx-hero-actions"><a className="lx-btn" href="#indices">Ver los índices</a><a className="lx-btn lx-btn-ghost" href={base + brujulaRoute}>Brújula histórica</a></div>
+      <div className="lx-hero-actions"><a className="lx-btn" href="#indices">Ver los índices</a><a className="lx-btn lx-btn-ghost" href="#historias">Historias por índice</a><a className="lx-btn lx-btn-ghost" href={base + brujulaRoute}>Brújula histórica</a></div>
     </Hero>
     <section className="lx-band lx-band-teal ix-feature-band" id="msci-world"><div className="container-shell"><IndexFeature /></div></section>
     <section className="lx-band" id="que-es"><div className="container-shell">
@@ -47,6 +47,12 @@ export function IndicesPage() {
       <h2>19 índices para seguir el mercado</h2>
       <p className="lx-sub">Estados Unidos, Europa, Asia y América Latina, cada uno con el enlace a quien lo calcula. Seis de ellos también están en la <a href={base + brujulaRoute}>Brújula histórica</a>, para ver qué hicieron después de guerras, elecciones o pandemias.</p>
       <IndexCards />
+    </div></section>
+    <section className="lx-band" id="historias"><div className="container-shell">
+      <p className="lx-kicker">Visual Stories · un índice, cuatro viñetas</p>
+      <h2>La historia de cada índice</h2>
+      <p className="lx-sub">Qué empresas tiene, cómo pesan, qué lo mueve y cómo se sigue con un fondo. Elige uno.</p>
+      <IndexComics />
     </div></section>
   </main>;
 }

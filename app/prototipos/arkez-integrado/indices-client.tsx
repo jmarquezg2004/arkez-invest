@@ -1,7 +1,30 @@
 "use client";
 
 import raw from "./indices-data.json";
+import { useState } from "react";
+import { ArrowUpRight, Check, Lightbulb } from "lucide-react";
+import type { StaticImageData } from "next/image";
 import { useLanguage } from "./language";
+import { indexStories } from "./visual-stories/index-stories";
+import art_spx from "./visual-stories/indices/spx.webp";
+import art_dji from "./visual-stories/indices/dji.webp";
+import art_ndx from "./visual-stories/indices/ndx.webp";
+import art_ndq from "./visual-stories/indices/ndq.webp";
+import art_rut from "./visual-stories/indices/rut.webp";
+import art_sx5e from "./visual-stories/indices/sx5e.webp";
+import art_dax from "./visual-stories/indices/dax.webp";
+import art_ftse from "./visual-stories/indices/ftse.webp";
+import art_cac from "./visual-stories/indices/cac.webp";
+import art_ibex from "./visual-stories/indices/ibex.webp";
+import art_nky from "./visual-stories/indices/nky.webp";
+import art_hsi from "./visual-stories/indices/hsi.webp";
+import art_sse from "./visual-stories/indices/sse.webp";
+import art_nifty from "./visual-stories/indices/nifty.webp";
+import art_sensex from "./visual-stories/indices/sensex.webp";
+import art_msci from "./visual-stories/indices/msci.webp";
+import art_colcap from "./visual-stories/indices/colcap.webp";
+import art_bvsp from "./visual-stories/indices/bvsp.webp";
+import art_ipc from "./visual-stories/indices/ipc.webp";
 
 // Fichas de los principales índices del mundo y la Visual Story corta "¿Qué es un índice?".
 type Card = { id: string; region: string; name: string; date: string; level: number; day: number; y1: number; y5: number; spark: number[] };
@@ -99,4 +122,35 @@ export function IndexCards() {
       <a className="ix-source" href={f.url} target="_blank" rel="noreferrer">{t("Fuente oficial", "Official source")}: {f.by}</a>
     </article>; })}</div></section>)}
   <p className="bj-fine">{t(`Puntos en moneda local al ${date(data.asOf)} (el último cierre de cada bolsa). Los puntos no se comparan entre índices porque cada uno empezó en un número distinto: se comparan los porcentajes. El COLCAP a 1 y 5 años se mide con el ETF iCOLCAP. Precios: Yahoo Finance; descripción de cada índice: su proveedor oficial. Educativo, no es una recomendación.`, `Points in local currency as of ${date(data.asOf)} (each exchange's latest close). Points can't be compared across indices because each started at a different number: compare the percentages. COLCAP 1- and 5-year change measured with the iCOLCAP ETF. Prices: Yahoo Finance; index descriptions: each official provider. Educational, not a recommendation.`)}</p></>;
+}
+
+const comicArt: Record<string, StaticImageData> = { spx: art_spx, dji: art_dji, ndx: art_ndx, ndq: art_ndq, rut: art_rut, sx5e: art_sx5e, dax: art_dax, ftse: art_ftse, cac: art_cac, ibex: art_ibex, nky: art_nky, hsi: art_hsi, sse: art_sse, nifty: art_nifty, sensex: art_sensex, msci: art_msci, colcap: art_colcap, bvsp: art_bvsp, ipc: art_ipc };
+
+// Una Visual Story de cuatro viñetas por índice, con selector por región.
+export function IndexComics() {
+  const { en, t } = useT();
+  const [id, setId] = useState("msci");
+  const story = indexStories.find((s) => s.id === id)!, copy = en ? story.en : story.es, art = comicArt[id];
+  return <div className="ix-comics">
+    <div className="ix-comic-picker" role="group" aria-label={t("Elige un índice", "Choose an index")}>
+      {regions.map(([r, es, english]) => <div key={r}><span>{en ? english : es}</span>
+        <div className="rx-tabs">{data.indices.filter((c) => c.region === r).map((c) => <button key={c.id} type="button" aria-pressed={c.id === id} onClick={() => setId(c.id)}>{c.name}</button>)}</div></div>)}
+    </div>
+    <figure className="avs avs-company-comic" data-panels="4" aria-label={copy.title} data-arkez-localized>
+      <header><div className="avs-company-masthead"><img src="/brand/logo.webp" width={340} height={123} alt="Arkez Invest" /><span>Visual Stories</span></div>
+        <h3><span>{story.name}</span> {copy.title}</h3></header>
+      <ol className="avs-panels" aria-label={t("Historia en cuatro viñetas", "Four-panel story")}>
+        {copy.captions.map((caption, i) => <li key={i} data-panel={i + 1}>
+          <div className="avs-art"><img src={art.src} width={art.width} height={art.height} alt="" loading="lazy" decoding="async" />
+            <span className="avs-dialogue">{copy.prompts[i]}</span><span className="avs-panel-number" aria-hidden="true">{i + 1}</span></div>
+          <div className="avs-company-caption"><p>{caption}</p>
+            {i === 3 && <div className="avs-company-watch"><strong>{t("Claves a vigilar", "What to watch")}</strong>
+              <ul role="list">{copy.watch.map((w) => <li key={w}><Check size={14} aria-hidden="true" />{w}</li>)}</ul></div>}</div>
+        </li>)}
+      </ol>
+      <figcaption><p><Lightbulb size={24} aria-hidden="true" />{copy.takeaway}</p>
+        <a href={story.source} target="_blank" rel="noopener noreferrer">{t("Fuente oficial del índice", "Official index source")} <ArrowUpRight size={15} aria-hidden="true" /></a></figcaption>
+    </figure>
+    <p className="bj-fine">{t("Los ETF y fondos se nombran como ejemplos para entender cómo se sigue un índice, no como recomendación. Revisa siempre la ficha oficial del fondo, su costo anual (TER) y si está disponible en tu país.", "ETFs and funds are named as examples of how an index is followed, not as recommendations. Always check the fund's official factsheet, its yearly cost (TER) and whether it's available in your country.")}</p>
+  </div>;
 }
