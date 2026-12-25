@@ -142,18 +142,18 @@
 .rm-tabs button[aria-pressed=true] { background:var(--rm-gold); color:#14110f; border-color:var(--rm-gold); }
 .rm-card { background:#fbf4e6; color:#14110f; padding:1.2rem; border:2px solid #14110f; box-shadow:6px 6px 0 #7a2232; }
 .rm-card h3 { margin:0 0 .8rem; font-size:1.6rem; color:#14110f; }
-.rm-card dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin:0 0 1rem; }
+.rm-card dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; margin:0 0 1rem; }
 .rm-card dt { font-size:.75rem; color:#5c534b; }
 .rm-card dd { margin:.15rem 0 0; font:800 1.15rem/1.1 inherit; color:#14110f; }
 .rm-card dd[data-neg] { color:#7a2232; }
 .rm-route { display:grid; gap:.3rem; font-weight:700; font-size:.9rem; margin-bottom:.8rem; }
-.rm-route select { padding:.55rem; border:2px solid #14110f; background:#fff; font:inherit; }
+.rm-route select { padding:.55rem; border:2px solid #14110f; background:#fff; font:inherit; width:100%; min-width:0; }
 .rm-loss { margin:0 0 .6rem; line-height:1.45; }
 .rm-loss strong { display:block; font-size:clamp(1.8rem,3vw,2.4rem); color:#7a2232; line-height:1.05; }
 .rm-save { margin:0 0 .9rem; padding:.6rem .75rem; background:#e3f0ee; border-left:4px solid #1f6f73; font-size:.92rem; }
 .rm-cta { font-weight:800; color:#14110f; border-bottom:2px solid #c48a1c; text-decoration:none; }
 .rm-source { margin:1.2rem 0 0; font-size:.8rem; color:#9fb3c8; max-width:100ch; }
-@media (max-width:820px) { .rm-body { grid-template-columns:1fr; } }
+@media (max-width:820px) { .rm-body { grid-template-columns:minmax(0,1fr); } }
 @media (prefers-reduced-motion:reduce) { .rm-dot { display:none; } .rm-flow path { stroke-opacity:.5; } }
 /* Cinta de contexto */
 .ctx { display:flex; align-items:stretch; background:#0d1b2a; color:#fbf4e6; border-bottom:3px solid #e9be6b; font-size:.88rem; overflow:hidden; }
@@ -240,3 +240,5 @@
 .dr-note { margin:.6rem 0 0; font-size:.8rem; color:#9fb3c8; }
 @media (max-width:860px) { .dr { grid-template-columns:1fr; grid-template-areas:"map" "legend" "board"; } .dr-map { max-width:none; } .dr-dot text { font-size:30px; } }
 @media (prefers-reduced-motion:reduce) { .dr-ring, .dr-blink .dr-core { animation:none; } }
+.rm-ytd dd small { margin-left:.35rem; font-size:.78em; color:#1f6f50; font-weight:700; }
+.rm-ytd dd small[data-neg] { color:#7a2232; }
