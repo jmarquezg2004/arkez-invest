@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { avatars, badges, floors, levelNames, pointsFor, studies, topStars, type Text } from "./family-tower-data";
+import { avatars, badges, floors, levelNames, perfect, pointsFor, studies, topStars, type Text } from "./family-tower-data";
 import { bestOf, pointsOf, rankOf, starsTotal, wealthOf, weakest, type Mark, type Tower } from "./family-tower-logic";
 import { learnHref } from "./routes";
 
@@ -26,6 +26,8 @@ export function Finale({ game, ranking, counts, sample, t, face }: { game: Tower
     <ul className="tw-records">{game.players.map((p) => { const points = pointsOf(p), rank = rankOf(p), best = bestOf(p); return <li key={p.avatar}>
       <p className="tw-record-who">{face(p.avatar)} <b>{nameOf(p.avatar)}</b> <span>{rank.icon} {t(rank.name)}</span></p>
       <p className="tw-record-total"><b>{n(points.total)}</b> {t(T("puntos", "points"))}</p>
+      <p className="tw-of"><i style={{ width: `${Math.min(100, points.total / perfect[game.mode] * 100)}%` }} /></p>
+      <p className="tw-fine">{t(T(`Una torre casi perfecta en este nivel ronda los ${n(perfect[game.mode])} puntos.`, `A nearly perfect tower at this level is around ${n(perfect[game.mode])} points.`))}</p>
       <dl>
         <dt>💰 {t(T("Dinero ganado en los retos", "Money earned in challenges"))}: ${n(p.won)} × {pointsFor.money}</dt><dd>{n(points.money)}</dd>
         <dt>⭐ {t(T("Estrellas", "Stars"))}: {starsTotal(p)} {t(T("de", "of"))} {topStars} × {pointsFor.star}</dt><dd>{n(points.stars)}</dd>

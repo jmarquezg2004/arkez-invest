@@ -31,10 +31,9 @@ export const purseGoal = 30;
 export const marketPlan: readonly Challenge[] = [
   { kind: "carts", name: T("Carrera de carritos", "Cart dash"), how: T("Llena tu lista: los productos te esperan en el pasillo. Esquiva los antojos y salta las cajas.", "Fill your list: grab each item in the aisle. Dodge the cravings and jump the boxes."),
     prize: T("Producto de la lista: +$2 · Moneda: +$1", "Item on the list: +$2 · Coin: +$1"), loss: T("Antojo: −$3 · Producto que falte: −$2 · Caja: −$1", "Craving: −$3 · Missing item: −$2 · Box: −$1"), keys: [[sides, go], ["▲", T("Salta", "Jump")]] },
-  { kind: "climb", name: T("Montaña de precios", "Price mountain"), how: T("Mira los dos precios y salta al más bajo. Tienes 4 segundos en cada escalón.", "Look at both prices and jump to the lower one. You have 4 seconds on each step."),
-    teens: T("Mira los dos precios y salta al más bajo. Tienes 3 segundos en cada escalón.", "Look at both prices and jump to the lower one. You have 3 seconds on each step."),
-    adults: T("Salta a la oferta más barata por unidad: divide el precio entre las unidades. Tienes 6 segundos en cada escalón.", "Jump to the offer with the lowest price per unit: divide the price by the units. You have 6 seconds on each step."),
-    prize: T("Precio más bajo: + lo que ahorras", "Lower price: + what you save"), loss: T("Precio más alto: − lo que pagas de más", "Higher price: − what you overpay"), keys: [["◀", T("Salta a la izquierda", "Jump left")], ["▶", T("Salta a la derecha", "Jump right")]] },
+  { kind: "climb", name: T("Montaña de precios", "Price mountain"), how: T("Mira los dos precios y salta al más bajo. Tienes 2 segundos por escalón: si se acaban, pagas el caro.", "Look at both prices and jump to the lower one. You have 2 seconds per step: if time runs out, you pay the higher price."),
+    adults: T("Salta a la oferta más barata por unidad: divide el precio entre las unidades. Tienes 2 segundos por escalón: si se acaban, pagas el caro.", "Jump to the offer with the lowest price per unit: divide the price by the units. You have 2 seconds per step: if time runs out, you pay the higher price."),
+    prize: T("Precio más bajo: + lo que ahorras", "Lower price: + what you save"), loss: T("Precio más alto o tiempo agotado: − lo que pagas de más", "Higher price or time out: − what you overpay"), keys: [["◀", T("Salta a la izquierda", "Jump left")], ["▶", T("Salta a la derecha", "Jump right")]] },
   { kind: "magic", name: T("Magia de precios", "Price magic"), how: T("Mira cuál de las tres cajas cuesta menos. Síguela con los ojos mientras se mueven y ábrela.", "See which of the three boxes costs the least. Keep your eyes on it while they move, then open it."),
     adults: T("Calcula cuál cuesta menos después del descuento. Síguela con los ojos mientras se mueven y ábrela.", "Work out which one costs the least after the discount. Keep your eyes on it while they move, then open it."),
     prize: T("Abrir la más barata: +$6", "Open the cheapest: +$6"), loss: T("Abrir otra caja: −$3", "Open another box: −$3"), keys: [[sides, T("Escoge una caja", "Choose a box")], ["▲", T("Ábrela", "Open it")]] },
@@ -82,7 +81,9 @@ export const gardenStart = 40, gardenGoal = 85;
 export const gardenPlan: readonly Challenge[] = [
   { kind: "water", name: T("Riego constante", "Steady watering"), how: T("Cada árbol es un ahorro. Párate frente al que tenga sed y oprime ▼ para regarlo. Poquito y seguido: así crece y da frutos.", "Each tree is savings. Stand in front of a thirsty one and press ▼ to water it. A little, often: that's how it grows and bears fruit."),
     prize: T("Cada cosecha de un árbol grande: +$2", "Each harvest from a full-grown tree: +$2"), loss: T("Árbol que se seca: −$1", "Tree that dries out: −$1"), keys: [[sides, T("Cambia de árbol", "Change tree")], ["▼", T("Riega", "Water")]] },
-  { kind: "bridge", name: T("Puente a la meta", "Bridge to the goal"), how: T("Escoge con ◀ ▶ cuánto ahorrar cada mes. Con ▼ pones un tablón por mes: el puente debe llegar justo a la meta.", "Use ◀ ▶ to choose how much to save each month. Press ▼ to lay one plank per month: the bridge must reach the goal exactly."),
+  { kind: "bridge", name: T("Puente a la meta", "Bridge to the goal"), how: T("Tu meta está al otro lado. Cada mes de ahorro es un tablón. Con ◀ ▶ cambias cuánto guardas al mes: cuando los tablones lleguen justo a la meta, oprime ▼ y cruza.", "Your goal is on the other side. Each month of saving is one plank. Use ◀ ▶ to change how much you save a month: when the planks just reach the goal, press ▼ and cross."),
+    teens: T("Tu meta está al otro lado y cada mes de ahorro es un tablón. Divide el precio entre los meses, pon esa cifra con ◀ ▶ y oprime ▼ para cruzar.", "Your goal is on the other side and each month of saving is one plank. Divide the price by the months, set that amount with ◀ ▶ and press ▼ to cross."),
+    adults: T("Tu meta está al otro lado y cada mes de ahorro es un tablón. Divide el precio entre los meses, pon esa cifra con ◀ ▶ y oprime ▼ para cruzar.", "Your goal is on the other side and each month of saving is one plank. Divide the price by the months, set that amount with ◀ ▶ and press ▼ to cross."),
     prize: T("Llegar justo: +$6 · Llegar con de sobra: +$3", "Exact: +$6 · Reaching it with extra: +$3"), loss: T("Quedarte corto: −$2", "Falling short: −$2"), keys: [[sides, T("Menos o más al mes", "Less or more a month")], ["▼", T("Pon el puente", "Lay the bridge")]] },
   { kind: "field", name: T("Cosecha y siembra", "Harvest and replant"), how: T("Maneja el tractor y acércate a los árboles para cosechar. Con cada semilla, siembra un hueco: así cada vez cosechas más. Esquiva a la cabra Antojo.", "Drive the tractor up to the trees to harvest. Use each seed to plant an empty plot: you'll harvest more each time. Dodge Craving the goat."),
     prize: T("Cada fruto: +$1 · 3 frutos: una semilla", "Each fruit: +$1 · 3 fruits: one seed"), loss: T("Chocar con la cabra Antojo: −$2", "Bumping into Craving the goat: −$2"), keys: [["◀ ▶ ▲ ▼", T("Maneja el tractor", "Drive the tractor")]] },
@@ -172,7 +173,7 @@ export const tricks: readonly Item[] = [
 export const saleTrap: Item = { id: "barato", name: T("El más barato", "The cheapest"), why: T("Antes de pagar, compara: el mismo producto puede costar mucho menos al lado.", "Compare before you pay: the same product may cost much less right next to it.") };
 /** Rótulos de la montaña de precios y de la magia. */
 export const priceWords: readonly { id: string; name: Text }[] = [
-  { id: "ahorras", name: T("¡Ahorras!", "You save!") }, { id: "caro", name: T("Era el más caro", "That one cost more") }, { id: "este", name: T("¡Este cuesta menos!", "This one costs less!") }, { id: "tapa", name: T("▼ ¡Tapa!", "▼ Cap it!") }, { id: "rotabotella", name: T("Rota", "Broken") },
+  { id: "ahorras", name: T("¡Ahorras!", "You save!") }, { id: "caro", name: T("Era el más caro", "That one cost more") }, { id: "sintiempo", name: T("¡Tiempo! Pagaste el caro", "Time's up! You paid more") }, { id: "este", name: T("¡Este cuesta menos!", "This one costs less!") }, { id: "tapa", name: T("▼ ¡Tapa!", "▼ Cap it!") }, { id: "rotabotella", name: T("Rota", "Broken") },
 ];
 /** Errores del taller que no son un objeto con nombre. */
 export const slips: readonly Item[] = [
@@ -260,7 +261,7 @@ export const weeds: readonly Item[] = [
 /** Rótulos de la huerta. */
 export const gardenWords: readonly { id: string; name: Text }[] = [
   { id: "riega", name: T("▼ ¡Riega!", "▼ Water it!") }, { id: "izquierda", name: T("◀ Ese tiene sed", "◀ That one is thirsty") }, { id: "derecha", name: T("▶ Ese tiene sed", "▶ That one is thirsty") }, { id: "bienregado", name: T("¡Todos con agua!", "All watered!") }, { id: "creceelarbol", name: T("¡Creció!", "It grew!") }, { id: "seseco", name: T("Se secó", "It dried out") },
-  { id: "divide", name: T("Divide la meta entre los meses", "Divide the goal by the months") }, { id: "aporta", name: T("▶ Ahorra más al mes", "▶ Save more a month") }, { id: "pon", name: T("▼ ¡Pon el puente!", "▼ Lay the bridge!") }, { id: "almes", name: T("al mes", "a month") }, { id: "meses", name: T("meses", "months") }, { id: "justo", name: T("¡Justo a la meta!", "Right on goal!") }, { id: "sobro", name: T("¡Llegaste y te sobró!", "You made it, with extra!") }, { id: "falto", name: T("Faltó ahorro", "Not enough saved") },
+  { id: "aporta", name: T("▶ Te faltan", "▶ You need") }, { id: "quita", name: T("◀ Te pasas por", "◀ Too much by") }, { id: "pon", name: T("¡Justo! Oprime ▼", "Exact! Press ▼") }, { id: "meses", name: T("meses", "months") }, { id: "justo", name: T("¡Justo a la meta!", "Right on goal!") }, { id: "sobro", name: T("¡Llegaste y te sobró!", "You made it, with extra!") }, { id: "falto", name: T("Faltó ahorro", "Not enough saved") },
   { id: "siembra", name: T("Semilla lista: busca un hueco", "Seed ready: find an empty plot") }, { id: "cosecha", name: T("Cosecha los frutos", "Pick the fruit") }, { id: "sembraste", name: T("¡Sembraste!", "Planted!") }, { id: "antojo", name: T("¡La cabra Antojo!", "Craving the goat!") },
 ];
 
@@ -325,6 +326,10 @@ export const floors: readonly { id: string; name: Text; ready?: boolean }[] = [
 /** Cómo se cuentan los puntos: se explica en pantalla con estas mismas cifras. */
 export const pointsFor = { money: 10, star: 100, ride: 10 };
 export const topStars = 54;
+/** Lo que paga a cada jugador el ascensor de la fiesta: fijo, algo más que un viaje normal en tren. */
+export const liftPay = 40;
+/** Puntos de una torre casi perfecta en cada nivel: 54 estrellas, los 18 retos muy bien jugados y los 5 viajes. Se mide jugando con los jugadores automáticos de las pruebas. */
+export const perfect: Record<Mode, number> = { kids: 13500, teens: 14000, adults: 14000 };
 export const ranks: readonly { from: number; icon: string; name: Text }[] = [
   { from: 0, icon: "🧱", name: T("Aprendiz de la torre", "Tower apprentice") },
   { from: 16, icon: "🔨", name: T("Constructor del ahorro", "Savings builder") },

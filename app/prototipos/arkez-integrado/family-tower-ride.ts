@@ -17,6 +17,11 @@ export const loopSize = 3;
 export const parkTime = 2.6;
 
 /** En la vía: filas de tres para escoger una, barreras para saltar y dos oportunidades de volar, con segundo y medio entre filas. */
+/** Cambia dos monedas por la llave: una al principio y otra pasada la mitad. */
+function hide(list: RideItem[], length: number, fits: (i: RideItem) => boolean) {
+  const spots = list.filter((i) => i.kind === "coin" && fits(i));
+  for (const [from, to] of [[0.08, 0.45], [0.5, 0.92]]) { const at = spots.find((i) => i.kind === "coin" && i.s > length * from && i.s < length * to); if (at) at.kind = "key"; }
+}
 export function layItems(rail: Rail, rng: () => number, key = false): RideItem[] {
   const list: RideItem[] = [], { length } = rail, greens = [0.2, 0.47].map((k) => k * length);
   let last = 0;
@@ -33,8 +38,8 @@ export function layItems(rail: Rail, rng: () => number, key = false): RideItem[]
     for (let i = 0; i < 3; i++) list.push({ s: s + (i - 1) * 1.5, lane: coin, high: 0, kind: "coin" });
     list.push({ s, lane: flip ? a : b, high: 0, kind: "ice" }, { s, lane: flip ? b : a, high: 0, kind: "game" });
   }
-  // Comodín: flota sobre una barrera, a media vía. Solo lo alcanza quien salta justo ahí.
-  if (key) { const spots = list.filter((i) => i.kind === "block" && i.s > length * 0.5 && i.s < length * 0.9); const at = spots[Math.floor(rng() * spots.length)]; if (at) list.push({ s: at.s, lane: at.lane, high: 1.7, kind: "key" }); }
+  // Comodín: va en el lugar de una moneda, en medio de su fila y sin saltar. Pasa dos veces, por si se escapa la primera.
+  if (key) hide(list, length, (i) => i.high === 0 && list.some((o) => o.kind === "coin" && o.lane === i.lane && o.s === i.s - 1.5) && list.some((o) => o.kind === "coin" && o.lane === i.lane && o.s === i.s + 1.5));
   return list;
 }
 /** En el aire: estelas de monedas que suben y bajan, aros de interés y artículos repartidos por el cielo. Aquí lane y high son metros; «out» dice hacia qué lado queda el cielo abierto. */
@@ -50,8 +55,8 @@ export function laySky(length: number, rng: () => number, out = 1, reach: (s: nu
     if (s < length - 66) { list.push({ s, lane: nx, high: ny, kind: "ring" }, { s: s + 17, lane: nx, high: ny * 0.6, kind: n % 2 ? "ice" : "game" }); s += 22; }
     x = nx; y = ny * 0.6;
   }
-  // Comodín: lejos de la estela de monedas, casi en el borde del cielo abierto. Hay que salirse del camino para tomarlo.
-  if (key) { const rings = list.filter((i) => i.kind === "ring" && i.s > length * 0.3), after = rings[Math.floor(rng() * rings.length)]; if (after) { const s = after.s + 9; list.push({ s, lane: out * reach(s) * 0.72, high: after.high > 0 ? -1.9 : 1.9, kind: "key" }); } }
+  // Comodín: en medio de la estela de monedas. Quien sigue el camino lo toma.
+  if (key) hide(list, length, (i) => list.filter((o) => o.kind === "coin" && Math.abs(o.s - i.s) < 7).length === 5);
   return list;
 }
 
@@ -137,7 +142,7 @@ export class Ride {
       if (!this.flight && Math.abs(item.high - this.y) > 1.1) continue;
       item.taken = true; this.log.push({ type: item.kind, s: item.s });
       if (item.kind === "coin") { mine.coins += 1; this.streak = Math.min(12, this.streak + 1); }
-      else if (item.kind === "key") mine.key = true;
+      else if (item.kind === "key") { mine.key = true; for (const other of this.items) if (other.kind === "key") other.taken = true; }
       else if (item.kind === "ring") { mine.coins += 3; this.streak = Math.min(12, this.streak + 3); this.stunt(); }
       else if (item.kind === "ice") { mine.treats += 1; this.turbo = 1.8; this.streak = 0; }
       else if (item.kind === "game") { mine.games += 1; this.shield = !this.flight; this.streak = 0; }

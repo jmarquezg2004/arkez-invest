@@ -349,3 +349,21 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw-prizes section { display:grid; gap:.4rem; padding-top:.8rem; border-top:2px solid var(--tw-sand); }
 .tw-prizes ul { display:grid; gap:.35rem; margin:0; padding:0; list-style:none; font-size:.95rem; }
 .tw-prizes li { display:flex; gap:.5rem; }
+/* Llave: siempre dorada y arriba en la tarjeta del reto. */
+.tw .tw-joker { margin-top:.35rem; display:grid; justify-items:center; gap:.45rem; max-width:27rem; padding:.7rem .9rem; color:var(--tw-ink); background:var(--tw-gold); border:3px solid var(--tw-ink); border-radius:1rem; }
+.tw .tw-joker p { margin:0; font-size:.92rem; line-height:1.3; text-align:center; }
+.tw .tw-keycard { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:.3rem .8rem; padding:.9rem; color:var(--tw-ink); background:var(--tw-gold); border:3px solid var(--tw-ink); border-radius:1rem; }
+.tw .tw-keycard > span { font-size:2.4rem; line-height:1; }
+.tw .tw-keycard p { margin:0; font-size:1.25rem; }
+.tw .tw-keycard ul { grid-column:1/-1; display:grid; gap:.3rem; margin:0; padding:0; list-style:none; }
+/* Ascensor de la fiesta: el contador arriba, la cabina en el centro y la invitación a tocar abajo. */
+.tw button.tw-party, .tw button.tw-party:hover { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; width:100%; padding:3.8rem 1rem 1.6rem; color:#fff; text-align:center; background:linear-gradient(rgb(27 20 64 / .8),transparent 36%); border:0; border-radius:0; box-shadow:none; transform:none; touch-action:manipulation; }
+.tw .tw-party-top { display:grid; justify-items:center; gap:.2rem; font-weight:700; }
+.tw .tw-party-top strong { font-size:clamp(1.6rem,7vw,2.8rem); line-height:1.05; }
+.tw .tw-party-top b { font-size:clamp(2.8rem,14vw,5rem); line-height:1; color:#ffd766; font-variant-numeric:tabular-nums; }
+.tw .tw-party-tap { padding:.35rem 1.1rem; font-weight:800; color:var(--tw-ink); background:var(--tw-gold); border:2px solid var(--tw-ink); border-radius:2rem; }
+/* Cuánto falta para una torre casi perfecta. */
+.tw .tw-of { height:.7rem; margin:.4rem 0 0; overflow:hidden; background:var(--tw-sand); border:2px solid var(--tw-ink); border-radius:1rem; }
+.tw .tw-of i { display:block; height:100%; background:var(--tw-gold); }
+@media (max-height:480px) and (min-aspect-ratio:6/5) { .tw .tw-joker { padding:.35rem .6rem; } .tw .tw-joker p { display:none; } .tw .tw-joker button.tw-privilege { min-height:2.75rem; padding:.2rem 1rem; } }
+@media (max-height:625px) and (max-aspect-ratio:6/5) { .tw .tw-joker { padding:.4rem .7rem; } .tw .tw-joker p { display:none; } .tw .tw-over:has(.tw-joker) { gap:.35rem; padding-top:3.4rem; } .tw .tw-over:has(.tw-joker) .tw-title { font-size:1.7rem; } }

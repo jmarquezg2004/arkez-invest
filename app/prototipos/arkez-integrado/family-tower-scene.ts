@@ -1,10 +1,10 @@
 // Motor 3D de La Torre del Ahorro. Solo se descarga al tocar «Jugar»; las reglas viven en family-tower-logic.ts.
 import {
-  ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
+  ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { avatars } from "./family-tower-data";
+import { avatars, liftPay } from "./family-tower-data";
 import { Arcade, type ArcadeSetup, type PlayInfo } from "./family-tower-arcade";
 import { coinGeometry, isaLook, Kit, makeDoll, metalMaterial, treatGeometry, blockMaterial, type Doll, type Obj } from "./family-tower-kit";
 import { buildWorld, room } from "./family-tower-world";
@@ -19,7 +19,7 @@ import { carGap, loopSize, Ride, type RideEvent, type RideScore } from "./family
 import { barrierGeometry, makePlane, makeRunway, makeStation, keyGeometry, makeWorkshop, padGeometry, ringGeometry, type Station } from "./family-tower-shop";
 
 export type { PlayInfo } from "./family-tower-arcade";
-export type RideInfo = { progress: number; driver: number; coins: number; treats: number; games: number; shield: boolean; turbo: boolean; flying: boolean; fresh: boolean; key: boolean; /** Comodín a la vista: hacia dónde moverse (-1, 0, 1). En el aire, también arriba o abajo. */ near: { x: number; y: number } | null };
+export type RideInfo = { progress: number; driver: number; coins: number; treats: number; games: number; shield: boolean; turbo: boolean; flying: boolean; fresh: boolean; key: boolean; /** Comodín a la vista: hacia dónde moverse (-1, 0, 1). En el aire, también arriba o abajo. */ near: { x: number; y: number } | null; /** En el ascensor de la fiesta: no hay mandos, solo el contador. */ party?: boolean };
 export type SceneOptions = {
   reduced: boolean;
   onPlay(info: PlayInfo): void;
@@ -109,6 +109,20 @@ function goldCabin(): Obj {
   kit.box(2, 0.1, 0.1, 0, 0.95, -0.9, "#7a2331").box(1.7, 0.06, 1.5, 0, 0.13, 0, "#a3222f");
   const cabin: Obj = new Group(), key: Obj = new Mesh(keyGeometry(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false })); key.name = "key"; key.position.y = 4.15; cabin.add(kit.build({ ink: true }), key);
   return cabin;
+}
+
+/** Cabina de la fiesta: bombillos de colores, bola de espejos y haces de luz. */
+const bulbs = ["#ff5f9f", "#ffd766", "#5ff0e0", "#8dff7a", "#8a6ff0", "#ff8a3c"];
+function partyCabin() {
+  const kit = new Kit().box(2.5, 0.2, 2.1, 0, 0, 0, "#8a6ff0").box(2.7, 0.26, 2.3, 0, 2.95, 0, "#ff5f9f").box(2.1, 0.18, 1.7, 0, 3.16, 0, "#ffd766");
+  for (const x of [-1.15, 1.15]) for (const z of [-0.95, 0.95]) kit.box(0.14, 2.8, 0.14, x, 1.5, z, "#fffaf0");
+  for (let x = 0; x < 4; x++) for (let z = 0; z < 3; z++) kit.box(0.56, 0.06, 0.6, -0.87 + x * 0.58, 0.13, -0.62 + z * 0.62, bulbs[(x + z * 2) % 6]);
+  const group: Obj = new Group(), ball: Obj = new Mesh(new SphereGeometry(0.42, 12, 9), new MeshStandardMaterial({ color: "#ffffff", metalness: 1, roughness: 0.12, flatShading: true })), lamps: Obj[] = [], beams: Obj[] = [];
+  ball.position.set(0, 3.62, 0.2); group.add(kit.build({ ink: true }), ball);
+  const paint = bulbs.map((color) => new MeshBasicMaterial({ color, toneMapped: false })), dot = new SphereGeometry(0.13, 10, 8);
+  for (let i = 0; i < 18; i++) { const lamp: Obj = new Mesh(dot, paint[i % 6]), side = i % 9; lamp.position.set(...(i < 9 ? [-1.2 + side * 0.3, 2.95, 1.2] : [-1.2 + side * 0.3, 0, 1.1]) as [number, number, number]); group.add(lamp); lamps.push(lamp); }
+  for (let i = 0; i < 5; i++) { const beam: Obj = new Mesh(new PlaneGeometry(0.8, 9), new MeshBasicMaterial({ color: bulbs[i], transparent: true, opacity: 0.32, depthWrite: false, side: DoubleSide, toneMapped: false })), arm: Obj = new Group(); beam.position.y = 4.5; arm.position.set(0, 1.6, -1.2); arm.add(beam); group.add(arm); beams.push(arm); }
+  return { group, ball, lamps, beams, paint };
 }
 
 /** Chispas de las ruedas al frenar. */
@@ -430,26 +444,42 @@ export class TowerScene {
   }
   private undock() { if (this.station) this.free(this.station.group); if (this.runway) this.free(this.runway); this.station = this.runway = null; this.docked = -1; }
   /** Con el comodín la cabina es dorada, lleva la llave encima, suelta chispas y la cámara sube con ella. */
-  private gold = false; private crown: Obj = null;
+  private gold = false; private crown: Obj = null; private disco: ReturnType<typeof partyCabin> | null = null; private leap = -9; private heard = 0;
+  /** En la fiesta del ascensor, un toque hace saltar a todos. */
+  dance() { if (this.view !== "lift" || this.gold || this.clock - this.leap < 0.35) return; this.leap = this.clock; this.sound.coin(Math.floor(Math.random() * 8)); this.arcade.burst(V(-10, this.lift.position.y + 1.6, 8.8), 26, bulbs, 7, 0.2, 0.8); }
   private elevator(result: RideScore[], gold = false): Promise<RideScore[]> {
-    this.view = "lift"; this.gold = gold; this.lift.children[0].visible = !gold;
+    this.view = "lift"; this.gold = gold; this.lift.children[0].visible = false; this.sound.wake();
+    if (!gold && !this.disco) { this.disco = partyCabin(); this.lift.add(this.disco.group); } if (this.disco) this.disco.group.visible = !gold;
     if (gold && !this.crown) { this.crown = goldCabin(); this.lift.add(this.crown); } if (this.crown) this.crown.visible = gold;
-    if (gold) { this.sound.fanfare(); this.arcade.open(); } this.snap = true; this.arrange(); if (this.railParts) this.railParts.group.visible = false;
+    if (!gold) result = result.map((r) => ({ ...r, coins: liftPay })); this.sound.fanfare(); this.arcade.open(); this.heard = this.clock; let paid = -1; this.snap = true; this.arrange(); if (this.railParts) this.railParts.group.visible = false;
     const n = this.cast.length;
     this.cast.forEach((a, i) => { a.root.scale.setScalar(0.92); a.root.rotation.set(0, 0, 0); a.root.position.set(-10 + ((i % 2) - (n > 1 ? 0.5 : 0)) * 1, 0, 7.9 - (i >> 1) * 0.9); });
     const place = (k: number) => {
       const from = this.floor ? 0.1 + (this.floor - 1) * 4.6 : room.floor + 0.16, y = from + (0.1 + this.floor * 4.6 - from) * smooth(k);
-      this.lift.position.y = y; this.cast.forEach((a) => { a.root.position.y = y + 0.08; if (gold) a.cheer = 0.4; });
+      this.lift.position.y = y; const beat = this.clock * 6.2, up = Math.max(0, 1 - Math.abs((this.clock - this.leap) / 0.3 - 1)) * 0.7;
+      this.cast.forEach((a, i) => { a.root.position.y = y + 0.1 + (gold || this.opts.reduced ? 0 : Math.abs(Math.sin(beat + i * 0.6)) * 0.16 + up); a.cheer = 0.4; if (!gold && !this.opts.reduced) { a.root.rotation.y = Math.sin(beat / 2 + i) * 0.6; a.root.rotation.z = Math.sin(beat + i) * 0.09; } });
+      if (!gold) this.revel(y);
+      // El contador sube como el interés: despacio al principio y cada vez más rápido.
+      const coins = gold ? 0 : Math.round(liftPay * k * k); if (!gold && coins !== paid) { if (paid >= 0) this.sound.coin(coins % 12); paid = coins; this.opts.onRide({ progress: k, driver: 0, coins, treats: 0, games: 0, shield: false, turbo: false, flying: false, fresh: false, key: false, near: null, party: true }); }
       if (gold) { this.crown.getObjectByName("key").rotation.y = this.clock * 2.4; this.arcade.burst(V(-10 + (Math.random() - 0.5) * 2.4, y - 0.1, 8.6), 2, ["#ffd766", "#fff3a6", "#ffffff"], 2.6, 0.2, 0.5); }
     };
     place(0);
     return new Promise((done) => {
       let over = false;
-      const finish = () => { if (over) return; over = true; this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.gold = false; if (gold) this.arcade.stopShow(); this.arrange(); this.celebrate(); done(result); };
+      const finish = () => { if (over) return; over = true; this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.gold = false; this.cast.forEach((a) => { a.root.rotation.z = 0; }); this.arcade.stopShow(); this.arrange(); this.celebrate(); done(result); };
       // El ascensor sí se mueve, despacio y con la cámara quieta.
-      this.tweens.push({ t: 0, time: gold ? 5.2 : 3.2, step: place, end: finish });
-      setTimeout(finish, 8000);
+      this.tweens.push({ t: 0, time: gold ? 5.2 : 7, step: place, end: finish });
+      setTimeout(finish, 10000);
     });
+  }
+  /** Luces, música y lluvia de monedas alrededor de la cabina. */
+  private revel(y: number) {
+    const { ball, lamps, beams, paint } = this.disco!, c = this.clock, still = this.opts.reduced; this.sound.groove(c - this.heard, 1.25); this.heard = c;
+    ball.rotation.y = still ? 0 : c * 1.6;
+    // Los colores corren por los bombillos, sin destellos.
+    const step = still ? 0 : Math.floor(c * 4); lamps.forEach((l, i) => { l.material = paint[(i + step) % 6]; });
+    beams.forEach((b, i) => { b.rotation.z = (i - 2) * 0.5 + (still ? 0 : Math.sin(c * 1.3 + i * 1.7) * 0.35); });
+    if (!still) this.arcade.burst(V(-10 + (Math.random() - 0.5) * 7, y + 6.4, 7.4 + Math.random() * 1.6), 1, ["#ffd766", "#f2b632", ...bulbs], 1.4, 0.26, 0.9);
   }
 
   private stepRide(dt: number) {
@@ -623,7 +653,7 @@ export class TowerScene {
         const a = this.opts.reduced ? 0.2 : Math.sin(this.clock * 0.35) * 0.42, d = aspect < 1 ? 7.4 : 6;
         eye = V(Math.sin(a) * d + px * 0.4, room.floor + 1.7 + py * 0.2, 1.4 + Math.cos(a) * d); look = V(aspect < 1.2 ? 0 : 1.7, room.floor + (aspect < 1 ? 0.7 : 1.5), 0.6); fov = 46;
       } else if (this.view === "lift" && this.gold) { const y = this.lift.position.y; eye = V(-7.6, y + 2.9, 8.6 + 9 * Math.max(1, 0.8 / aspect)); look = V(-9.7, y + 2.8, 7.6); fov = 44; speed = 8;
-      } else if (this.view === "lift") { eye = V(-5.5, 0.4 + this.floor * 4.6, 20 * Math.max(1, 1 / aspect)); look = V(-6.5, -0.6 + this.floor * 4.6, 6); }
+      } else if (this.view === "lift") { const y = this.lift.position.y; eye = V(-9.4, y + 2.4, 8.6 + 7.4 * Math.max(1, 0.8 / aspect)); look = V(-10, y + 2.2, 7.6); fov = 46; speed = 8; }
       else { eye = this.floor ? V(2.4 + px * 0.5, 2.7 + this.top + py * 0.2, 9 + (this.floor > 4 ? 6.4 : 4.6) * Math.max(1, 1.1 / aspect)) : V(3 + px * 0.6, 4 + py * 0.3, 9.5 + 7 * Math.max(1, 1.15 / aspect)); look = V(0, 2.0 + this.top, 5.6); fov = 44; }
     }
     const k = this.snap || this.opts.reduced ? 1 : 1 - Math.exp(-dt * speed);
