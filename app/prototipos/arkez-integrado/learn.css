@@ -471,3 +471,27 @@
  .sf-mobile li.sf-up { border-color:#1f6f73; } .sf-mobile li.sf-down { border-color:#9b2c2c; }
  .sf-mobile b { text-align:right; font-family:ui-monospace,monospace; color:#1f6f73; } .sf-mobile b[data-neg] { color:#9b2c2c; }
 }
+/* Rotación en Sankey (estilo seda) */
+.sf-finding { margin:0 0 1rem; font-size:1.05rem; max-width:70ch; }
+.sk6 .sf-svg.sk { background:linear-gradient(180deg,#ffffff 0%,#faf7f2 100%); border-radius:22px; border:1px solid #ece4d6; box-shadow:0 1px 0 #fff inset, 0 24px 60px -18px #14110f33, 0 4px 14px #14110f0f; }
+.sk .sk-col { fill:#26211c; font:700 13px system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; }
+.sk .sk-period { fill:#9a8f82; font:500 12.5px system-ui,sans-serif; }
+.sk .sk-rule { stroke:#eee6d8; stroke-width:1; }
+.sk .sk-ribbon { opacity:.42; stroke:#fff; stroke-width:1.2; transition:opacity .2s ease; cursor:pointer; }
+.sk .sk-ribbon.sf-up, .sk .sk-ribbon.sf-down { opacity:.68; }
+.sk .sk-ribbon.sk-on { opacity:.95; }
+.sk .sk-ribbon.sk-dim { opacity:.1; }
+.sk .sk-group { font:800 11.5px system-ui,sans-serif; letter-spacing:.12em; }
+.sk .sk-group-pct { fill:#9a8f82; font-weight:600; letter-spacing:.02em; text-transform:none; }
+.sk .sk-label { transition:opacity .2s ease; cursor:default; }
+.sk .sk-label.sk-dim { opacity:.25; }
+.sk .sf-name { fill:#3b342d; font:500 15px system-ui,sans-serif; }
+.sk .sf-up .sf-name, .sk .sf-down .sf-name, .sk .sk-on .sf-name { fill:#14110f; font-weight:700; }
+.sk .sk-badge rect { fill:#e5f4ee; } .sk .sk-badge text { fill:#1d7a66; font:700 11.5px ui-monospace,monospace; }
+.sk .sk-badge[data-neg] rect { fill:#fce9e4; } .sk .sk-badge[data-neg] text { fill:#b1402d; }
+.sk .sk-card rect:first-child { fill:#fff; stroke:#ece4d6; }
+.sk .sk-card-title { fill:#14110f; font:700 16px system-ui,sans-serif; }
+.sk .sk-card-line { fill:#5c534b; font:500 13px system-ui,sans-serif; }
+.sk .sk-legend text { fill:#7d7368; font:500 12.5px system-ui,sans-serif; }
+.sk6 .sf-mobile li { border-left-width:5px; border-radius:10px; background:#fff; box-shadow:0 2px 8px #14110f12; }
+.sf-mobile small { display:block; font-size:.75rem; color:#5c534b; }

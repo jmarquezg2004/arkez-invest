@@ -30,6 +30,7 @@ const archive = read(join(root, "scripts", "news-archive.mjs"));
 const marketDirectory = JSON.stringify(JSON.parse(read(join(root, "scripts", "market-directory.json"))));
 const market = read(join(root, "scripts", "preview-market.mjs")).split("\n").slice(1).join("\n");
 const usdt = read(join(root, "scripts", "preview-usdt.mjs"));
+const straits = read(join(root, "scripts", "preview-straits.mjs"));
 const companyStory = read(join(root, "scripts", "preview-company-story.mjs")).split("\n").slice(1).join("\n");
 const isaPolicy = read(join(root, "lib", "isa-policy.mjs"));
 const isa = read(join(root, "scripts", "preview-isa.mjs")).split("\n").slice(1).join("\n");
@@ -40,7 +41,7 @@ const consult = read(join(root, "scripts", "research-consult.mjs"));
 const admin = read(join(root, "scripts", "research-admin.mjs"));
 const worker = read(join(root, "deployment", "arkez-staging-worker.mjs"));
 const revision = (process.env.CF_PAGES_COMMIT_SHA ?? "").match(/^[a-f0-9]{7,40}$/i)?.[0] ?? "";
-const program = `const stagingRevision = ${JSON.stringify(revision)};\nconst stagingPolicies = ${JSON.stringify(policies)};\n${news}\n${archive}\nconst bundledMarketDirectory = ${marketDirectory};\n${market}\n${usdt}\n${companyStory}\n${isaPolicy}\n${isa}\n${research}\n${delivery}\n${consult}\n${admin}\n${worker}`;
+const program = `const stagingRevision = ${JSON.stringify(revision)};\nconst stagingPolicies = ${JSON.stringify(policies)};\n${news}\n${archive}\nconst bundledMarketDirectory = ${marketDirectory};\n${market}\n${usdt}\n${straits}\n${companyStory}\n${isaPolicy}\n${isa}\n${research}\n${delivery}\n${consult}\n${admin}\n${worker}`;
 writeFileSync(join(destination, "_worker.js"), program);
 // Paid material: present only in the staging bundle, served to the worker through ASSETS, never to visitors.
 cpSync(join(root, "deployment", "research", "privado"), join(destination, "recursos", "privado"), { recursive: true });

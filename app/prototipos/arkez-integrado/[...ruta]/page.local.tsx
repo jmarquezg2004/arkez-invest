@@ -4,6 +4,8 @@ import { StoryLibrary } from "../visual-stories/story-library";
 import { ArtImage } from "@/arkez-visual-engine/components/art";
 import type { Art } from "@/arkez-visual-engine/catalog";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { pageDescriptions, pageTitles } from "../page-titles";
 import { pages } from "@/lib/content";
 import { ContentPage } from "@/components/content-page";
 import { CommercialPages } from "@/components/commercial-pages";
@@ -22,11 +24,12 @@ import { ResearchCheckout } from "../research-checkout";
 import { ArkezMonitor } from "../monitor";
 import { ConsultRequest } from "../consult-form";
 import { AlliesPage, DueDiligencePage, InvestmentMap, StartHere, UnboxingPage, MethodologyPage } from "../learn";
-import { adminRoute, alliesRoute, ddRoute, familyRoute, learnRoutes, libraryRoute, mapRoute, radarRoute, plansRoute, platformsRoute, calculatorsRoute, startRoute, unboxingRoute } from "../routes";
+import { adminRoute, alliesRoute, ddRoute, familyRoute, learnRoutes, libraryRoute, mapRoute, radarRoute, plansRoute, platformsRoute, calculatorsRoute, tradeRoute, startRoute, unboxingRoute } from "../routes";
 import { RadarPage } from "../radar";
 import { PlansPage } from "../plans-page";
 import { PlatformsPage } from "../platforms";
 import { CalculatorsPage } from "../calculators-page";
+import { TradePage } from "../trade-page";
 import { FamilyPage } from "../family-page";
 import { AdminPage } from "../admin-page";
 import { LibraryPage } from "../biblioteca";
@@ -51,12 +54,20 @@ export function generateStaticParams() {
   return [...publicRoutes, ...researchRoutes, ...learnRoutes].map((path) => ({ ruta: path.split("/").filter(Boolean) }));
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ ruta: string[] }> }): Promise<Metadata> {
+  const { ruta } = await params;
+  const path = `/${ruta.join("/")}/`;
+  const title = pageTitles[path], description = pageDescriptions[path];
+  return { ...(title && { title }), ...(description && { description, openGraph: { title: `${title} · Arkez Invest`, description } }) };
+}
+
 export default async function Page({ params }: { params: Promise<{ ruta: string[] }> }) {
   const { ruta } = await params;
   const path = `/${ruta.join("/")}/`;
   if (path === plansRoute) return <PlansPage />;
   if (path === platformsRoute) return <PlatformsPage />;
   if (path === calculatorsRoute) return <CalculatorsPage />;
+  if (path === tradeRoute) return <TradePage />;
   if (path === familyRoute) return <FamilyPage />;
   if (path === adminRoute) return <AdminPage />;
   if (path === libraryRoute) return <LibraryPage />;

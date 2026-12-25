@@ -1,0 +1,683 @@
+{
+ "built": "2026-12-24",
+ "taxYear": 2026,
+ "countries": {
+  "AGO": {
+   "population": {
+    "value": 39040039,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "ARE": {
+   "population": {
+    "value": 11513149,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 5,
+    "name": "IVA"
+   }
+  },
+  "ARG": {
+   "population": {
+    "value": 45851378,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 21,
+    "name": "IVA"
+   }
+  },
+  "AUS": {
+   "population": {
+    "value": 27611026,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 10,
+    "name": "GST"
+   }
+  },
+  "AUT": {
+   "population": {
+    "value": 9206585,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 20,
+    "name": "IVA"
+   }
+  },
+  "AZE": {
+   "population": {
+    "value": 10243620,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "BEL": {
+   "population": {
+    "value": 11919402,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 21,
+    "name": "IVA"
+   }
+  },
+  "BGR": {
+   "population": {
+    "value": 6430284,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "BOL": {
+   "population": {
+    "value": 12581843,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "BRA": {
+   "population": {
+    "value": 212812405,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": null,
+    "name": "ICMS, IPI, PIS y COFINS",
+    "note": "Brasil cobra varios impuestos que cambian por estado y producto, y está en transición a un IVA dual (CBS e IBS)."
+   }
+  },
+  "CAN": {
+   "population": {
+    "value": 41651653,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 5,
+    "name": "GST",
+    "note": "Más el impuesto de cada provincia: el total llega hasta el 15 %."
+   }
+  },
+  "CHE": {
+   "population": {
+    "value": 9087659,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 8.1,
+    "name": "IVA"
+   }
+  },
+  "CHL": {
+   "population": {
+    "value": 19859921,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 19,
+    "name": "IVA"
+   }
+  },
+  "CHN": {
+   "population": {
+    "value": 1406585000,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 13,
+    "name": "IVA"
+   }
+  },
+  "CIV": {
+   "population": {
+    "value": 32711547,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "COD": {
+   "population": {
+    "value": 112832473,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "COL": {
+   "population": {
+    "value": 53425635,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "CRI": {
+   "population": {
+    "value": 5152950,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "CZE": {
+   "population": {
+    "value": 10912670,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 21,
+    "name": "IVA"
+   }
+  },
+  "DEU": {
+   "population": {
+    "value": 83522129,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 19,
+    "name": "IVA"
+   }
+  },
+  "DNK": {
+   "population": {
+    "value": 6009169,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "DOM": {
+   "population": {
+    "value": 11520487,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "ECU": {
+   "population": {
+    "value": 18289896,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "EGY": {
+   "population": {
+    "value": 118365995,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 14,
+    "name": "IVA"
+   }
+  },
+  "ESP": {
+   "population": {
+    "value": 49359198,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 21,
+    "name": "IVA"
+   }
+  },
+  "FRA": {
+   "population": {
+    "value": 68997455,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 20,
+    "name": "IVA"
+   }
+  },
+  "GBR": {
+   "population": {
+    "value": 69502000,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 20,
+    "name": "VAT"
+   }
+  },
+  "GHA": {
+   "population": {
+    "value": 35064272,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "GTM": {
+   "population": {
+    "value": 18687881,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "HKG": {
+   "population": {
+    "value": 7498900,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 0,
+    "name": "sin IVA",
+    "note": "Hong Kong no cobra IVA ni impuesto general al consumo."
+   }
+  },
+  "HRV": {
+   "population": {
+    "value": 3874993,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "IDN": {
+   "population": {
+    "value": 285721236,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 12,
+    "name": "IVA",
+    "note": "Para la mayoría de bienes la tasa efectiva es 11 %; el 12 % pleno aplica a bienes de lujo."
+   }
+  },
+  "IND": {
+   "population": {
+    "value": 1463865525,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 18,
+    "name": "GST",
+    "note": "India tiene tasas de 5 %, 18 % y 40 % según el producto; 18 % es la general."
+   }
+  },
+  "IRL": {
+   "population": {
+    "value": 5475422,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 23,
+    "name": "IVA"
+   }
+  },
+  "ISR": {
+   "population": {
+    "value": 10122800,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 18,
+    "name": "IVA"
+   }
+  },
+  "ITA": {
+   "population": {
+    "value": 58943146,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 22,
+    "name": "IVA"
+   }
+  },
+  "JPN": {
+   "population": {
+    "value": 123366734,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 10,
+    "name": "impuesto al consumo"
+   }
+  },
+  "KAZ": {
+   "population": {
+    "value": 20843754,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "KEN": {
+   "population": {
+    "value": 57532493,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "KOR": {
+   "population": {
+    "value": 51684564,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 10,
+    "name": "IVA"
+   }
+  },
+  "KWT": {
+   "population": {
+    "value": 4865298,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "MEX": {
+   "population": {
+    "value": 131946900,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 16,
+    "name": "IVA"
+   }
+  },
+  "MYS": {
+   "population": {
+    "value": 35977838,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 10,
+    "name": "impuesto a las ventas (SST)",
+    "note": "Algunos bienes pagan 5 % y otros están exentos."
+   }
+  },
+  "NGA": {
+   "population": {
+    "value": 237527782,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "NLD": {
+   "population": {
+    "value": 18087118,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 21,
+    "name": "IVA"
+   }
+  },
+  "NOR": {
+   "population": {
+    "value": 5610870,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "NZL": {
+   "population": {
+    "value": 5324700,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "OMN": {
+   "population": {
+    "value": 5494691,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "PAK": {
+   "population": {
+    "value": 255219554,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 18,
+    "name": "impuesto a las ventas"
+   }
+  },
+  "PER": {
+   "population": {
+    "value": 34576665,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "PHL": {
+   "population": {
+    "value": 116786962,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "POL": {
+   "population": {
+    "value": 36415130,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 23,
+    "name": "IVA"
+   }
+  },
+  "PRT": {
+   "population": {
+    "value": 11405627,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "PRY": {
+   "population": {
+    "value": 7013078,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "RUS": {
+   "population": {
+    "value": 143513328,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 22,
+    "name": "IVA"
+   }
+  },
+  "SAU": {
+   "population": {
+    "value": 36973555,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 15,
+    "name": "IVA"
+   }
+  },
+  "SGP": {
+   "population": {
+    "value": 6111175,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 9,
+    "name": "GST"
+   }
+  },
+  "SVK": {
+   "population": {
+    "value": 5414429,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 23,
+    "name": "IVA"
+   }
+  },
+  "SVN": {
+   "population": {
+    "value": 2132979,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "SWE": {
+   "population": {
+    "value": 10596620,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 25,
+    "name": "IVA"
+   }
+  },
+  "THA": {
+   "population": {
+    "value": 71619863,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 7,
+    "name": "IVA"
+   }
+  },
+  "TUR": {
+   "population": {
+    "value": 85878556,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 20,
+    "name": "IVA"
+   }
+  },
+  "TWN": {
+   "population": {
+    "value": 23400000,
+    "year": 2025,
+    "source": "DGBAS de Taiwán"
+   },
+   "tax": {
+    "rate": 5,
+    "name": "impuesto al valor agregado"
+   }
+  },
+  "UGA": {
+   "population": {
+    "value": 51384894,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "URY": {
+   "population": {
+    "value": 3384688,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "USA": {
+   "population": {
+    "value": 341784857,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": null,
+    "name": "sin IVA federal",
+    "note": "Estados Unidos no tiene IVA: cada estado cobra impuesto a las ventas, de 0 % a cerca de 10 %."
+   }
+  },
+  "VNM": {
+   "population": {
+    "value": 101598527,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": {
+    "rate": 10,
+    "name": "IVA",
+    "note": "Muchos bienes tienen una rebaja temporal al 8 %."
+   }
+  },
+  "ZAF": {
+   "population": {
+    "value": 64747319,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  },
+  "ZMB": {
+   "population": {
+    "value": 21913874,
+    "year": 2025,
+    "source": "Banco Mundial"
+   },
+   "tax": null
+  }
+ }
+}

@@ -144,8 +144,16 @@ test("verifica el correo y conserva la consulta gratuita ante fallos o relectura
   assert.equal((await lookup("WMT", 200)).status, 402);
   assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_claims WHERE expires IS NULL").get().n, 6);
   const account = await (await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
-  assert.deepEqual({ ...account, wallet: undefined }, { email: "user@example.com", stories: ["AAPL", "KO", "MSFT", "MU", "PEP", "V"], payments: [], subscription: null,
-    wallet: undefined, remaining: 0, guideSent: true, marketingConsent: false });
+  assert.deepEqual({ ...account, wallet: undefined, isa: undefined }, { email: "user@example.com", stories: ["AAPL", "KO", "MSFT", "MU", "PEP", "V"], payments: [], subscription: null,
+    wallet: undefined, isa: undefined, remaining: 0, guideSent: true, marketingConsent: false });
+  // Sin preguntas a Isa todavía (la tabla ni existe): 22 preguntas gratis al día, todas disponibles.
+  assert.deepEqual({ ...account.isa, resets: undefined }, { tier: "free", questions: 22, left: 22, resets: undefined });
+  assert.ok(account.isa.resets > Date.now() && account.isa.resets <= Date.now() + 86_400_000);
+  const userId = sql.prepare("SELECT account FROM research_claims LIMIT 1").get().account;
+  sql.exec("CREATE TABLE isa_usage (day TEXT NOT NULL, who TEXT NOT NULL, tokens INTEGER NOT NULL, PRIMARY KEY (day, who))");
+  sql.prepare("INSERT INTO isa_usage VALUES (?, ?, ?)").run(new Date().toISOString().slice(0, 10), "u:" + userId, 9_000);
+  const afterIsa = await (await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
+  assert.equal(afterIsa.isa.left, 17);
   assert.equal(account.wallet.available, 2);
   assert.equal(account.wallet.freeLeft, 2);
   assert.deepEqual(account.wallet.usage, { story: { count: 6, credits: 18 } });
@@ -629,4 +637,12 @@ test("con lo publicado atrasado, el Radar descarga la semana nueva, la guarda y 
   assert.equal((await radarCurrent(env, { now: now + 3600_000, fetcher })).asOf, "2027-01-08", "lo guardado en D1 se sirve");
   assert.equal(calls, 0, "ya al día: no vuelve a descargar");
   assert.equal(await radarRefresh(env, { now, fetcher }), null);
+});
+
+test("el contador de Isa en Mi cuenta usa los mismos límites diarios que Isa", async () => {
+  const { isaDailyTokens } = await import("../scripts/preview-isa.mjs");
+  const source = readFileSync(new URL("../scripts/research-account.mjs", import.meta.url), "utf8");
+  const limits = vm.runInNewContext("(" + source.match(/const researchIsaDailyTokens = (\{[^}]+\})/)[1].replaceAll("_", "") + ")");
+  assert.equal(limits.free, isaDailyTokens.free);
+  assert.equal(limits.member, isaDailyTokens.member);
 });

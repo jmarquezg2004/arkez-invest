@@ -219,7 +219,7 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     ...(process.env.ARKEZ_LOCAL_PREVIEW === "1" ? [
     // Las rutas antiguas (servicios, para-quien, ruta-de-aprendizaje…) ya no se exportan: el servidor las redirige.
     ...routes.filter((path) => !retiredIntegrated.includes(path)).map((path) => `/prototipos/arkez-integrado${path}`),
-    ...["biblioteca", "planes", "herramientas/plataformas", "herramientas/calculadoras", "familia", "admin", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "explore", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
+    ...["biblioteca", "planes", "herramientas/plataformas", "herramientas/calculadoras", "herramientas/radar-comercio", "familia", "admin", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "explore", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
       ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `explore/nubank/${slug}`),
     ].map((slug) => `/prototipos/arkez-integrado/${slug}/`),
     ] : []),
@@ -392,4 +392,57 @@ test("la sección Aprende publica sus páginas con avisos y sin rentabilidades p
   }
   assert.match(map, /Solo con formación/);
   assert.match(read("/prototipos/arkez-integrado/"), /lx-start-banner/);
+});
+
+test("el radar de comercio trae datos oficiales con fuente y sin recomendación", () => {
+  const data = JSON.parse(readFileSync(new URL("../app/prototipos/arkez-integrado/trade-radar-data.json", import.meta.url), "utf8"));
+  const world = JSON.parse(readFileSync(new URL("../app/prototipos/arkez-integrado/world-map.json", import.meta.url), "utf8"));
+  assert.ok(data.products.length >= 10);
+  for (const p of data.products) {
+    assert.ok(p.buyers.length >= 5 && p.sellers.length >= 5, p.id);
+    for (const r of [...p.buyers, ...p.sellers]) assert.ok(world[r.iso] && r.value > 0, `${p.id} ${r.iso}`);
+  }
+  if (process.env.ARKEZ_LOCAL_PREVIEW === "1") {
+    const html = read("/prototipos/arkez-integrado/herramientas/radar-comercio/");
+    assert.match(html, /ONU Comtrade/);
+    assert.match(html, /no una recomendación de inversión ni de negocio/);
+  }
+});
+
+test("el radar de estrechos cita al FMI PortWatch y no recomienda", () => {
+  if (process.env.ARKEZ_LOCAL_PREVIEW !== "1") return;
+  const html = read("/prototipos/arkez-integrado/herramientas/radar-comercio/");
+  assert.match(html, /id="estrechos"/);
+  assert.match(html, /FMI PortWatch/);
+  const source = readFileSync(new URL("../app/prototipos/arkez-integrado/straits-radar.tsx", import.meta.url), "utf8");
+  assert.match(source, /portwatch\.imf\.org/);
+  assert.match(source, /no una recomendación de inversión ni de negocio/);
+});
+
+test("el radar de comercio trae población e impuesto al consumo de cada comprador", () => {
+  const dir = new URL("../app/prototipos/arkez-integrado/", import.meta.url);
+  const trade = JSON.parse(readFileSync(new URL("trade-radar-data.json", dir), "utf8"));
+  const { countries } = JSON.parse(readFileSync(new URL("trade-radar-countries.json", dir), "utf8"));
+  for (const product of trade.products) for (const row of product.buyers) {
+    assert.ok(countries[row.iso]?.population?.value > 0, `sin población: ${row.iso}`);
+    assert.ok(countries[row.iso]?.tax, `sin impuesto al consumo: ${row.iso}`);
+  }
+});
+
+test("cada página del sitio integrado tiene título y descripción propios", () => {
+  const root = new URL("prototipos/arkez-integrado/", output);
+  const titles = new Map(), descriptions = new Map();
+  for (const entry of readdirSync(root, { recursive: true })) {
+    if (!String(entry).endsWith("index.html")) continue;
+    const html = readFileSync(new URL(String(entry).split(sep).join("/"), root), "utf8");
+    const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "";
+    assert.ok(!/Vista previa del sitio completo/.test(title), entry);
+    assert.ok(!titles.has(title), `${entry} repite el título de ${titles.get(title)}: ${title}`);
+    titles.set(title, entry);
+    const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "";
+    assert.ok(description.length >= 40, `${entry} sin descripción propia`);
+    assert.ok(!descriptions.has(description), `${entry} repite la descripción de ${descriptions.get(description)}`);
+    descriptions.set(description, entry);
+  }
+  assert.ok(titles.size > 40);
 });
