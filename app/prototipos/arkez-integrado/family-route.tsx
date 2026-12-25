@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "./language";
 import { badges, goals, type Badge, type Text } from "./family-tower-data";
-import { audiences, countries, goalPlans, guide, routeFor, routeNotice, stages, type Audience, type Country, type Product, type ProductKind, type Source } from "./family-routes-data";
+import { audiences, countries, goalPlans, guide, routeFor, routeCredits, routeNotice, stages, type Audience, type Country, type Product, type ProductKind, type Source } from "./family-routes-data";
 import { learnHref } from "./routes";
 
 const T = (es: string, en: string): Text => ({ es, en });
@@ -59,7 +59,7 @@ export function FamilyRoute({ goal: first, who: whose = "kid", won, quiet }: { g
       <div><h4>{t(T("Hazlo por tu cuenta", "Do it yourself"))}</h4><ol>{steps.map((s, i) => <li key={i}>{t(s)}</li>)}</ol></div>
       <div><h4>{t(T("Pídeselo a Arkez Invest", "Ask Arkez Invest"))}</h4>
         <p>{t(T("Una ruta educativa escrita para tu familia: tu país, tu meta y los pasos en orden, con fuentes y fechas.", "An educational route written for your family: your country, your goal and the steps in order, with sources and dates."))}</p>
-        <p>{t(T("Se pide con créditos desde la página de planes. Aquí no se cobra nada.", "You request it with credits from the plans page. Nothing is charged here."))}</p>
+        <p>{t(T(`Cuesta ${routeCredits} créditos (USD ${routeCredits / 10}) y se pide desde la página de planes. Aquí no se cobra nada.`, `It costs ${routeCredits} credits (USD ${routeCredits / 10}) and you request it from the plans page. Nothing is charged here.`))}</p>
         <a className="tw-route-go" href={learnHref("planes")}>{t(T("Ver planes y créditos", "See plans and credits"))}</a></div>
     </div>
   </section>;

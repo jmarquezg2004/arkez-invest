@@ -722,7 +722,7 @@ test("Niveles: cada uno corre más rápido y pide más dinero por estrella; hay 
 test("Niveles: en los tres un buen jugador puede sacar 3 estrellas en cada reto", () => {
   everyone.forEach((kinds, at) => { const [play] = players[at]; for (const kind of kinds) for (const mode of ["kids", "teens", "adults"]) { let best = 0; for (let seed = 1; seed <= 16 && best < 3; seed++) for (const bot of ["habil", "novato"]) best = Math.max(best, game.starsOf(kind, play(kind, bot, { vault: 40, mode, seed: seed * 13 }).result, mode)); assert.ok(best >= 3, `${kind} ${mode}: ${best}`); } });
 });
-test("Llave: pasa dos veces en medio de las monedas, se toma sin saltar, Isa la regala si falta y sirve una vez en cualquier reto de los pisos 1 a 4", () => {
+test("Llave: pasa dos veces en medio de las monedas, se toma sin saltar, Isa la regala si falta, llega también por enlace directo o partida guardada, y sirve una vez en cualquier reto de los pisos 1 a 4", () => {
   const rail = new Rail(0.5, 1);
   for (let seed = 1; seed < 30; seed++) { const all = layItems(rail, rngOf(seed), true), has = all.filter((i) => i.kind === "key"); assert.equal(has.length, 2); for (const k of has) { assert.equal(k.high, 0); assert.ok(!all.some((i) => i !== k && i.s === k.s && i.lane === k.lane)); assert.equal(all.filter((i) => i.kind === "coin" && i.lane === k.lane && Math.abs(i.s - k.s) === 1.5).length, 2); } assert.equal(layItems(rail, rngOf(seed)).filter((i) => i.kind === "key").length, 0); }
   for (const how of ["salta", "vuela"]) for (const leg of [0, 1, 2, 3]) {
@@ -732,9 +732,9 @@ test("Llave: pasa dos veces en medio de las monedas, se toma sin saltar, Isa la 
     assert.ok(got >= 6, `${how} ${leg}: ${got} de 8`); if (process.env.BALANCE) console.log("llave", how, leg, got);
   }
   const t = floor("habil", 2), found = game.finishRide(game.startRide(t), [{ coins: 1, treats: 0, key: true }, { coins: 0, treats: 0 }]); assert.equal(found.pass, "held");
-  const market = game.nextFloor(found); assert.equal(game.canPass(market), true); assert.equal(game.canPass(game.nextFloor(game.finishRide(game.startRide(t), []))), false);
-  // Sin encontrarla en los dos primeros viajes, llega de regalo al piso 2.
-  const missed = { ...floor("habil", 1), floor: 1, phase: "ready" }; assert.equal(game.giftFloor, 1); assert.equal(game.finishRide(game.startRide(missed), [{ coins: 0, treats: 0 }]).pass, "held"); assert.equal(game.finishRide(game.startRide({ ...missed, pass: "used" }), []).pass, "used");
+  const market = game.nextFloor(found); assert.equal(game.canPass(market), true); assert.equal(game.canPass(game.nextFloor(game.finishRide(game.startRide(t), []))), true, "si no la toma, Isa se la da");
+  assert.equal(game.finishRide(game.startRide({ ...t, pass: "used" }), []).pass, "used");
+  for (const f of [1, 2, 3, 4]) for (const w of [1, 2, 3]) { const direct = game.towerAt("kids", picks(1), f, w); assert.equal(game.canPass(direct), true, `enlace ${f}-${w}`); assert.equal(game.canPass(game.restore(JSON.stringify({ ...direct, pass: "none" }))), true, "partida guardada"); assert.equal(game.restore(JSON.stringify({ ...direct, pass: "used" })).pass, "used"); }
   // También a mitad de piso: lo ya jugado se conserva.
   const half = { ...structuredClone(market), week: 3, turn: 1 }; half.players[0].tally[1] = 5; assert.equal(game.canPass(half), true); const jumped = game.usePass(half); assert.equal(jumped.phase, "ready"); assert.equal(jumped.players[0].tally[1], 5); assert.equal(jumped.turn, 0);
   const lifted = game.usePass(market); assert.equal(lifted.pass, "used"); assert.equal(lifted.phase, "ready"); assert.equal(game.usePass(lifted), lifted);
