@@ -1,6 +1,10 @@
 // La Torre del Ahorro: textos y cifras del juego. Original de Arkez; sin cuentas ni datos personales.
 
-export type Mode = "kids" | "teens";
+export type Mode = "kids" | "teens" | "adults";
+/** Velocidad de cada nivel: mismas reglas, menos tiempo para responder. */
+export const pace: Record<Mode, number> = { kids: 1, teens: 1.15, adults: 1.3 };
+/** Cuánto más dinero pide cada estrella. */
+export const rigor: Record<Mode, number> = { kids: 1, teens: 1.12, adults: 1.2 };
 export type Text = { es: string; en: string };
 
 const T = (es: string, en: string): Text => ({ es, en });
@@ -10,7 +14,7 @@ export const weeklyCost = 20;
 export const weeks = 3;
 export const vaultTarget = weeklyCost * weeks;
 /** Un reto jugable por semana. */
-export type Challenge = { kind: "rain" | "tunnel" | "boss" | "carts" | "climb" | "magic" | "belt" | "serve" | "plan" | "stack" | "swing" | "guard" | "spread" | "surf" | "beam" | "water" | "bridge" | "field"; name: Text; how: Text; teens?: Text; prize: Text; loss: Text; keys: readonly (readonly [string, Text])[] };
+export type Challenge = { kind: "rain" | "tunnel" | "boss" | "carts" | "climb" | "magic" | "belt" | "serve" | "plan" | "stack" | "swing" | "guard" | "spread" | "surf" | "beam" | "water" | "bridge" | "field"; name: Text; how: Text; teens?: Text; adults?: Text; seek?: Text; prize: Text; loss: Text; keys: readonly (readonly [string, Text])[] };
 const sides = "◀ ▶", go = T("Muévete", "Move");
 export const weekPlan: readonly Challenge[] = [
   { kind: "rain", name: T("Lluvia de monedas", "Coin storm"), how: T("Atrapa monedas para la bóveda. Cada antojo que toques te cuesta $3.", "Catch coins for the vault. Every craving you touch costs $3."),
@@ -28,8 +32,11 @@ export const marketPlan: readonly Challenge[] = [
   { kind: "carts", name: T("Carrera de carritos", "Cart dash"), how: T("Llena tu lista: los productos te esperan en el pasillo. Esquiva los antojos y salta las cajas.", "Fill your list: grab each item in the aisle. Dodge the cravings and jump the boxes."),
     prize: T("Producto de la lista: +$2 · Moneda: +$1", "Item on the list: +$2 · Coin: +$1"), loss: T("Antojo: −$3 · Producto que falte: −$2 · Caja: −$1", "Craving: −$3 · Missing item: −$2 · Box: −$1"), keys: [[sides, go], ["▲", T("Salta", "Jump")]] },
   { kind: "climb", name: T("Montaña de precios", "Price mountain"), how: T("Mira los dos precios y salta al más bajo. Tienes 4 segundos en cada escalón.", "Look at both prices and jump to the lower one. You have 4 seconds on each step."),
+    teens: T("Mira los dos precios y salta al más bajo. Tienes 3 segundos en cada escalón.", "Look at both prices and jump to the lower one. You have 3 seconds on each step."),
+    adults: T("Salta a la oferta más barata por unidad: divide el precio entre las unidades. Tienes 6 segundos en cada escalón.", "Jump to the offer with the lowest price per unit: divide the price by the units. You have 6 seconds on each step."),
     prize: T("Precio más bajo: + lo que ahorras", "Lower price: + what you save"), loss: T("Precio más alto: − lo que pagas de más", "Higher price: − what you overpay"), keys: [["◀", T("Salta a la izquierda", "Jump left")], ["▶", T("Salta a la derecha", "Jump right")]] },
   { kind: "magic", name: T("Magia de precios", "Price magic"), how: T("Mira cuál de las tres cajas cuesta menos. Síguela con los ojos mientras se mueven y ábrela.", "See which of the three boxes costs the least. Keep your eyes on it while they move, then open it."),
+    adults: T("Calcula cuál cuesta menos después del descuento. Síguela con los ojos mientras se mueven y ábrela.", "Work out which one costs the least after the discount. Keep your eyes on it while they move, then open it."),
     prize: T("Abrir la más barata: +$6", "Open the cheapest: +$6"), loss: T("Abrir otra caja: −$3", "Open another box: −$3"), keys: [[sides, T("Escoge una caja", "Choose a box")], ["▲", T("Ábrela", "Open it")]] },
 ];
 
@@ -108,7 +115,7 @@ export const goals: readonly { id: string; name: Text; icon: string }[] = [
 ];
 
 /** Lo que vuela en los retos. «why» se muestra al final si el jugador se equivocó con ese objeto. */
-export type Item = { id: string; teens?: boolean; name: Text; why: Text };
+export type Item = { id: string; teens?: boolean; adults?: boolean; name: Text; why: Text };
 export const dangers: readonly Item[] = [
   { id: "nevera", name: T("Nevera dañada", "Broken fridge"), why: T("La nevera era urgente: si esperas, la comida se pierde.", "The fridge was urgent: wait and the food spoils.") },
   { id: "gotera", name: T("Gotera", "Roof leak"), why: T("La gotera era urgente: si esperas, el arreglo sale más caro.", "The leak was urgent: wait and the repair costs more.") },
@@ -206,12 +213,17 @@ export const bankWords: readonly { id: string; name: Text }[] = [
 
 /** El Mirador: lo que se lee en las velas. Las honestas hablan de riesgo y de tiempo; las estafas prometen o apuran. */
 export const boatsGood: readonly Item[] = [
+  { id: "registro", adults: true, name: T("Búscame en el registro oficial", "Look me up in the register"), why: T("Quien está autorizado te invita a comprobarlo.", "An authorized firm invites you to check.") },
+  { id: "costoclaro", adults: true, name: T("Este es el costo total", "This is the total cost"), why: T("Mostrar todos los costos juntos es buena señal.", "Showing all the costs together is a good sign.") },
   { id: "riesgo", name: T("Puedes ganar o perder", "You may gain or lose"), why: T("Quien habla claro del riesgo te está ayudando a decidir.", "Someone who is clear about risk is helping you decide.") },
   { id: "lee", name: T("Lee antes de firmar", "Read before you sign"), why: T("Leer sin afán es parte de invertir.", "Reading without rushing is part of investing.") },
   { id: "tiempo", name: T("Toma tiempo", "It takes time"), why: T("Invertir se mide en años, no en días.", "Investing is measured in years, not days.") },
   { id: "pregunta", name: T("Pregunta lo que quieras", "Ask anything you like"), why: T("Un sitio serio responde todas tus preguntas.", "A serious place answers all your questions.") },
 ];
 export const boatsBad: readonly Item[] = [
+  { id: "fijomensual", adults: true, name: T("5% fijo cada mes", "A steady 5% every month"), why: T("Nadie puede fijar una ganancia alta todos los meses: es la frase clásica de una pirámide.", "Nobody can lock in a high gain every month: it is the classic pyramid line.") },
+  { id: "cuentapersonal", adults: true, name: T("Deposita a mi cuenta", "Pay into my own account"), why: T("El dinero va a una cuenta a tu nombre en una entidad autorizada, nunca a la de una persona.", "Money goes to an account in your name at an authorized firm, never to a person's account.") },
+  { id: "paguepararetirar", adults: true, name: T("Paga para poder retirar", "Pay a fee to withdraw"), why: T("Pedir otro pago para devolver tu dinero es señal de estafa.", "Asking for another payment to return your money is a sign of a scam.") },
   { id: "dobleya", name: T("¡Gana el doble mañana!", "Double it by tomorrow!"), why: T("Nadie puede prometer que ganarás el doble: si suena demasiado bueno, desconfía.", "Nobody can promise to double your money: if it sounds too good, be wary.") },
   { id: "solohoy", name: T("¡Solo hoy, paga ya!", "Today only, pay now!"), why: T("El afán es la trampa: una buena decisión puede esperar a mañana.", "The rush is the trap: a good decision can wait until tomorrow.") },
   { id: "sinriesgo", name: T("¡Cero riesgo, seguro!", "Zero risk, guaranteed!"), why: T("Toda inversión tiene riesgo: quien dice que no, te oculta algo.", "Every investment carries risk: anyone who says otherwise is hiding something.") },
@@ -248,7 +260,7 @@ export const weeds: readonly Item[] = [
 /** Rótulos de la huerta. */
 export const gardenWords: readonly { id: string; name: Text }[] = [
   { id: "riega", name: T("▼ ¡Riega!", "▼ Water it!") }, { id: "izquierda", name: T("◀ Ese tiene sed", "◀ That one is thirsty") }, { id: "derecha", name: T("▶ Ese tiene sed", "▶ That one is thirsty") }, { id: "bienregado", name: T("¡Todos con agua!", "All watered!") }, { id: "creceelarbol", name: T("¡Creció!", "It grew!") }, { id: "seseco", name: T("Se secó", "It dried out") },
-  { id: "aporta", name: T("▶ Ahorra más al mes", "▶ Save more a month") }, { id: "pon", name: T("▼ ¡Pon el puente!", "▼ Lay the bridge!") }, { id: "almes", name: T("al mes", "a month") }, { id: "meses", name: T("meses", "months") }, { id: "justo", name: T("¡Justo a la meta!", "Right on goal!") }, { id: "sobro", name: T("¡Llegaste y te sobró!", "You made it, with extra!") }, { id: "falto", name: T("Faltó ahorro", "Not enough saved") },
+  { id: "divide", name: T("Divide la meta entre los meses", "Divide the goal by the months") }, { id: "aporta", name: T("▶ Ahorra más al mes", "▶ Save more a month") }, { id: "pon", name: T("▼ ¡Pon el puente!", "▼ Lay the bridge!") }, { id: "almes", name: T("al mes", "a month") }, { id: "meses", name: T("meses", "months") }, { id: "justo", name: T("¡Justo a la meta!", "Right on goal!") }, { id: "sobro", name: T("¡Llegaste y te sobró!", "You made it, with extra!") }, { id: "falto", name: T("Faltó ahorro", "Not enough saved") },
   { id: "siembra", name: T("Semilla lista: busca un hueco", "Seed ready: find an empty plot") }, { id: "cosecha", name: T("Cosecha los frutos", "Pick the fruit") }, { id: "sembraste", name: T("¡Sembraste!", "Planted!") }, { id: "antojo", name: T("¡La cabra Antojo!", "Craving the goat!") },
 ];
 
@@ -307,4 +319,25 @@ export const floors: readonly { id: string; name: Text; ready?: boolean }[] = [
   { id: "banco", name: T("Piso 3 · El Banco", "Floor 3 · The Bank"), ready: true },
   { id: "mirador", name: T("Piso 4 · El Mirador", "Floor 4 · The Lookout"), ready: true },
   { id: "huerta", name: T("Azotea · La Huerta", "Rooftop · The Garden"), ready: true },
+];
+
+// ---------- Final de la torre ----------
+/** Cómo se cuentan los puntos: se explica en pantalla con estas mismas cifras. */
+export const pointsFor = { money: 10, star: 100, ride: 10 };
+export const topStars = 54;
+export const ranks: readonly { from: number; icon: string; name: Text }[] = [
+  { from: 0, icon: "🧱", name: T("Aprendiz de la torre", "Tower apprentice") },
+  { from: 16, icon: "🔨", name: T("Constructor del ahorro", "Savings builder") },
+  { from: 30, icon: "🏅", name: T("Maestro de la torre", "Tower master") },
+  { from: 44, icon: "👑", name: T("Arquitecto de tu futuro", "Architect of your future") },
+];
+export const levelNames: Record<Mode, Text> = { kids: T("7 a 12 años", "Ages 7 to 12"), teens: T("13 a 17 años", "Ages 13 to 17"), adults: T("Adultos", "Adults") };
+/** Qué estudiar después de cada piso. Niños y jóvenes: algo para hacer en casa, sin enlaces. Adultos: una página de Arkez. */
+export const studies: readonly { topic: Text; kids: Text; teens: Text; adults: Text; link: string; page: Text }[] = [
+  { topic: T("El colchón", "The cushion"), kids: T("Marca tres frascos: hoy, meta y por si acaso. Reparte ahí cada moneda que recibas durante un mes.", "Label three jars: today, goal and just in case. Split every coin you get among them for a month."), teens: T("Anota todo lo que gastas durante dos semanas y calcula cuánto cuesta una semana tuya.", "Write down everything you spend for two weeks and work out what one of your weeks costs."), adults: T("Suma los gastos fijos de un mes y decide cuántos meses debe cubrir tu colchón.", "Add up a month of fixed costs and decide how many months your cushion should cover."), link: "inicio", page: T("Tu ruta para invertir, paso a paso", "Your step-by-step investing route") },
+  { topic: T("Comprar bien", "Smart shopping"), kids: T("En el mercado, busca dos marcas del mismo producto y di cuál cuesta menos.", "At the store, find two brands of the same product and say which one costs less."), teens: T("Compara el precio por unidad de cinco productos: a veces el paquete grande sale más caro.", "Compare the unit price of five products: sometimes the big pack costs more."), adults: T("Pon tus deudas en orden, de la más cara a la más barata, y mira cuánto ahorras si pagas primero la más cara.", "Line up your debts from most to least expensive and see what you save by paying the priciest first."), link: "calculadoras#deudas", page: T("Calculadora de deudas", "Debt calculator") },
+  { topic: T("Ingresos y negocio", "Income and business"), kids: T("Monta una venta de limonada de juego: anota cuánto cuesta cada vaso y cuánto ganas.", "Set up a pretend lemonade stand: write down what each cup costs and what you earn."), teens: T("Escribe en una hoja un negocio pequeño: qué vendes, cuánto cuesta hacerlo y cuántos debes vender para no perder.", "Put a small business on one page: what you sell, what it costs to make and how many you must sell to break even."), adults: T("Aprende a leer si un negocio gana dinero antes de poner el tuyo.", "Learn to read whether a business makes money before you put yours in."), link: "bases", page: T("Bases financieras para invertir", "Financial basics for investing") },
+  { topic: T("El interés y el tiempo", "Interest and time"), kids: T("Pon una moneda el lunes, dos el martes y tres el miércoles: mira cómo crece la fila.", "Put down one coin on Monday, two on Tuesday and three on Wednesday: watch the row grow."), teens: T("Haz una tabla de diez años con y sin interés sobre interés. La diferencia te va a sorprender.", "Make a ten-year table with and without interest on interest. The difference will surprise you."), adults: T("Calcula cuánto te quitan las comisiones en veinte años.", "Work out how much fees take from you over twenty years."), link: "calculadoras#comisiones", page: T("Calculadora de comisiones", "Fee calculator") },
+  { topic: T("Riesgo y estafas", "Risk and scams"), kids: T("Jueguen en casa a «¿verdad o trampa?»: un adulto inventa ofertas y tú descubres cuál promete demasiado.", "Play “real or trick?” at home: an adult makes up offers and you spot the one that promises too much."), teens: T("Busca un anuncio que prometa ganancias y escribe tres preguntas que harías antes de creerle.", "Find an ad that promises profits and write three questions you'd ask before believing it."), adults: T("Verifica una entidad en seis pasos antes de poner un peso.", "Check a firm in six steps before you put in any money."), link: "dd", page: T("Verifica antes de invertir", "Check before you invest") },
+  { topic: T("Metas y cosecha", "Goals and harvest"), kids: T("Dibuja tu meta, ponle precio y divide: ¿cuántas semanas te faltan?", "Draw your goal, put a price on it and divide: how many weeks to go?"), teens: T("Elige una meta de seis meses y calcula cuánto guardar cada mes. Revísala el mismo día de cada mes.", "Pick a six-month goal and work out how much to save each month. Check it on the same day every month."), adults: T("Conoce las formas de invertir y qué puede salir mal en cada una.", "Get to know the ways to invest and what can go wrong with each."), link: "mapa", page: T("Mapa de inversiones", "Investment map") },
 ];

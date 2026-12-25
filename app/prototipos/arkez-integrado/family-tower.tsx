@@ -2,17 +2,19 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "./language";
-import { avatars, boatsBad, boatsGood, bridges, gardenWords, gusts, weeds, viewWords, badges, bankWords, bills, dangers, floors, goals, groceries, marketWants, payments, plans, planWords, priceWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Badge, type Mode, type Text } from "./family-tower-data";
-import { badgesOf, calmness, canClimb, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, restore, starsOf, startRide, surpriseOf, towerAt, wealthOf, type Tower } from "./family-tower-logic";
+import { avatars, boatsBad, boatsGood, bridges, gardenWords, gusts, weeds, viewWords, badges, bankWords, bills, dangers, floors, goals, groceries, levelNames, topStars, marketWants, payments, plans, planWords, priceWords, slips, saleTrap, spies, stumbles, tricks, vaultTarget, wallets, wants, weeklyCost, weeks, type Badge, type Mode, type Text } from "./family-tower-data";
+import { addMarks, badgesOf, bestOf, calmness, canClimb, canPass, finishPlay, finishRide, goalOf, kindOf, moneyOf, newTower, nextFloor, pointsOf, rankOf, readRanking, restore, sampleEnd, starsOf, startRide, starsTotal, surpriseOf, towerAt, usePass, type Mark, type Tower } from "./family-tower-logic";
 import type { PlayInfo, RideInfo, TowerScene } from "./family-tower-scene";
 import { magic, steps } from "./family-tower-market";
 import { span } from "./family-tower-garden";
 import { playTime } from "./family-tower-play";
+import { Confetti, Finale } from "./family-finale";
 import { FamilyRoute } from "./family-route";
 import poster from "./illustrations/torre-ahorro.webp";
 import faces from "./illustrations/torre-avatares.webp";
 
-const storageKey = "arkez-torre-ahorro";
+const storageKey = "arkez-torre-ahorro", rankingKey = "arkez-torre-ranking";
+const audienceOf = { kids: "kid", teens: "teen", adults: "adult" } as const;
 const T = (es: string, en: string): Text => ({ es, en });
 const nameOf = (id: string) => avatars.find((a) => a.id === id)!.name;
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -38,7 +40,7 @@ const shortText = [
 ];
 /** Qué hacer en cada momento de la magia de precios. */
 const magicStep = {
-  peek: T("Mira cuál cuesta menos", "See which costs the least"), lids: T("Síguela con los ojos", "Keep your eyes on it"), mix: T("Síguela con los ojos", "Keep your eyes on it"), pick: T("¿Dónde quedó? Ábrela", "Where is it? Open it"), open: T("¡Mira!", "Look!"),
+  peek: T("Busca el precio final más bajo", "Find the lowest final price"), lids: T("Síguela con los ojos", "Keep your eyes on it"), mix: T("Síguela con los ojos", "Keep your eyes on it"), pick: T("¿Dónde quedó? Ábrela", "Where is it? Open it"), open: T("¡Mira!", "Look!"),
 };
 const levers: readonly (readonly [string, number, number, Text])[] = [["▲", 0, 1, T("Subir", "Up")], ["◀", -1, 0, T("Izquierda", "Left")], ["▶", 1, 0, T("Derecha", "Right")], ["▼", 0, -1, T("Bajar", "Down")]];
 const talk = [
@@ -50,6 +52,8 @@ const talk = [
   T("Cuando cumplamos la próxima meta, ¿qué parte dejamos sembrada para la que sigue?", "When we reach our next goal, how much will we leave planted for the one after?"),
 ];
 type Pick = { avatar: string; goal: string };
+/** key: con el comodín ya en la mano. final: partida de ejemplo ya terminada. */
+type Jump = { floor: number; week: number; ride: boolean; key?: boolean; final?: boolean };
 /** Lo que pasó en el reto recién jugado; se muestra unos segundos y sigue solo. */
 type Outcome = { skipped: boolean; floor: number; turn: number; avatar: string; title: Text; gain: number; vault: number; lesson: Text | null; short: number; stars: number; detail: Text | null };
 
@@ -75,10 +79,12 @@ export function FamilyTower() {
   const stage = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLDivElement>(null);
   const run = useRef(0);
-  /** Enlace directo a un piso: ?piso=4, ?piso=4&reto=2 o ?piso=3&reto=viaje. No toca la partida guardada. */
+  /** Enlace directo a un piso: ?piso=4, ?piso=4&reto=2 o ?piso=3&reto=viaje, ?piso=2&reto=comodin o ?piso=5&reto=final. &nivel=adultos cambia el nivel. No toca la partida guardada. */
   /** Pantalla del adulto: se abre al completar la torre o con ?ruta=1. */
   const [adult, setAdult] = useState<{ goal: string; won: Badge[] } | null>(null);
-  const [jump, setJump] = useState<{ floor: number; week: number; ride: boolean } | null>(null);
+  const [jump, setJump] = useState<Jump | null>(null);
+  const [ranking, setRanking] = useState<Mark[]>([]);
+  const [party3, setParty3] = useState(0);
   /** Deja el juego a la vista. Al salir de pantalla completa el navegador mueve la página un poco después: por eso se repite. */
   const frame = () => {
     const show = () => (stage.current ?? cover.current)?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -87,11 +93,12 @@ export function FamilyTower() {
   };
 
   useEffect(() => {
-    try { setSaved(restore(localStorage.getItem(storageKey))); } catch {}
+    try { setSaved(restore(localStorage.getItem(storageKey))); setRanking(readRanking(localStorage.getItem(rankingKey))); } catch {}
     setCalmRide(calmMotion());
     const ask = new URLSearchParams(location.search), to = ask.get("piso");
+    const level = ({ ninos: "kids", jovenes: "teens", adultos: "adults" } as Record<string, Mode>)[ask.get("nivel") ?? ""]; if (level) setMode(level);
     if (ask.get("ruta")) setAdult({ goal: "cercano", won: [] });
-    if (to !== null && /^[0-5]$/.test(to)) { setJump({ floor: +to, week: Math.max(1, Math.min(weeks, Number(ask.get("reto")) || 1)), ride: ask.get("reto") === "viaje" && +to < 5 }); frame(); }
+    if (to !== null && /^[0-5]$/.test(to)) { setJump({ floor: +to, week: Math.max(1, Math.min(weeks, Number(ask.get("reto")) || 1)), ride: ask.get("reto") === "viaje" && +to < 5, key: ask.get("reto") === "comodin" && +to > 0 && +to < 5, final: ask.get("reto") === "final" }); frame(); }
     return () => { run.current += 1; scene.current?.dispose(); scene.current = null; };
   }, []);
   useEffect(() => {
@@ -130,13 +137,19 @@ export function FamilyTower() {
     try {
       const { TowerScene } = await import("./family-tower-scene");
       if (!canvas.current) return;
-      scene.current = new TowerScene(canvas.current, { reduced: calmMotion(), onPlay: setInfo, onRide: setRide, gain: t(T("interés", "interest")), signs: floors.map((f) => t(f.name).split(" · ")[0].toUpperCase()) });
+      scene.current = new TowerScene(canvas.current, { reduced: calmMotion(), onPlay: setInfo, onRide: setRide, gain: t(T("interés", "interest")), joker: t(T("¡Comodín!", "Joker!")), signs: floors.map((f) => t(f.name).split(" · ")[0].toUpperCase()) });
       scene.current.sound.on = sound; scene.current.sound.wake();
     } catch { setFlat(true); }
     setLoading(false); frame();
+    if (resume?.phase === "arrived" && resume.floor === 5) { await wait(700); cheer(); }
   }
+  /** Fiesta en el 3D y confeti sobre toda la página. */
+  function cheer() { scene.current?.party3(); setParty3((n) => n + 1); }
   /** Entra directo a un reto de cualquier piso. */
-  function go(floor: number, week: number, ride = false) { setJump({ floor, week, ride }); void open(towerAt(mode, picks.slice(0, 1), floor, week, ride)); }
+  function go(to: Jump) {
+    setJump(to); const one = picks.slice(0, 1);
+    void open(to.final ? sampleEnd(mode, picks) : { ...towerAt(mode, one, to.floor, to.week, to.ride), ...(to.key && { pass: "held" as const }) });
+  }
   /** Pantalla completa donde el navegador lo permite; si no, el juego igual ocupa toda la ventana. */
   function immerse() { if (matchMedia("(pointer: coarse)").matches) void stage.current?.requestFullscreen?.().catch(() => {}); }
   function surface() { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); }
@@ -167,7 +180,7 @@ export function FamilyTower() {
       : kind === "carts" && missed.length ? T(`${missed.length === 1 ? "Faltó" : "Faltaron"} ${missed.length === 1 ? "1 producto" : `${missed.length} productos`}: comprar a última hora te costó más.`, `${missed.length === 1 ? "1 item was" : `${missed.length} items were`} missing: buying last minute cost you more.`)
       : kind === "climb" ? wrong.length ? saleTrap.why : null
       : [...dangers, ...wants, ...groceries, ...marketWants, ...bills, ...tricks, ...slips, ...spies, ...stumbles, ...gusts, ...boatsBad, ...weeds, saleTrap].find((i) => i.id === slip)?.why ?? null;
-    const stars = starsOf(kind, result), good = stars > 1;
+    const stars = starsOf(kind, result, before.mode), good = stars > 1;
     const title = skipped ? T("Reto saltado", "Challenge skipped") : {
       rain: good ? T("¡Qué lluvia!", "What a storm!") : T("¡Pasó la lluvia!", "The storm is over!"),
       tunnel: good && !missed.length ? T("¡Todo arreglado!", "All fixed!") : T("¡Saliste del túnel!", "Out of the tunnel!"),
@@ -208,18 +221,26 @@ export function FamilyTower() {
     await wait(short ? 4200 : lesson ? 4200 : 2800); if (id !== run.current) return;
     await wipe(() => { setOutcome(null); if (next.phase === "ready") scene.current?.celebrate(); });
   }
-  async function board() {
+  /** Al piso siguiente: en tren o en ascensor. Con el comodín, el piso se abre solo y se sube en el ascensor. */
+  async function board(from: Tower = game!, lift = calmRide) {
     if (loading) return;
-    const riding = startRide(game!), id = ++run.current;
+    const riding = startRide(from), id = ++run.current;
     immerse();
     await wipe(() => { setGame(riding); setRide(null); });
-    const rail = await scene.current?.startRide(calmness(riding), calmRide) ?? [];
+    const rail = await scene.current?.startRide(calmness(riding), lift, riding.pass === "none" && riding.floor < 4) ?? [];
     if (id !== run.current) return;
     setGame(finishRide(riding, rail)); setRide(null); frame(); surface();
   }
   /** Fin de la torre: desde la azotea ya no hay más viaje, solo la celebración. */
-  async function finish() { if (loading) return; await wipe(() => { setGame(finishRide(startRide(game!), [])); scene.current?.setView("arrived"); }); frame(); surface(); }
-  function restart() { setGame(null); setAdult(null); setSaved(null); scene.current?.setView("setup"); frame(); }
+  async function finish() {
+    if (loading) return; const done = finishRide(startRide(game!), []);
+    if (!jump) { let list = ranking; try { list = readRanking(localStorage.getItem(rankingKey)); } catch {} list = addMarks(list, done); setRanking(list); try { localStorage.setItem(rankingKey, JSON.stringify(list)); } catch {} }
+    await wipe(() => { setGame(done); scene.current?.setView("arrived"); }); frame(); surface(); cheer();
+  }
+  function restart() {
+    // Quien vino por un enlace directo vuelve a la portada: así no se toca su partida guardada.
+    if (jump) { leave(); setJump(null); setAdult(null); setParty3(0); return; }
+    setGame(null); setAdult(null); setParty3(0); setSaved(null); scene.current?.setView("setup"); frame(); }
 
   if (!opened) return <div className="tw" data-arkez-localized>
     <div className="tw-cover" ref={cover}>
@@ -229,8 +250,11 @@ export function FamilyTower() {
         <h3>{t(T("Atrapa. Esquiva. Vence al Imprevisto.", "Catch. Dodge. Beat the Unexpected."))}</h3>
         {jump ? <>
           <p className="tw-tag tw-gold">{t(floors[jump.floor].name)}</p>
-          <div className="tw-row">{plans[jump.floor].map((p, i) => <button key={p.kind} type="button" className={!jump.ride && jump.week === i + 1 ? "tw-main" : "tw-soft"} onClick={() => go(jump.floor, i + 1)}>{i + 1}. {t(p.name)}</button>)}
-            {jump.floor < 5 && <button type="button" className={jump.ride ? "tw-main" : "tw-soft"} onClick={() => go(jump.floor, 1, true)}>🎢 {t(jump.floor === 4 ? T("Viaje a la azotea", "Ride to the rooftop") : T("Viaje al piso siguiente", "Ride to the next floor"))}</button>}</div>
+          <div className="tw-row">{plans[jump.floor].map((p, i) => <button key={p.kind} type="button" className={!jump.ride && !jump.key && !jump.final && jump.week === i + 1 ? "tw-main" : "tw-soft"} onClick={() => go({ floor: jump.floor, week: i + 1, ride: false })}>{i + 1}. {t(p.name)}</button>)}
+            {jump.floor < 5 && <button type="button" className={jump.ride ? "tw-main" : "tw-soft"} onClick={() => go({ floor: jump.floor, week: 1, ride: true })}>🎢 {t(jump.floor === 4 ? T("Viaje a la azotea", "Ride to the rooftop") : T("Viaje al piso siguiente", "Ride to the next floor"))}</button>}
+            {jump.floor > 0 && jump.floor < 5 && <button type="button" className={jump.key ? "tw-main" : "tw-soft"} onClick={() => go({ floor: jump.floor, week: 1, ride: false, key: true })}>🗝️ {t(T("Ascensor de privilegios", "Privilege elevator"))}</button>}
+            {jump.floor === 5 && <button type="button" className={jump.final ? "tw-main" : "tw-soft"} onClick={() => go({ floor: 5, week: 1, ride: false, final: true })}>🎉 {t(T("El gran final (ejemplo)", "The grand finale (sample)"))}</button>}</div>
+          <div className="tw-row" role="group" aria-label={t(T("Nivel", "Level"))}>{(["kids", "teens", "adults"] as const).map((m) => <button key={m} type="button" className="tw-soft" aria-pressed={mode === m} onClick={() => setMode(m)}>{t(levelNames[m])}</button>)}</div>
           <nav className="tw-row" aria-label={t(T("Ir a otro piso", "Go to another floor"))}>{plans.map((_, i) => <button key={i} type="button" className="tw-soft" aria-pressed={i === jump.floor} onClick={() => setJump({ floor: i, week: 1, ride: false })}>{t(floors[i].name).split(" · ")[0]}</button>)}</nav>
         </> : <div className="tw-row">
           {saved && <button type="button" className="tw-main" onClick={() => void open(saved)}>{t(T("Seguir la partida", "Resume game"))}</button>}
@@ -242,14 +266,14 @@ export function FamilyTower() {
   </div>;
 
   const riding = game?.phase === "ride", full = !flat && !!game && game.phase !== "arrived";
-  const plan = game ? plans[game.floor][game.week - 1] : null, how = plan && game?.mode === "teens" && plan.teens || plan?.how, player = game?.players[game.turn], surprise = game ? surpriseOf(game) : null;
+  const plan = game ? plans[game.floor][game.week - 1] : null, how = plan && (game?.mode === "adults" && plan.adults || game?.mode !== "kids" && plan.teens) || plan?.how, player = game?.players[game.turn], surprise = game ? surpriseOf(game) : null;
 
   return <div className="tw" data-arkez-localized>
     <div className="tw-stage" ref={stage} data-view={riding ? "ride" : view} data-full={full || undefined} data-flat={flat || undefined}>
       <div className="tw-screen">
         <canvas ref={canvas} tabIndex={flat ? -1 : 0} role="img" aria-label={t(playing && plan ? T(`${plan.name.es}. ${how!.es} ${plan.keys.map(([k, w]) => `${k} ${w.es}`).join(". ")}`, `${plan.name.en}. ${how!.en} ${plan.keys.map(([k, w]) => `${k} ${w.en}`).join(". ")}`) : T("La Torre del Ahorro en 3D", "Savings Tower in 3D"))} />
         {loading && <p className="tw-loading" role="status">{t(T("Construyendo la torre…", "Building the tower…"))}</p>}
-        {flat && <p className="tw-loading"><span>{t(T("Este equipo no puede mostrar el 3D.", "This device can't show the 3D view."))} <a href="#jugar">{t(T("Jueguen con el tablero de abajo", "Play the board game below"))}</a></span></p>}
+        {flat && <p className="tw-loading"><span>{t(T("Este equipo no puede mostrar el 3D.", "This device can't show the 3D view."))} {t(T("Prueben en otro celular o computador.", "Try another phone or computer."))}</span></p>}
 
         {playing && plan && player && <div className="tw-hud">
           <div className="tw-hud-top">
@@ -261,7 +285,7 @@ export function FamilyTower() {
           {plan.kind === "boss" && info && info.stage === 0 && surprise && <div className="tw-boss"><span>{surprise.icon} ${info.hp}</span><b><i style={{ transform: `scaleX(${info.hp / surprise.cost})` }} /></b></div>}
           {plan.kind === "magic" && info?.live && <p className="tw-level">🎩 {info.level}/{info.levels} · <b>{t(magicStep[info.act3!])}</b></p>}
           {plan.kind === "carts" && info?.need && <ul className="tw-list" aria-label={t(T("Lista del mercado", "Shopping list"))}>{info.need.map((id) => { const item = groceries.find((g) => g.id === id)!, on = info.got!.includes(id); return <li key={id} data-on={on || undefined}><span aria-hidden="true">{item.icon}</span><span className="tw-sr">{t(item.name)}{on ? " ✓" : ""}</span></li>; })}</ul>}
-          {plan.kind === "climb" && info?.levels ? <p className="tw-level">⛰️ {info.level}/{info.levels} · <b>{t(T("Salta al precio más bajo", "Jump to the lower price"))}</b></p> : null}
+          {plan.kind === "climb" && info?.levels ? <p className="tw-level">⛰️ {info.level}/{info.levels} · <b>{t(game?.mode === "adults" ? T("Salta al más barato por unidad", "Jump to the lowest price per unit") : T("Salta al precio más bajo", "Jump to the lower price"))}</b></p> : null}
           {plan.kind === "belt" && info?.live && <p className="tw-level">🍋 {t(T(`Botellas tapadas: ${info.capped}`, `Bottles capped: ${info.capped}`))}</p>}
           {plan.kind === "stack" && info?.live && <p className="tw-level">🗓️ {t(T(`Años: ${info.years}`, `Years: ${info.years}`))}</p>}
           {plan.kind === "swing" && info?.live && <p className="tw-level">🚲 {t(T(`Cuotas pagadas: ${info.paid}/${payments}`, `Payments made: ${info.paid}/${payments}`))}</p>}
@@ -313,6 +337,8 @@ export function FamilyTower() {
           <p className="tw-prize">✅ {t(plan.prize)}</p>
           <p className="tw-prize tw-loss">{plan.loss.es.startsWith("Fallar") ? "💚" : "❌"} {t(plan.loss)}</p>
           <button type="button" className="tw-main tw-big" data-focus disabled={loading} onClick={() => void play()}>{t(T("¡Jugar!", "Play!"))}</button>
+          {canPass(game) && <><button type="button" className="tw-privilege" disabled={loading} onClick={() => void board(usePass(game), true)}>🗝️ {t(T("Usar el ascensor de privilegios", "Use the privilege elevator"))}</button>
+            <p className="tw-hint">{t(T("Sirve una sola vez: sube un piso sin jugar, sin estrellas ni puntos.", "It works only once: go up a floor without playing, with no stars and no points."))}</p></>}
         </div>}
 
         {game?.phase === "ready" && !outcome && <div className="tw-over">
@@ -326,8 +352,8 @@ export function FamilyTower() {
         {riding && ride && <div className="tw-ride">
           <div className="tw-ride-top"><b>{t(T("Conduce", "Driving"))}: {nameOf(game.players[ride.driver].avatar)}</b><span>🪙 {t(T("Este viaje", "This ride"))}: +${ride.coins}</span><span>🍦 {ride.treats}</span><span>🎮 {ride.games}</span></div>
           <div className="tw-ride-bar"><i style={{ width: `${ride.progress * 100}%` }} /></div>
-          <div className="tw-ride-now">{ride.flying && <b>✈️ {t(T("¡Modo avión!", "Airplane mode!"))}</b>}{ride.shield && <b>🛡️ {t(T("Escudo", "Shield"))}</b>}{ride.turbo && <b>⚡ {t(T("Turbo", "Boost"))}</b>}</div>
-          {ride.early && !ride.flying && <ul className="tw-ride-tip"><li>🪙 {t(T("ahorro", "savings"))}</li><li>🍦 {t(T("antojo: turbo", "treat: boost"))}</li><li>🎮 {t(T("escudo", "shield"))}</li><li>🟢 {t(T("inversión: ¡vuela!", "investment: fly!"))}</li><li>🚧 {t(T("gasto sorpresa: salta", "surprise expense: jump"))}</li></ul>}
+          <div className="tw-ride-now">{ride.flying && <b>✈️ {t(T("¡Modo avión!", "Airplane mode!"))}</b>}{ride.key && <b>🗝️ {t(T("¡Comodín!", "Joker!"))}</b>}{ride.shield && <b>🛡️ {t(T("Escudo", "Shield"))}</b>}{ride.turbo && <b>⚡ {t(T("Turbo", "Boost"))}</b>}</div>
+          {ride.early && !ride.flying && <ul className="tw-ride-tip"><li>🪙 {t(T("ahorro", "savings"))}</li><li>🍦 {t(T("antojo: turbo", "treat: boost"))}</li><li>🎮 {t(T("escudo", "shield"))}</li><li>🟢 {t(T("inversión: ¡vuela!", "investment: fly!"))}</li><li>🚧 {t(T("gasto sorpresa: salta", "surprise expense: jump"))}</li>{game.pass === "none" && floor < 4 && <li>🗝️ {t(T("comodín escondido", "hidden joker"))}</li>}</ul>}
           {ride.fresh && <ul className="tw-ride-tip"><li>✥ {t(T("Mueve el avión con las flechas", "Steer the plane with the arrows"))}</li><li>⭕ {t(T("Los aros te atraen: +3 y voltereta", "Rings pull you in: +3 and a loop"))}</li></ul>}
           <div className="tw-ride-pads" data-air={ride.flying || undefined}>
             {ride.flying ? <div className="tw-cross">{levers.map(([sign, x, y, name]) => <button key={sign} type="button" aria-label={t(name)} style={{ gridArea: `${2 - y} / ${2 + x}` }}
@@ -349,10 +375,14 @@ export function FamilyTower() {
 
       {!full && !flat && <div className="tw-panel">
         {!game ? <Setup t={t} mode={mode} setMode={setMode} picks={picks} setPicks={setPicks} onStart={begin} disabled={loading} />
-          : <Arrived game={game} t={t} onRestart={restart} onNext={climb} onAdult={() => { setAdult({ goal: game.players[0].goal, won: [...new Set(game.players.flatMap((p) => floors.flatMap((_, f) => badgesOf(p, f))))] }); document.querySelector<HTMLElement>(".tw-route h3")?.focus(); }} />}
+          : <Arrived game={game} t={t} onRestart={restart} onNext={climb} />}
       </div>}
     </div>
-    {adult && <FamilyRoute {...adult} />}
+    {game?.phase === "arrived" && game.floor === 5 ? <>
+      {party3 > 0 && <Confetti key={party3} />}
+      <Finale game={game} ranking={ranking} counts={!jump} sample={!!jump?.final} t={t} face={(id) => <Face id={id} />} />
+      <FamilyRoute quiet goal={game.players[0].goal} who={audienceOf[game.mode]} won={[...new Set(game.players.flatMap(bestOf))]} />
+    </> : adult && !game && <FamilyRoute {...adult} quiet />}
   </div>;
 }
 
@@ -381,6 +411,12 @@ function Face({ id }: { id: string }) {
   return <i className="tw-face" style={{ backgroundImage: `url(${faces.src})`, backgroundPosition: `${(at / (avatars.length - 1)) * 100}% 0` }} aria-hidden="true" />;
 }
 
+const levelHint: Record<Mode, Text> = {
+  kids: T("Con pistas en pantalla y tiempo de sobra.", "With on-screen hints and plenty of time."),
+  teens: T("Más rápido, con menos pistas, más trampas y estrellas más difíciles.", "Faster, with fewer hints, more traps and harder stars."),
+  adults: T("El más exigente: precio por unidad, descuentos, metas largas y poco tiempo para responder.", "The toughest: unit prices, discounts, long goals and little time to answer."),
+};
+
 function Setup({ t, mode, setMode, picks, setPicks, onStart, disabled }: {
   t: (x: Text) => string; mode: Mode; setMode(m: Mode): void; picks: Pick[]; setPicks(p: Pick[]): void; onStart(): void; disabled: boolean;
 }) {
@@ -405,29 +441,52 @@ function Setup({ t, mode, setMode, picks, setPicks, onStart, disabled }: {
     })}</div></fieldset>
     <fieldset><legend>{t(T("¿Para qué ahorras?", "What are you saving for?"))}</legend><div className="tw-pick">{goals.map((g) =>
       <label key={g.id}><input type="radio" name="tw-goal" checked={current.goal === g.id} onChange={() => edit({ goal: g.id })} /><span><span aria-hidden="true">{g.icon}</span> {t(g.name)}</span></label>)}</div></fieldset>
-    <fieldset><legend>{t(T("Edades", "Ages"))}</legend><div className="tw-seg">
+    <fieldset><legend>{t(T("Nivel", "Level"))}</legend><div className="tw-seg">
       <label><input type="radio" name="tw-mode" checked={mode === "kids"} onChange={() => setMode("kids")} /><span>{t(T("7 a 12", "7 to 12"))}</span></label>
-      <label><input type="radio" name="tw-mode" checked={mode === "teens"} onChange={() => setMode("teens")} /><span>{t(T("13 a 17", "13 to 17"))}</span></label></div></fieldset>
+      <label><input type="radio" name="tw-mode" checked={mode === "teens"} onChange={() => setMode("teens")} /><span>{t(T("13 a 17", "13 to 17"))}</span></label>
+      <label><input type="radio" name="tw-mode" checked={mode === "adults"} onChange={() => setMode("adults")} /><span>{t(T("Adultos", "Adults"))}</span></label></div>
+      <p className="tw-fine">{t(levelHint[mode])}</p></fieldset>
     <button type="submit" className="tw-main" disabled={disabled}>{t(T("Entrar a la torre", "Enter the tower"))}</button>
   </form>;
 }
 
-function Arrived({ game, t, onRestart, onNext, onAdult }: { game: Tower; t: (x: Text) => string; onRestart(): void; onNext(): void; onAdult(): void }) {
-  const { floor } = game, more = canClimb(game), next = floors[floor + 1];
+/** Lleva la vista y el teclado a una sección de más abajo. */
+const jumpTo = (id: string) => { const at = document.getElementById(id); at?.scrollIntoView({ block: "start", behavior: calmMotion() ? "instant" : "smooth" }); at?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true }); };
+
+/** Fin de la torre, junto al 3D: corto. El detalle y las opciones reales quedan abajo. */
+function Ended({ game, t, onRestart }: { game: Tower; t: (x: Text) => string; onRestart(): void }) {
+  const goal = goals.find((g) => g.id === game.players[0].goal)!;
   return <>
-    <p className="tw-kicker">{t(next ? next.name : T("La Torre del Ahorro", "Savings Tower"))}</p>
-    <h3 tabIndex={-1} data-focus>{t(!next ? T("¡Construiste toda la torre!", "You built the whole tower!") : floor === 4 ? T("¡Llegaste a la azotea!", "You made it to the rooftop!") : T(`¡Piso ${floor + 1} alcanzado!`, `You made it to floor ${floor + 1}!`))}</h3>
+    <p className="tw-kicker">{t(T("La Torre del Ahorro", "Savings Tower"))} · {t(levelNames[game.mode])}</p>
+    <h3 tabIndex={-1} data-focus>{t(T("¡Construiste toda la torre!", "You built the whole tower!"))}</h3>
+    <ul className="tw-results">{game.players.map((p) => { const rank = rankOf(p); return <li key={p.avatar}><p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b></p>
+      <p className="tw-record-total"><b>{pointsOf(p).total.toLocaleString(t(T("es-CO", "en-US")))}</b> {t(T("puntos", "points"))}</p>
+      <p>{rank.icon} {t(rank.name)} · ⭐ {starsTotal(p)}/{topStars}</p></li>; })}</ul>
+    <button type="button" className="tw-soft" onClick={() => jumpTo("final")}>{t(T("Ver récord y logros", "See record and badges"))}</button>
+    <div className="tw-mail"><p><b>📬 {t(T("Tu torre tiene un mensaje", "Your tower has a message"))}</b></p>
+      <p>{t(game.mode === "adults" ? T("Lo que practicaste existe de verdad. Mira las opciones del mercado para tu meta:", "What you practiced is real. See the market options for your goal:") : T("Lo que practicaste existe de verdad. Llama a mamá, papá o tutor y miren juntos las opciones para tu meta:", "What you practiced is real. Call a parent or guardian and look together at the options for your goal:"))} {goal.icon} {t(goal.name)}.</p>
+      <button type="button" className="tw-main" onClick={() => jumpTo("ruta")}>{t(T("Ver las opciones reales", "See the real options"))}</button></div>
+    <p className="tw-talk">💬 {t(talk[5])}</p>
+    <button type="button" className="tw-soft" onClick={onRestart}>{t(T("Jugar otra vez", "Play again"))}</button>
+  </>;
+}
+
+function Arrived({ game, t, onRestart, onNext }: { game: Tower; t: (x: Text) => string; onRestart(): void; onNext(): void }) {
+  const { floor } = game, more = canClimb(game), next = floors[floor + 1];
+  if (!next) return <Ended game={game} t={t} onRestart={onRestart} />;
+  return <>
+    <p className="tw-kicker">{t(next.name)}</p>
+    <h3 tabIndex={-1} data-focus>{t(floor === 4 ? T("¡Llegaste a la azotea!", "You made it to the rooftop!") : T(`¡Piso ${floor + 1} alcanzado!`, `You made it to floor ${floor + 1}!`))}</h3>
     <ul className="tw-results">{game.players.map((p) => { const goal = goals.find((g) => g.id === p.goal)!; return <li key={p.avatar}>
-      <p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b> <span>{floor === 5 ? <>🌳 {t(T("Cosecha", "Harvest"))} ${p.crop}</> : floor === 4 ? <>🧺 {t(T("Cartera", "Portfolio"))} ${p.folio}</> : floor === 3 ? <>🏦 {t(T("Cuenta", "Account"))} ${p.account}</> : floor === 2 ? <>🧰 {t(T("Caja", "Till"))} ${p.till}</> : floor ? <>{goal.icon} {t(T("Para tu meta", "For your goal"))} ${p.purse}</> : <>{t(T("Bóveda", "Vault"))} ${p.vault}</>}{p.stars ? ` · ⭐ ${p.stars}/9` : ""}</span></p>
-      {next ? <p className="tw-trip">🎢 {t(T("Este viaje", "This ride"))}: <b>+${p.trip}</b> · {t(T("Todos tus viajes", "All your rides"))}: <b>${p.railCoins}</b></p>
-        : <p className="tw-trip">🏗️ {t(T("Todo lo que juntaste en la torre", "Everything you built up in the tower"))}: <b>${wealthOf(p)}</b></p>}
+      <p><Face id={p.avatar} /> <b>{nameOf(p.avatar)}</b> <span>{floor === 4 ? <>🧺 {t(T("Cartera", "Portfolio"))} ${p.folio}</> : floor === 3 ? <>🏦 {t(T("Cuenta", "Account"))} ${p.account}</> : floor === 2 ? <>🧰 {t(T("Caja", "Till"))} ${p.till}</> : floor ? <>{goal.icon} {t(T("Para tu meta", "For your goal"))} ${p.purse}</> : <>{t(T("Bóveda", "Vault"))} ${p.vault}</>}{p.stars ? ` · ⭐ ${p.stars}/9` : ""}</span></p>
+      <p className="tw-trip">🎢 {t(T("Este viaje", "This ride"))}: <b>+${p.trip}</b> · {t(T("Todos tus viajes", "All your rides"))}: <b>${p.railCoins}</b></p>
+      {p.lifted === floor && <p>🗝️ {t(T("Subiste con el comodín: este piso no da logros ni puntos.", "You came up with the joker: this floor gives no badges or points."))}</p>}
       <ul>{badgesOf(p, floor).map((id) => <li key={id}><span aria-hidden="true">{badges[id].icon}</span> <b>{t(badges[id].name)}.</b> {t(badges[id].text)}.</li>)}</ul>
     </li>; })}</ul>
+    {game.pass === "held" && floor < 4 && <p className="tw-mail">🗝️ <b>{t(T("¡Encontraste el comodín!", "You found the joker!"))}</b> {t(T("Abre el ascensor de privilegios al empezar un piso. Guárdalo para el que más te cueste.", "It opens the privilege elevator at the start of a floor. Save it for the hardest one."))}</p>}
     <p className="tw-talk">💬 {t(talk[floor])}</p>
-    {more ? <button type="button" className="tw-main" onClick={onNext}>{t(enter[floor + 1]!)}</button>
-      : <p><b>{t(T("La meta se cumple y la huerta sigue.", "The goal is met and the garden keeps growing."))}</b> {t(T("Ese es el secreto de la torre: usar una parte y dejar otra sembrada.", "That is the secret of the tower: use a part and leave a part planted."))}</p>}
+    {more && <button type="button" className="tw-main" onClick={onNext}>{t(enter[floor + 1]!)}</button>}
     <ol className="tw-floors" reversed>{[...floors].reverse().map((f, i) => { const at = floors.length - 1 - i; return <li key={f.id} data-on={at <= floor || undefined}>{t(f.name)} <span>{at <= floor ? "✓" : f.ready ? t(T("Sigue", "Up next")) : t(T("En construcción", "Under construction"))}</span></li>; })}</ol>
-    {!next && <button type="button" className="tw-main" onClick={onAdult}>{t(T("Para mamá, papá o tutor: cómo hacerlo en la vida real", "For parents and guardians: how to do it in real life"))}</button>}
     <button type="button" className="tw-soft" onClick={onRestart}>{t(more ? T("Empezar de nuevo", "Start over") : T("Jugar otra vez", "Play again"))}</button>
   </>;
 }

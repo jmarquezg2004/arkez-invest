@@ -176,4 +176,6 @@ export function makeStation(floor: string, dir: number): Station {
   group.add(k.build({ ink: true }), m.build({ material: metalMaterial }), pad, name); return { group, lamps, pad };
 }
 /** Aro de interés: pasar por dentro suma monedas. */
+/** Llave dorada del ascensor de privilegios: aro, vástago y dos dientes. */
+export const keyGeometry = (): Obj => { const k = new Kit(1); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; k.soft(0.2, 0.24, 0.22, Math.cos(a) * 0.36, 0.5 + Math.sin(a) * 0.36, 0, i % 2 ? gold : "#fff3a6", 0.05, [0, 0, a]); } return k.soft(0.18, 1.05, 0.2, 0, -0.34, 0, gold, 0.05).soft(0.34, 0.16, 0.2, 0.2, -0.76, 0, gold, 0.04).soft(0.26, 0.16, 0.2, 0.16, -0.46, 0, gold, 0.04).build().geometry; };
 export const ringGeometry = (): Obj => { const k = new Kit(1); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; k.soft(0.42, 0.9, 0.42, Math.cos(a) * 2, Math.sin(a) * 2, 0, i % 2 ? gold : "#fff3a6", 0.1, [0, 0, a]); } return k.build().geometry; };

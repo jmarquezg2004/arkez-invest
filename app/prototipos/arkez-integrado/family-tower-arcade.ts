@@ -3,7 +3,7 @@ import {
   AdditiveBlending, BoxGeometry, CanvasTexture, Color, DoubleSide, Fog, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, RingGeometry,
   Sprite, SpriteMaterial, SRGBColorSpace, TorusGeometry, Vector3,
 } from "three";
-import { wants, type Mode } from "./family-tower-data";
+import { pace, wants, type Mode } from "./family-tower-data";
 import { blockMaterial, Kit, type Obj } from "./family-tower-kit";
 import { playTime, type Play, type PlayEvent, type PlayKind, type PlayResult, type Thing } from "./family-tower-play";
 import { magic, MarketPlay, steps } from "./family-tower-market";
@@ -188,7 +188,7 @@ export class Arcade {
     this.tube.count = tunnel ? RINGS * SIDES : 0;
     if (tunnel) { this.savedFog = this.scene.fog; const back = { carts: "#ffb58a", climb: "#2b7f9c", serve: "#8adbe6", plan: "#9fe3ee", stack: "#ffb27d", swing: "#ff9d7a", guard: "#141b3d", spread: "#ffc48a", surf: "#9fe3ee", beam: "#16234a", water: "#bfe9e4", bridge: "#ffc9b8", field: "#aee0ef", magic: "#2a1038" }[setup.kind as string] ?? "#1b1440"; this.scene.fog = ["stack", "swing", "guard", "magic", "spread", "surf", "beam", "water", "bridge", "field"].includes(setup.kind) ? new Fog(back, 34, 100) : setup.kind === "climb" ? new Fog(back, 13, 34) : new Fog(back, setup.kind === "serve" || setup.kind === "plan" ? 26 : 34, setup.kind === "serve" || setup.kind === "plan" ? 90 : 118); this.scene.background = new Color(back); }
     // Desfile de antojos: productos girando por la sala durante la lluvia.
-    if (setup.kind === "rain") this.parade = wants.filter((w) => setup.mode === "teens" || !w.teens).flatMap((w) => [w.id, w.id]).map((id) => { const m = this.model(id); this.root.add(m); return m; });
+    if (setup.kind === "rain") this.parade = wants.filter((w) => setup.mode !== "kids" || !w.teens).flatMap((w) => [w.id, w.id]).map((id) => { const m = this.model(id); this.root.add(m); return m; });
     // Escalón de salida de la montaña de precios.
     if (setup.kind === "climb") { const m = this.model("shelf"); m.position.set(0, SKY, 0); this.root.add(m); this.parade = [m]; }
     if (setup.kind === "magic" && !this.stageSet) { this.stageSet = makeTheatre(); this.stageSet.position.set(0, SKY, 0); this.boxes = magic.spots.map(() => { const b = { ...makeMagicBox(), item: "" }; this.stageSet.add(b.box); return b; }); this.root.add(this.stageSet); }
@@ -241,7 +241,7 @@ export class Arcade {
     this.t += raw;
     if (this.stage === "in") this.enter(play, hero, raw);
     else if (this.stage === "live") {
-      for (const e of play.step(dt)) this.react(e, play);
+      for (const e of play.step(dt * pace[this.setup.mode])) this.react(e, play);
       this.pose(play, hero, dt);
       if (this.hall && !this.flying.some((f) => f.coin)) this.vault.setCoins(Math.min(30, Math.round(play.vault / 2)));
       this.sound.groove(raw, this.track ? 1.15 : play.kind === "climb" ? 1.08 : play.kind === "boss" && play.stage === 0 ? 1.3 : 1);
@@ -250,7 +250,7 @@ export class Arcade {
     if (!this.play) return;
     this.things(play, dt); if (play.kind === "tunnel") this.tunnel(play, dt); if (play.kind === "carts") this.aisle(play); if (play.kind === "climb") this.well(play as MarketPlay); if (play.kind === "belt") this.factory(play, dt); if (play.kind === "serve") this.fair(); if (play.kind === "plan") this.garden(play as WorkPlay, dt); if (play.kind === "magic") this.theatre(play as MarketPlay, dt); if (play instanceof BankPlay) this.bankShow!.draw(play, this.pen!, dt); if (play instanceof LookoutPlay) this.viewShow!.draw(play, this.pen!, dt); if (play instanceof GardenPlay) this.gardenShow!.draw(play, this.pen!, dt); if (play.kind === "boss") this.monster(play, dt);
     if (play.kind === "rain") this.parade.forEach((m, i) => { const a = this.clock * 0.7 + (i / this.parade.length) * Math.PI * 2; m.position.set(Math.cos(a) * 5.4, room.floor + 3.5 + Math.sin(this.clock * 2 + i) * 0.25, -1.6 + Math.sin(a) * 1.8); m.rotation.set(0, this.clock * 1.6 + i, Math.sin(this.clock * 2 + i) * 0.2); m.scale.setScalar(0.42 * pop(this.t * 1.2 - i * 0.1 + (this.stage === "in" ? 0 : 9))); });
-    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: play.kind === "bridge" ? playTime.bridge * ((play as GardenPlay).act5 === "choose" ? (play as GardenPlay).left / span.think : 1) : play.kind === "spread" ? playTime.spread * ((play as LookoutPlay).act4 === "fill" ? (play as LookoutPlay).left / ((play as LookoutPlay).round ? nests.think : nests.first) : 1) : play instanceof MarketPlay && play.kind !== "carts" ? playTime[play.kind] * (play.kind === "climb" ? play.hop ? 1 : play.left / steps.think : play.act3 === "pick" ? play.left / magic.think : 1) : Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.kind === "magic" ? play.round + 1 : play.level, levels: play.kind === "magic" ? magic.rounds : play.levels, act3: play.act3 }), ...(play.kind === "belt" && { capped: play.fixed, now: (play as WorkPlay).ready }), ...(play instanceof BankPlay && { years: play.years, paid: play.at, trips: play.trips, now: ["suelta", "salta"].includes(play.cue) }), ...(play instanceof LookoutPlay && { round: play.round + 1, safe: play.fixed, held: play.held, docked: play.docked, repelled: play.repelled, now: ["lanza", "fuera"].includes(play.cue) }), ...(play instanceof GardenPlay && { round: play.round + 1, levels: span.rounds, big: play.ripe, monthly: play.plank, months: play.months, price: play.price, seeds: play.seeds, planted: play.planted, now: ["riega", "pon"].includes(play.cue) }) }); }
+    if (this.clock - this.told > 0.08) { this.told = this.clock; this.onInfo({ time: play.kind === "bridge" ? playTime.bridge * ((play as GardenPlay).act5 === "choose" ? (play as GardenPlay).left / span.think : 1) : play.kind === "spread" ? playTime.spread * ((play as LookoutPlay).act4 === "fill" ? (play as LookoutPlay).left / ((play as LookoutPlay).round ? nests.think : nests.first) : 1) : play instanceof MarketPlay && play.kind !== "carts" ? playTime[play.kind] * (play.kind === "climb" ? play.hop ? 1 : play.left / play.think : play.act3 === "pick" ? play.left / magic.think : 1) : Math.max(0, playTime[play.kind] - play.time), vault: play.vault, combo: play.combo, hp: play.hp, stage: play.stage, live: this.stage === "live", ...(play instanceof MarketPlay && { need: play.need, got: [...play.got], level: play.kind === "magic" ? play.round + 1 : play.level, levels: play.kind === "magic" ? magic.rounds : play.levels, act3: play.act3 }), ...(play.kind === "belt" && { capped: play.fixed, now: (play as WorkPlay).ready }), ...(play instanceof BankPlay && { years: play.years, paid: play.at, trips: play.trips, now: ["suelta", "salta"].includes(play.cue) }), ...(play instanceof LookoutPlay && { round: play.round + 1, safe: play.fixed, held: play.held, docked: play.docked, repelled: play.repelled, now: ["lanza", "fuera"].includes(play.cue) }), ...(play instanceof GardenPlay && { round: play.round + 1, levels: span.rounds, big: play.ripe, monthly: play.plank, months: play.months, price: play.price, seeds: play.seeds, planted: play.planted, now: ["riega", "pon"].includes(play.cue) }) }); }
   }
 
   // Entrada: un portal escupe al avatar, cae con onda expansiva y cuenta 3, 2, 1.
@@ -474,7 +474,7 @@ export class Arcade {
   /** Producto con su precio en grande y, a veces, un cartel de oferta que no siempre dice la verdad. */
   private dress(m: Obj, t: Thing) {
     const item = this.model(t.item!); item.position.set(0, 0.62, -0.5); item.scale.setScalar(0.85); m.add(item);
-    const price = this.word(`$${t.price}`, "#1d1410", "#ffe58a"); price.name = "price"; price.position.set(0, -0.62, 1); price.scale.set(1.45 * price.userData.wide, 1.45, 1); m.add(price);
+    const price = this.word(t.units ? `$${t.price} ÷ ${t.units}` : `$${t.price}`, "#1d1410", "#ffe58a"), tall = t.units ? 1.05 : 1.45; price.name = "price"; price.position.set(0, -0.62, 1); price.scale.set(tall * price.userData.wide, tall, 1); m.add(price);
     if (t.sale) { const sale = this.word(this.setup.sale, "#ffffff", "#ff3f7f"); sale.name = "price"; sale.position.set(0.7, 1.45, 0.6); sale.scale.set(0.55 * sale.userData.wide, 0.55, 1); m.add(sale); }
   }
 
@@ -511,8 +511,8 @@ export class Arcade {
 
   // Pozo de estantes que gira alrededor de la escalada.
   private well(play: MarketPlay) {
-    // En los dos primeros escalones un letrero señala cuál es el más bajo.
-    const cheap = play.level < steps.helped && !play.hop ? play.options.find((o) => o.urgent) : null;
+    // En los dos primeros escalones un letrero señala cuál es el más bajo; solo a los niños.
+    const cheap = this.setup.mode === "kids" && play.level < steps.helped && !play.hop ? play.options.find((o) => o.urgent) : null;
     this.sign(3, cheap ? `${cheap.x < 0 ? "◀" : "▶"} ${this.setup.label("este")}` : "", "#8dffcf", (cheap?.x ?? 0) * 0.72, (cheap?.y ?? 0) + 2.2 + Math.abs(Math.sin(this.clock * 4)) * 0.14, 0.9, 0.62);
     const step = 1.9, base = Math.floor(play.y / step) - 11, color = this.tint, one = this.spare;
     if (base !== this.tubeBase) {
@@ -648,11 +648,11 @@ export class Arcade {
       if (m.item !== b.item) { m.box.getObjectByName("item")?.removeFromParent(); const item = this.model(b.item); item.name = "item"; m.box.add(item); m.item = b.item; }
       const item = m.box.getObjectByName("item"); item.visible = b.lid > 0.08; item.position.set(0, 1.02, 0); item.scale.setScalar(0.95); item.rotation.y = Math.sin(c * 1.6 + i) * 0.5;
       // La primera vez se señala cuál es; al abrirlas siempre se ve cuál era.
-      const best = b.best && (play.act3 === "open" || play.act3 === "peek" && !play.round), text = shown ? `$${b.price}` : "?";
-      this.sign(i, text, shown ? best ? "#8dffcf" : "#ffe58a" : "#ff8fc0", b.x, shown ? 0.8 : 1.7 + (still ? 0 : Math.abs(Math.sin(c * 6 + i)) * 0.06), b.z + (shown ? 1.9 : 0.9), shown ? 1.05 : 0.6);
+      const best = b.best && (play.act3 === "open" || play.act3 === "peek" && !play.round && this.setup.mode === "kids"), text = !shown ? "?" : b.off && play.act3 === "peek" ? `$${b.full} −${b.off}%` : `$${b.price}`;
+      this.sign(i, text, shown ? best ? "#8dffcf" : "#ffe58a" : "#ff8fc0", b.x, shown ? 0.8 : 1.7 + (still ? 0 : Math.abs(Math.sin(c * 6 + i)) * 0.06), b.z + (shown ? 1.9 : 0.9), shown ? b.off && play.act3 === "peek" ? 0.58 : 1.05 : 0.6);
       if (best) this.sign(3, this.setup.label("este"), "#8dffcf", b.x * 0.8, 3.9 + (still ? 0 : Math.abs(Math.sin(c * 5)) * 0.15), b.z, 0.62);
     });
-    if (!play.boxes.some((b) => b.best) || play.act3 !== "open" && !(play.act3 === "peek" && !play.round)) this.sign(3, "", "", 0, 0, 0, 0);
+    if (!play.boxes.some((b) => b.best) || play.act3 !== "open" && !(play.act3 === "peek" && !play.round && this.setup.mode === "kids")) this.sign(3, "", "", 0, 0, 0, 0);
     // Flecha de luces frente a la caja escogida.
     const pick = play.act3 === "pick"; for (let i = 0; i < 90; i++) { const a = i * 2.4, y = still ? (i % 12) * 0.7 + 1 : ((c * (0.5 + (i % 4) * 0.2) + i * 1.3) % 9) + 0.6; one.position.set(((i * 3.7) % 20) - 10, SKY + y, -4.4 + Math.sin(a) * 0.8); one.rotation.set(0, c + i, 0.78); one.scale.setScalar(0.13 + Math.sin(c * 3 + i) * 0.05); one.updateMatrix(); this.goods.setMatrixAt(g++, one.matrix); }
     this.goods.count = g; this.goods.instanceMatrix.needsUpdate = true;

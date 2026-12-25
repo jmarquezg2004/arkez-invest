@@ -61,7 +61,7 @@ export class BankPlay extends Play {
 
   // ---------- Torre de intereses: cada bloque es ahorro; cada año el banco paga sobre todo lo que ya hay ----------
   private stack(dt: number) {
-    const teens = this.opts.mode === "teens", pace = Math.min(teens ? 2.3 : 1.8, (teens ? 1.5 : 1.15) + this.placed * 0.05);
+    const teens = this.opts.mode !== "kids", pace = Math.min(teens ? 2.3 : 1.8, (teens ? 1.5 : 1.15) + this.placed * 0.05);
     this.x = Math.sin(this.clock) * 3; this.aim = this.x;
     if (this.teach(this.ready && Math.abs(this.x - this.topX) < 0.2, dt)) return;
     this.clock += dt * pace;
@@ -107,11 +107,11 @@ export class BankPlay extends Play {
   private hand(at: number, a: number): [number, number] { return [at * rope.gap + Math.sin(a) * rope.long, rope.top - Math.cos(a) * rope.long]; }
   private hang() { [this.px, this.py] = this.hand(this.at, this.angle); }
   /** Vueltas que se pueden esperar sin recargo. */
-  get grace() { return this.opts.mode === "teens" ? 1 : 2; }
+  get grace() { return this.opts.mode !== "kids" ? 1 : 2; }
   get overdue() { return this.laps >= this.grace; }
   get green() { return this.move === "swing" && this.angle >= rope.green; }
   private swing(dt: number) {
-    const teens = this.opts.mode === "teens";
+    const teens = this.opts.mode !== "kids";
     if (this.stage === 1) {
       // Última cuota: cae de pie junto a la bici, que ya es suya.
       this.k = Math.min(1, this.k + dt / 0.8); const k = this.k, [x, y] = this.from; this.flip = k;
@@ -150,7 +150,7 @@ export class BankPlay extends Play {
   // ---------- Ahorro a salvo: llevar el ahorro a la cuenta y pasar solo con la luz apagada ----------
   private phrase() { if (!this.phrases.length) this.phrases = this.deck(spies).sort(() => this.opts.rng() - 0.5); return this.phrases.pop()!; }
   private guard(dt: number) {
-    const teens = this.opts.mode === "teens", off = teens ? 1.9 : 2.5, cycle = off + (teens ? 1.5 : 1.6);
+    const teens = this.opts.mode !== "kids", off = teens ? 1.9 : 2.5, cycle = off + (teens ? 1.5 : 1.6);
     // Si la luz lo ve, vuelve a la última zona segura y no pierde el ahorro.
     this.stun = Math.max(0, this.stun - dt); if (this.stun) this.aim = this.x = this.last + (this.pad - this.last) * Math.min(1, dt * 9);
     this.x = this.last + clamp(this.x - this.last, -hall.pace * dt * 1.6, hall.pace * dt * (this.stun ? 1.6 : 1)); this.vx = (this.x - this.last) / Math.max(dt, 1e-4); this.last = this.x;

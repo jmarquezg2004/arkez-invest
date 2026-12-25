@@ -11,7 +11,7 @@ export function FamilyPage() {
     </Hero>
 
     <section className="lx-band" id="torre"><div className="container-shell">
-      <p className="lx-kicker">1 a 4 jugadores · 6 pisos · de 7 a 17 años</p>
+      <p className="lx-kicker">1 a 4 jugadores · 6 pisos · niños, jóvenes y adultos</p>
       <h2>A jugar</h2>
       <FamilyTower />
     </div></section>
@@ -36,6 +36,8 @@ export function FamilyPage() {
           <li>Lo bien hecho suma y el error resta, pero solo de lo ganado en ese reto. Saltar un reto vale cero.</li>
           <li>Cada piso tiene tres retos y siempre se abre. Si falta dinero, el juego muestra cómo completarlo.</li>
           <li>Si juegan varios, cada uno lleva su avatar, su meta y su dinero, y pasan los controles en cada turno.</li>
+          <li>Hay tres niveles: 7 a 12, 13 a 17 y adultos. Cada uno pide más rapidez y cuentas más difíciles.</li>
+          <li>En los viajes hay una llave dorada escondida: abre el ascensor de privilegios una sola vez, sin dar puntos.</li>
           <li>Al llegar a cada piso, conversen la pregunta 💬. Vale más que las estrellas.</li>
         </ol>
         <p><a href="?ruta=1">Para mamá, papá o tutor: ver la ruta en la vida real</a></p>

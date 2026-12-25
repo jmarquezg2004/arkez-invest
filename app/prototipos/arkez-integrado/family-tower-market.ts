@@ -1,14 +1,14 @@
 // Simulación de los tres retos de El Mercado. Pura, igual que family-tower-play.ts: sin 3D ni pantalla.
 // Aquí «vault» es lo que se va ahorrando en la compra.
-import { groceries, marketWants } from "./family-tower-data.ts";
+import { groceries, marketWants, pace, type Mode } from "./family-tower-data.ts";
 import { Play, prices, type PlayKind, type Thing } from "./family-tower-play.ts";
 
 export const market = { list: 6, food: 2, want: 3, jar: 1, corner: 2, gap: 3.9, saves: 6, fooled: 3 };
 /** Montaña de precios: escalones, separación a los lados, segundos para pensar cada uno y lo que dura el salto. */
-export const steps = { count: 8, wide: 2.3, think: 4, hop: 0.75, helped: 2 };
+export const steps = { count: 8, wide: 2.3, think: { kids: 4, teens: 3, adults: 6 } as Record<Mode, number>, hop: 0.75, helped: 2 };
 /** Magia de precios: puestos de las cajas, rondas y qué tan atrás están. */
 export const magic = { spots: [-2.7, 0, 2.7], rounds: 4, z: -3, arc: 1.5, think: 8 };
-export type Box = { spot: number; x: number; z: number; from: number; to: number; item: string; price: number; best: boolean; lid: number; open: boolean };
+export type Box = { spot: number; x: number; z: number; from: number; to: number; item: string; price: number; best: boolean; lid: number; open: boolean; /** Nivel adulto: precio antes del descuento y el descuento. */ full?: number; off?: number };
 
 export class MarketPlay extends Play {
   /** Carritos: lo que hay que comprar y lo que ya está en el carro. */
@@ -21,7 +21,7 @@ export class MarketPlay extends Play {
   /** Magia de precios: cajas, ronda y momento (mirar, tapar, mezclar, escoger, abrir). */
   readonly boxes: Box[] = []; round = 0; act3: "peek" | "lids" | "mix" | "pick" | "open" = "peek"; right = 0; left = 0; private until = 0; private swaps = 0; private span = 1; private food: string[] = [];
 
-  constructor(kind: PlayKind, opts: { vault: number; cost: number; mode: "kids" | "teens"; calm?: boolean; rng: () => number }) {
+  constructor(kind: PlayKind, opts: { vault: number; cost: number; mode: Mode; calm?: boolean; rng: () => number }) {
     super(kind, opts);
     const food = this.shuffle(groceries.map((g) => g.id));
     if (kind === "carts") this.need = food.slice(0, market.list);
@@ -48,7 +48,7 @@ export class MarketPlay extends Play {
     this.row += 1; this.rowAt += 32;
   }
   private carts(dt: number) {
-    const base = this.opts.calm ? 12 : this.opts.mode === "teens" ? 17 : 14;
+    const base = this.opts.calm ? 12 : this.opts.mode !== "kids" ? 17 : 14;
     this.slowed = Math.max(0, this.slowed - dt);
     this.speed += ((base + Math.min(5, this.time * 0.25)) * (this.slowed ? 0.45 : 1) - this.speed) * Math.min(1, dt * (this.slowed ? 8 : 2));
     this.s += this.speed * dt;
@@ -61,10 +61,18 @@ export class MarketPlay extends Play {
 
   // ---------- Montaña de precios ----------
   /** El mismo producto en cada escalón, con dos precios a la vista: solo hay que ver cuál es más bajo. */
+  /** Segundos para pensar cada escalón. El nivel corre más rápido, así que se compensa: en pantalla duran lo que dice la regla. */
+  get think() { return steps.think[this.opts.mode] * pace[this.opts.mode]; }
   private shelves(food: string[]) {
-    const { rng, mode } = this.opts, teens = mode === "teens";
+    const { rng, mode } = this.opts, teens = mode !== "kids";
     for (let l = 1; l <= this.levels; l++) {
-      const item = food[l % food.length], low = (teens ? 11 : 2) + Math.floor(rng() * (teens ? 8 : 4)), high = low + 2 + Math.round(rng()), side = rng() < 0.5 ? -1 : 1;
+      const item = food[l % food.length], low = (teens ? 11 : 2) + Math.floor(rng() * (teens ? 8 : 4)), high = low + 2 + Math.round(rng()), side = rng() < 0.5 ? -1 : 1, grown = mode === "adults";
+      if (grown) {
+        // El barato por unidad casi nunca es el que muestra el número más pequeño.
+        const unit = 2 + Math.floor(rng() * 5), save = high - low, few = 2 + Math.floor(rng() * 2), many = few + 1 + Math.floor(rng() * 3), big = rng() < 0.7;
+        for (const cheap of [true, false]) { const units = cheap === big ? many : few, each = cheap ? unit : unit + save; this.add({ kind: "step", item, urgent: cheap, x: (cheap ? side : -side) * steps.wide, y: l * market.gap, z: 0, price: each * units, units, level: l, save }); }
+        continue;
+      }
       for (const cheap of [true, false]) this.add({ kind: "step", item, urgent: cheap, x: (cheap ? side : -side) * steps.wide, y: l * market.gap, z: 0, price: cheap ? low : high, sale: teens && !cheap && l > steps.helped && rng() < 0.6, level: l, save: high - low });
     }
   }
@@ -82,7 +90,7 @@ export class MarketPlay extends Play {
     this.rest = Math.max(0, this.rest - dt);
     const t = this.hop;
     if (!t) {
-      this.waited += dt; this.left = Math.max(0, steps.think - this.waited);
+      this.waited += dt; this.left = Math.max(0, this.think - this.waited);
       // Si nadie escoge, sube solo por el lado barato: no suma ni resta.
       if (!this.left) { this.idle = true; this.leap(this.options.find((o) => o.urgent)!); }
       return;
@@ -107,14 +115,18 @@ export class MarketPlay extends Play {
 
   // ---------- Magia de precios: ver tres precios y no perder de vista el más bajo ----------
   private deal() {
-    const { rng, mode } = this.opts, low = (mode === "teens" ? 12 : 2) + Math.floor(rng() * 3), item = this.food[this.round % this.food.length], costs = this.shuffle([low, low + 1 + Math.ceil(rng() * 2), low + 4 + Math.floor(rng() * 3)]);
+    const { rng, mode } = this.opts, low = (mode !== "kids" ? 12 : 2) + Math.floor(rng() * 3), item = this.food[this.round % this.food.length], costs = this.shuffle([low, low + 1 + Math.ceil(rng() * 2), low + 4 + Math.floor(rng() * 3)]);
     this.boxes.length = 0;
-    costs.forEach((price, spot) => { this.boxes.push({ spot, x: magic.spots[spot], z: magic.z, from: spot, to: spot, item, price, best: price === low, lid: 1, open: false }); });
-    this.act3 = "peek"; this.until = this.time + (this.round ? 3 : 4); this.swaps = (mode === "teens" ? 2 : 1) + this.round; this.say("peek", { x: 0, y: 2, z: magic.z });
+    if (mode === "adults") {
+      // Tres descuentos distintos: gana el precio final más bajo, no el descuento más grande.
+      const base = (3 + Math.floor(rng() * 3)) * 4, ends = this.shuffle([base, base + 4, base + 8]), best = base, offs = this.shuffle([20, 50, 0]);
+      ends.forEach((price, spot) => { const off = price % 4 ? 0 : offs[spot], full = off === 20 ? price * 5 / 4 : off === 50 ? price * 2 : price; this.boxes.push({ spot, x: magic.spots[spot], z: magic.z, from: spot, to: spot, item, price, best: price === best, lid: 1, open: false, full, off }); });
+    } else costs.forEach((price, spot) => { this.boxes.push({ spot, x: magic.spots[spot], z: magic.z, from: spot, to: spot, item, price, best: price === low, lid: 1, open: false }); });
+    this.act3 = "peek"; this.until = this.time + (mode === "adults" ? (this.round ? 5 : 7) * pace.adults : this.round ? 3 : 4); this.swaps = (mode === "adults" ? 3 : mode === "teens" ? 2 : 1) + this.round; this.say("peek", { x: 0, y: 2, z: magic.z });
   }
   private mix() {
     const [a, b] = this.shuffle([0, 1, 2]); this.swaps -= 1; this.act3 = "mix";
-    this.span = Math.max(this.opts.mode === "teens" ? 0.5 : 0.62, 0.9 - this.round * 0.1); this.until = this.time + this.span;
+    this.span = Math.max(this.opts.mode !== "kids" ? 0.5 : 0.62, 0.9 - this.round * 0.1); this.until = this.time + this.span;
     for (const box of this.boxes) { box.from = box.spot; box.to = box.spot === a ? b : box.spot === b ? a : box.spot; }
     this.say("swap", { x: (magic.spots[a] + magic.spots[b]) / 2, y: 1.4, z: magic.z });
   }

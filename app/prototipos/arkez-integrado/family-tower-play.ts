@@ -8,7 +8,7 @@ export type Thing = {
   /** Vuelo: de dónde sale, dónde cae y cuánto tarda. */
   from?: [number, number, number]; to?: number; fly?: number; arc?: number;
   /** Escalones de precios: lo que cuesta y cartel de oferta. */
-  price?: number; sale?: boolean; level?: number; paid?: boolean;
+  price?: number; /** Nivel adulto: cuántas unidades trae. */ units?: number; sale?: boolean; level?: number; paid?: boolean;
   /** Cliente que no va a pagar. */
   trick?: string;
   /** Cliente que se va sin comprar. */
@@ -58,7 +58,7 @@ export class Play {
   protected say(type: PlayEvent["type"], at: { x: number; y: number; z: number }, amount?: number, item?: string) { this.out.push({ type, x: at.x, y: at.y, z: at.z, amount, item }); }
   protected add(thing: Omit<Thing, "id" | "age">) { const t: Thing = { ...thing, id: ++this.ids, age: 0 }; this.things.push(t); return t; }
   protected pick<A>(list: readonly A[]) { return list[Math.min(list.length - 1, Math.floor(this.opts.rng() * list.length))]; }
-  protected deck(list: readonly { id: string; teens?: boolean }[]) { return list.filter((i) => this.opts.mode === "teens" || !i.teens).map((i) => i.id); }
+  protected deck(list: readonly { id: string; teens?: boolean; adults?: boolean }[]) { return list.filter((i) => (this.opts.mode !== "kids" || !i.teens) && (this.opts.mode === "adults" || !i.adults)).map((i) => i.id); }
 
   /** Puertas con una urgencia y uno o dos antojos; entre puertas, hileras de monedas. */
   private layTunnel() {
@@ -166,7 +166,7 @@ export class Play {
   }
 
   private tunnel(dt: number) {
-    const base = this.opts.calm ? 13 : this.opts.mode === "teens" ? 18 : 14;
+    const base = this.opts.calm ? 13 : this.opts.mode !== "kids" ? 18 : 14;
     this.speed += (base + Math.min(6, this.time * 0.3) - this.speed) * Math.min(1, dt * 2);
     this.s += this.speed * dt;
     if (this.time >= playTime.tunnel) this.done = true;
@@ -179,7 +179,7 @@ export class Play {
       if (this.firing) this.shoot();
       while (this.next <= this.time) { this.lob("coin", (rng() * 2 - 1) * this.half, [(rng() * 2 - 1) * 5, 4.4, -1.5], 1.1, 0.8); this.next += 0.72; }
       if (this.time > this.nextBolt) {
-        this.nextBolt = this.time + (this.opts.mode === "teens" ? 1.05 : 1.45);
+        this.nextBolt = this.time + (this.opts.mode !== "kids" ? 1.05 : 1.45);
         this.add({ kind: "bolt", x: this.bossX, y: 3, z: -4.6, from: [this.bossX, 3, -4.6], to: clamp(this.x, -this.half, this.half), fly: 1.25, arc: 0.6 });
         this.say("spawn", { x: this.bossX, y: 3, z: -4.6 }, 1);
       }

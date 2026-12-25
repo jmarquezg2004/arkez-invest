@@ -2,9 +2,9 @@
 import { type Frame, laneWidth, Rail, Track } from "./family-tower-rail.ts";
 
 export type Loot = "coin" | "ice" | "game";
-export type RideItem = { s: number; lane: number; high: number; kind: Loot | "block" | "green" | "ring"; taken?: boolean };
-export type RideScore = { coins: number; treats: number; games: number; flew?: boolean };
-export type RideEvent = { type: Loot | "ring" | "loop" | "crash" | "shield" | "green" | "land" | "jump" | "touch" | "park"; s: number; amount?: number };
+export type RideItem = { s: number; lane: number; high: number; kind: Loot | "block" | "green" | "ring" | "key"; taken?: boolean };
+export type RideScore = { coins: number; treats: number; games: number; flew?: boolean; key?: boolean };
+export type RideEvent = { type: Loot | "key" | "ring" | "loop" | "crash" | "shield" | "green" | "land" | "jump" | "touch" | "park"; s: number; amount?: number };
 export const carGap = 1.95;
 const lanes = [-1, 0, 1];
 
@@ -17,7 +17,7 @@ export const loopSize = 3;
 export const parkTime = 2.6;
 
 /** En la vía: filas de tres para escoger una, barreras para saltar y dos oportunidades de volar, con segundo y medio entre filas. */
-export function layItems(rail: Rail, rng: () => number): RideItem[] {
+export function layItems(rail: Rail, rng: () => number, key = false): RideItem[] {
   const list: RideItem[] = [], { length } = rail, greens = [0.2, 0.47].map((k) => k * length);
   let last = 0;
   for (let s = 18, n = 0; s < length - 20; s += Math.max(15, rail.speed(s) * 1.5), n++) {
@@ -33,10 +33,12 @@ export function layItems(rail: Rail, rng: () => number): RideItem[] {
     for (let i = 0; i < 3; i++) list.push({ s: s + (i - 1) * 1.5, lane: coin, high: 0, kind: "coin" });
     list.push({ s, lane: flip ? a : b, high: 0, kind: "ice" }, { s, lane: flip ? b : a, high: 0, kind: "game" });
   }
+  // Comodín: flota sobre una barrera, a media vía. Solo lo alcanza quien salta justo ahí.
+  if (key) { const spots = list.filter((i) => i.kind === "block" && i.s > length * 0.5 && i.s < length * 0.9); const at = spots[Math.floor(rng() * spots.length)]; if (at) list.push({ s: at.s, lane: at.lane, high: 1.7, kind: "key" }); }
   return list;
 }
 /** En el aire: estelas de monedas que suben y bajan, aros de interés y artículos repartidos por el cielo. Aquí lane y high son metros; «out» dice hacia qué lado queda el cielo abierto. */
-export function laySky(length: number, rng: () => number, out = 1, reach: (s: number) => number = () => 5): RideItem[] {
+export function laySky(length: number, rng: () => number, out = 1, reach: (s: number) => number = () => 5, key = false): RideItem[] {
   const list: RideItem[] = [];
   let x = 0, y = 0;
   for (let s = 20, n = 0; s < length - 60; n++) {
@@ -48,6 +50,8 @@ export function laySky(length: number, rng: () => number, out = 1, reach: (s: nu
     if (s < length - 66) { list.push({ s, lane: nx, high: ny, kind: "ring" }, { s: s + 17, lane: nx, high: ny * 0.6, kind: n % 2 ? "ice" : "game" }); s += 22; }
     x = nx; y = ny * 0.6;
   }
+  // Comodín: lejos de la estela de monedas, casi en el borde del cielo abierto. Hay que salirse del camino para tomarlo.
+  if (key) { const rings = list.filter((i) => i.kind === "ring" && i.s > length * 0.3), after = rings[Math.floor(rng() * rings.length)]; if (after) { const s = after.s + 9; list.push({ s, lane: out * reach(s) * 0.72, high: after.high > 0 ? -1.9 : 1.9, kind: "key" }); } }
   return list;
 }
 
@@ -78,9 +82,9 @@ export class Ride {
   /** Hacia dónde queda afuera: 1 si es a la derecha del avión. */
   out = 1;
   items: RideItem[]; readonly score: RideScore[];
-  readonly rail: Rail; private readonly rng: () => number; private takeoff = 0; private share = 0; private log: RideEvent[] = [];
-  constructor(rail: Rail, players: number, rng: () => number) {
-    this.rail = rail; this.rng = rng; this.s = 1 + (players - 1) * carGap; this.items = layItems(rail, rng);
+  readonly rail: Rail; private readonly rng: () => number; private readonly key: boolean; private takeoff = 0; private share = 0; private log: RideEvent[] = [];
+  constructor(rail: Rail, players: number, rng: () => number, key = false) {
+    this.rail = rail; this.rng = rng; this.key = key; this.s = 1 + (players - 1) * carGap; this.items = layItems(rail, rng, key);
     this.score = Array.from({ length: players }, () => ({ coins: 0, treats: 0, games: 0 }));
   }
   get track(): Track { return this.flight ?? this.rail; }
@@ -133,6 +137,7 @@ export class Ride {
       if (!this.flight && Math.abs(item.high - this.y) > 1.1) continue;
       item.taken = true; this.log.push({ type: item.kind, s: item.s });
       if (item.kind === "coin") { mine.coins += 1; this.streak = Math.min(12, this.streak + 1); }
+      else if (item.kind === "key") mine.key = true;
       else if (item.kind === "ring") { mine.coins += 3; this.streak = Math.min(12, this.streak + 3); this.stunt(); }
       else if (item.kind === "ice") { mine.treats += 1; this.turbo = 1.8; this.streak = 0; }
       else if (item.kind === "game") { mine.games += 1; this.shield = !this.flight; this.streak = 0; }
@@ -159,8 +164,8 @@ export class Ride {
   private fly(mine: RideScore) {
     const { s } = this;
     mine.flew = true; this.share = this.progress; this.takeoff = s; this.flight = flightFrom(this.rail, s);
-    this.s = 0; this.x = this.lane * laneWidth; this.y = Math.max(0, this.y); this.vx = this.vy = 0; this.shield = false; 
+    this.s = 0; this.x = this.lane * laneWidth; this.y = Math.max(0, this.y); this.vx = this.vy = 0; this.shield = false;
     const mid = this.flight.at(this.flight.length / 2); this.out = mid.right.x * mid.p.x + mid.right.z * mid.p.z > 0 ? 1 : -1;
-    this.items = laySky(this.flight.length, this.rng, this.out, (at) => Math.max(...this.sides(at).map(Math.abs)));
+    this.items = laySky(this.flight.length, this.rng, this.out, (at) => Math.max(...this.sides(at).map(Math.abs)), this.key && !this.score.some((r) => r.key));
   }
 }

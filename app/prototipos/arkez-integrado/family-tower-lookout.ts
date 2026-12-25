@@ -43,7 +43,7 @@ export class LookoutPlay extends Play {
   protected override run(dt: number) { if (this.kind === "spread") this.spread(dt); else if (this.kind === "surf") this.surf(dt); else this.beam(dt); }
 
   // ---------- No todo en una canasta ----------
-  private get eggs() { return nests.eggs + (this.opts.mode === "teens" ? 1 : 0); }
+  private get eggs() { return nests.eggs + (this.opts.mode !== "kids" ? 1 : 0); }
   private spread(dt: number) {
     for (const t of this.things) if (t.kind === "egg") { const k = Math.min(1, t.age / 0.5); t.y = 1.5 + (nests.high - 1.5) * k + Math.sin(k * Math.PI) * 1.1; t.z = -1.6 * k; if (k >= 1) { t.gone = true; this.say("nest", { x: t.x, y: nests.high, z: -1.6 }); } }
     if (this.act4 === "fill") {
@@ -92,7 +92,7 @@ export class LookoutPlay extends Play {
   /** Fuerza que lleva al avatar: es la misma que inclina la tabla en pantalla. */
   force = 0;
   private shove() {
-    const teens = this.opts.mode === "teens", calm = this.far < 34, { soft, hard, sway, gust, most } = plank;
+    const teens = this.opts.mode !== "kids", calm = this.far < 34, { soft, hard, sway, gust, most } = plank;
     if (this.time >= this.nextNews && this.time < wave.time - 3.2) { this.newsAt = this.time; this.nextNews = this.time + news.every * (teens ? 0.85 : 1); this.gust = this.opts.rng() < 0.5 ? -1 : 1; this.say("news", { x: 0, y: 2, z: 0 }); }
     const t = this.time - this.newsAt; this.blowing = t >= news.warn && t < news.warn + news.last; if (t >= news.warn + news.last) this.gust = 0;
     const slope = -clamp(this.slope(this.far) / 0.28, -1, 1) * (calm ? soft : hard), rock = Math.sin(this.time * 2.6) * sway * (calm ? 0.5 : 1);
@@ -100,7 +100,7 @@ export class LookoutPlay extends Play {
   }
   private surf(dt: number) {
     if (this.stage === 1) { this.far += dt * 3; if (this.time >= this.over) this.done = true; return; }
-    const { need } = this, teens = this.opts.mode === "teens", was = this.far, { half, walk } = plank;
+    const { need } = this, teens = this.opts.mode !== "kids", was = this.far, { half, walk } = plank;
     this.far += dt * (this.far < 34 ? wave.slow : wave.pace) * (teens && this.far > 34 ? 1.08 : 1);
     this.stun = Math.max(0, this.stun - dt); this.kick = Math.max(0, this.kick - dt);
     if (this.stun > 0) { this.wobble = 0; this.x = this.vx = 0; }
@@ -130,7 +130,7 @@ export class LookoutPlay extends Play {
   private phrase(bad: boolean) { const i = bad ? 1 : 0; if (!this.words[i].length) this.words[i] = this.deck(bad ? boatsBad : boatsGood).sort(() => this.opts.rng() - 0.5); return this.words[i].pop()!; }
   private last = -1;
   private beam(dt: number) {
-    const teens = this.opts.mode === "teens", { rng } = this.opts;
+    const teens = this.opts.mode !== "kids", { rng } = this.opts;
     this.light += (sea.lanes[this.lane] - this.light) * Math.min(1, dt * 11);
     if (this.sent < sea.boats && this.time >= this.when) {
       const bad = this.order[this.sent], lanes = this.sent ? [0, 1, 2].filter((l) => l !== this.last) : [1], lane = this.pick(lanes); this.last = lane; this.sent += 1;

@@ -33,7 +33,7 @@ export class GardenPlay extends Play {
   protected override touch() {}
   protected override goal(x: number) { return this.kind === "water" ? pots.spots.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a) : this.x; }
   protected override run(dt: number) { if (this.kind === "water") this.water(dt); else if (this.kind === "bridge") this.bridge(dt); else this.harvest(dt); }
-  private get teens() { return this.opts.mode === "teens"; }
+  private get teens() { return this.opts.mode !== "kids"; }
 
   // ---------- Riego: poco a poco, pero seguido ----------
   private water(dt: number) {
@@ -61,8 +61,8 @@ export class GardenPlay extends Play {
 
   // ---------- Puente: la meta se alcanza con aportes iguales, mes a mes ----------
   private deal() {
-    const { rng } = this.opts, top = this.teens ? span.most : 5, was = this.price / this.months;
-    this.months = 2 + Math.min(this.teens ? 3 : 2, Math.floor(rng() * 2) + (this.round > 1 ? 1 : 0)); let each = 2 + Math.floor(rng() * (top - 1)); if (each === was) each = each === top ? 2 : each + 1;
+    const { rng, mode } = this.opts, top = mode === "adults" ? 9 : this.teens ? span.most : 5, was = this.price / this.months;
+    this.months = (mode === "adults" ? 4 : 2) + Math.min(this.teens ? 3 : 2, Math.floor(rng() * 2) + (this.round > 1 ? 1 : 0)); let each = 2 + Math.floor(rng() * (top - 1)); if (each === was) each = each === top ? 2 : each + 1;
     this.price = each * this.months; this.place = this.bag[this.round % this.bag.length]; this.plank = 1; this.left = span.think; this.laid = 0; this.reach = 0; this.result5 = ""; this.act5 = "choose";
   }
   /** Hasta dónde llegan los tablones, de 0 a 1 o más. */
@@ -121,16 +121,16 @@ export class GardenPlay extends Play {
   }
 
   /** Rótulo que dice qué hacer en este instante. */
-  get cue(): "riega" | "izquierda" | "derecha" | "bienregado" | "aporta" | "pon" | "siembra" | "cosecha" | "" {
+  get cue(): "divide" | "riega" | "izquierda" | "derecha" | "bienregado" | "aporta" | "pon" | "siembra" | "cosecha" | "" {
     if (this.done) return "";
     if (this.kind === "water") {
       const p = this.mine, dry = this.pots.reduce((a, b) => b.wet < a.wet ? b : a);
       return p.wet < 0.5 ? "riega" : dry.wet < 0.5 ? dry.x < p.x ? "izquierda" : "derecha" : "bienregado";
     }
-    if (this.kind === "bridge") return this.act5 !== "choose" ? "" : this.total < this.price ? "aporta" : "pon";
+    if (this.kind === "bridge") return this.act5 !== "choose" ? "" : this.teens ? "divide" : this.total < this.price ? "aporta" : "pon";
     return this.seeds && this.plots.some((p) => !p.tree) ? "siembra" : this.plots.some((p) => p.fruit) ? "cosecha" : "";
   }
-  override nudge(side: number) { if (this.kind === "bridge" && this.act5 === "choose") { const to = clamp(this.plank + Math.sign(side), 1, this.teens ? 8 : span.most); if (to !== this.plank) { this.plank = to; this.say("dial", { x: -span.wide / 2, y: 1.4, z: 0 }); } } }
+  override nudge(side: number) { if (this.kind === "bridge" && this.act5 === "choose") { const to = clamp(this.plank + Math.sign(side), 1, this.opts.mode === "adults" ? 11 : this.teens ? 8 : span.most); if (to !== this.plank) { this.plank = to; this.say("dial", { x: -span.wide / 2, y: 1.4, z: 0 }); } } }
   override act() {
     if (this.done) return;
     if (this.kind === "water") this.drench();

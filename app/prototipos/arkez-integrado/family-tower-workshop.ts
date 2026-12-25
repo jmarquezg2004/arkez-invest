@@ -35,7 +35,7 @@ export class WorkPlay extends Play {
 
   // ---------- Fábrica de limonada: cada botella buena que se tapa es ganancia ----------
   private belt(dt: number) {
-    const { rng, mode, calm } = this.opts, teens = mode === "teens";
+    const { rng, mode, calm } = this.opts, teens = mode !== "kids";
     this.speed = (calm ? 2.6 : teens ? 3.7 : 3) + Math.min(1.2, this.time * 0.05);
     while (this.next <= this.time && this.time < 23) {
       // Nunca dos veces seguidas en la misma banda, ni dos bandas lejanas de golpe.
@@ -64,7 +64,7 @@ export class WorkPlay extends Play {
 
   // ---------- Hora pico: costo, precio y ganancia ----------
   private serve(dt: number) {
-    const { rng, mode, calm } = this.opts, teens = mode === "teens";
+    const { rng, mode, calm } = this.opts, teens = mode !== "kids";
     this.speed = (calm ? 3 : teens ? 4.6 : 3.8) + Math.min(1.4, this.time * 0.06);
     while (this.next <= this.time && this.time < 21) {
       const free = lanes.filter((l) => this.things.filter((t) => t.kind === "guest" && t.x === l && !t.paid).length < 2 && !this.things.some((t) => t.kind === "guest" && t.x === l && t.z < -13)), trick = this.row > 2 && rng() < (teens ? 0.34 : 0.26) ? this.pick(tricks.filter((k) => teens || !k.teens)).id : undefined;
@@ -108,7 +108,7 @@ export class WorkPlay extends Play {
   // ---------- El plan: en el mes bueno se reparte; en el malo, el ahorro paga las cuentas ----------
   private jarAt() { return jars.findIndex((j) => j.x === near(jars.map((k) => k.x), this.x)); }
   private plan(dt: number) {
-    const teens = this.opts.mode === "teens";
+    const teens = this.opts.mode !== "kids";
     if (this.stage === 0) {
       while (this.next <= this.time && this.time < badAt - 0.8) { this.add({ kind: "coin", x: jars[this.jarAt()].x, y: 7, z: jarZ, price: this.jarAt() }); this.next += teens ? 0.44 : 0.46; }
       if (this.time >= badAt) { this.stage = 1; this.row = 0; this.next = this.time + 0.8; this.say("gloom", { x: 0, y: 4, z: jarZ }); }
