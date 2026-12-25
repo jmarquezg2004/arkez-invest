@@ -1,41 +1,46 @@
 import { Hero } from "./learn";
-import { FamilyGame } from "./family-game";
+import { FamilyTower } from "./family-tower";
 import heroArt from "./illustrations/canastas.webp";
-import "./family-game.css";
+import "./family-tower.css";
 
 export function FamilyPage() {
   return <main className="lx rx">
-    <Hero kicker="En familia · Juego de mesa" title="La Ciudad del Ahorro" image={heroArt}
-      lead="Un juego para jugar con tus hijos en el celular o el computador: reciben mesada, deciden si guardan, invierten en un negocio o se dan un antojo, y llegan primero a su meta. Sin cuentas ni datos: solo la mesa y una buena conversación.">
-      <div className="lx-hero-actions"><a className="lx-btn" href="#jugar">Jugar ahora</a><a className="lx-btn lx-btn-ghost" href="#padres">Cómo usarlo con tus hijos</a></div>
+    <Hero kicker="En familia · Juego en 3D" title="La Torre del Ahorro" image={heroArt}
+      lead="Un juego en 3D para jugar con tus hijos en el celular o el computador: llenan la bóveda, compran con cabeza, abren un negocio, cuidan su cuenta y su cartera, y suben de piso en montaña rusa o volando. Sin cuentas ni datos personales.">
+      <div className="lx-hero-actions"><a className="lx-btn" href="#torre">Jugar ahora</a><a className="lx-btn lx-btn-ghost" href="#padres">Cómo usarlo con tus hijos</a></div>
     </Hero>
 
-    <section className="lx-band" id="jugar"><div className="container-shell">
-      <p className="lx-kicker">2 a 4 jugadores · 20 minutos · de 7 a 17 años</p>
+    <section className="lx-band" id="torre"><div className="container-shell">
+      <p className="lx-kicker">1 a 4 jugadores · 6 pisos · niños, jóvenes y adultos</p>
       <h2>A jugar</h2>
-      <FamilyGame />
+      <FamilyTower />
     </div></section>
 
-    <section className="lx-band lx-band-paper2" id="padres"><div className="container-shell fg-parents">
+    <section className="lx-band lx-band-paper2" id="padres"><div className="container-shell tw-parents">
       <div>
         <p className="lx-kicker">Para mamá y papá</p>
-        <h2>Lo que aprenden sin darse cuenta</h2>
+        <h2>Un piso, una lección</h2>
         <ul>
-          <li><strong>Interés compuesto.</strong> Lo que se queda en el banco crece un 10 % en cada día de pago; cuanto antes guardan, más crece.</li>
-          <li><strong>Colchón para emergencias.</strong> Las sorpresas caras se pagan con efectivo y luego con el banco. Sin ahorro, duelen más.</li>
-          <li><strong>Necesidad contra deseo.</strong> Los antojos dan una estrella de diversión, pero alejan la meta. No están prohibidos: se eligen.</li>
-          <li><strong>Invertir tiene riesgo.</strong> Un negocio paga cada vuelta, pero a veces tiene un mal mes. Tener varios reparte el riesgo.</li>
-          <li><strong>Modo jóvenes.</strong> Un fondo que sube o baja con el dado del mercado, estafas en redes y compras a cuotas que cuestan más.</li>
+          <li><strong>Sótano: el colchón.</strong> Primero se llena la bóveda. Cuando llega un imprevisto, el ahorro responde y no una deuda.</li>
+          <li><strong>Mercado y taller: gastar y ganar.</strong> Comparar precios, separar necesidad de antojo y entender que en un negocio no todo lo que entra es ganancia.</li>
+          <li><strong>Banco: el tiempo ayuda.</strong> Los intereses crecen sobre los intereses. También se practica pagar a tiempo y desconfiar de quien pide la clave.</li>
+          <li><strong>Mirador: invertir tiene riesgo.</strong> Repartir los huevos, mantener el equilibrio cuando el mercado se mueve y espantar las promesas de ganar sin riesgo.</li>
+          <li><strong>Azotea: meta y cosecha.</strong> Se cumple la meta con un plan y se deja una parte sembrada para la siguiente.</li>
         </ul>
       </div>
       <div>
         <p className="lx-kicker">Cómo sacarle provecho</p>
-        <h2>Tres reglas de casa</h2>
+        <h2>Las reglas de la torre</h2>
         <ol>
-          <li>Lean en voz alta cada carta y la pregunta 💬 que trae. Esa conversación vale más que ganar.</li>
-          <li>Al final, comparen quién ahorró, quién invirtió y quién gastó en antojos. No hay respuestas malas.</li>
-          <li>Lleven la meta del juego a la vida real: una meta, un monto por semana y un frasco o una cuenta para verla crecer.</li>
+          <li>Solo se usan las flechas: ◀ y ▶ mueven, ▲ y ▼ hacen la acción que indica la pantalla.</li>
+          <li>Lo bien hecho suma y el error resta, pero solo de lo ganado en ese reto. Saltar un reto vale cero.</li>
+          <li>Cada piso tiene tres retos y siempre se abre. Si falta dinero, el juego muestra cómo completarlo.</li>
+          <li>Si juegan varios, cada uno lleva su avatar, su meta y su dinero, y pasan los controles en cada turno.</li>
+          <li>Hay tres niveles: 7 a 12, 13 a 17 y adultos. Cada uno pide más rapidez y cuentas más difíciles.</li>
+          <li>En los viajes hay una llave dorada escondida: abre el ascensor de privilegios una sola vez, sin dar puntos.</li>
+          <li>Al llegar a cada piso, conversen la pregunta 💬. Vale más que las estrellas.</li>
         </ol>
+        <p><a href="?ruta=1">Para mamá, papá o tutor: ver la ruta en la vida real</a></p>
         <p className="lx-fine-inline">Juego educativo. No pide datos personales ni crea cuentas para menores: la partida se guarda solo en este navegador.</p>
       </div>
     </div></section>

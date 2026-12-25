@@ -7,14 +7,15 @@ import { base, researchCheckoutPath } from "./routes";
 import { useLanguage } from "./language";
 import { freeGuide, researchPlans } from "./research-plan-data";
 import { creditPrices, type CreditItem } from "./plans-data";
+import { TowerReward, type TowerStatus } from "./tower-reward";
 
 type Subscription = { plan: "basico" | "plus"; status: "active" | "paused" | "past_due" | "unpaid" | "canceled" | "incomplete" | "other";
   periodStart: number | null; periodEnd: number | null; cancelAtPeriodEnd: boolean; cancelAt: number | null; endedAt: number | null; resumesAt: number | null; startedAt: number | null };
 type Order = { id: string; item: CreditItem; credits: number; details: string; status: "pending" | "delivered" | "refunded"; created_at: number };
 type Wallet = { available: number; freeLeft: number; freeMonthly: number; paid: number; granted: number; renews: number;
-  usage: Partial<Record<CreditItem, { count: number; credits: number }>>; movements: { at: number; delta: number; kind: string; item: CreditItem }[]; orders: Order[] };
+  usage: Partial<Record<CreditItem, { count: number; credits: number }>>; movements: { at: number; delta: number; kind: string; item: CreditItem | "torre" }[]; orders: Order[] };
 type Isa = { tier: "free" | "member"; questions: number; left: number; resets: number };
-type Account = { email: string; remaining: number; isa?: Isa | null; wallet?: Wallet; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
+type Account = { email: string; tower?: TowerStatus | null; remaining: number; isa?: Isa | null; wallet?: Wallet; subscription?: Subscription | null; guideSent?: boolean; marketingConsent?: boolean; stories: string[]; payments: { plan: string; created_at: number; invoice_url: string | null; sent_at: number | null }[] };
 
 const copy = {
   es: {
@@ -43,14 +44,14 @@ const copy = {
     includes: "Incluye", upgrade: "Pasar a Plus", subscribe: "Ver planes", unknown: "No pudimos leer el estado en Stripe ahora. Tus pagos y créditos están abajo.",
     history: "Historial",
     isaTitle: "Preguntas a Isa hoy", isaOf: "de", isaResets: "Se renuevan a las", isaAfter: "Después, cada pregunta usa 1 crédito.", isaNone: "Hoy ya usaste tus preguntas incluidas.",
-    balance: "Créditos disponibles", freePart: (n: number, m: number) => `${n} de ${m} gratis este mes`, paidPart: (n: number) => `${n} pagados, se acumulan`,
+    balance: "Créditos disponibles", freePart: (n: number, m: number) => `${n} de ${m} gratis este mes`, paidPart: (n: number) => `${n} pagados o ganados, se acumulan`,
     renews: "Los gratis se renuevan el", menu: "A pedido, con créditos", menuNote: "Lo que se produce para ti. Primero se usan los créditos gratis del mes.",
     colItem: "Qué pides", colCost: "Costo", colUsed: "Usados este mes", colLeft: "Te alcanza para",
     ask: "Pedir", askNow: "Pedir ahora", cancel: "Cancelar", detailsLabel: "¿Qué necesitas? (empresa, plataforma o tema)",
     ordered: "Pedido recibido. Te escribimos al correo de tu cuenta; si no podemos entregarlo, te devolvemos los créditos.",
     orderError: { credits: "No te alcanzan los créditos.", "monthly-limit": "Ya pediste tu sesión de este mes.", "plan-required": "La sesión en vivo es para Básico o Plus.", included: "Ya viene incluida en tu plan Plus.", details: "Escribe entre 3 y 500 caracteres.", other: "No pudimos registrar el pedido. Intenta de nuevo." },
     auto: "Automático", included: "Incluida", open: "Abrir", movementsTitle: "Movimientos", ordersTitle: "Tus pedidos",
-    kinds: { spend: "Gasto", refund: "Devolución", adjust: "Ajuste" }, statuses: { pending: "En preparación", delivered: "Entregado", refunded: "Créditos devueltos" },
+    kinds: { spend: "Gasto", refund: "Devolución", adjust: "Ajuste" }, prize: "Premio", statuses: { pending: "En preparación", delivered: "Entregado", refunded: "Créditos devueltos" },
   },
   en: {
     title: "My account", intro: "Your plan, credits, orders and payments in one place.",
@@ -78,14 +79,14 @@ const copy = {
     includes: "Includes", upgrade: "Upgrade to Plus", subscribe: "See plans", unknown: "We couldn’t read your status from Stripe right now. Payments and credits are below.",
     history: "History",
     isaTitle: "Questions to Isa today", isaOf: "of", isaResets: "They reset at", isaAfter: "After that, each question uses 1 credit.", isaNone: "You’ve used today’s included questions.",
-    balance: "Credits available", freePart: (n: number, m: number) => `${n} of ${m} free this month`, paidPart: (n: number) => `${n} paid, they roll over`,
+    balance: "Credits available", freePart: (n: number, m: number) => `${n} of ${m} free this month`, paidPart: (n: number) => `${n} paid or earned, they roll over`,
     renews: "Free credits renew on", menu: "On request, with credits", menuNote: "Things produced for you. Free monthly credits are used first.",
     colItem: "What you order", colCost: "Cost", colUsed: "Used this month", colLeft: "You can get",
     ask: "Order", askNow: "Order now", cancel: "Cancel", detailsLabel: "What do you need? (company, platform or topic)",
     ordered: "Order received. We’ll email you; if we can’t deliver it, your credits come back.",
     orderError: { credits: "You don’t have enough credits.", "monthly-limit": "You already booked this month’s session.", "plan-required": "Live sessions are for Basic or Plus.", included: "It’s already included in your Plus plan.", details: "Write between 3 and 500 characters.", other: "We couldn’t place the order. Try again." },
     auto: "Automatic", included: "Included", open: "Open", movementsTitle: "Activity", ordersTitle: "Your orders",
-    kinds: { spend: "Spent", refund: "Refund", adjust: "Adjustment" }, statuses: { pending: "In progress", delivered: "Delivered", refunded: "Credits refunded" },
+    kinds: { spend: "Spent", refund: "Refund", adjust: "Adjustment" }, prize: "Reward", statuses: { pending: "In progress", delivered: "Delivered", refunded: "Credits refunded" },
   },
 };
 
@@ -184,7 +185,7 @@ function CreditMenu({ account, locale, onChange }: { account: Account; locale: "
   if (!wallet) return null;
   const plan = account.subscription && account.subscription.status !== "canceled" ? account.subscription.plan : null;
   const date = (ms: number) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(ms);
-  const name = (id: CreditItem) => locale === "es" ? creditPrices.find((row) => row.id === id)?.item ?? id : itemNames[id];
+  const name = (id: CreditItem | "torre") => id === "torre" ? (locale === "es" ? "La Torre del Ahorro" : "Savings Tower") : locale === "es" ? creditPrices.find((row) => row.id === id)?.item ?? id : itemNames[id];
   async function send(item: CreditItem) {
     setSending(true); setMessage(null);
     try {
@@ -233,7 +234,7 @@ function CreditMenu({ account, locale, onChange }: { account: Account; locale: "
         <span>{name(order.item)} · {order.details}</span><span className="acd-status" data-status={order.status}>{text.statuses[order.status]}</span>
         <small>{date(order.created_at)} · {order.credits} cr.</small></li>)}</ul></div>}
       {wallet.movements.length > 0 && <div><h3>{text.movementsTitle}</h3><ul>{wallet.movements.map((move, index) => <li key={index}>
-        <span>{text.kinds[move.kind as keyof typeof text.kinds] ?? move.kind} · {name(move.item)}</span>
+        <span>{move.item === "torre" ? text.prize : text.kinds[move.kind as keyof typeof text.kinds] ?? move.kind} · {name(move.item)}</span>
         <strong data-sign={move.delta < 0 ? "-" : "+"}>{move.delta > 0 ? "+" : ""}{move.delta}</strong><small>{date(move.at)}</small></li>)}</ul></div>}
     </div>
   </section>;
@@ -305,6 +306,7 @@ export function ResearchAccount() {
     <div className="container-shell">
       <header className="ai-checkout-header"><p className="eyebrow">Arkez Invest</p><h1>{text.title}</h1><p>{text.intro}</p></header>
       {status === "ready" && account && <PlanDashboard account={account} locale={locale} busy={busy} onPortal={() => void openPortal()} />}
+      {status === "ready" && account?.tower && <TowerReward tower={account.tower} locale={locale} onChange={() => refresh()} />}
       {status === "ready" && account && <CreditMenu account={account} locale={locale} onChange={() => refresh()} />}
       <section className="ai-checkout-summary" aria-label={text.payer}>
         {arrival === "simulado" && <p>{text.simulated}</p>}

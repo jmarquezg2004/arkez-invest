@@ -34,7 +34,7 @@ function setup({ published = "2099-12-25" } = {}) {
     },
   };
   const sandbox = {
-    Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, AbortSignal, crypto, btoa, atob,
+    Date: class extends Date {}, Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, AbortSignal, crypto, btoa, atob,
     normalizeSecSymbol: (value) => value.trim().toUpperCase().replaceAll(".", "-"),
     async fetch(url, options) {
       if (url.endsWith("/v1/customers")) {
@@ -88,7 +88,7 @@ function setup({ published = "2099-12-25" } = {}) {
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-admin.mjs", import.meta.url), "utf8") +
     "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits, researchRadarData, radarBuild, radarFree, radarRefresh, radarCurrent, radarLastFriday })", sandbox);
-  return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, env: {
+  return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, setClock: (fn) => { sandbox.Date.now = fn; }, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
     ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_STRIPE_BASICO_TEST_PRICE: "price_basico", ARKEZ_STRIPE_PLUS_TEST_PRICE: "price_plus", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
@@ -535,6 +535,50 @@ test("libro de créditos: gasta primero lo gratis, los pedidos descuentan y se d
   assert.equal(w.usage.isa.count, 1);
   assert.equal(w.orders.length, 3);
   assert.equal(await researchIsaCharge(new Request(origin + "/api/isa"), env), null);
+});
+
+test("premio de la torre: solo adultos con cuenta, una vez al mes, con tiempo mínimo, pase propio y tope general", async (t) => {
+  const h = setup(), { env, researchAccount, sql } = h; await login(h);
+  const site = "https://trabajo.arkez-invest-staging.pages.dev", start = Date.UTC(2099, 0, 10); let now = start;
+  t.mock.method(Date, "now", () => now);
+  h.setClock(() => now);
+  const call = async (body, { at = site, signed = true } = {}) => { const r = await researchAccount(new Request(at + "/api/research/cuenta", { method: "POST", headers: { Origin: at, "Content-Type": "application/json", ...(signed && { Cookie: cookie }) }, body: JSON.stringify(body) }), env); return [r.status, await r.json()]; };
+  const read = async (at = site) => (await researchAccount(new Request(at + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
+  // La sesión de prueba se renueva con el reloj simulado.
+  h.overrides.claims = { exp: Math.floor(now / 1000) + 90 * 86400 }; await login(h);
+  assert.equal((await read(origin)).tower, undefined, "fuera de homologación no existe"); assert.equal((await call({ action: "tower-start", adult: true }, { at: origin }))[0], 404);
+  assert.equal((await call({ action: "tower-start", adult: true }, { signed: false }))[0], 401);
+  assert.deepEqual(await call({ action: "tower-start" }), [403, { error: "adult" }]);
+  const [ok, { pass }] = await call({ action: "tower-start", adult: true }); assert.equal(ok, 200);
+  const claim = (extra = {}) => call({ action: "tower-claim", pass, stars: 41, ...extra });
+  assert.deepEqual(await claim(), [425, { error: "early" }]); now += 9 * 60_000;
+  for (const stars of [29, 55, 30.5, "41", null]) assert.equal((await claim({ stars }))[0], 422);
+  const [body, sign] = pass.split("."), other = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, "base64url")), at: 0 })).toString("base64url");
+  for (const bad of ["", "x.y", other + "." + sign, cookie.split("=")[1]]) assert.deepEqual(await claim({ pass: bad }), [403, { error: "pass" }]);
+  const before = (await read()).wallet.available; assert.deepEqual(await claim(), [200, { earned: 5 }]);
+  let me = await read(); assert.equal(me.wallet.available, before + 5); assert.equal(me.wallet.freeLeft, 20); assert.equal(me.tower.state, "done"); assert.deepEqual([me.wallet.movements[0].item, me.wallet.movements[0].delta], ["torre", 5]);
+  assert.deepEqual(await claim(), [409, { error: "done" }]); assert.deepEqual(await call({ action: "tower-start", adult: true }), [409, { error: "done" }]);
+  // Al mes siguiente: el pase viejo venció; uno nuevo sirve, y se guarda lo ganado antes.
+  now = Date.UTC(2099, 1, 2); h.overrides.claims = { exp: Math.floor(now / 1000) + 90 * 86400 }; await login(h); assert.equal((await read()).tower.state, "open"); assert.deepEqual(await claim(), [403, { error: "pass" }]);
+  const next = (await call({ action: "tower-start", adult: true }))[1].pass; now += 9 * 60_000;
+  // Tope general: con 1.996 repartidos ya no caben 5.
+  sql.prepare("INSERT INTO research_credit_ledger VALUES ('torre:otra', 'otra', 1, '2099-02', 1996, 0, 'adjust', 'torre', 'z')").run();
+  assert.equal((await read()).tower.state, "paused"); assert.deepEqual(await claim({ pass: next }), [409, { error: "paused" }]);
+  sql.prepare("UPDATE research_credit_ledger SET delta = 1995 WHERE id = 'torre:otra'").run(); assert.deepEqual(await claim({ pass: next }), [200, { earned: 5 }]);
+  assert.equal((await read()).wallet.available, 30);
+  // Un pase de otra cuenta no sirve, y al cambiar de mes no se puede reusar uno ya cobrado.
+  now = Date.UTC(2099, 1, 28, 23, 40); h.overrides.claims = { sub: "2002", exp: Math.floor(now / 1000) + 90 * 86400 }; await login(h); const theirs = (await call({ action: "tower-start", adult: true })); assert.equal(theirs[0], 409);
+  sql.prepare("UPDATE research_credit_ledger SET delta = 0 WHERE id = 'torre:otra'").run(); const mine = (await call({ action: "tower-start", adult: true }))[1].pass; now += 9 * 60_000; assert.deepEqual(await claim({ pass: next }), [403, { error: "pass" }]);
+  assert.equal((await claim({ pass: mine }))[0], 200); now += 30 * 60_000; assert.deepEqual(await claim({ pass: mine }), [409, { error: "pass" }]);
+});
+
+test("premio de la torre: la página muestra las mismas reglas que cobra el servidor", async () => {
+  const server = readFileSync(new URL("../scripts/research-credits.mjs", import.meta.url), "utf8"), page = await import("../app/prototipos/arkez-integrado/tower-reward-data.ts");
+  const rule = (name) => Number(server.match(new RegExp("towerReward = \\{[^}]*" + name + ": (\\d+)"))[1]);
+  assert.equal(rule("stars"), page.rewardStars); assert.equal(rule("credits"), page.rewardCredits); assert.equal(rule("top"), 54);
+  const terms = readFileSync(new URL("../lib/content.ts", import.meta.url), "utf8").match(/Premio de La Torre del Ahorro", body: "([^"]+)"/)[1];
+  assert.ok(terms.includes(`ganar ${rule("credits")} créditos`) && terms.includes(`${rule("stars")} de ${rule("top")} estrellas`) && terms.includes(`${rule("pool").toLocaleString("es-CO")} créditos`) && terms.includes("18 años"));
+  const game = readFileSync(new URL("../app/prototipos/arkez-integrado/family-tower.tsx", import.meta.url), "utf8"); assert.doesNotMatch(game, /fetch\(/, "el juego no se conecta a nada");
 });
 
 test("los precios en créditos de la página coinciden con los que cobra el servidor", () => {

@@ -1,0 +1,653 @@
+// Motor 3D de La Torre del Ahorro. Solo se descarga al tocar «Jugar»; las reglas viven en family-tower-logic.ts.
+import {
+  ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, Color, DirectionalLight, Fog, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
+} from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { avatars } from "./family-tower-data";
+import { Arcade, type ArcadeSetup, type PlayInfo } from "./family-tower-arcade";
+import { coinGeometry, isaLook, Kit, makeDoll, metalMaterial, treatGeometry, blockMaterial, type Doll, type Obj } from "./family-tower-kit";
+import { buildWorld, room } from "./family-tower-world";
+import { makeMarket } from "./family-tower-stage";
+import { makeBank } from "./family-tower-bank-stage";
+import { makeLookout } from "./family-tower-lookout-stage";
+import { makeGarden } from "./family-tower-garden-stage";
+import { GardenPlay } from "./family-tower-garden";
+import { laneWidth, makeCar, Rail, stop } from "./family-tower-rail";
+import { Bubbles } from "./family-tower-bubbles";
+import { carGap, loopSize, Ride, type RideEvent, type RideScore } from "./family-tower-ride";
+import { barrierGeometry, makePlane, makeRunway, makeStation, keyGeometry, makeWorkshop, padGeometry, ringGeometry, type Station } from "./family-tower-shop";
+
+export type { PlayInfo } from "./family-tower-arcade";
+export type RideInfo = { progress: number; driver: number; coins: number; treats: number; games: number; shield: boolean; turbo: boolean; flying: boolean; early: boolean; fresh: boolean; key: boolean };
+export type SceneOptions = {
+  reduced: boolean;
+  onPlay(info: PlayInfo): void;
+  onRide(info: RideInfo): void;
+  /** Rótulo de los aros: «interés». */
+  gain: string; joker: string;
+  /** Letrero de la estación de cada piso. */
+  signs: readonly string[];
+};
+type View = "setup" | "room" | "play" | "ride" | "lift" | "arrived";
+type Tween = { t: number; time: number; step(k: number): void; end?(): void };
+
+const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+const mix2 = (a: number, b: number, k: number) => a + (b - a) * k;
+const clamp01 = (k: number) => Math.max(0, Math.min(1, k));
+const smooth = (k: number) => k * k * (3 - 2 * k);
+/** Fila de espera, a la derecha y mirando la sala. */
+const seat = (i: number, n: number) => ({ x: 5.2 - (n - 1 - i) * 1.05, z: 3.5 + (i % 2) * 0.35 });
+
+/** Efectos de sonido generados: sin archivos ni música de terceros. */
+export class Sound {
+  on = true;
+  private ctx: AudioContext | null = null;
+  private wind: { gain: GainNode; filter: BiquadFilterNode } | null = null;
+  wake() { try { this.ctx ??= new AudioContext(); void this.ctx.resume(); } catch {} }
+  note(freq: number, delay = 0, time = 0.18, type: OscillatorType = "triangle", volume = 0.12) {
+    if (!this.on || !this.ctx) return;
+    const at = this.ctx.currentTime + delay, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(volume, at + 0.012); gain.gain.exponentialRampToValueAtTime(0.0001, at + time);
+    osc.connect(gain).connect(this.ctx.destination); osc.start(at); osc.stop(at + time + 0.02);
+  }
+  coin(step = 0) { this.note(880 * 1.06 ** step, 0, 0.1, "square", 0.04); this.note(1320 * 1.06 ** step, 0.07, 0.25, "square", 0.04); }
+  /** Fanfarria original del final de la torre y del comodín. */
+  fanfare() { [[392, 0], [523, 0.13], [659, 0.26], [784, 0.39], [659, 0.6], [784, 0.73], [1047, 0.86]].forEach(([f, at]) => { this.note(f, at, 0.42, "triangle", 0.13); this.note(f / 2, at, 0.42, "square", 0.035); }); [523, 659, 784, 1319].forEach((f) => this.note(f, 1.15, 1.3, "triangle", 0.08)); }
+  good() { [523, 659, 784, 1047].forEach((f, i) => this.note(f, i * 0.09, 0.3)); }
+  bad() { this.note(220, 0, 0.22, "sawtooth", 0.05); this.note(165, 0.14, 0.3, "sawtooth", 0.05); }
+  go() { [392, 523, 784].forEach((f, i) => this.note(f, i * 0.05, 0.28, "square", 0.05)); }
+  private sweep(from: number, to: number, time: number, type: OscillatorType, volume: number) {
+    if (!this.on || !this.ctx) return;
+    const at = this.ctx.currentTime, osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(from, at); osc.frequency.exponentialRampToValueAtTime(to, at + time);
+    gain.gain.setValueAtTime(volume, at); gain.gain.exponentialRampToValueAtTime(0.0001, at + time);
+    osc.connect(gain).connect(this.ctx.destination); osc.start(at); osc.stop(at + time + 0.02);
+  }
+  boom() { this.sweep(150, 38, 0.5, "sine", 0.4); }
+  whoosh() { this.sweep(180, 1400, 0.45, "sine", 0.07); this.sweep(90, 700, 0.5, "triangle", 0.05); }
+  /** Una burbuja que revienta: gotita de tono que sube y un chasquido; las grandes suenan más graves y las lejanas, más suave. */
+  pop(size: number, far: number) {
+    const tone = (420 + Math.random() * 260) / (0.45 + size), soft = 0.13 * Math.min(1, 9 / Math.max(4, far));
+    this.sweep(tone, tone * 2.6, 0.055 + size * 0.05, "sine", soft); this.sweep(3200, 900, 0.014, "triangle", soft * 0.35);
+  }
+  roar() { this.sweep(190, 52, 0.9, "sawtooth", 0.11); this.sweep(140, 44, 1, "square", 0.05); }
+  private pulse = 0; private step = 0;
+  /** Base rítmica original, generada nota a nota mientras dura el reto. */
+  groove(dt: number, pace: number) {
+    this.pulse -= dt * pace; if (this.pulse > 0) return;
+    this.pulse = 0.145; const n = this.step++ % 32, root = [110, 110, 87.31, 98][n >> 3];
+    if (n % 4 === 0) this.sweep(120, 45, 0.16, "sine", 0.16);
+    if (n % 2 === 0) this.note(root * (n % 8 === 6 ? 1.5 : 1), 0, 0.13, "triangle", 0.09);
+    if ([0, 3, 6, 10, 12, 15, 19, 22, 24, 27, 30].includes(n)) this.note(root * [4, 5, 6, 8][(n * 3) % 4], 0, 0.1, "square", 0.014);
+  }
+  rush(speed: number) {
+    if (!this.ctx) return;
+    if (!this.wind) {
+      const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate), data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const source = this.ctx.createBufferSource(), filter = this.ctx.createBiquadFilter(), gain = this.ctx.createGain();
+      source.buffer = buffer; source.loop = true; filter.type = "bandpass"; gain.gain.value = 0;
+      source.connect(filter).connect(gain).connect(this.ctx.destination); source.start();
+      this.wind = { gain, filter };
+    }
+    this.wind.filter.frequency.value = 250 + speed * 70;
+    this.wind.gain.gain.setTargetAtTime(this.on ? Math.max(0, speed - 4) * 0.008 : 0, this.ctx.currentTime, 0.1);
+  }
+  close() { void this.ctx?.close().catch(() => {}); this.ctx = null; }
+}
+
+/** Chispas de las ruedas al frenar. */
+const arcadeSpark = (arcade: Arcade, at: Obj) => arcade.burst(at, 2, ["#ffd766", "#ff8a3c", "#ffffff"], 5, 0.1, 0.8);
+export type Actor = Doll & { shadow: Obj; phase: number; cheer: number; blink: number };
+
+export class TowerScene {
+  readonly sound = new Sound();
+  private renderer: Obj; private scene: Obj = new Scene(); private camera: Obj = new PerspectiveCamera(42, 1, 0.1, 320);
+  private world: ReturnType<typeof buildWorld>;
+  private sun: Obj; private isa: Actor; private cast: Actor[] = []; private party: string[] = []; private active = 0;
+  private view: View = "setup"; private look = V(0, 2, 0); private pointer = new Vector2(); private snap = true;
+  private tweens: Tween[] = []; private keys = new Set<string>(); private arcade: Arcade;
+  private frame = 0; private last = 0; private clock = 0; private width = 1; private height = 1; private visible = true;
+  private slow = 0; private quality = 0; private ratio: number;
+  private rail: Rail | null = null; private railParts: { group: Obj; front: Obj } | null = null; private calm = -1; private leg = 0; private floor = 0; private halls: ({ group: Obj; lights: Obj[]; gears?: Obj[]; roof?: Obj } | null)[] = [null, null, null, null];
+  private ride: null | { run: Ride; cars: { car: Obj; plane?: Obj }[]; done(r: RideScore[]): void; told: number; begun: number; path: { p: Obj; q: Obj; far: number }[]; jolt: number; gone: boolean; flown: number; off: null | ({ p: Obj; q: Obj } | null)[] } = null;
+  /** Donde se llega: estación del tren o pista del avión. Se queda puesta mientras se mira el piso nuevo. */
+  private station: Station | null = null; private runway: Obj | null = null; private docked = -1; private curtain = [new Plane(new Vector3(0, -1, 0), 99), new Plane(new Vector3(0, 0, -1), 99)];
+  private gameItems: Obj; private blockItems: Obj; private greenItems: Obj; private ringItems: Obj; private keyItems: Obj;
+  /** Burbujas del propulsor: flotan y revientan una por una. */
+  private bubbles: Bubbles;
+  /** Palanca del avión: botones en pantalla y dedo o ratón arrastrando. */
+  private pad = { x: 0, y: 0 }; private drag = { x: 0, y: 0 };
+  private coinItems: Obj; private treatItems: Obj; private confetti: Obj; private bits: { p: Obj; v: Obj; r: Obj; w: number }[] = [];
+  private lift: Obj; private shaft: Obj; private coinShape = coinGeometry(); private coinPaint: Obj;
+  private observers: { disconnect(): void }[] = []; private abort = new AbortController();
+
+  constructor(private canvas: HTMLCanvasElement, private opts: SceneOptions) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); this.renderer.localClippingEnabled = true;
+    this.ratio = Math.min(devicePixelRatio || 1, innerWidth < 800 ? 1.75 : 2);
+    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.98;
+    this.renderer.outputColorSpace = SRGBColorSpace;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+
+    const pmrem = new PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.32;
+    pmrem.dispose();
+    this.dome = new Mesh(new SphereGeometry(190, 24, 24), new MeshBasicMaterial({ map: this.skyTexture(), side: BackSide, fog: false, depthWrite: false, toneMapped: false }));
+    this.scene.add(this.dome);
+    this.scene.fog = new Fog("#f6dfb6", 45, 170);
+    this.scene.add(this.hemi = new HemisphereLight("#d8edf0", "#b9854f", 0.95));
+    this.sun = new DirectionalLight("#ffd79a", 2.7);
+    this.sun.position.set(20, 30, 34);
+    this.sun.castShadow = true;
+    const size = innerWidth < 800 ? 1024 : 2048;
+    this.sun.shadow.mapSize.set(size, size);
+    Object.assign(this.sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -20, near: 5, far: 100 });
+    this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.04;
+    this.scene.add(this.sun);
+
+    this.world = buildWorld();
+    this.scene.add(this.world.group);
+    this.isa = this.actor(makeDoll(isaLook));
+    this.isa.root.position.set(1.9, room.floor + 0.02, -2.4);
+    this.isa.root.rotation.y = -0.15;
+
+    this.coinPaint = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.35, emissive: "#8a5600", emissiveIntensity: 0.45 });
+    this.coinItems = new InstancedMesh(this.coinShape, this.coinPaint, 90);
+    this.treatItems = new InstancedMesh(treatGeometry(), blockMaterial, 40);
+    this.confetti = new InstancedMesh(new BoxGeometry(0.2, 0.2, 0.05), new MeshBasicMaterial(), 150);
+    this.gameItems = new InstancedMesh(padGeometry(), blockMaterial, 40); this.blockItems = new InstancedMesh(barrierGeometry(), blockMaterial, 40);
+    this.greenItems = new InstancedMesh(new Kit().tube(0.42, 0.42, 0.14, 0, 0, 0, "#2fa84f", [Math.PI / 2, 0, 0], 20).tube(0.32, 0.32, 0.18, 0, 0, 0, "#8dff7a", [Math.PI / 2, 0, 0], 20).box(0.34, 0.09, 0.22, 0, 0.06, 0, "#fffaf0", [0, 0, 0.5]).box(0.34, 0.09, 0.22, 0, -0.08, 0, "#fffaf0", [0, 0, -0.5]).build().geometry, new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 4);
+    this.ringItems = new InstancedMesh(ringGeometry(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 24);
+    this.keyItems = new InstancedMesh(keyGeometry(), new MeshBasicMaterial({ vertexColors: true, toneMapped: false }), 2);
+    this.bubbles = new Bubbles((at, size, far) => { if (far >= 0) this.sound.pop(size, far); this.arcade.burst(at, 3, ["#d9f6ff", "#ffffff", "#8fd4ff"], 2.4 + size * 3, 0.05 + size * 0.05, 0.5); });
+    this.scene.add(this.bubbles.mesh);
+    for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems, this.keyItems, this.confetti]) { mesh.count = 0; mesh.frustumCulled = false; this.scene.add(mesh); }
+    const paint = ["#d9483b", "#f2b632", "#2f8f93", "#f7f0df", "#f59bb0", "#5fae7b"], tint = new Color();
+    for (let i = 0; i < 150; i++) this.confetti.setColorAt(i, tint.set(paint[i % paint.length]));
+
+    this.arcade = new Arcade(this.scene, this.world.vault, this.sound, opts.reduced, this.coinShape, this.coinPaint, opts.onPlay);
+    this.arcade.eye = this.camera;
+
+    // Ascensor simple: reemplaza a la montaña rusa con movimiento reducido.
+    const shaft = new Kit();
+    for (const x of [-1.2, 1.2]) for (const z of [-1, 1]) shaft.box(0.16, 26.8, 0.16, -10 + x, 8.2, 7.6 + z, "#f7f0df");
+    shaft.box(2.7, 0.3, 2.3, -10, 21.7, 7.6, "#2f8f93"); for (let i = 0; i < 5; i++) shaft.box(5.4, 0.3, 1.5, -6.6, i * 4.6 - 0.02, 7.1, "#c9a06a");
+    const cabin = new Kit().box(2.2, 0.16, 1.9, 0, 0, 0, "#f2b632").box(2.2, 0.16, 1.9, 0, 2.7, 0, "#d9483b");
+    for (const x of [-1, 1]) cabin.box(0.1, 2.6, 0.1, x, 1.35, 0.85, "#d9483b").box(0.1, 2.6, 0.1, x, 1.35, -0.85, "#d9483b");
+    this.lift = new Group(); this.lift.add(cabin.build({ ink: true })); this.lift.position.set(-10, room.floor + 0.16, 7.6);
+    this.shaft = shaft.build({ material: metalMaterial }); this.scene.add(this.shaft, this.lift);
+
+    this.setRail(1);
+    this.listen();
+    this.resize();
+    this.frame = requestAnimationFrame(this.tick);
+  }
+
+  private skyTexture() {
+    const c = document.createElement("canvas"); c.width = 4; c.height = 256;
+    const g = c.getContext("2d")!, fill = g.createLinearGradient(0, 0, 0, 256);
+    for (const [at, color] of [[0, "#3f9fb0"], [0.28, "#7cc6cb"], [0.42, "#c5e3d6"], [0.5, "#fbe6bd"], [1, "#f6dfb6"]] as const) fill.addColorStop(at, color);
+    g.fillStyle = fill; g.fillRect(0, 0, 4, 256);
+    const texture: Obj = new CanvasTexture(c); texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }
+
+  private hemi: Obj; private warm = new Color("#ffd9a0"); private dome: Obj; private blob?: Obj;
+  private actor(doll: Doll): Actor {
+    if (!this.blob) {
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const g = c.getContext("2d")!, fill = g.createRadialGradient(32, 32, 4, 32, 32, 31);
+      fill.addColorStop(0, "rgba(40,20,10,.55)"); fill.addColorStop(1, "rgba(40,20,10,0)");
+      g.fillStyle = fill; g.fillRect(0, 0, 64, 64);
+      this.blob = new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false });
+    }
+    const shadow = new Mesh(new PlaneGeometry(1.25, 1.05), this.blob);
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.09;
+    doll.root.add(shadow);
+    this.scene.add(doll.root);
+    return { ...doll, shadow, phase: Math.random() * 6, cheer: 0, blink: 1 + Math.random() * 3 };
+  }
+
+  private free(object: Obj) {
+    const shared = new Set([blockMaterial, metalMaterial, this.blob]);
+    object.removeFromParent();
+    object.traverse((o: Obj) => { o.geometry?.dispose(); if (o.material && !shared.has(o.material) && o.material.vertexColors === false && !o.material.map) o.material.dispose?.(); });
+  }
+
+  /** Flechas del teclado o de la pantalla. Dedo: se arrastra desde donde está. Un toque corto salta o lanza. */
+  private listen() {
+    const { signal } = this.abort, canvas = this.canvas;
+    let down: { x: number; y: number; aim: number; far: number } | null = null;
+    canvas.addEventListener("pointerdown", (e) => {
+      this.sound.wake(); if (e.pointerType === "mouse") return;
+      down = { x: e.clientX, y: e.clientY, aim: this.arcade.play?.x ?? 0, far: 0 };
+      if (this.view === "play") { try { canvas.setPointerCapture(e.pointerId); } catch {} }
+    }, { signal });
+    canvas.addEventListener("pointermove", (e) => {
+      const r = canvas.getBoundingClientRect(), play = this.arcade.play;
+      this.pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+      if (this.view === "ride" && down && this.ride?.run.flight) { const lever = (d: number) => Math.max(-1, Math.min(1, d / 60)); down.far = Math.max(down.far, Math.hypot(e.clientX - down.x, e.clientY - down.y)); this.drag = { x: lever(e.clientX - down.x), y: lever(down.y - e.clientY) }; return; }
+      if (this.view !== "play" || !play) return;
+      // El tractor se maneja arrastrando el dedo hacia donde debe ir.
+      if (down && play.kind === "field") { const lever = (d: number) => Math.max(-1, Math.min(1, d / 40)); this.drag = { x: lever(e.clientX - down.x), y: lever(down.y - e.clientY) }; return; }
+      if (down) { down.far = Math.max(down.far, Math.hypot(e.clientX - down.x, e.clientY - down.y)); play.aim = Math.max(-play.half, Math.min(play.half, down.aim + ((e.clientX - down.x) / Math.min(r.width, 520)) * play.half * 2.6)); }
+    }, { signal });
+    canvas.addEventListener("pointerup", (e) => {
+      this.fire(false); if (!down) return;
+      const dx = e.clientX - down.x, dy = e.clientY - down.y, quick = down.far < 12; down = null;
+      // En el tren: deslizar a un lado cambia de carril; tocar o deslizar hacia arriba salta.
+      this.drag = { x: 0, y: 0 };
+      if (this.view === "ride" && this.ride?.run.flight) { if (quick) this.jump(); }
+      else if (this.view === "ride") { if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) this.steer(Math.sign(dx)); else this.jump(); }
+      else if (this.view === "play" && e.pointerType !== "mouse") {
+        // Escalones: tocar o deslizar hacia un lado salta a ese lado.
+        const box = canvas.getBoundingClientRect(); this.arcade.nudge(quick ? Math.sign(e.clientX - box.left - box.width / 2) || 1 : Math.sign(dx)); if (quick) this.arcade.act();
+      }
+    }, { signal });
+    canvas.addEventListener("pointercancel", () => { down = null; this.drag = { x: 0, y: 0 }; this.fire(false); }, { signal });
+    const side: Record<string, number> = { ArrowLeft: -1, a: -1, A: -1, ArrowRight: 1, d: 1, D: 1 }, jump = ["ArrowUp", "w", "W", "ArrowDown", "s", "S"], tall: Record<string, number> = { ArrowUp: 1, w: 1, W: 1, ArrowDown: -1, s: -1, S: -1 };
+    addEventListener("keydown", (e) => {
+      // Se juega solo con las flechas; la barra espaciadora no hace nada, ni siquiera mover la página.
+      if (e.key === " " && ["play", "ride"].includes(this.view) && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); return; }
+      if (this.view === "ride" && this.ride?.run.flight && (side[e.key] || tall[e.key])) { e.preventDefault(); this.keys.add(e.key); return; }
+      if (this.view === "ride" && side[e.key]) this.keys.add(e.key);
+      if (this.view === "ride" && (side[e.key] || jump.includes(e.key))) { e.preventDefault(); if (!e.repeat) { if (side[e.key]) this.steer(side[e.key]); else this.jump(); } return; }
+      if (this.view !== "play" || (!side[e.key] && !jump.includes(e.key))) return;
+      e.preventDefault(); if (e.repeat) return;
+      this.keys.add(e.key); if (side[e.key] && !e.repeat) this.arcade.nudge(side[e.key]); if (jump.includes(e.key)) { this.arcade.act(); this.fire(true); }
+    }, { signal });
+    addEventListener("keyup", (e) => { this.keys.delete(e.key); if (jump.includes(e.key)) this.fire(false); }, { signal });
+    addEventListener("blur", () => { this.keys.clear(); this.fire(false); }, { signal });
+    this.sides = side; this.talls = tall;
+    document.addEventListener("visibilitychange", () => this.run(), { signal });
+    const resize = new ResizeObserver(() => this.resize()); resize.observe(canvas.parentElement!);
+    const seen = new IntersectionObserver(([entry]) => { this.visible = entry.isIntersecting; this.run(); }); seen.observe(canvas);
+    this.observers.push(resize, seen);
+  }
+  private sides: Record<string, number> = {}; private talls: Record<string, number> = {};
+  /** Botones de dirección del avión: se mantienen oprimidos. */
+  lever(x: number, y: number) { this.pad = { x, y }; if (x || y) this.sound.wake(); }
+  /** Flechas de la pantalla: se mantienen oprimidas. */
+  walk(dir: number) { this.walking = dir; if (dir) { this.sound.wake(); this.arcade.nudge(dir); } }
+  private walking = 0;
+  fire(on: boolean) { if (this.arcade.play) this.arcade.play.firing = on; }
+  act() { this.arcade.act(); }
+
+  private resize() {
+    const box = this.canvas.parentElement!.getBoundingClientRect();
+    this.width = Math.max(1, box.width); this.height = Math.max(1, box.height);
+    this.renderer.setSize(this.width, this.height, false);
+    this.camera.aspect = this.width / this.height;
+    this.snap = true;
+  }
+  private run() {
+    cancelAnimationFrame(this.frame);
+    if (this.abort.signal.aborted || document.hidden || !this.visible) { this.sound.rush(0); return; }
+    this.last = 0; this.frame = requestAnimationFrame(this.tick);
+  }
+
+  // ---------- Órdenes desde la interfaz ----------
+  setParty(ids: readonly string[], active = 0) {
+    this.party = [...ids];
+    this.cast.forEach((a) => this.free(a.root));
+    this.cast = ids.map((id) => this.actor(makeDoll(avatars.find((a) => a.id === id) ?? avatars[0])));
+    this.active = Math.min(active, this.cast.length - 1);
+    this.arrange();
+  }
+  setView(view: "setup" | "room" | "arrived") { this.arcade.stop(); this.view = view; this.snap = true; if (this.ride) this.endRide(); this.arrange(); }
+  /** 0 = sótano, 1 = mercado, 2 = taller. Cada sala se construye la primera vez que se entra. */
+  setFloor(floor: number) {
+    this.floor = floor;
+    if (floor && !this.halls[floor]) { this.halls[floor] = [makeMarket, makeWorkshop, makeBank, makeLookout, makeGarden][floor - 1](); this.scene.add(this.halls[floor]!.group); }
+    this.arcade.bank.set([-1.9, -1.9, -2.4, -3.4, 0.2, -4.8][floor], room.floor + [1.8, 1.8, 3.4, 2.2, 2.7, 2.8][floor], -4.6);
+    this.arrange();
+  }
+  private arrange() {
+    if (this.view === "arrived" && this.floor < 5) { if (!this.runway) this.dock(); } else if (this.view !== "ride" && this.view !== "lift") this.undock(); else if (this.view === "ride") this.undock();
+    const n = this.cast.length, inside = this.floor > 0 && (this.view === "room" || this.view === "play");
+    // La segunda vía pasa junto al ascensor: en el tren no se dibuja.
+    this.shaft.visible = this.lift.visible = this.view !== "ride";
+    this.world.vault.group.visible = !inside; this.halls.forEach((hall, i) => { if (hall) hall.group.visible = inside && i === this.floor; });
+    this.cast.forEach((a, i) => {
+      a.root.scale.setScalar(1); a.body.rotation.set(0, 0, 0); a.legL.rotation.x = a.legR.rotation.x = 0; a.root.visible = true;
+      if (this.view === "setup") { a.root.position.set((i - (n - 1) / 2) * 1.5, room.floor + 0.11, 11.2); a.root.rotation.set(0, 0, 0); }
+      else if (this.view === "arrived") { a.root.position.set((i - (n - 1) / 2) * 1.5, 0.25 + this.top, 6.7); a.root.rotation.set(0, 0, 0); }
+      else { const p = i === this.active ? { x: 0, z: 1.4 } : seat(i, n); a.root.position.set(p.x, room.floor + 0.02, p.z); a.root.rotation.set(0, i === this.active ? 0 : -0.7, 0); }
+      a.shadow.visible = true;
+    });
+  }
+  setActive(index: number) { this.active = index; /* En pleno viaje nadie se baja del tren ni del ascensor. */ if (this.view !== "ride" && this.view !== "lift") this.arrange(); }
+  /** La bóveda muestra una moneda por cada $2. */
+  setVault(amount: number) { this.world.vault.setCoins(Math.min(30, Math.round(amount / 2))); }
+  play(setup: ArcadeSetup) {
+    this.keys.clear(); this.walking = 0; this.pad = { x: 0, y: 0 }; this.drag = { x: 0, y: 0 }; this.view = "play"; this.arrange(); this.snap = true; this.sound.wake();
+    return this.arcade.start(setup, this.cast, this.active).then((result) => { this.view = "room"; this.snap = true; this.arrange(); const a = this.cast[this.active]; if (a) a.cheer = 1.6; return result; });
+  }
+  skipPlay() { this.arcade.skip(); }
+  toys(from: number, to: number) { this.arcade.toys(from, to, this.floor === 3); }
+  celebrate() {
+    this.cast.forEach((a) => { a.cheer = 2.4; }); this.isa.cheer = 2.4; this.sound.good();
+    if (this.opts.reduced) return;
+    const c = this.view === "arrived" ? V(0, 3.4 + this.top, 8) : V(0, room.floor + 3.4, 2);
+    this.bits = Array.from({ length: 150 }, () => ({ p: c.clone().add(V((Math.random() - 0.5) * 3, 0, 0)), v: V((Math.random() - 0.5) * 11, 3 + Math.random() * 7, (Math.random() - 0.3) * 6), r: V(Math.random() * 6, Math.random() * 6, 0), w: 3 + Math.random() * 8 }));
+    this.confetti.count = 150;
+  }
+
+  /** La gran fiesta: fanfarria, tres lluvias de confeti y fuegos artificiales alrededor de la azotea. */
+  party3() {
+    this.celebrate(); this.sound.fanfare(); if (this.opts.reduced) return;
+    this.arcade.open(); const paint = [["#ffd766", "#fff3a6", "#ffffff"], ["#ff8fb8", "#ffffff", "#e8604c"], ["#5ff0e0", "#8a6ff0", "#ffffff"], ["#8dff7a", "#ffe14d", "#ffffff"]];
+    for (let i = 0; i < 16; i++) this.tweens.push({ t: -0.5 - i * 0.5, time: 0.02, step: () => {}, end: () => { if (this.view !== "arrived") return; const at = V((Math.random() - 0.5) * 17, this.top + 4 + Math.random() * 6, 3 - Math.random() * 7); this.arcade.burst(at, 46, paint[i % 4], 9, 0.26); this.arcade.wave(at, paint[i % 4][0], 4); this.sound.pop(1.2, 9); if (i % 5 === 4) this.celebrate(); } });
+  }
+
+  // ---------- Montaña rusa ----------
+  private setRail(calm: number) {
+    // La vía se esconde al llegar a un piso: hay que volver a mostrarla si se repite la misma subida.
+    if (this.calm === calm && this.leg === this.floor) { this.railParts!.group.visible = true; return; }
+    if (this.railParts) this.free(this.railParts.group);
+    this.calm = calm; this.leg = this.floor; this.rail = new Rail(calm, this.leg); this.railParts = this.rail.build();
+    // La vía se puede recortar: al llegar se abre como un telón y deja ver la estación completa.
+    this.railParts.group.traverse((o: Obj) => { if (o.isMesh) { o.material = o.material.clone(); o.material.clippingPlanes = this.curtain; } });
+    this.scene.add(this.railParts.group);
+  }
+  startRide(calm: number, elevator: boolean, key = false): Promise<RideScore[]> {
+    const empty = this.cast.map(() => ({ coins: 0, treats: 0, games: 0 }));
+    if (elevator || this.opts.reduced) return this.elevator(empty);
+    this.setRail(calm);
+    this.sound.wake();
+    this.view = "ride"; this.snap = true; this.arrange();
+    const cars = this.cast.map((a, i) => {
+      const look = avatars.find((v) => v.id === this.party[i]) ?? avatars[0];
+      const car = makeCar(look.bottom, look.accent); this.scene.add(car);
+      a.root.position.set(0, 0.2, -0.1); a.root.rotation.set(0, 0, 0); a.legL.rotation.x = a.legR.rotation.x = -1.35; a.shadow.visible = false;
+      car.add(a.root);
+      return { car };
+    });
+    this.arcade.open();
+    return new Promise((done) => { this.ride = { run: new Ride(this.rail!, cars.length, Math.random, key), cars, done, told: 0, begun: this.clock, path: [], jolt: 0, gone: false, flown: 0, off: null }; this.dock(); this.lever(0, 0); });
+  }
+  steer(direction: number) {
+    if (!this.ride) return;
+    const { run } = this.ride, before = run.aim; run.steer(direction);
+    if (run.aim !== before) this.sound.note(run.aim * 60 + 420, 0, 0.08, "sine", 0.06);
+  }
+  jump() { this.ride?.run.jump(); }
+  skipRide() { if (this.ride) this.endRide(); }
+  private endRide() {
+    const ride = this.ride!, parked = ride.run.done; this.ride = null;
+    this.sound.rush(0);
+    this.cast.forEach((a) => this.scene.add(a.root));
+    const spots = ride.cars.map(({ car }) => car.position.clone()); ride.cars.forEach(({ car }) => this.free(car));
+    for (const mesh of [this.coinItems, this.treatItems, this.gameItems, this.blockItems, this.greenItems, this.ringItems, this.keyItems]) mesh.count = 0;
+    this.bubbles.clear();
+    this.arcade.stopShow(); if (this.railParts) this.railParts.group.visible = true;
+    this.view = "arrived"; this.snap = !parked; this.arrange(); this.celebrate();
+    if (parked) for (const p of spots) this.arcade.burst(p.add(V(0, 0.6, 0)), 30, ["#cfefff", "#ffffff", "#ffd766"], 6, 0.3, 0.2);
+    ride.done(ride.run.score);
+  }
+  /** Altura del balcón al que se llega; la gran final es en la misma azotea. */
+  private get top() { return Math.min(4, this.floor) * 4.6; }
+  private get dir() { return this.floor % 2 ? 1 : -1; }
+  /** Pone la estación del piso al que se llega. */
+  private dock() {
+    if (this.docked === this.floor && this.station) { this.station.group.visible = true; return; }
+    this.undock(); this.docked = this.floor; this.station = makeStation(this.opts.signs[this.floor + 1], this.dir); this.station.group.position.set(0, 0.45 + this.floor * 4.6, 0); this.scene.add(this.station.group);
+  }
+  private undock() { if (this.station) this.free(this.station.group); if (this.runway) this.free(this.runway); this.station = this.runway = null; this.docked = -1; }
+  private elevator(result: RideScore[]): Promise<RideScore[]> {
+    this.view = "lift"; this.snap = true; this.arrange(); if (this.railParts) this.railParts.group.visible = false;
+    const n = this.cast.length;
+    this.cast.forEach((a, i) => { a.root.scale.setScalar(0.92); a.root.rotation.set(0, 0, 0); a.root.position.set(-10 + ((i % 2) - (n > 1 ? 0.5 : 0)) * 1, 0, 7.9 - (i >> 1) * 0.9); });
+    const place = (k: number) => {
+      const from = this.floor ? 0.1 + (this.floor - 1) * 4.6 : room.floor + 0.16, y = from + (0.1 + this.floor * 4.6 - from) * smooth(k);
+      this.lift.position.y = y; this.cast.forEach((a) => { a.root.position.y = y + 0.08; });
+    };
+    place(0);
+    return new Promise((done) => {
+      let over = false;
+      const finish = () => { if (over) return; over = true; this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.arrange(); this.celebrate(); done(result); };
+      // El ascensor sí se mueve, despacio y con la cámara quieta.
+      this.tweens.push({ t: 0, time: 3.2, step: place, end: finish });
+      setTimeout(finish, 8000);
+    });
+  }
+
+  private stepRide(dt: number) {
+    const ride = this.ride!, { run, cars } = ride, flew = run.flight, was = run.lane;
+    if (run.flight) {
+      let x = this.pad.x + this.drag.x, y = this.pad.y + this.drag.y; this.keys.forEach((k) => { x += this.sides[k] ?? 0; y += this.talls[k] ?? 0; });
+      run.stick.x = Math.max(-1, Math.min(1, x)); run.stick.y = Math.max(-1, Math.min(1, y));
+    }
+    for (const e of run.step(dt)) this.reactRide(e);
+    if (run.flight && !flew) ride.cars.forEach((c, i) => { const look = avatars.find((v) => v.id === this.party[i]) ?? avatars[0]; c.plane = makePlane(i, cars.length, look.bottom, look.accent); c.plane.scale.setScalar(0.01); c.car.add(c.plane); });
+    ride.jolt = Math.max(0, ride.jolt - dt * 2); if (run.flight) ride.flown += dt;
+    // La pista sale de la fachada cuando el avión ya viene bajando.
+    if (run.flight && !this.runway && run.s > run.flight.length - 110) { this.undock(); this.runway = makeRunway(this.opts.signs[this.floor + 1]); this.runway.position.set(0, run.flight.at(run.flight.length).p.y, 7.75); this.scene.add(this.runway); }
+    if (this.runway) this.runway.scale.z = Math.max(0.01, smooth(Math.min(1, (run.s - run.flight!.length + 110) / 30)));
+    // Frenada en la estación: chispas en las ruedas, luces que pasan a verde y el tope que cede.
+    const left = this.rail!.length - run.s;
+    // La estación de llegada aparece a mitad del viaje: al salir quedaría encima y taparía el vagón.
+    if (this.station) this.station.group.visible = !run.flight && run.progress > 0.45;
+    if (this.station && !run.flight) {
+      const at = Math.abs(run.at(run.s).p.x + stop.end * this.dir); this.station.lamps.forEach((lamp, i) => lamp.material.color.set(left < 16 && (run.park || at > i * 1.8 - 0.6) ? "#5dff9a" : Math.sin(this.clock * 9 - i * 0.8) > 0 ? "#ff4f3f" : "#7a1f1a"));
+      if (left < 12 && !run.park && run.v > 1) for (const side of [-2.1, 2.1]) { const f = run.at(run.s - Math.random() * 2); arcadeSpark(this.arcade, f.p.clone().addScaledVector(f.right, side).addScaledVector(f.up, 0.1)); }
+      this.station.pad.scale.x = run.park ? 1 - Math.exp(-run.park * 3) * Math.abs(Math.cos(run.park * 9)) * 0.5 : 1;
+    }
+    if (run.park) { this.tellRide(); this.arcade.wind((s) => run.at(s), run.s, 0); this.stepOff(dt); if (run.done) this.endRide(); return; }
+    this.leadCar(cars[0].car, (run.lane - was) / Math.max(dt, 1e-3));
+    // Los vagones de atrás pasan por donde pasó el primero: saltan, viran y dan la vuelta en el mismo punto.
+    const lead = cars[0].car, { path } = ride;
+    if (!path.length) for (let i = 0; i < 24; i++) { run.place(this.holder, Math.max(0, run.s - i * 0.4), 0, 0.04); path.push({ p: this.holder.position.clone(), q: this.holder.quaternion.clone(), far: -i * 0.4 }); }
+    path.unshift({ p: lead.position.clone(), q: lead.quaternion.clone(), far: path[0].far + lead.position.distanceTo(path[0].p) }); if (path.length > 260) path.pop();
+    cars.forEach((c, i) => {
+      if (i) {
+        const goal = path[0].far - i * carGap, n = path.findIndex((q) => q.far <= goal), b = path[n < 0 ? path.length - 1 : n], a = path[Math.max(0, (n < 0 ? path.length : n) - 1)], k = a.far > b.far ? Math.max(0, Math.min(1, (goal - b.far) / (a.far - b.far))) : 0;
+        c.car.position.lerpVectors(b.p, a.p, k); c.car.quaternion.slerpQuaternions(b.q, a.q, k);
+      }
+      if (c.plane) {
+        const grow = Math.min(1, ride.flown * 1.6 - i * 0.15); c.plane.scale.setScalar(Math.max(0.01, grow < 1 ? Math.max(0, grow) * (1 + Math.sin(Math.max(0, grow) * Math.PI) * 0.35) : 1));
+        const flame = c.plane.getObjectByName("flame"); if (flame) flame.scale.set(1, 1, 0.22 + Math.abs(Math.sin(this.clock * 37)) * 0.1 + (run.turbo ? 0.25 : 0));
+      }
+      const a = this.cast[i], drop = -run.at(run.s - i * carGap).t.y, up = Math.max(run.loop ? 1 : run.flight ? 0.35 + Math.abs(run.vy) * 0.08 : run.y > 0.1 ? 0.75 : 0, Math.min(1, (drop - 0.15) * 3));
+      a.armL.rotation.x = a.armR.rotation.x = -0.9 - up * 2; a.armL.rotation.z = -up * 0.35; a.armR.rotation.z = up * 0.35;
+      a.head.rotation.x = -up * 0.2; a.body.position.y = 0; a.body.rotation.z = run.flight ? run.vx * 0.02 : 0;
+    });
+    // Al despegar el tren, la vía se deshace en monedas y confeti.
+    if (run.flight && !ride.gone && run.s > cars.length * carGap + 1) { ride.gone = true; this.railParts!.group.visible = false; for (let i = 1; i < 8; i++) this.arcade.burst(this.rail!.at((i / 8) * this.rail!.length).p, 26, ["#d9483b", "#f2b632", "#ffd9a0"], 9, 0.5); this.sound.boom(); }
+    const tail = cars[cars.length - 1].car, back = tail.localToWorld(V(0, 0.45, run.flight ? -2.6 : -1));
+    if (run.flight) {
+      this.bubbles.blow(dt, back, run.at(run.s).t, run.turbo || run.loop ? 105 : 76);
+    } else if (run.turbo) this.arcade.burst(back, 2, ["#ff8fc0", "#fff1dc", "#9fe0c0"], 2.4, 0.26, 0.2);
+    if (run.flight) this.bubbles.step(dt, this.clock, this.camera.position);
+    this.arcade.wind((s) => run.at(s), run.s, run.flight ? (0.7 + (run.turbo ? 0.3 : 0)) * Math.min(1, Math.max(0, run.v - 5) / 9) : (run.v - 7) / 9);
+    const holder = this.holder, count = { coin: 0, ice: 0, game: 0, block: 0, green: 0, ring: 0, key: 0 }, meshes = { coin: this.coinItems, ice: this.treatItems, game: this.gameItems, block: this.blockItems, green: this.greenItems, ring: this.ringItems, key: this.keyItems };
+    for (const item of run.items) {
+      if (item.s < run.s - 9 || item.s > run.s + 72 || item.taken || count[item.kind] >= meshes[item.kind].instanceMatrix.count) continue;
+      const fixed = item.kind === "block", grow = Math.min(1, (run.s + 72 - item.s) / 10);
+      run.place(holder, item.s, run.flight ? item.lane : item.lane * laneWidth, fixed ? 0.05 : 0.85 + item.high + Math.sin(this.clock * 3 + item.s) * 0.06);
+      if (item.kind === "ring") holder.rotateZ(this.clock); else if (!fixed) holder.rotateY(this.clock * (item.kind === "game" ? 1.6 : 2.4) + item.s * 0.4);
+      holder.scale.setScalar(grow * (item.kind === "green" ? 1.9 + Math.sin(this.clock * 7) * 0.2 : item.kind === "game" ? 1.15 : item.kind === "block" ? 1 : item.kind === "key" ? 1.15 + Math.sin(this.clock * 6) * 0.12 : item.kind === "ring" ? 1.5 + Math.sin(this.clock * 5 + item.s) * 0.06 : run.flight ? 1.6 : 1.25)); holder.updateMatrix();
+      meshes[item.kind].setMatrixAt(count[item.kind]++, holder.matrix);
+      if (item.kind === "green" && item.s < run.s + 45) this.arcade.burst(holder.position, 1, ["#8dff7a", "#ffffff"], 2.5, 0.16, 0);
+    }
+    for (const kind of ["coin", "ice", "game", "block", "green", "ring", "key"] as const) { meshes[kind].count = count[kind]; meshes[kind].instanceMatrix.needsUpdate = true; }
+    this.sound.rush(run.v); this.sound.groove(dt, run.turbo || run.flight ? 1.4 : 1.1);
+    this.tellRide();
+    if (run.done) this.endRide();
+  }
+  /** Marcador del viaje: también se actualiza mientras frenan y se bajan. */
+  private tellRide() {
+    const ride = this.ride!, { run } = ride; if (this.clock - ride.told < 0.1) return; ride.told = this.clock;
+    const total = (key: "coins" | "treats" | "games") => run.score.reduce((t, r) => t + r[key], 0);
+    this.opts.onRide({ progress: run.progress, driver: run.driver, coins: total("coins"), treats: total("treats"), games: total("games"), shield: run.shield, turbo: run.turbo > 0, flying: !!run.flight, early: this.clock - ride.begun < 6, fresh: !!run.flight && ride.flown < 5, key: run.score.some((r) => r.key) });
+  }
+  /** Ya frenaron: cada avatar salta de su puesto al balcón, uno tras otro. */
+  private stepOff(dt: number) {
+    const { run, off, cars } = this.ride!, n = this.cast.length;
+    this.cast.forEach((a, i) => {
+      const k = Math.max(0, Math.min(1, (run.park - 0.7 - i * 0.22) / 0.8)); if (!k) return;
+      if (!off![i]) { this.scene.attach(a.root); off![i] = { p: a.root.position.clone(), q: a.root.quaternion.clone() }; this.sound.note(420 + i * 90, 0, 0.14, "sine", 0.08); }
+      const { p, q } = off![i]!; a.root.position.lerpVectors(p, V((i - (n - 1) / 2) * 1.5, 0.25 + this.floor * 4.6, 6.7), smooth(k)); a.root.position.y += Math.sin(k * Math.PI) * 1.7;
+      a.root.quaternion.slerpQuaternions(q, new Quaternion(), smooth(k)); a.legL.rotation.x = a.legR.rotation.x = -1.35 * (1 - k); a.shadow.visible = k === 1;
+      a.armL.rotation.set(-2.7, 0, -0.35); a.armR.rotation.set(-2.7, 0, 0.35); a.head.rotation.x = 0; a.body.rotation.z = 0;
+    });
+    cars.forEach((c) => { const flame = c.plane?.getObjectByName("flame"); if (flame) flame.scale.multiplyScalar(Math.max(0, 1 - dt * 5)); });
+    if (run.flight) this.bubbles.step(dt, this.clock, this.camera.position);
+  }
+  /** El primer vagón: en la vía sigue su carril; en el aire se inclina, sube, baja, gira de costado y da la vuelta completa. */
+  private leadCar(car: Obj, slide: number) {
+    const { run } = this.ride!;
+    if (!run.flight) { run.place(car, run.s, run.lane * laneWidth, 0.04 + run.y); car.rotateY(-slide * 0.07); car.rotateZ(slide * 0.05); if (run.y > 0) car.rotateX(-run.vy * 0.03); return; }
+    const turn = run.loop ? (1 - run.loop) * Math.PI * 2 : 0, round = turn - Math.sin(turn) * 0.12;
+    run.place(car, run.s + Math.sin(turn) * loopSize, run.x, 0.04 + run.y + (1 - Math.cos(turn)) * loopSize);
+    car.rotateY(-run.vx * 0.045); car.rotateX(-run.vy * 0.075 - round); car.rotateZ(run.vx * 0.085);
+  }
+  private reactRide(e: RideEvent) {
+    const ride = this.ride!, { run } = ride, near = run.at(run.s + 1), at = near.p.clone().addScaledVector(near.up, 1 + (run.flight ? run.y : 0)).addScaledVector(near.right, run.flight ? run.x : run.lane * laneWidth), { sound, arcade } = this;
+    if (e.type === "coin") { sound.coin(run.streak); arcade.burst(at, 7, ["#ffd766", "#fff3d6"], 5, 0.16); arcade.say("+$1", "#ffd766", at); }
+    else if (e.type === "ice") { sound.whoosh(); sound.note(1040, 0, 0.2, "sine", 0.08); arcade.burst(at, 26, ["#ff8fb8", "#fff1dc", "#9fe0c0"], 8, 0.24); arcade.wave(at, "#ff8fb8", 3.4); ride.jolt = 0.25; }
+    else if (e.type === "game") { sound.good(); arcade.burst(at, 26, ["#8a6ff0", "#5ff0e0", "#ffcc33"], 8, 0.22); arcade.wave(at, "#8a6ff0", 3.6); }
+    else if (e.type === "crash" || e.type === "shield") { sound.boom(); if (e.type === "crash") sound.bad(); arcade.burst(at, 44, e.type === "crash" ? ["#e8604c", "#ffffff", "#1d1410"] : ["#5ff0e0", "#8a6ff0", "#ffffff"], 11, 0.3); arcade.wave(at, e.type === "crash" ? "#ff6b5e" : "#5ff0e0", 5); ride.jolt = e.type === "crash" ? 1 : 0.4; if (e.amount) arcade.say(`−$${e.amount}`, "#ff8f80", at); }
+    else if (e.type === "green") { sound.good(); sound.whoosh(); arcade.burst(at, 90, ["#8dff7a", "#ffe14d", "#ffffff"], 14, 0.34); arcade.wave(at, "#8dff7a", 9); arcade.wave(at, "#ffffff", 6); ride.jolt = 0.6; }
+    else if (e.type === "key") { sound.fanfare(); arcade.burst(at, 120, ["#ffd766", "#fff3a6", "#ffffff", "#f2b632"], 15, 0.36); arcade.wave(at, "#ffd766", 10); arcade.wave(at, "#ffffff", 6); arcade.say(this.opts.joker, "#ffe58a", at); ride.jolt = 0.5; }
+    else if (e.type === "jump") { sound.note(330, 0, 0.14, "sine", 0.08); sound.note(560, 0.06, 0.16, "sine", 0.07); }
+    else if (e.type === "ring") { sound.good(); sound.coin(run.streak); arcade.burst(at, 40, ["#ffd766", "#fff3a6", "#8dff7a"], 12, 0.3); arcade.wave(at, "#ffd766", 7); arcade.say(`+$3 ${this.opts.gain}`, "#ffe58a", at); }
+    else if (e.type === "touch") { sound.boom(); sound.note(150, 0, 0.3, "square", 0.05); ride.jolt = 0.45; for (const x of [-1, 1]) arcade.burst(run.at(run.s).p.clone().addScaledVector(run.at(run.s).right, x), 26, ["#ffffff", "#dfe6ea"], 6, 0.36, 0.2); }
+    else if (e.type === "park") { sound.rush(0); sound.good(); ride.off = this.cast.map(() => null); }
+    else if (e.type === "loop") { sound.whoosh(); sound.note(260, 0, 0.5, "triangle", 0.07); sound.note(780, 0.35, 0.5, "triangle", 0.06); }
+    else if (e.type === "land") { sound.note(110, 0, 0.12, "sine", 0.14); arcade.burst(run.at(run.s).p, 10, ["#ffd766", "#ffffff"], 5, 0.14); ride.jolt = Math.max(ride.jolt, 0.2); }
+  }
+  private holder: Obj = new Group();
+
+  // ---------- Cuadro a cuadro ----------
+  private stepActor(a: Actor, dt: number, riding: boolean) {
+    a.phase += dt;
+    a.blink -= dt; a.lids.visible = a.blink < 0.11; if (a.blink < 0) a.blink = 2 + Math.random() * 3.5;
+    if (riding) return;
+    const swing = 0, calm = this.opts.reduced ? 0 : 1;
+    const ease = (joint: Obj, axis: "x" | "z", to: number) => { joint.rotation[axis] += (to - joint.rotation[axis]) * Math.min(1, dt * 16); };
+    a.cheer = Math.max(0, a.cheer - dt);
+    const joy = a.cheer > 0 ? 1 : 0;
+    ease(a.legL, "x", swing); ease(a.legR, "x", -swing);
+    ease(a.armL, "x", joy ? -2.9 : -swing * 0.9); ease(a.armR, "x", joy ? -2.9 : swing * 0.9);
+    ease(a.armL, "z", joy ? -0.3 : -0.1); ease(a.armR, "z", joy ? 0.3 : 0.1);
+    const idle = Math.sin(a.phase * 2.2) * calm;
+    a.body.position.y = joy * calm * Math.abs(Math.sin(a.phase * 9)) * 0.32 + idle * 0.012;
+    a.head.rotation.z = idle * 0.03; a.head.rotation.x = 0;
+  }
+  private stepKeys() {
+    const play = this.arcade.play; if (!play) return;
+    let dir = this.walking; this.keys.forEach((k) => { dir += this.sides[k] ?? 0; });
+    dir += this.pad.x + (this.arcade.play instanceof GardenPlay ? this.drag.x : 0); play.dir = Math.abs(dir) < 0.35 ? 0 : Math.sign(dir);
+    if (play instanceof GardenPlay) { let up = this.pad.y + this.drag.y; this.keys.forEach((k) => { up += this.talls[k] ?? 0; }); play.tilt = Math.abs(up) < 0.35 ? 0 : Math.sign(up); }
+  }
+
+  private open(near: number) { const y = this.floor * 4.6; this.curtain[0].constant = near ? mix2(this.rail!.crestY + 2, y + 2.6, Math.min(1, near * 1.8)) : 99; this.curtain[1].constant = near ? mix2(34, 14.2, near) : 99; }
+  private landing(aspect: number) { const y = this.floor * 4.6, side = this.ride?.run.flight ? 1 : -this.dir; return { eye: V(5.5 * side, y + 5.4, 14 + 12 * Math.max(1, 1.15 / aspect)), look: V(0, y + 1.2, 9.4) }; }
+  private stepCamera(dt: number) {
+    const cam = this.camera, aspect = cam.aspect;
+    let eye: Obj, look: Obj, fov = 40, speed = 4;
+    if (this.view === "ride" && this.ride?.run.park) {
+      cam.up.lerp(V(0, 1, 0), Math.min(1, dt * 4)).normalize(); ({ eye, look } = this.landing(aspect)); fov = 46; speed = 2.6;
+    } else if (this.view === "ride" && this.ride) {
+      const { run, cars, jolt } = this.ride, tall = aspect < 1, fly = !!run.flight, side = fly ? run.x : run.lane * laneWidth, f = run.at(run.s - 1), back = run.at(run.s - (tall ? 7 : 5.8) - cars.length * 1.1 - (fly ? 2.4 : 0)), ahead = run.at(run.s + (tall ? 3.5 : 7)), shake = Math.sin(this.clock * 61) * jolt * jolt * 0.35;
+      eye = back.p.clone().addScaledVector(back.up, (fly ? 2.6 : 3.3) + cars.length * 0.35 + run.y * (fly ? 0.62 : 0.4) + shake).addScaledVector(f.right, side * (fly ? 0.62 : 0.5) + shake);
+      if (!run.flight && run.s < 7) eye.addScaledVector(f.t, -(7 - run.s) * 0.8);
+      look = ahead.p.clone().lerp(run.at(run.s).p, 0.6).addScaledVector(ahead.up, 0.9 + run.y * (fly ? 0.85 : 0.5) + (run.loop ? Math.sin((1 - run.loop) * Math.PI) * 2.4 : 0)).addScaledVector(ahead.right, side * (fly ? 0.85 : 0.35));
+      // En el aire el horizonte se ladea con el avión.
+      const up = V(0, 1, 0).lerp(f.up, 0.45).addScaledVector(f.right, fly ? run.vx * 0.045 : 0).normalize();
+      if (this.snap) cam.up.copy(up); else cam.up.lerp(up, Math.min(1, dt * 4)).normalize();
+      fov = (aspect < 1 ? 74 : 60) + run.v * 0.7 + (run.turbo ? 7 : 0) + (run.loop ? 6 : 0); speed = 9;
+      // Al entrar a la estación o a la pista la cámara se abre a un lado: se ve sobre qué frena.
+      const near = smooth(clamp01((run.s - run.track.length + 24) / 15));
+      this.open(near);
+      if (near) { const wide = this.landing(aspect); eye.lerp(wide.eye, near); look.lerp(wide.look, near); cam.up.lerp(V(0, 1, 0), near).normalize(); fov += (46 - fov) * near; speed = 9 - near * 5; }
+    } else if (this.view === "play" && this.arcade.play) {
+      const shot = this.arcade.shot(aspect); ({ eye, look, fov, speed } = shot);
+      if (this.snap) cam.up.copy(shot.up); else cam.up.lerp(shot.up, Math.min(1, dt * 5)).normalize();
+    } else {
+      cam.up.set(0, 1, 0);
+      const px = this.opts.reduced ? 0 : this.pointer.x, py = this.opts.reduced ? 0 : this.pointer.y;
+      if (this.view === "setup") {
+        const wide = Math.max(1, 1.25 / aspect);
+        eye = V(3 + px * 0.8, room.floor + 1.7 + py * 0.3, 11.2 + 8.6 * wide); look = V(0, 0.2, 4); fov = 54;
+      } else if (this.view === "room") {
+        // Presentación del turno: el avatar en primer plano y la cámara dando la vuelta despacio.
+        const a = this.opts.reduced ? 0.2 : Math.sin(this.clock * 0.35) * 0.42, d = aspect < 1 ? 7.4 : 6;
+        eye = V(Math.sin(a) * d + px * 0.4, room.floor + 1.7 + py * 0.2, 1.4 + Math.cos(a) * d); look = V(aspect < 1.2 ? 0 : 1.7, room.floor + (aspect < 1 ? 0.7 : 1.5), 0.6); fov = 46;
+      } else if (this.view === "lift") { eye = V(-5.5, 0.4 + this.floor * 4.6, 20 * Math.max(1, 1 / aspect)); look = V(-6.5, -0.6 + this.floor * 4.6, 6); }
+      else { eye = this.floor ? V(2.4 + px * 0.5, 2.7 + this.top + py * 0.2, 9 + (this.floor > 4 ? 6.4 : 4.6) * Math.max(1, 1.1 / aspect)) : V(3 + px * 0.6, 4 + py * 0.3, 9.5 + 7 * Math.max(1, 1.15 / aspect)); look = V(0, 2.0 + this.top, 5.6); fov = 44; }
+    }
+    const k = this.snap || this.opts.reduced ? 1 : 1 - Math.exp(-dt * speed);
+    cam.position.lerp(eye, k); this.look.lerp(look, k);
+    cam.fov += (fov - cam.fov) * (this.snap ? 1 : Math.min(1, dt * 4));
+    cam.updateProjectionMatrix(); cam.lookAt(this.look); this.snap = false;
+    // Al llegar la vía se guarda: así no tapa a los avatares.
+    if (this.railParts) { this.railParts.front.visible = this.view === "ride" && this.curtain[0].constant > 90; if (this.view === "arrived") this.railParts.group.visible = false; }
+  }
+
+  private stepLight(dt: number) {
+    const mood = this.arcade.mood(), k = Math.min(1, dt * 3), day = mood?.day ?? 1;
+    this.hemi.intensity += (0.95 * day - this.hemi.intensity) * k; this.sun.intensity += (2.7 * day - this.sun.intensity) * k; this.scene.environmentIntensity += (0.32 * day - this.scene.environmentIntensity) * k;
+    for (const light of [...this.world.vault.lights, ...(this.halls[this.floor]?.lights ?? [])]) light.color.lerp(mood?.color ?? this.warm, k);
+  }
+  private stepConfetti(dt: number) {
+    if (!this.confetti.count) return;
+    const at = new Matrix4(), q = new Quaternion(), one = V(1, 1, 1);
+    let alive = false;
+    this.bits.forEach((b, i) => {
+      b.v.y -= 9 * dt; b.v.multiplyScalar(1 - dt * 0.9); b.p.addScaledVector(b.v, dt); b.r.x += b.w * dt; b.r.y += b.w * 0.7 * dt;
+      const floor = this.view === "arrived" ? this.top - 6 : room.floor;
+      if (b.p.y > floor) alive = true;
+      q.setFromAxisAngle(V(Math.sin(b.r.y), Math.cos(b.r.y), 0.3).normalize(), b.r.x);
+      this.confetti.setMatrixAt(i, at.compose(b.p, q, one));
+    });
+    this.confetti.instanceMatrix.needsUpdate = true;
+    if (!alive) this.confetti.count = 0;
+  }
+
+  private tick = (now: number) => {
+    this.frame = requestAnimationFrame(this.tick);
+    const raw = this.last ? (now - this.last) / 1000 : 0.016, dt = Math.min(0.06, raw);
+    this.last = now; this.clock += dt;
+    this.adapt(raw);
+    this.stepKeys();
+    for (const t of [...this.tweens]) {
+      t.t += dt; t.step(Math.min(1, t.t / t.time));
+      if (t.t >= t.time) { this.tweens.splice(this.tweens.indexOf(t), 1); t.end?.(); }
+    }
+    if (this.ride) this.stepRide(dt);
+    this.cast.forEach((a, i) => this.stepActor(a, dt, this.ride !== null || this.view === "play" && i === this.active));
+    this.arcade.step(dt, this.cast[this.active]);
+    const factory = this.view === "play" && this.arcade.play?.kind === "belt", roof = this.halls[2]?.roof;
+    if (roof) roof.visible = !factory; this.isa.root.position.x = factory ? 4.9 : 1.9;
+    this.stepActor(this.isa, dt, false);
+    if (!this.opts.reduced) { this.world.sky.rotation.y += dt * 0.004; this.halls[this.floor]?.gears?.forEach((g, i) => { g.rotation.z += dt * (i % 2 ? -0.9 : 0.55); }); }
+    this.stepConfetti(dt); this.stepLight(dt); this.stepCamera(dt);
+    this.renderer.render(this.scene, this.camera);
+  };
+
+  /** Si el equipo va lento, baja nitidez y luego deja fijas las sombras. */
+  private adapt(raw: number) {
+    if (raw > 0.5 || this.quality > 3) return;
+    this.slow = this.slow * 0.96 + (raw > 0.026 ? 0.04 : 0);
+    if (this.slow < 0.7) return;
+    this.slow = 0; this.quality += 1;
+    if (this.quality <= 2) { this.ratio = Math.max(1, this.ratio * 0.75); this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(this.width, this.height, false); }
+    else { this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true; }
+  }
+
+  dispose() {
+    this.abort.abort(); cancelAnimationFrame(this.frame);
+    this.observers.forEach((o) => o.disconnect()); this.sound.close();
+    this.scene.traverse((o: Obj) => { o.geometry?.dispose(); });
+    this.scene.environment?.dispose(); this.dome.material.map.dispose();
+    this.arcade.dispose(); this.renderer.dispose();
+  }
+}

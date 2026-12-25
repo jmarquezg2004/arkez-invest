@@ -113,3 +113,60 @@ async function researchCreditOrder(env, user, data, now = Date.now()) {
   if (!spent.meta.changes) return researchReply(402, { error: "credits" });
   return researchReply(200, { order: { id, item, credits: cost, status: "pending" } });
 }
+
+// ---------- Premio de La Torre del Ahorro ----------
+// Solo adultos con cuenta: 5 créditos, una vez por cuenta y mes, con tope mensual para todos. Solo en homologación.
+// La partida ocurre en el navegador y no se puede comprobar del todo: por eso el premio es pequeño, único y con tope.
+const towerReward = { credits: 5, stars: 30, top: 54, minutes: 8, days: 7, pool: 2000 };
+const towerOpen = (request) => /(?:^|\.)arkez-invest-staging\.pages\.dev$/.test(new URL(request.url).hostname);
+const towerId = (account, month) => "torre:" + account + ":" + month;
+const towerPoolSql = "COALESCE((SELECT SUM(delta) FROM research_credit_ledger WHERE item = 'torre' AND kind = 'adjust' AND month = ?2), 0)";
+
+async function towerStatus(request, env, account, now = Date.now()) {
+  if (!towerOpen(request)) return null;
+  await creditReady(env.RESEARCH_DB);
+  const month = creditMonth(now);
+  const row = await env.RESEARCH_DB.prepare(`SELECT EXISTS (SELECT 1 FROM research_credit_ledger WHERE id = ?1) AS done, ${towerPoolSql} AS given`)
+    .bind(towerId(account, month), month).first();
+  return { credits: towerReward.credits, stars: towerReward.stars, top: towerReward.top, pool: towerReward.pool,
+    state: Number(row?.done) ? "done" : Number(row?.given) + towerReward.credits > towerReward.pool ? "paused" : "open",
+    renews: Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth() + 1, 1) };
+}
+
+/** Pase firmado para una partida: dice de quién es y cuándo empezó. No sirve como sesión: no lleva correo ni caducidad de sesión. */
+async function towerPass(env, account, now) {
+  const body = researchBase64(new TextEncoder().encode(JSON.stringify({ use: "torre", sub: account, at: now, id: crypto.randomUUID() })));
+  return body + "." + researchBase64(await crypto.subtle.sign("HMAC", await researchSessionKey(env), new TextEncoder().encode(body)));
+}
+async function towerReadPass(env, text) {
+  const [body, signature, extra] = typeof text === "string" && text.length < 600 ? text.split(".") : [];
+  if (!body || !signature || extra !== undefined) return null;
+  try {
+    if (!await crypto.subtle.verify("HMAC", await researchSessionKey(env), researchUnbase64(signature), new TextEncoder().encode(body))) return null;
+    const pass = JSON.parse(new TextDecoder().decode(researchUnbase64(body)));
+    return pass.use === "torre" && typeof pass.sub === "string" && Number.isFinite(pass.at) && typeof pass.id === "string" ? pass : null;
+  } catch { return null; }
+}
+
+async function towerPlay(request, env, user, data, now = Date.now()) {
+  const status = await towerStatus(request, env, user.id, now);
+  if (!status) return researchReply(404, { error: "closed" });
+  if (data.action === "tower-start") {
+    if (data.adult !== true) return researchReply(403, { error: "adult" });
+    if (status.state !== "open") return researchReply(409, { error: status.state });
+    return researchReply(200, { pass: await towerPass(env, user.id, now), stars: towerReward.stars });
+  }
+  const pass = await towerReadPass(env, data.pass);
+  if (!pass || pass.sub !== user.id || pass.at > now || now - pass.at > towerReward.days * 86_400_000) return researchReply(403, { error: "pass" });
+  if (!Number.isInteger(data.stars) || data.stars > towerReward.top || data.stars < towerReward.stars) return researchReply(422, { error: "stars" });
+  if (now - pass.at < towerReward.minutes * 60_000) return researchReply(425, { error: "early" });
+  // Todo se decide en una sola escritura: una vez por cuenta y mes, pase sin usar y tope general.
+  const month = creditMonth(now);
+  const saved = await env.RESEARCH_DB.prepare(`INSERT OR IGNORE INTO research_credit_ledger (id, account, at, month, delta, free_part, kind, item, ref)
+    SELECT ?1, ?3, ?4, ?2, ?5, 0, 'adjust', 'torre', ?6 WHERE ${towerPoolSql} + ?5 <= ?7
+      AND NOT EXISTS (SELECT 1 FROM research_credit_ledger WHERE item = 'torre' AND ref = ?6)`)
+    .bind(towerId(user.id, month), month, user.id, now, towerReward.credits, pass.id, towerReward.pool).run();
+  if (saved.meta.changes) return researchReply(200, { earned: towerReward.credits });
+  const after = await towerStatus(request, env, user.id, now);
+  return researchReply(409, { error: after.state === "open" ? "pass" : after.state });
+}
