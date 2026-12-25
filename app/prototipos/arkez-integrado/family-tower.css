@@ -236,10 +236,6 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw-ride-top { flex-wrap:wrap; max-width:calc(100% - 6.6rem); }
 
 /* Montaña rusa: salto, ayudas y estado del tren. */
-.tw-ride-now { display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.5rem; }
-.tw-ride-now b { padding:.25rem .8rem; background:#8dff7a; border:2px solid var(--tw-ink); border-radius:2rem; animation:tw-slam .4s cubic-bezier(.2,1.6,.4,1); }
-.tw-ride-tip { display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem; margin:.7rem auto 0; padding:0; list-style:none; max-width:26rem; }
-.tw-ride-tip li { padding:.3rem .7rem; font-weight:700; background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:2rem; }
 .tw-ride-pads > div { display:grid; justify-items:center; gap:.5rem; }
 .tw .tw-ride-pads button { touch-action:none; }
 .tw .tw-ride-pads button.tw-jump { width:auto; min-width:7.5rem; height:4.4rem; padding:0 1.3rem; font-size:1.35rem; border-width:3px; border-radius:3rem; background:var(--tw-gold); }
@@ -247,7 +243,7 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 .tw .tw-cross button { width:3.3rem; height:3.3rem; padding:0; font-size:1.25rem; user-select:none; -webkit-user-select:none; }
 .tw .tw-cross button:active { background:var(--tw-gold); transform:scale(.93); }
 .tw .tw-ride-pads .tw-jump:active { transform:scale(.93); }
-@media (prefers-reduced-motion:reduce) { .tw-ride-now b { animation:none; } }
+@media (prefers-reduced-motion:reduce) { .tw .tw-ride-now { animation:none; } }
 
 /* Lo ganado en el viaje, en grande y aparte. */
 .tw .tw-results > li > .tw-trip { flex-wrap:wrap; gap:.3rem; margin-top:.4rem; padding:.35rem .8rem; font-weight:600; color:var(--tw-ink); background:var(--tw-gold); border:2px solid var(--tw-ink); border-radius:1rem; }
@@ -330,3 +326,26 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
 }
 .tw a.tw-claim { display:block; padding:.7rem 1rem; font-weight:700; text-align:center; color:var(--tw-ink); background:var(--tw-gold); border:2px solid var(--tw-ink); border-radius:.6rem; }
 .tw a.tw-claim:focus-visible { outline:3px solid var(--tw-teal); outline-offset:3px; }
+
+/* Viaje: marcador en una línea y un solo aviso pequeño; la pista queda libre. */
+.tw-ride .tw-ride-top { flex-wrap:nowrap; align-items:center; width:max-content; gap:.55rem; padding:.3rem .8rem; background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:2rem; }
+.tw-ride .tw-ride-top > * { padding:0; background:none; border:0; border-radius:0; white-space:nowrap; }
+.tw-ride .tw-ride-top > .tw-face { padding:0; border:2px solid var(--tw-ink); border-radius:.45rem; background-size:800% 100%; }
+.tw .tw-ride-bar { width:min(11rem,45%); height:.5rem; margin-top:.4rem; }
+.tw .tw-ride-now { width:max-content; max-width:100%; margin:.4rem 0 0; padding:.2rem .75rem; font-size:.92rem; font-weight:800; color:var(--tw-ink); background:#8dff7a; border:2px solid var(--tw-ink); border-radius:2rem; animation:tw-slam .4s cubic-bezier(.2,1.6,.4,1); }
+.tw .tw-ride-now[data-key] { background:var(--tw-gold); font-size:1.05rem; }
+.tw .tw-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem; max-width:27rem; margin:0; padding:0; list-style:none; }
+.tw .tw-legend li { padding:.2rem .65rem; font-size:.88rem; font-weight:700; color:var(--tw-ink); background:var(--tw-paper); border:2px solid var(--tw-ink); border-radius:2rem; }
+.tw .tw-legend li[data-key] { background:#fff3a6; }
+/* Ascensor de privilegios: letrero arriba, cabina dorada en el centro. */
+.tw-gilded { position:absolute; inset:0 0 auto; display:grid; justify-items:center; gap:.4rem; padding:4rem 1rem 2.2rem; text-align:center; pointer-events:none; background:linear-gradient(rgb(27 20 64 / .82),rgb(27 20 64 / .55) 70%,transparent); }
+.tw .tw-gilded .tw-title { margin:0; font-size:clamp(1.7rem,7vw,3rem); line-height:1; }
+/* Mis premios. */
+.tw-prizes { width:min(34rem,calc(100vw - 1.6rem)); max-height:min(88dvh,46rem); margin:auto; padding:0; overflow:auto; overscroll-behavior:contain; color:var(--tw-ink); background:var(--tw-paper); border:3px solid var(--tw-ink); border-radius:1rem; }
+.tw-prizes::backdrop { background:rgb(27 20 64 / .7); }
+.tw-prizes > div { display:grid; gap:.9rem; padding:1.1rem; }
+.tw-prizes h3, .tw-prizes p { margin:0; }
+.tw-prizes [data-key="held"] { background:var(--tw-gold); }
+.tw-prizes section { display:grid; gap:.4rem; padding-top:.8rem; border-top:2px solid var(--tw-sand); }
+.tw-prizes ul { display:grid; gap:.35rem; margin:0; padding:0; list-style:none; font-size:.95rem; }
+.tw-prizes li { display:flex; gap:.5rem; }

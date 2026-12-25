@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as data from "../app/prototipos/arkez-integrado/family-tower-data.ts";
@@ -744,4 +745,11 @@ test("Clasificación: separa niveles, ordena, guarda diez y no guarda nada perso
   const kids = list.filter((m) => m.mode === "kids"); assert.equal(kids.length, 10); assert.ok(kids.every((m, i) => !i || kids[i - 1].points >= m.points)); assert.equal(list.filter((m) => m.mode === "adults").length, 7);
   for (const m of list) assert.deepEqual(Object.keys(m).sort(), ["avatar", "mode", "points", "stars"]);
   assert.deepEqual(game.readRanking(JSON.stringify(list)), list); for (const bad of [null, "x", "{}", '[{"avatar":"zz"}]', '[null]']) assert.deepEqual(game.readRanking(bad), []);
+});
+
+test("si el teléfono corta el 3D, el juego lo rearma y no guarda en memoria los pisos ya visitados", () => {
+  const read = (f) => readFileSync(new URL("../app/prototipos/arkez-integrado/" + f, import.meta.url), "utf8"), scene = read("family-tower-scene.ts"), page = read("family-tower.tsx");
+  assert.match(scene, /webglcontextlost/); assert.match(scene, /this\.drop\(hall\.group\)/); assert.match(page, /onLost: revive/); assert.match(page, /<canvas key=\{round\}/);
+  // La leyenda va en la tarjeta de salida, nunca encima de la pista.
+  const ride = page.slice(page.indexOf('className="tw-ride-top"'), page.indexOf('className="tw-ride-pads"')); assert.doesNotMatch(ride, /tw-legend|<li/);
 });
