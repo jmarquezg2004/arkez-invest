@@ -26,6 +26,7 @@ const menu: (MenuGroup | MenuLink)[] = [
   { label: "Explora", href: base + "/explore/", sections: [{ title: "Gratis, para descubrir", links: [
     { label: "Catálogo de empresas", level: 2, href: base + "/explore/", note: "Megacaps, sectores y modelos de negocio" },
     { label: "Unboxing de empresas", level: 1, href: learnHref("unboxing"), note: "Una empresa en Visual Story: la primera gratis, luego 5 créditos" },
+    { label: "Índices del mundo", level: 1, href: learnHref("indices"), note: "Qué es un índice: S&P 500, Nasdaq, Euro Stoxx, Nikkei, Ibovespa y COLCAP" },
     { label: "Cadena de valor de la IA", level: 2, href: aiChainPath, note: "De la energía a los chips y la nube" },
     { label: "Mapa de relaciones de IA", level: 2, href: aiMapPath, note: "Quién le compra y le vende a quién" },
     { label: "Actualidad", level: 1, href: base + newsLink.href, note: "Noticias con su fuente original" },
@@ -35,6 +36,7 @@ const menu: (MenuGroup | MenuLink)[] = [
     { label: "Calculadoras y simuladores", level: 2, href: base + toolsLink.href },
     { label: "Radar Arkez", level: 3, href: learnHref("radar"), note: "Tasas, rotación y laboratorio de backtesting" },
     { label: "Radar de comercio", level: 2, href: learnHref("comercio"), note: "Quién compra y quién vende cada producto" },
+    { label: "Brújula histórica", level: 1, href: learnHref("brujula"), note: "Qué hizo la bolsa tras guerras, elecciones, pandemias e inventos" },
     { label: "Monitor y FX", level: 1, href: monitorPath },
     { label: "Plataformas", level: 1, href: learnHref("plataformas"), note: "Te explicamos la plataforma que uses" },
   ] }] },

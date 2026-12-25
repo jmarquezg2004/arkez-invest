@@ -30,9 +30,11 @@ export const platformsRoute = "/herramientas/plataformas/";
 export const calculatorsRoute = "/herramientas/calculadoras/";
 export const familyRoute = "/familia/";
 export const tradeRoute = "/herramientas/radar-comercio/";
+export const brujulaRoute = "/herramientas/brujula/";
+export const indicesRoute = "/explore/indices/";
 export const adminRoute = "/admin/";
 export const plansHash = "#planes";
-export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute, plansRoute, platformsRoute, calculatorsRoute, tradeRoute, familyRoute, adminRoute];
+export const learnRoutes = [startRoute, mapRoute, ddRoute, unboxingRoute, alliesRoute, radarRoute, libraryRoute, plansRoute, platformsRoute, calculatorsRoute, tradeRoute, brujulaRoute, indicesRoute, familyRoute, adminRoute];
 /** Páginas antiguas, ya borradas: el servidor redirige (301) cada una a su único destino nuevo. */
 export const retiredRoutes: Record<string, string> = {
   "/servicios/educacion-financiera/": startRoute,
@@ -52,7 +54,7 @@ export const publicRoutes = [...new Set([...Object.keys(pages), "/innovacion/"])
 const learnTargets: Record<string, string> = {
   mapa: mapRoute, radar: radarRoute, dd: ddRoute, unboxing: unboxingRoute, aliados: alliesRoute, inicio: startRoute,
   bases: foundationsRoute, monitor: monitorRoute, consultoria: consultRoute, guia: plansRoute + plansHash, biblioteca: libraryRoute,
-  planes: plansRoute, plataformas: platformsRoute, calculadoras: calculatorsRoute, comercio: tradeRoute, familia: familyRoute, research: "/research/", explore: "/explore/", informes: "/research/", stories: visualStoriesRoute, nubank: "/explore/nubank/",
+  planes: plansRoute, plataformas: platformsRoute, calculadoras: calculatorsRoute, comercio: tradeRoute, brujula: brujulaRoute, indices: indicesRoute, familia: familyRoute, research: "/research/", explore: "/explore/", informes: "/research/", stories: visualStoriesRoute, nubank: "/explore/nubank/",
 };
 /** Resolves short keys like "mapa#cdt" or "#atajos" used in the learning data. */
 export function learnHref(key: string) {

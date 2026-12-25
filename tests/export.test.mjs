@@ -219,7 +219,7 @@ test("el catálogo de rutas cubre todas las páginas exportadas", () => {
     ...(process.env.ARKEZ_LOCAL_PREVIEW === "1" ? [
     // Las rutas antiguas (servicios, para-quien, ruta-de-aprendizaje…) ya no se exportan: el servidor las redirige.
     ...routes.filter((path) => !retiredIntegrated.includes(path)).map((path) => `/prototipos/arkez-integrado${path}`),
-    ...["biblioteca", "planes", "herramientas/plataformas", "herramientas/calculadoras", "herramientas/radar-comercio", "familia", "admin", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "explore", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
+    ...["biblioteca", "planes", "herramientas/plataformas", "herramientas/calculadoras", "herramientas/radar-comercio", "herramientas/brujula", "explore/indices", "familia", "admin", "empieza-aqui", "mapa-de-inversiones", "due-diligence", "unboxing", "aliados", "radar", "explore", "explore/ecosistema-ia", "explore/nubank", "research", "research/bases-financieras", "research/cuenta", "research/pedido", "research/consultoria", "monitor", "research/visual-stories", "research/oddity", "research/oddity/historia", "research/oddity/informe", "research/oddity/modelo",
       ...["informe", "ficha", "graficos", "mapa", "modelo", "estudio"].map((slug) => `explore/nubank/${slug}`),
     ].map((slug) => `/prototipos/arkez-integrado/${slug}/`),
     ] : []),
