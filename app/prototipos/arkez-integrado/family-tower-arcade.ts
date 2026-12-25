@@ -707,7 +707,7 @@ export class Arcade {
   shot(aspect: number): Shot {
     const play = this.play!, tall = aspect < 1, inn = this.stage === "in" ? clamp(this.t / (INTRO * 0.8)) : 1, k = this.reduced ? 1 : ease(inn), kick = this.reduced ? 0 : this.shake * this.shake * 0.3, jolt = (n: number) => Math.sin(this.clock * (53 + n * 17)) * kick;
     let shot: Shot;
-    if (play instanceof BankPlay) shot = this.bankShow!.shot(play, tall, k, SKY); else if (play instanceof LookoutPlay) shot = this.viewShow!.shot(play, tall, k, SKY); else if (play instanceof GardenPlay) shot = this.gardenShow!.shot(play, tall, k, SKY);
+    if (play instanceof BankPlay) shot = this.bankShow!.shot(play, tall, k, SKY); else if (play instanceof LookoutPlay) shot = this.viewShow!.shot(play, tall, k, SKY); else if (play instanceof GardenPlay) shot = this.gardenShow!.shot(play, tall, aspect, k, SKY);
     else if (play.kind === "belt") {
       shot = { eye: V(mix(-3, play.x, k), GROUND + mix(2, 4.85, k), Z + mix(-2, tall ? 6 : 4.5, k)), look: V(play.x, GROUND + (tall ? 0.2 : 0.5), Z - 1.8), up: V(0, 1, 0), fov: tall ? 78 : 60, speed: 7 };
     } else if (play.kind === "serve") {

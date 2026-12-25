@@ -150,7 +150,7 @@ export class GardenShow {
     end(); let n = pen.coins.count; for (let i = 0; i < play.plank && choose; i++) { pen.one.position.set(left - 2.1, sky + 0.14 + i * 0.2, 1.3); pen.one.rotation.set(Math.PI / 2, 0, i); pen.one.scale.set(1.6, 1.6, 1.5); pen.one.updateMatrix(); pen.coins.setMatrixAt(n++, pen.one.matrix); } pen.one.scale.setScalar(1); pen.one.rotation.set(0, 0, 0); pen.coins.count = n; pen.coins.instanceMatrix.needsUpdate = true;
     // La cuenta, a la vista: lo que cuesta la meta y lo que suman los meses.
     const { cue } = play, gap = Math.abs(play.price - play.total), sum = `$${play.plank} × ${play.months} ${pen.label("meses")} = `, beat = still ? 0 : Math.abs(Math.sin(c * 6)) * 0.05, shown = play.help || play.act5 !== "choose";
-    pen.sign(0, `${pen.label(play.place)}: $${play.price}`, "#ffe58a", 3.7, 4.5, 0, 1.04);
+    pen.sign(0, `${pen.label(play.place)}: $${play.price}`, "#ffe58a", 3.2, 4.5, 0, 1);
     pen.sign(1, play.act5 === "end" && !play.result5 ? "" : sum + (shown ? `$${play.total}` : "?"), shown && play.total === play.price ? mint : cream, 0.6, 6.2, 0, 1.12); pen.sign(2, "", "", 0, 0, 0, 0);
     pen.sign(3, cue === "divide" ? `$${play.price} ÷ ${play.months} ${pen.label("meses")}` : cue === "pon" ? pen.label(cue) : cue ? `${pen.label(cue)} $${gap}` : "", cue === "pon" ? mint : cue === "quita" ? "#ffb35c" : "#ffe14d", 0, -2.4, 1.4, 1.1 + beat);
     this.back(pen, "#ffc9b8");
@@ -173,10 +173,10 @@ export class GardenShow {
   }
 
   /** Cámara de cada reto; k va de 0 a 1 durante la entrada. */
-  shot(play: GardenPlay, narrow: boolean, k: number, sky: number) {
+  shot(play: GardenPlay, narrow: boolean, aspect: number, k: number, sky: number) {
     if (play.kind === "water") return { eye: V((1 - k) * 8 + play.x * 0.14, sky + mix(9, narrow ? 8 : 6, k), mix(4, narrow ? 15.4 : 7.6, k)), look: V(play.x * 0.14, sky + (narrow ? 0.9 : 0.35), -1.2), up: V(0, 1, 0), fov: narrow ? 55 : 54, speed: 5 };
     // Siempre de frente: la orilla a la izquierda, el vacío al centro y la meta a la derecha.
-    if (play.kind === "bridge") return narrow ? { eye: V((1 - k) * -7, sky + mix(10, 6.8, k), mix(9, 23.4, k)), look: V(0.2, sky + 1.1, 0), up: V(0, 1, 0), fov: 56, speed: 5 } : { eye: V((1 - k) * -7, sky + mix(8, 5, k), mix(6, 13.6, k)), look: V(0, sky + 1.6, 0), up: V(0, 1, 0), fov: 54, speed: 5 };
+    if (play.kind === "bridge") return narrow ? { eye: V((1 - k) * -7, sky + mix(10, 6.8, k), mix(9, Math.max(17, 12.2 / aspect), k)), look: V(0.2, sky + 1.1, 0), up: V(0, 1, 0), fov: 56, speed: 5 } : { eye: V((1 - k) * -7, sky + mix(8, 5, k), mix(6, 13.6, k)), look: V(0, sky + 1.6, 0), up: V(0, 1, 0), fov: 54, speed: 5 };
     return { eye: V((1 - k) * 8 + play.x * 0.1, sky + mix(6, narrow ? 22.5 : 12.2, k), mix(12, narrow ? 15.5 : 8.4, k)), look: V(play.x * 0.1, sky, narrow ? 0.6 : 0.2), up: V(0, 1, 0), fov: narrow ? 56 : 54, speed: 5 };
   }
 }
