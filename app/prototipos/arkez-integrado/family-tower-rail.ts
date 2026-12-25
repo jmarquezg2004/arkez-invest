@@ -4,7 +4,7 @@ import { Kit, metalMaterial, type Obj } from "./family-tower-kit.ts";
 
 export const laneWidth = 1.45;
 const SAMPLES = 640;
-const g = 9.8;
+const g = 9.8, grip = 15;
 
 export type Frame = { p: Obj; t: Obj; up: Obj; right: Obj };
 type Point = readonly [number, number, number];
@@ -89,8 +89,22 @@ export class Rail extends Track {
   speed(s: number) {
     const lift = 3 + Math.min(1, s / 10) * 6;
     let v = s < this.crest ? lift : Math.sqrt(64 + 2 * g * 0.6 * Math.max(0, this.crestY - this.at(s).p.y));
-    v = Math.min(v, 16, Math.sqrt(2 * 6.5 * Math.max(0, this.length - 1.2 - s)) + 0.5);
+    v = Math.min(v, 16, this.bend(s), Math.sqrt(2 * 6.5 * Math.max(0, this.length - 1.2 - s)) + 0.5);
     return v;
+  }
+  /** En las curvas cerradas el tren afloja, y empieza a hacerlo antes de entrar: así da tiempo de ver y escoger carril. */
+  private limits: number[] = [];
+  private bend(s: number) {
+    if (!this.limits.length) for (let i = 0; i <= this.length; i++) { const a = this.at(Math.max(0, i - 3)), b = this.at(Math.min(this.length, i + 3)); this.limits.push(Math.max(9, Math.sqrt(grip * 6 / Math.max(0.05, a.t.angleTo(b.t))))); }
+    let v = 16; for (let d = 0; d <= 14; d += 1) v = Math.min(v, Math.sqrt(this.limits[Math.min(this.limits.length - 1, Math.floor(s) + d)] ** 2 + 2 * 7 * d));
+    return v;
+  }
+  private fall = -1;
+  /** Altura por encima de la cual la vía ya no se dibuja: en el remate en espiral, las vueltas recorridas quedarían entre la cámara y lo que viene. */
+  veil(s: number) {
+    if (this.fall < 0) { let i = SAMPLES; while (i > 0 && this.pts[i - 1].y > this.pts[i].y - 0.05) i--; this.fall = (i / SAMPLES) * this.length; }
+    const k = Math.min(1, (s - this.fall) / 12);
+    return k <= 0 ? 99 : (this.crestY + 2) * (1 - k) + (this.at(s).p.y + 2.4) * k;
   }
   build(): { group: Obj; front: Obj } {
     const group = new Group(), front = new Group();

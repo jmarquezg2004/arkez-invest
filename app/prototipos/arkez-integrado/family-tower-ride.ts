@@ -1,4 +1,6 @@
 // Lo que pasa en el viaje: qué se recoge, saltos, choques y el vuelo libre de la moneda verde. Sin pantalla.
+import { Vector3 } from "three";
+import type { Obj } from "./family-tower-kit.ts";
 import { type Frame, laneWidth, Rail, Track } from "./family-tower-rail.ts";
 
 export type Loot = "coin" | "ice" | "game";
@@ -25,7 +27,9 @@ function hide(list: RideItem[], length: number, fits: (i: RideItem) => boolean) 
 export function layItems(rail: Rail, rng: () => number, key = false): RideItem[] {
   const list: RideItem[] = [], { length } = rail, greens = [0.2, 0.47].map((k) => k * length);
   let last = 0;
-  for (let s = 18, n = 0; s < length - 20; s += Math.max(15, rail.speed(s) * 1.5), n++) {
+  for (let s = 24, n = 0; s < length - 36; s += Math.max(17, rail.speed(s) * 1.7), n++) {
+    // La gran caída va limpia: desde la cima no se alcanza a ver qué espera abajo.
+    if (s > rail.crest + 12 && s < rail.crest + 44) { n--; continue; }
     if (greens.length && s > greens[0] - 6) { greens.shift(); list.push({ s, lane: lanes[Math.floor(rng() * 3)], high: 0, kind: "green" }); continue; }
     if (n % 3 === 2) {
       // Casi siempre queda un carril libre; de vez en cuando la barrera ocupa los tres y se pasa saltando.
@@ -173,4 +177,44 @@ export class Ride {
     const mid = this.flight.at(this.flight.length / 2); this.out = mid.right.x * mid.p.x + mid.right.z * mid.p.z > 0 ? 1 : -1;
     this.items = laySky(this.flight.length, this.rng, this.out, (at) => Math.max(...this.sides(at).map(Math.abs)), this.key && !this.score.some((r) => r.key));
   }
+}
+
+/** Al salir de una caída, la vía recién recorrida queda alta detrás del vagón y se cruza con la cámara. Dice hasta dónde recortarla: 99 si no estorba. */
+export function wakeCut(run: Ride, eye: Obj): number {
+  if (run.flight) return 99;
+  const here = run.at(run.s), base = here.p.clone().addScaledVector(here.up, 0.8), sight = eye.clone().sub(base), flat = Math.max(1, Math.hypot(sight.x, sight.z)); let above = -9;
+  for (let d = 3; d <= 14; d += 1) { if (run.s - d < 0) break; const p = run.at(run.s - d).p, far = Math.hypot(p.x - base.x, p.z - base.z); if (far < flat + 2) above = Math.max(above, p.y + 0.5 - base.y - sight.y * Math.min(1, far / flat)); }
+  const k = Math.max(0, Math.min(1, (above + 1.6) / 1.2));
+  return k ? 2.2 + (1 - k) * 12 : 99;
+}
+/** Ajustes de la cámara del viaje, para pantalla ancha y para teléfono de pie. Salieron de medir con cuánto tiempo se ve cada objeto. */
+export const lens = {
+  wide: { reach: 16.4, track: 0.22, back: 6.2, high: 7.3, look: 9.4, swing: 1.1, tuck: -2, hill: 16, fov: 60 },
+  tall: { reach: 17.1, track: 0.17, back: 5.1, high: 4.5, look: 4, swing: -0.1, tuck: -1.35, hill: 12.6, fov: 76 },
+};
+/** Cámara del viaje. No sigue la vía por detrás: mira hacia donde va a girar, para que la fila siguiente se vea con tiempo de moverse. */
+export function rideShot(run: Ride, cars: number, aspect: number): { eye: Obj; look: Obj; up: Obj; fov: number } {
+  const tall = aspect < 1, c = lens[tall ? "tall" : "wide"], fly = !!run.flight, side = fly ? run.x : run.lane * laneWidth, here = run.at(run.s), next = run.at(Math.min(run.track.length, run.s + c.reach)), turn = run.loop ? Math.sin((1 - run.loop) * Math.PI) : 0;
+  // Hacia dónde va el tramo que viene: en recta es la misma vía; en curva, la cuerda que la corta por dentro.
+  const way = next.p.clone().sub(here.p); if (way.length() < 1) way.copy(here.t); way.normalize().lerp(here.t, c.track).normalize();
+  const bend = fly ? 0 : next.t.dot(here.right), curve = Math.min(1, Math.abs(bend) * 1.4), hump = fly ? 0 : Math.max(0, here.t.y - next.t.y);
+  const up = new Vector3(0, 1, 0).lerp(here.up, fly ? 0.45 : 0.3).normalize(), back = c.back + (cars - 1) * 0.75 + 0.7 + (fly ? 2.4 : -c.tuck * curve) + (!fly && run.s < 7 ? (7 - run.s) * 0.8 : 0);
+  // Cuesta arriba la cámara no se hunde: quedaría por debajo de la vía.
+  const behind = way.clone().lerp(here.t, fly ? 0 : c.swing).normalize(); if (!fly && behind.y > 0) behind.y *= 0.4;
+  const eye = here.p.clone().addScaledVector(behind, -back).addScaledVector(up, (fly ? 2.8 : c.high) + cars * 0.35 + run.y * (fly ? 0.62 : 0.4) + hump * c.hill).addScaledVector(here.right, side * (fly ? 0.62 : 0.5));
+  // La cámara tampoco se mete en el edificio.
+  if (!fly && Math.abs(eye.x) < 9.8 && eye.y < 25.5 && eye.z > -1 && eye.z < 9) eye.z = 9;
+  const look = here.p.clone().addScaledVector(way, c.look).addScaledVector(up, 0.7 + run.y * (fly ? 0.85 : 0.5) + turn * 2.4).addScaledVector(here.right, side * (fly ? 0.85 : 0.35));
+  up.addScaledVector(here.right, fly ? run.vx * 0.045 : 0).normalize();
+  const fov = c.fov + run.v * 0.7 + (run.turbo ? 7 : 0) + (run.loop ? 6 : 0);
+  if (!fly) {
+    // Se encuadran dos cosas: la vía a segundo y medio de distancia y el vagón, que manda. Nunca queda detrás de los botones ni pegado a un borde.
+    const ahead = look.clone().sub(eye).normalize(), right = ahead.clone().cross(up).normalize(), top = right.clone().cross(ahead), tan = Math.tan(fov * Math.PI / 360), hold = (v: number, a: number, b: number) => v - Math.max(a, Math.min(b, v));
+    const seen = (f: Frame, lift: number, slip: number) => { const to = f.p.clone().addScaledVector(f.up, lift).addScaledVector(f.right, slip).sub(eye), deep = Math.max(0.5, to.dot(ahead)); return { x: to.dot(right) / deep, y: to.dot(top) / deep }; };
+    const car = seen(here, 0.7 + run.y, side), far = seen(run.at(Math.min(run.track.length, run.s + Math.max(9, run.v * 1.5))), 0.85, 0), wide = tan * aspect, low = -tan * (tall ? 0.28 : 0.52);
+    let x = hold(far.x, -wide * 0.7, wide * 0.7), y = hold(far.y, -tan * 0.6, tan * 0.62); const edge = wide * (tall ? 0.38 : 0.5);
+    x += hold(car.x - x, -edge, edge); y += hold(car.y - y, low, 0.1);
+    look.copy(eye).addScaledVector(ahead.addScaledVector(right, x).addScaledVector(top, y).normalize(), 10);
+  }
+  return { eye, look, up, fov };
 }

@@ -11,7 +11,8 @@ import { LookoutPlay, nests, plank, sea, wave } from "../app/prototipos/arkez-in
 import { field, GardenPlay, makePlay as makeAny, pots, span } from "../app/prototipos/arkez-integrado/family-tower-garden.ts";
 import { audiences, countries, goalPlans, guide, routeFor, routeNotice } from "../app/prototipos/arkez-integrado/family-routes-data.ts";
 import { Rail, stop } from "../app/prototipos/arkez-integrado/family-tower-rail.ts";
-import { flightFrom, layItems, Ride, wing } from "../app/prototipos/arkez-integrado/family-tower-ride.ts";
+import { PerspectiveCamera, Vector3 } from "three";
+import { flightFrom, layItems, Ride, rideShot, wing } from "../app/prototipos/arkez-integrado/family-tower-ride.ts";
 
 const picks = (n) => data.avatars.slice(0, n).map((a, i) => ({ avatar: a.id, goal: data.goals[i % data.goals.length].id }));
 const rngOf = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -135,7 +136,7 @@ test("Torre: la montaña rusa no atraviesa la calle, la plaza ni la torre, no se
     points.forEach((a, i) => { for (let j = i + 11; j < points.length; j++) assert.ok(a.distanceTo(points[j]) > 3.2, `subida ${leg}, ${calm}: cruce en ${i * 1.5} y ${j * 1.5}`); });
     let seconds = 0, low = 99;
     for (let s = 1; s < rail.length - 1.3; seconds += 0.02) { s += rail.speed(s) * 0.02; if (s > rail.crest && s < rail.crest + 45) low = Math.min(low, rail.at(s).p.y); }
-    assert.ok(seconds > 20 && seconds < 31, `${calm}: ${seconds} s`);
+    assert.ok(seconds > 20 && seconds < 34, `${calm}: ${seconds} s`);
     return rail.crestY - low;
   });
   for (let i = 1; i < drops.length; i++) assert.ok(drops[i] < drops[i - 1], "con más calma, menos caída");
@@ -619,8 +620,32 @@ test("Tren: tres artículos por fila en carriles distintos, con tiempo para esco
 test("Tren: saltar evita todos los obstáculos; no saltar cuesta, pero siempre se llega", () => {
   for (const leg of [0, 1, 2, 3, 4]) for (const dt of [1 / 60, 1 / 20]) for (const calm of [0, 1]) {
     const good = ride("salta", { leg, dt, calm }), still = ride("quieto", { leg, dt, calm });
-    assert.equal(good.count("crash"), 0, `${leg} ${dt}`); assert.equal(good.r.flight, null); assert.ok(good.t > 20 && good.t < 33, `${good.t}`);
+    assert.equal(good.count("crash"), 0, `${leg} ${dt}`); assert.equal(good.r.flight, null); assert.ok(good.t > 20 && good.t < 36, `${good.t}`);
     assert.ok(still.t < 40 && (still.r.flight || still.count("crash") + still.count("shield") > 0));
+  }
+});
+
+test("Tren: lo que viene se ve con tiempo de moverse, también en las curvas y en un teléfono de pie, y los botones no tapan el vagón", () => {
+  for (const aspect of [0.46, 1.7]) for (const fly of [false, true]) for (const players of [1, 4]) {
+    const leads = [];
+    for (const leg of [0, 1, 2, 3, 4]) {
+      const r = new Ride(new Rail(0.5, leg), players, rngOf(5 + leg)), cam = new PerspectiveCamera(60, aspect, 0.1, 300), look = new Vector3(), seen = new Map(), dt = 1 / 30; let t = 0, first = true, { items } = r;
+      const on = (s, side, lift) => { const f = r.at(s); return f.p.clone().addScaledVector(f.right, side).addScaledVector(f.up, lift).project(cam); };
+      while (!r.done && r.s < r.track.length - 26) {
+        t += dt; drivers[fly ? "vuela" : "salta"](r); r.step(dt); if (r.items !== items) { items = r.items; seen.clear(); }
+        const shot = rideShot(r, players, aspect), k = first ? 1 : 1 - Math.exp(-dt * 9); cam.position.lerp(shot.eye, k); look.lerp(shot.look, k); cam.up.lerp(shot.up, first ? 1 : dt * 4).normalize(); cam.fov += (shot.fov - cam.fov) * (first ? 1 : dt * 4); first = false;
+        cam.updateProjectionMatrix(); cam.lookAt(look); cam.updateMatrixWorld();
+        assert.ok(!(Math.abs(cam.position.x) < 7.4 && Math.abs(cam.position.z) < 6 && cam.position.y < 23), `cámara dentro de la torre ${leg}`);
+        if (!r.flight && r.s > 12) { const car = on(r.s, r.lane * 1.45, 0.8 + r.y); assert.ok(Math.abs(car.x) < 0.8 && car.y > (aspect < 1 ? -0.55 : -0.75) && car.y < 0.6, `vagón ${leg} ${aspect} ${car.x.toFixed(2)},${car.y.toFixed(2)}`); }
+        for (const i of r.items) {
+          if (i.s < r.s || i.s > r.s + 62 || i.told) continue; const p = on(i.s, r.flight ? i.lane : i.lane * 1.45, 0.85 + i.high), out = Math.abs(p.x) > 0.95 || Math.abs(p.y) > 0.9 || p.z > 1;
+          if (out && i.s - r.s > r.v * 0.3) seen.delete(i); else if (!out && !seen.has(i)) seen.set(i, t);
+          if (i.s - r.s <= r.v * dt + 0.01) { i.told = true; if (!!r.flight === fly) leads.push(seen.has(i) ? t - seen.get(i) : 0); }
+        }
+      }
+    }
+    leads.sort((a, b) => a - b); const at = (k) => leads[Math.floor(leads.length * k)];
+    assert.ok(at(0.08) >= 1.2 && at(0.5) >= 1.9, `${aspect} ${fly ? "vuelo" : "vía"} ${players}: ${at(0.08).toFixed(2)} ${at(0.5).toFixed(2)}`);
   }
 });
 
