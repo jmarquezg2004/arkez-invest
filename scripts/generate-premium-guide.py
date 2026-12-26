@@ -577,7 +577,7 @@ def build():
                   ["4. Cinco grandes inversionistas", "Buffett, Bogle, Graham, Lynch y Dalio: reglas, carteras y errores", "90 min"],
                   ["5. Construye tu estrategia", "Carteras modelo educativas, núcleo y satélite, índices y ETF, tu política escrita", "85 min"],
                   ["6. Estrategias en práctica", "Aportes periódicos, rebalanceo, escaleras, ingresos y cripto paso a paso", "75 min"],
-                  ["7. El método Arkez", "Fases de Weinstein, entradas antes de la tendencia, tamaño de posición y 12 reglas para no perder dinero", "120 min"],
+                  ["7. El método Arkez", "Fases de Weinstein, entradas antes de la tendencia, riesgo por operación con stop y 12 reglas para no perder dinero", "120 min"],
                   ["8. Radar del inversionista", "Ciclo de tasas, rotación y liquidez, 13F, congresistas, insiders, resultados, lock-ups, vencimientos, dólares y 10 años de pruebas históricas", "150 min"],
                   ["9. Verifica antes de invertir", "Due diligence de 6 pasos, la prueba del 5 % mensual y la prueba piloto", "45 min"],
                   ["10. Plan de 90 días y plantillas", "Semana a semana, diario de decisiones y revisión trimestral", "30 min"]],
@@ -1079,10 +1079,15 @@ def build():
                      "Volumen alto con precio plano es absorción, no gatillo (ONDS).", "Stop bajo el mínimo del día de ruptura o a -10 %; objetivo 1 en +15 % a +20 %."]),
            Box([P("<b>Lectura honesta.</b> Diez acciones y un solo mes no prueban nada estadísticamente. Es un caso de estudio que muestra el método: "
                   "filtro para la lista, gatillo para la entrada, stop para el error. Los menos sólidos (empresas pequeñas, poco dinero institucional) fueron los peores.", "box")])]
-    chapter(st, "PARTE 7 · CAPÍTULO 5", "Cuánto comprar: el tamaño de posición",
+    chapter(st, "PARTE 7 · CAPÍTULO 5", "Si operas con stop: cuánto arriesgar por operación",
             "La pregunta no es cuánto puedes ganar sino cuánto pierdes si te equivocas. Se decide antes de comprar, con una fórmula.")
     cap, risk = 50000, 0.01
-    st += [Box([P(f"<b>Fórmula.</b> Acciones a comprar = (capital × riesgo por operación) ÷ (precio de entrada − stop). "
+    st += [Box([P("<b>Antes de seguir: esto es para operaciones de tendencia con stop.</b> El 1 % no es lo que compras: es lo que pierdes si salta el stop. "
+                  "Si inviertes a largo plazo, sin stop, esta fórmula no aplica: el tamaño se decide por el peso en la cartera (Parte 5).", "box"),
+                *bullets(["<b>Núcleo</b> (ETF amplios, bonos): 70 % a 90 % de la cartera.",
+                          "<b>Satélite</b> (acciones elegidas, temáticos, cripto): 10 % a 30 % en total.",
+                          "<b>Cada acción individual</b>: máximo 4 % a 5 % de la cartera."])], fill=HexColor("#FFF3D6"), shadow=MUSTARD), Spacer(1, 8),
+           Box([P(f"<b>Fórmula.</b> Acciones a comprar = (capital × riesgo por operación) ÷ (precio de entrada − stop). "
                   f"Con capital de {money(cap)} y riesgo de 1 %, arriesgas {money(cap * risk)} por operación.", "box")], fill=HexColor("#E3F0F0")), Spacer(1, 8),
            table([["Entrada", "Stop", "Distancia", "Acciones", "Valor de la posición", "% del capital"]] +
                  [[money(20, 2), money(st_, 2), pct(1 - st_ / 20, 0), f"{int(cap * risk / (20 - st_))}", money(int(cap * risk / (20 - st_)) * 20), pct(int(cap * risk / (20 - st_)) * 20 / cap, 1)]
@@ -1103,7 +1108,7 @@ def build():
     chapter(st, "PARTE 7 · CAPÍTULO 6", "Las 12 reglas Arkez para no perder dinero")
     st += [art("scripts/guide-art/vs-riesgo.webp", W, max_h=200), Spacer(1, 8),
            table([["#", "Regla", "Error que evita"],
-                  ["1", "Arriesga 0,5 % a 1 % del capital por operación; nunca más de 2 %.", "Que una mala racha te saque del mercado"],
+                  ["1", "Si operas con stop, arriesga 0,5 % a 1 % del capital por operación (nunca más de 2 %). Si inviertes a largo plazo, ninguna acción individual supera el 5 % de la cartera.", "Que una mala racha o una sola empresa te saque del mercado"],
                   ["2", "Define el stop antes de entrar y ponlo en la plataforma junto con la orden.", "Decidir con miedo y en caliente"],
                   ["3", "Nunca promedies a la baja una acción en fase 4 o bajo su media de 30 semanas.", "Convertir un error pequeño en uno grande"],
                   ["4", "No persigas: más de 40 % en 30 días, o más de 5 días o 15 % sobre la ruptura, es tarde.", "Comprar el techo de otro"],
