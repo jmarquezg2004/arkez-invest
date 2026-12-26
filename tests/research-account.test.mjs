@@ -92,7 +92,8 @@ function setup({ published = "2099-12-25" } = {}) {
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-admin.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-library.mjs", import.meta.url), "utf8") +
-    "\n({ researchLibrary, researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits, researchRadarData, radarBuild, radarFree, radarRefresh, radarCurrent, radarLastFriday })", sandbox);
+    "\n" + readFileSync(new URL("../scripts/research-policy.mjs", import.meta.url), "utf8") +
+    "\n({ researchPolicy, researchLibrary, researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits, researchRadarData, radarBuild, radarFree, radarRefresh, radarCurrent, radarLastFriday })", sandbox);
   return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, setClock: (fn) => { sandbox.Date.now = fn; }, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
@@ -812,4 +813,40 @@ test("Plus anual: un cobro de USD 490, cuenta como Plus y libera 600 créditos p
   now = await account();
   assert.equal(now.wallet.available, 20 + 1200);
   assert.equal(now.payments.length, 2);
+});
+
+test("Mi política: exige cuenta y consentimiento, valida sin montos, gratis guarda 1 versión y con plan el historial", async () => {
+  const h = setup();
+  const { env, researchPolicy, sql } = h;
+  const call = (method, body, authenticated = true) => researchPolicy(new Request(origin + "/api/research/politica", { method,
+    headers: { Origin: origin, "Content-Type": "application/json", ...(authenticated && { Cookie: cookie }) }, ...(body && { body: JSON.stringify(body) }) }), env);
+  const policy = { goal: "retiro", goalNote: "Vivir de rentas", years: 20, cushionMonths: 6, contributionPct: 15, corePct: 80,
+    maxStockPct: 5, rebalance: "umbral", thresholdPct: 5, drawdown: "mantener", drawdownNote: "Sigo aportando el día 5" };
+  assert.equal((await call("GET", null, false)).status, 401);
+  await login(h);
+  assert.deepEqual(await (await call("GET")).json(), { versions: [], history: false, canEdit: true });
+  assert.equal((await call("POST", { policy })).status, 422, "sin consentimiento no se guarda");
+  for (const bad of [{ years: 0 }, { corePct: 120 }, { goal: "casino" }, { maxStockPct: 2.5 }, { drawdownNote: "x".repeat(201) }, { years: "20" }])
+    assert.equal((await call("POST", { consent: true, policy: { ...policy, ...bad } })).status, 422, JSON.stringify(bad));
+  const saved = await (await call("POST", { consent: true, policy: { ...policy, monto: 50000, cuenta: "123" } })).json();
+  assert.equal(saved.versions.length, 1);
+  assert.equal("monto" in saved.versions[0].policy || "cuenta" in saved.versions[0].policy, false, "lo que no está en la lista no se guarda");
+  await call("POST", { consent: true, policy: { ...policy, corePct: 70 } });
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_policies").get().n, 1, "gratis reemplaza la versión");
+  sql.prepare("INSERT INTO research_payments (checkout_session, account, plan, created_at) VALUES (?, ?, ?, ?)").run("in_p", "1001", "basico", Date.now());
+  await call("POST", { consent: true, policy: { ...policy, corePct: 60 } });
+  await call("POST", { consent: true, policy: { ...policy, corePct: 65 } });
+  const withPlan = await (await call("GET")).json();
+  assert.equal(withPlan.history, true);
+  assert.deepEqual(withPlan.versions.map(({ policy: p }) => p.corePct).sort(), [60, 65, 70]);
+  // Plan vencido con historial: se lee y se puede borrar, pero no editar.
+  sql.prepare("UPDATE research_payments SET created_at = ?").run(Date.now() - 40 * 86_400_000);
+  const lapsed = await (await call("GET")).json();
+  assert.equal(lapsed.canEdit, false);
+  assert.equal(lapsed.versions.length, 3);
+  assert.equal((await call("POST", { consent: true, policy })).status, 403);
+  const other = await researchPolicy(new Request(origin + "/api/research/politica", { method: "DELETE", headers: { Origin: "https://otro.example", Cookie: cookie } }), env);
+  assert.equal(other.status, 403);
+  assert.deepEqual(await (await call("DELETE")).json(), { versions: [], history: false, canEdit: true });
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_policies").get().n, 0);
 });

@@ -6,6 +6,7 @@ import "./account.css";
 import { base, researchCheckoutPath } from "./routes";
 import { useLanguage } from "./language";
 import { freeGuide, researchPlans } from "./research-plan-data";
+import { ResearchPolicy } from "./research-policy";
 import { creditPrices, type CreditItem } from "./plans-data";
 import { TowerReward, type TowerStatus } from "./tower-reward";
 import { RouteOrder, type RouteStatus } from "./route-order";
@@ -347,6 +348,7 @@ export function ResearchAccount() {
     <div className="container-shell">
       <header className="ai-checkout-header"><p className="eyebrow">Arkez Invest</p><h1>{text.title}</h1><p>{text.intro}</p></header>
       {status === "ready" && account && <PlanDashboard account={account} locale={locale} busy={busy} onPortal={() => void openPortal()} />}
+      {status === "ready" && account && <ResearchPolicy locale={locale} />}
       {status === "ready" && account?.tower && <TowerReward tower={account.tower} locale={locale} onChange={() => refresh()} />}
       {status === "ready" && account?.route && <RouteOrder route={account.route} available={account.wallet?.available ?? 0} locale={locale} onChange={() => refresh()} />}
       {status === "ready" && account && <CreditMenu account={account} locale={locale} onChange={() => refresh()} />}
