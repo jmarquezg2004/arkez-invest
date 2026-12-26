@@ -16,6 +16,7 @@ function researchMailConfigured(env) {
 
 // Paid files are copied only into the staging bundle and the worker refuses public requests to them.
 const researchPrivatePrefix = "/recursos/privado/";
+const researchAttachmentMaxBytes = 12_000_000;
 const researchPrivateFiles = new Set(["guia-premium-arkez.pdf", "guia-de-comparacion.pdf"]);
 async function researchAttachments(request, env, files) {
   const origin = new URL(request.url).origin;
@@ -24,7 +25,8 @@ async function researchAttachments(request, env, files) {
     const file = await env.ASSETS.fetch(new Request(origin + folder + filename));
     if (!file.ok) throw new Error("Research attachment unavailable");
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!bytes.length || bytes.length > 2_000_000) throw new Error("Unexpected research attachment");
+    // La Guía Premium pesa ~9 MB; el tope deja margen y mantiene el correo bajo el límite de Resend (40 MB tras base64).
+    if (!bytes.length || bytes.length > researchAttachmentMaxBytes) throw new Error("Unexpected research attachment");
     let binary = "";
     for (let i = 0; i < bytes.length; i += 4096) binary += String.fromCharCode(...bytes.subarray(i, i + 4096));
     return { filename, content: btoa(binary) };
@@ -207,7 +209,7 @@ async function researchDeliverOrder(request, env, session, ref, product) {
   const id = await researchSendMail(env, "research-order/" + session.id, {
     to: [ref.email],
     subject: "Pedido de prueba de Arkez Research · " + product.title,
-    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nEmpieza por la Guía Premium (PDF, 61 páginas): diagnóstico, estrategias de cinco grandes inversionistas, el método de fases, el radar del inversionista, gestión de riesgo, carteras modelo y plan de 90 días, y usa el laboratorio para repetir los cálculos con tus propios supuestos. La guía de bienvenida explica cómo organizar el material.\n\n${researchNotice}\nArkez Research`,
+    text: `Adjuntamos el material de tu pedido de prueba. Puedes ver o descargar tu factura de prueba en ${delivery.invoice_url}\n\nTu consulta adicional está disponible en Mi cuenta. Entra con el mismo correo del pedido: ${origin}/prototipos/arkez-integrado/research/cuenta/\n\nEmpieza por la Guía Premium (PDF, 65 páginas): diagnóstico, estrategias de cinco grandes inversionistas, el método de fases, el radar del inversionista, gestión de riesgo, carteras modelo y plan de 90 días, y usa el laboratorio para repetir los cálculos con tus propios supuestos. La guía de bienvenida explica cómo organizar el material.\n\n${researchNotice}\nArkez Research`,
     attachments,
   });
   if (!id) return researchReply(503, { error: "delivery-retry" });

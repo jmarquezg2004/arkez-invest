@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import vm from "node:vm";
@@ -718,4 +718,13 @@ test("el contador de Isa en Mi cuenta usa los mismos límites diarios que Isa", 
   const limits = vm.runInNewContext("(" + source.match(/const researchIsaDailyTokens = (\{[^}]+\})/)[1].replaceAll("_", "") + ")");
   assert.equal(limits.free, isaDailyTokens.free);
   assert.equal(limits.member, isaDailyTokens.member);
+});
+
+test("los archivos que se adjuntan caben en el tope del correo", () => {
+  const files = ["deployment/research/privado/guia-premium-arkez.pdf", "deployment/research/privado/guia-de-comparacion.pdf",
+    "public/recursos/archivos/lectura-de-mercados.pdf", "public/recursos/archivos/laboratorio-financiero.xlsx", "public/recursos/archivos/bienvenida-a-arkez-research.pdf"];
+  const root = new URL("../", import.meta.url);
+  const sizes = files.map((file) => statSync(new URL(file, root)).size);
+  for (const size of sizes) assert.ok(size > 0 && size <= 12_000_000, "archivo fuera del tope: " + size);
+  assert.ok(sizes.reduce((a, b) => a + b, 0) * 4 / 3 < 40_000_000, "el correo supera el límite de Resend");
 });
