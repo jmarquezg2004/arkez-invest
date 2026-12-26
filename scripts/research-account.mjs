@@ -137,7 +137,7 @@ async function researchAccount(request, env) {
     const [{ results: stories }, { results: payments }, { results: leads }] = await db.batch([
       db.prepare("SELECT ticker FROM research_claims WHERE account = ? AND expires IS NULL ORDER BY ticker").bind(user.id),
       db.prepare(`SELECT p.plan, p.created_at, d.invoice_url, d.sent_at FROM research_payments p
-        LEFT JOIN research_deliveries d ON d.checkout_session = p.checkout_session WHERE p.account = ? ORDER BY p.created_at DESC`).bind(user.id),
+        LEFT JOIN research_deliveries d ON d.checkout_session = p.checkout_session WHERE p.account = ? AND p.created_at <= ? ORDER BY p.created_at DESC`).bind(user.id, Date.now()),
       db.prepare("SELECT marketing_consent, guide_sent_at FROM research_leads WHERE account = ?").bind(user.id),
     ]);
     const lead = leads[0];
@@ -278,7 +278,7 @@ async function researchStoryAccess(request, env, ctx, getStory) {
     db.prepare(`INSERT OR IGNORE INTO research_claims (account, ticker, reservation, expires)
       SELECT ?1, ?3, ?4, ?5 WHERE ${creditAvailableSql}
         - ${researchStoryCredits} * (SELECT COUNT(*) FROM research_claims WHERE account = ?1 AND expires IS NOT NULL) >= ${researchStoryCredits}`)
-      .bind(account, creditMonth(now), ticker, reservation, now + 300_000),
+      .bind(account, creditMonth(now), ticker, reservation, now + 300_000, null, null, null, now),
     db.prepare("SELECT expires FROM research_claims WHERE account = ? AND ticker = ?").bind(account, ticker),
   ]);
   const reserved = inserted.meta.changes > 0;

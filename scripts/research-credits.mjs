@@ -8,9 +8,9 @@ const creditCatalog = {
   dd: { credits: 40, order: true }, revision: { credits: 60, order: true }, sesion: { credits: 120, order: true }, guia: { credits: 150, order: true },
 };
 const creditMonth = (ms) => new Date(ms).toISOString().slice(0, 7);
-// Expresión SQL del saldo disponible. Parámetros: ?1 cuenta, ?2 mes.
+// Expresión SQL del saldo disponible. Parámetros: ?1 cuenta, ?2 mes, ?9 ahora (los meses futuros del plan anual aún no suman).
 const creditGrantsSql = `(SELECT COALESCE(SUM(CASE plan WHEN 'basico' THEN 200 WHEN 'plus' THEN 600 WHEN 'guia' THEN 3 WHEN 'taller' THEN 3 ELSE 0 END), 0)
-  FROM research_payments WHERE account = ?1)`;
+  FROM research_payments WHERE account = ?1 AND created_at <= ?9)`;
 const creditFreeLeftSql = `MAX(0, ${creditFreeMonthly} - COALESCE((SELECT SUM(free_part) FROM research_credit_ledger WHERE account = ?1 AND month = ?2), 0))`;
 const creditPaidSql = `(${creditGrantsSql} + COALESCE((SELECT SUM(delta + free_part) FROM research_credit_ledger WHERE account = ?1), 0))`;
 const creditAvailableSql = `(${creditFreeLeftSql} + ${creditPaidSql})`;
@@ -32,7 +32,7 @@ function creditReady(db) {
 function creditSpendStatement(db, { account, item, cost, id, ref, now, reserved = 0 }) {
   return db.prepare(`INSERT OR IGNORE INTO research_credit_ledger (id, account, at, month, delta, free_part, kind, item, ref)
     SELECT ?3, ?1, ?4, ?2, -?5, MIN(?5, ${creditFreeLeftSql}), 'spend', ?6, ?7
-    WHERE ?5 = 0 OR ${creditAvailableSql} - ?8 >= ?5`).bind(account, creditMonth(now), id, now, cost, item, ref ?? null, reserved);
+    WHERE ?5 = 0 OR ${creditAvailableSql} - ?8 >= ?5`).bind(account, creditMonth(now), id, now, cost, item, ref ?? null, reserved, now);
 }
 
 async function researchSpendCredits(env, account, item, { now = Date.now(), ref, id = crypto.randomUUID(), cost = creditCatalog[item]?.credits } = {}) {
@@ -63,7 +63,7 @@ async function researchCreditSummary(env, account, now = Date.now()) {
   await creditReady(db);
   const month = creditMonth(now);
   const [{ results: [totals] }, { results: usage }, { results: movements }, { results: orders }] = await db.batch([
-    db.prepare(`SELECT ${creditFreeLeftSql} AS free_left, ${creditPaidSql} AS paid, ${creditGrantsSql} AS granted`).bind(account, month),
+    db.prepare(`SELECT ${creditFreeLeftSql} AS free_left, ${creditPaidSql} AS paid, ${creditGrantsSql} AS granted`).bind(account, month, null, null, null, null, null, null, now),
     db.prepare(`SELECT item, COUNT(*) AS n, -SUM(delta) AS credits FROM research_credit_ledger
       WHERE account = ?1 AND month = ?2 AND kind = 'spend' GROUP BY item`).bind(account, month),
     db.prepare(`SELECT at, delta, kind, item FROM research_credit_ledger WHERE account = ?1 AND kind <> 'legacy' ORDER BY at DESC LIMIT 25`).bind(account),

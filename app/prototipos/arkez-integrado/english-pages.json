@@ -632,7 +632,6 @@
  "Juego educativo. No pide datos personales ni crea cuentas para menores: la partida se guarda solo en este navegador.": "Educational game. It asks for no personal data and creates no accounts for minors: the game is saved only in this browser.",
  "Elige tu": "Choose your",
  "plan.": "plan.",
- "Revisa el contenido y el precio antes de continuar. Suscripción mensual: puedes cancelarla cuando quieras desde Mi cuenta.": "Review the content and price before continuing. Monthly subscription: cancel anytime from My account.",
  "Este es el formato del informe Research que recibe quien tiene el plan Plus o pide una consultoría: modelo de negocio, cifras publicadas con su fuente, riesgos y preguntas abiertas. Úsalo como plantilla para tus seis pasos.": "This is the Research report format that Plus members and consulting clients receive: business model, published figures with their source, risks and open questions. Use it as a template for your six steps.",
  "Mensual, cancela cuando quieras": "Monthly, cancel anytime",
  "Ejercicio 2025 auditado · último trimestre: 3T 2026": "Audited 2025 fiscal year · latest quarter: Q3 2026",
@@ -696,5 +695,12 @@
  "En esta vista previa, una persona mayor de 18 años con cuenta puede pedir una ruta educativa por 30 créditos. Se elige país, meta, para quién es y plazo; no se piden datos de menores. Se entrega al momento en Mi cuenta, y la misma ruta no se cobra dos veces. Si el pedido falla, no se descuentan créditos. Es información general con fuentes oficiales y fecha de consulta: no recomienda entidades, productos ni montos, y no es asesoría financiera, legal ni tributaria.": "In this preview, a person over 18 with an account can order an educational route for 30 credits. You choose the country, goal, who it is for and time frame; no information about minors is requested. It is delivered right away in My account, and the same route is never charged twice. If the order fails, no credits are deducted. It is general information with official sources and the date they were checked: it does not recommend institutions, products or amounts, and it is not financial, legal or tax advice.",
  "Premio de La Torre del Ahorro": "Savings Tower reward",
  "En esta vista previa, una persona mayor de 18 años con cuenta puede ganar 5 créditos al mes si completa La Torre del Ahorro en nivel Adultos con al menos 30 de 54 estrellas y los reclama en Mi cuenta. Se entrega una sola vez por cuenta al mes, sin compra, y hasta 2.000 créditos al mes entre todas las cuentas. Los créditos solo se usan en Arkez: no se cambian por dinero ni se transfieren. El premio es una prueba y puede cambiar o terminar; los créditos ya entregados se conservan.": "In this preview, a person over 18 with an account can earn 5 credits a month by completing Savings Tower at the Adults level with at least 30 of 54 stars and claiming them in My account. It is granted once per account each month, with no purchase needed, up to 2,000 credits a month across all accounts. Credits can only be used in Arkez: they can't be exchanged for money or transferred. The reward is a trial and may change or end; credits already granted are kept.",
- "Juego para aprender a ahorrar en familia": "A game to learn saving as a family"
+ "Plan Plus anual": "Plus plan, yearly",
+ "USD 490 al año": "USD 490 a year",
+ "Todo lo de Plus con un solo cobro al año: 2 meses gratis frente al mensual. Los 600 créditos llegan cada mes.": "Everything in Plus with one yearly charge: 2 months free versus monthly. The 600 credits arrive every month.",
+ "600 créditos cada mes durante 12 meses": "600 credits every month for 12 months",
+ "Taller Arkez + Guía Premium por correo con el cobro": "Arkez Workshop + Premium Guide by email with the charge",
+ "Ahorras USD 98 frente a 12 meses de Plus": "You save USD 98 versus 12 months of Plus",
+ "Anual, un cobro; cancela la renovación cuando quieras": "Yearly, one charge; cancel renewal anytime",
+ "Revisa el contenido y el precio antes de continuar. Suscripción mensual o anual: puedes cancelar la renovación cuando quieras desde Mi cuenta.": "Review the content and price before continuing. Monthly or yearly subscription: cancel renewal anytime from My account."
 }

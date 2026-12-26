@@ -8,6 +8,9 @@ const researchProducts = {
   // Suscripciones mensuales: cada factura pagada (invoice.paid) suma los créditos del mes.
   basico: { title: "Plan Básico", priceVariable: "ARKEZ_STRIPE_BASICO_TEST_PRICE", amount: 2000, subscription: true, files: [] },
   plus: { title: "Plan Plus", priceVariable: "ARKEZ_STRIPE_PLUS_TEST_PRICE", amount: 4900, subscription: true, files: researchTallerFiles },
+  // Plus anual: un cobro de USD 490 al año. En D1 cuenta como Plus y los 600 créditos se liberan uno por mes (12 filas en research_payments).
+  anual: { title: "Plan Plus anual", priceVariable: "ARKEZ_STRIPE_PLUS_ANUAL_TEST_PRICE", amount: 49000, subscription: true, files: researchTallerFiles,
+    storedAs: "plus", months: 12 },
 };
 
 function researchMailConfigured(env) {
@@ -101,6 +104,7 @@ async function researchOpenCheckout(request, env, user, plan, product) {
     "line_items[0][quantity]": "1",
     // Las suscripciones ya generan factura; la referencia viaja en la suscripción para reconocer cada cobro mensual.
     ...(product.subscription ? { "subscription_data[metadata][arkez_reference]": reference } : { "invoice_creation[enabled]": "true" }),
+    ...(product.months && { "subscription_data[metadata][arkez_cycle]": plan }),
     client_reference_id: reference,
     success_url: returnUrl,
     cancel_url: origin + "/prototipos/arkez-integrado/research/pedido/?plan=" + plan,
@@ -116,22 +120,26 @@ async function researchOpenCheckout(request, env, user, plan, product) {
   if (failed) throw Object.assign(new Error("Unexpected Stripe checkout"), { arkez: failed });
   await env.RESEARCH_DB.prepare(`INSERT INTO research_checkout_refs
     (reference, account, plan, expires, email, checkout_session, customer) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-    .bind(reference, user.id, plan, Date.now() + 24 * 3600_000, user.email, session.id, customer.id).run();
+    .bind(reference, user.id, product.storedAs ?? plan, Date.now() + 24 * 3600_000, user.email, session.id, customer.id).run();
   return researchReply(200, { checkout: url.href });
 }
 
 // Cobro mensual de Básico o Plus. Stripe firma el evento y la referencia la puso este servidor en la suscripción.
 async function researchSubscriptionPaid(request, env, event) {
   const invoice = event.data?.object;
-  const reference = invoice?.parent?.subscription_details?.metadata?.arkez_reference
-    ?? invoice?.subscription_details?.metadata?.arkez_reference;
+  const metadata = invoice?.parent?.subscription_details?.metadata ?? invoice?.subscription_details?.metadata;
+  const reference = metadata?.arkez_reference;
   if (event.livemode !== false || invoice?.livemode !== false || invoice.status !== "paid" || invoice.currency !== "usd"
     || !/^in_[A-Za-z0-9]+$/.test(invoice.id ?? "") || typeof reference !== "string") return researchReply(200, { received: true });
   const db = env.RESEARCH_DB;
   const ref = await db.prepare("SELECT account, plan, email FROM research_checkout_refs WHERE reference = ?").bind(reference).first();
-  const product = ref && researchProducts[ref.plan];
+  // El ciclo anual viaja en la metadata de la suscripción (la puso este servidor); en D1 la referencia queda como Plus.
+  const product = ref && (metadata?.arkez_cycle === "anual" && ref.plan === "plus" ? researchProducts.anual : researchProducts[ref.plan]);
   if (!product?.subscription || !ref.email || invoice.amount_paid !== product.amount) return researchReply(200, { received: true });
-  await db.prepare("INSERT OR IGNORE INTO research_payments VALUES (?, ?, ?, ?)").bind(invoice.id, ref.account, ref.plan, Date.now()).run();
+  const now = Date.now();
+  // Una fila por mes: la primera hoy (con el id de la factura) y las demás cada 30 días. Los créditos de cada mes se suman al llegar su fecha.
+  await db.batch(Array.from({ length: product.months ?? 1 }, (_, month) => db.prepare("INSERT OR IGNORE INTO research_payments VALUES (?, ?, ?, ?)")
+    .bind(month ? invoice.id + ":m" + (month + 1) : invoice.id, ref.account, ref.plan, now + month * 30 * 86_400_000)));
   // Plus entrega el Taller y la Guía Premium con el primer cobro, no en cada renovación.
   if (product.files.length && invoice.billing_reason === "subscription_create") {
     return researchDeliverOrder(request, env, { id: invoice.id, invoice: invoice.id }, ref, product);
@@ -165,7 +173,8 @@ async function researchSubscriptionSummary(env, user) {
     ORDER BY r.expires DESC LIMIT 1`).bind(user.id).first();
   if (!/^cus_[A-Za-z0-9]+$/.test(ref?.customer ?? "")) return null;
   const list = await researchStripe(env, "subscriptions?" + new URLSearchParams({ customer: ref.customer, status: "all", limit: "5" }));
-  const prices = { [env.ARKEZ_STRIPE_BASICO_TEST_PRICE]: "basico", [env.ARKEZ_STRIPE_PLUS_TEST_PRICE]: "plus" };
+  const annualPrice = env.ARKEZ_STRIPE_PLUS_ANUAL_TEST_PRICE;
+  const prices = { [env.ARKEZ_STRIPE_BASICO_TEST_PRICE]: "basico", [env.ARKEZ_STRIPE_PLUS_TEST_PRICE]: "plus", ...(annualPrice && { [annualPrice]: "plus" }) };
   const known = (list.data ?? []).filter((sub) => prices[sub.items?.data?.[0]?.price?.id]);
   // La vigente primero; si no hay, la más reciente (cancelada) para mostrar cuándo cerró.
   const sub = known.find((item) => !["canceled", "incomplete_expired"].includes(item.status)) ?? known[0];
@@ -174,7 +183,7 @@ async function researchSubscriptionSummary(env, user) {
   const seconds = (value) => Number.isFinite(value) ? value * 1000 : null;
   const status = sub.pause_collection ? "paused" : sub.status === "trialing" ? "active" : sub.status;
   return {
-    plan: prices[item.price.id], status: ["active", "paused", "past_due", "unpaid", "canceled", "incomplete"].includes(status) ? status : "other",
+    plan: prices[item.price.id], annual: Boolean(annualPrice) && item.price.id === annualPrice, status: ["active", "paused", "past_due", "unpaid", "canceled", "incomplete"].includes(status) ? status : "other",
     // Desde la API 2025-03 el periodo vive en cada ítem; antes, en la suscripción.
     periodStart: seconds(item.current_period_start ?? sub.current_period_start),
     periodEnd: seconds(item.current_period_end ?? sub.current_period_end),

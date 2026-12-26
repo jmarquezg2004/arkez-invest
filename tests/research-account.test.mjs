@@ -45,7 +45,8 @@ function setup({ published = "2099-12-25" } = {}) {
         assert.equal(options.body.get("invoice_creation[enabled]"), null);
         assert.match(options.body.get("subscription_data[metadata][arkez_reference]"), /^[0-9a-f-]{36}$/);
         const price = options.body.get("line_items[0][price]");
-        return Response.json({ livemode: false, id: "cs_test_sub", mode: "subscription", currency: "usd", amount_total: price === "price_plus" ? 4900 : 2000,
+        assert.equal(options.body.get("subscription_data[metadata][arkez_cycle]"), price === "price_anual" ? "anual" : null);
+        return Response.json({ livemode: false, id: "cs_test_sub", mode: "subscription", currency: "usd", amount_total: price === "price_anual" ? 49000 : price === "price_plus" ? 4900 : 2000,
           url: "https://checkout.stripe.com/c/pay/cs_test_sub" });
       }
       if (url.endsWith("/v1/billing_portal/sessions")) {
@@ -60,6 +61,9 @@ function setup({ published = "2099-12-25" } = {}) {
         assert.equal(options.body.get("line_items[0][price]"), "price_product");
         return Response.json({ livemode: false, id: "cs_test_123", mode: "payment", currency: "usd", amount_total: 4900,
           url: "https://checkout.stripe.com/c/pay/cs_test_123", invoice_creation: { enabled: true } });
+      }
+      if (url.endsWith("/v1/invoices/in_y1")) {
+        return Response.json({ livemode: false, status: "paid", currency: "usd", amount_paid: 49000, hosted_invoice_url: "https://invoice.stripe.com/i/anual" });
       }
       if (url.endsWith("/v1/invoices/in_plus1")) {
         return Response.json({ livemode: false, status: "paid", currency: "usd", amount_paid: 4900, hosted_invoice_url: "https://invoice.stripe.com/i/plus" });
@@ -92,7 +96,7 @@ function setup({ published = "2099-12-25" } = {}) {
   return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, setClock: (fn) => { sandbox.Date.now = fn; }, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
-    ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_STRIPE_BASICO_TEST_PRICE: "price_basico", ARKEZ_STRIPE_PLUS_TEST_PRICE: "price_plus", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
+    ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_STRIPE_BASICO_TEST_PRICE: "price_basico", ARKEZ_STRIPE_PLUS_TEST_PRICE: "price_plus", ARKEZ_STRIPE_PLUS_ANUAL_TEST_PRICE: "price_anual", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
     ARKEZ_RESEND_KEY: "mail-test", ARKEZ_DELIVERY_FROM: "research@example.com",
     ASSETS: { fetch: async (request) => {
       if (request.url.endsWith("/recursos/privado/biblioteca.json")) return new Response(readFileSync(new URL("../deployment/research/privado/biblioteca.json", import.meta.url)));
@@ -489,7 +493,7 @@ test("Mi cuenta muestra el estado de la suscripción leído de Stripe y no se ro
   const read = async () => (await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
   const body = await read();
   assert.match(asked, /customer=cus_dash/);
-  assert.deepEqual(body.subscription, { plan: "basico", status: "active", periodStart: 1795000000000, periodEnd: 1798000000000,
+  assert.deepEqual(body.subscription, { plan: "basico", annual: false, status: "active", periodStart: 1795000000000, periodEnd: 1798000000000,
     cancelAtPeriodEnd: true, cancelAt: 1798000000000, endedAt: null, resumesAt: null, startedAt: 1795000000000 });
   assert.equal(body.wallet.granted, 200);
   h.setFetch(async () => Response.json({ error: { type: "api_error" } }, { status: 500 }));
@@ -769,4 +773,43 @@ test("cada archivo de la biblioteca existe y es un PDF privado", () => {
     assert.equal(bytes.subarray(0, 5).toString(), "%PDF-", item.file);
     assert.ok(item.title && item.summary && item.date && item.edition, item.file);
   }
+});
+
+test("Plus anual: un cobro de USD 490, cuenta como Plus y libera 600 créditos por mes", async () => {
+  const h = setup();
+  const { env, researchAccount, researchPayment, researchLibrary, sql, sent } = h;
+  await login(h);
+  sent.length = 0;
+  const { createHmac } = await import("node:crypto");
+  const deliver = (event) => {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const data = JSON.stringify(event);
+    const signature = createHmac("sha256", stripeSecret).update(timestamp + "." + data).digest("hex");
+    return researchPayment(new Request(origin + "/api/research/pago", { method: "POST", headers: { "Stripe-Signature": `t=${timestamp},v1=${signature}` }, body: data }), env);
+  };
+  const invoice = (id, reference, amount, cycle) => ({ type: "invoice.paid", livemode: false, data: { object: {
+    id, livemode: false, status: "paid", currency: "usd", amount_paid: amount, billing_reason: "subscription_create",
+    parent: { subscription_details: { metadata: { arkez_reference: reference, ...(cycle && { arkez_cycle: cycle }) } } } } } });
+  const account = async () => (await researchAccount(new Request(origin + "/api/research/cuenta", { headers: { Cookie: cookie } }), env)).json();
+
+  const checkout = await researchAccount(accountPost({ action: "checkout", plan: "anual" }, true), env);
+  assert.equal(checkout.status, 200);
+  const { reference, plan } = sql.prepare("SELECT reference, plan FROM research_checkout_refs").get();
+  assert.equal(plan, "plus", "en D1 la referencia anual se guarda como Plus");
+  // Sin la marca anual, un cobro de 490 no coincide con Plus mensual y se ignora.
+  await deliver(invoice("in_x", reference, 49000));
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments").get().n, 0);
+  await deliver(invoice("in_y1", reference, 49000, "anual"));
+  await deliver(invoice("in_y1", reference, 49000, "anual"));
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM research_payments WHERE plan = 'plus'").get().n, 12);
+  assert.equal(sent.length, 1, "el Taller y la Guía se envían una sola vez");
+  let now = await account();
+  assert.equal(now.wallet.available, 20 + 600, "solo el primer mes suma hoy");
+  assert.equal(now.payments.length, 1, "los meses futuros no aparecen en el historial");
+  assert.equal((await (await researchLibrary(new Request(origin + "/api/research/biblioteca", { headers: { Cookie: cookie } }), env)).json()).open, true);
+  // Un mes después llegan otros 600.
+  sql.prepare("UPDATE research_payments SET created_at = created_at - ? ").run(30 * 86_400_000);
+  now = await account();
+  assert.equal(now.wallet.available, 20 + 1200);
+  assert.equal(now.payments.length, 2);
 });

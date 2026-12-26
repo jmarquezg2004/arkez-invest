@@ -59,7 +59,7 @@ export function ResearchCheckout() {
       <header className="ai-checkout-header">
         <p className="eyebrow">Arkez Invest</p>
         <h1>Elige tu <em>plan.</em></h1>
-        <p>Revisa el contenido y el precio antes de continuar. Suscripción mensual: puedes cancelarla cuando quieras desde Mi cuenta.</p>
+        <p>Revisa el contenido y el precio antes de continuar. Suscripción mensual o anual: puedes cancelar la renovación cuando quieras desde Mi cuenta.</p>
         <a href={researchAccountPath}>Iniciar sesión en Mi cuenta <ArrowUpRight size={15} aria-hidden="true" /></a>
       </header>
       <div className="ai-checkout-layout">
@@ -82,7 +82,7 @@ export function ResearchCheckout() {
           <div aria-live="polite">
             <h3>{selection.name}</h3>
             <ul>{selection.points.map((point) => <li key={point}><Check size={16} aria-hidden="true" />{point}</li>)}</ul>
-            <dl><div><dt>Total</dt><dd>{selection.price}</dd></div><div><dt>Modalidad</dt><dd>{selection.id === "basico" || selection.id === "plus" ? "Mensual, cancela cuando quieras" : "Pago único"}</dd></div></dl>
+            <dl><div><dt>Total</dt><dd>{selection.price}</dd></div><div><dt>Modalidad</dt><dd>{selection.id === "anual" ? "Anual, un cobro; cancela la renovación cuando quieras" : selection.id === "basico" || selection.id === "plus" ? "Mensual, cancela cuando quieras" : "Pago único"}</dd></div></dl>
           </div>
           {checkoutStatus === "signed-out" ? <a className="nx-button nx-button-learning" href={researchAccountPath + "?plan=" + selection.id}>Entrar a mi cuenta <ArrowUpRight size={17} aria-hidden="true" /></a>
             : checkoutStatus === "ready" || checkoutStatus === "error" ? <button className="nx-button nx-button-learning" type="button" disabled={opening} onClick={() => void startCheckout()}>

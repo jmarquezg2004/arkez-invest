@@ -31,6 +31,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
 | `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` | Secreto | `price_…` del Taller Arkez + Guía Premium (USD 49, pago único) |
 | `ARKEZ_STRIPE_BASICO_TEST_PRICE` | Secreto | `price_…` del Plan Básico (USD 20, mensual) |
 | `ARKEZ_STRIPE_PLUS_TEST_PRICE` | Secreto | `price_…` del Plan Plus (USD 49, mensual) |
+| `ARKEZ_STRIPE_PLUS_ANUAL_TEST_PRICE` | Secreto | `price_…` del Plan Plus anual (USD 490, anual). Sin él, la opción anual responde «config-price» |
 | `ARKEZ_RESEND_KEY` | Secreto | Clave de Resend con permiso de envío |
 | `ARKEZ_DELIVERY_FROM` | Secreto | Remitente verificado, p. ej. `Arkez Research <research@arkezinvest.com>` |
 | `ARKEZ_CONSULT_NOTIFY_TO` | Secreto | Correo que recibe los avisos de consultoría |
@@ -50,6 +51,7 @@ Configúralos en **Production** y en **Preview**, porque son entornos separados.
    - `ARKEZ_AUTH_URL` y `ARKEZ_AUTH_KEY` (Supabase) ya no se usan. Bórralas si existen.
 3. **Stripe Sandbox.** Crea un único producto, "Taller Arkez + Guía Premium", con un precio de pago único de USD 49. Configura su `price_…` como `ARKEZ_STRIPE_PRODUCT_TEST_PRICE` y guarda `ARKEZ_STRIPE_TEST_KEY` como secreto. Archiva los precios antiguos de USD 5 y USD 10.
    - **Planes mensuales.** En Product catalog → Add product crea «Arkez Básico» con precio *Recurring*, USD 20, *Monthly*, y «Arkez Plus» con precio *Recurring*, USD 49, *Monthly*. Copia cada `price_…` (no es secreto) en `ARKEZ_STRIPE_BASICO_TEST_PRICE` y `ARKEZ_STRIPE_PLUS_TEST_PRICE`.
+   - **Plan anual.** En el mismo producto «Arkez Plus» agrega un segundo precio *Recurring*, USD 490, *Yearly*, y copia su `price_…` en `ARKEZ_STRIPE_PLUS_ANUAL_TEST_PRICE`. El cobro es uno al año; los 600 créditos se liberan uno por mes durante 12 meses. Si reembolsas un plan anual en Stripe, borra en D1 los meses que aún no llegan (`checkout_session` que empieza por el id de la factura).
    - **Portal de clientes.** En Settings → Billing → Customer portal pulsa *Activate test link* y permite cancelar la suscripción y actualizar el método de pago. Sin esto, el botón de cancelar de Mi cuenta da error.
 4. **Webhook.** Registra `https://<dominio de staging>/api/research/pago` para `checkout.session.completed`, `checkout.session.async_payment_succeeded` e `invoice.paid` (este último acredita cada mes de Básico y Plus). Guarda el secreto como `ARKEZ_STRIPE_TEST_WEBHOOK_SECRET`. El webhook solo acepta eventos de prueba firmados, con importe 4900 USD centavos y referencia creada por el servidor. Un reenvío no duplica el pago, el crédito ni el correo: lo impiden la clave primaria de la sesión, `sent_at` y la `Idempotency-Key` de Resend.
 5. **Resend.** Añade el dominio (mejor un subdominio, p. ej. `mail.arkezinvest.com`) y crea en Cloudflare DNS los registros que indique (MX, SPF/TXT y DKIM) en modo **DNS only** (nube gris). Cuando aparezca *Verified*, crea una clave con permiso *Sending access* y configura `ARKEZ_RESEND_KEY`, `ARKEZ_DELIVERY_FROM` (con ese dominio) y `ARKEZ_CONSULT_NOTIFY_TO`. Añadir registros DNS en un subdominio de envío no cambia la web.

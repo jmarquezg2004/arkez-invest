@@ -10,7 +10,7 @@ import { creditPrices, type CreditItem } from "./plans-data";
 import { TowerReward, type TowerStatus } from "./tower-reward";
 import { RouteOrder, type RouteStatus } from "./route-order";
 
-type Subscription = { plan: "basico" | "plus"; status: "active" | "paused" | "past_due" | "unpaid" | "canceled" | "incomplete" | "other";
+type Subscription = { plan: "basico" | "plus"; annual?: boolean; status: "active" | "paused" | "past_due" | "unpaid" | "canceled" | "incomplete" | "other";
   periodStart: number | null; periodEnd: number | null; cancelAtPeriodEnd: boolean; cancelAt: number | null; endedAt: number | null; resumesAt: number | null; startedAt: number | null };
 type Order = { id: string; item: CreditItem | "ruta"; credits: number; details: string; status: "pending" | "delivered" | "refunded"; created_at: number };
 type Wallet = { available: number; freeLeft: number; freeMonthly: number; paid: number; granted: number; renews: number;
@@ -133,7 +133,7 @@ function PlanDashboard({ account, locale, busy, onPortal }: { account: Account; 
         <span className="acd-badge">{state === "free" ? text.free : text.status[state as keyof typeof text.status]}</span>
       </header>
       <h2>{plan ? planNames[plan][locale] : paid ? text.payments : text.free}</h2>
-      {plan && <p className="acd-price"><strong>{planPrices[plan]}</strong> {locale === "es" ? "al mes" : "a month"}</p>}
+      {plan && <p className="acd-price"><strong>{sub?.annual ? "USD 490" : planPrices[plan]}</strong> {sub?.annual ? (locale === "es" ? "al año · 600 créditos cada mes" : "a year · 600 credits every month") : locale === "es" ? "al mes" : "a month"}</p>}
       {!sub && <p>{paid ? text.unknown : text.freeNote}</p>}
       {milestone && <div className="acd-milestone"><span>{milestone[0]}</span><strong>{milestone[1]}</strong></div>}
       {sub && progress !== null && sub.status !== "canceled" && <div className="acd-period">

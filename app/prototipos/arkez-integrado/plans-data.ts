@@ -23,7 +23,7 @@ export const plans: readonly {
   {
     id: "plus", name: "Plus", price: "USD 49", period: "al mes", credits: 600, featured: true,
     rollover: "Se acumulan sin tope mientras la cuenta exista",
-    points: ["600 créditos al mes", "1 sesión en vivo de 30 min incluida cada mes, sin gastar créditos", "Taller Arkez + Guía Premium (65 páginas) incluidos", "Biblioteca del suscriptor: Radar mensual en PDF y cada versión nueva de la guía", "Rutina de estudio y seguimiento adaptada a tu perfil", "Respuesta prioritaria", "Todo lo del plan Básico"],
+    points: ["600 créditos al mes", "1 sesión en vivo de 30 min incluida cada mes, sin gastar créditos", "Taller Arkez + Guía Premium (65 páginas) incluidos", "Biblioteca del suscriptor: Radar mensual en PDF y cada versión nueva de la guía", "Opción anual: USD 490 al año (2 meses gratis), con los 600 créditos cada mes", "Rutina de estudio y seguimiento adaptada a tu perfil", "Respuesta prioritaria", "Todo lo del plan Básico"],
     cta: "Elegir Plus",
   },
 ];
