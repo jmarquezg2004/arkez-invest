@@ -404,3 +404,5 @@ html:has(.tw-stage[data-full]), body:has(.tw-stage[data-full]) { overflow:hidden
   .tw button.tw-party, .tw button.tw-party:hover { align-items:flex-start; padding:.7rem 1rem; text-align:left; background:none; }
   .tw .tw-party-top { justify-items:start; text-shadow:0 1px 4px #1b1440; } .tw .tw-party-top strong { font-size:1.2rem; } .tw .tw-party-top b { font-size:2.4rem; } .tw .tw-party-top span { max-width:12rem; font-size:.8rem; }
 }
+/* Ascensor de la llave: el recorrido es un texto, no algo que parezca botón. */
+.tw .tw-gilded .tw-tag.tw-plain { padding:0; color:#fff; background:none; border:0; border-radius:0; box-shadow:none; text-shadow:0 1px 4px #1b1440; }

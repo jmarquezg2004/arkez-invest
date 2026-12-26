@@ -84,7 +84,7 @@ export function FamilyTower() {
   const cover = useRef<HTMLDivElement>(null);
   const run = useRef(0);
   /** Puertas del ascensor: cada cierre es una animación nueva. */
-  const [doors, setDoors] = useState(0);
+  const [doors, setDoors] = useState(0); const [goldDoors, setGoldDoors] = useState(false);
   /** Respuesta a «¿seguir o repetir?» al final de cada reto. */
   const choose = useRef<((again: boolean) => void) | null>(null);
   /** Partida justo antes del último viaje en tren, para poder repetirlo desde la llegada. */
@@ -171,7 +171,7 @@ export function FamilyTower() {
   async function build() {
     const { TowerScene } = await import("./family-tower-scene");
     if (!canvas.current) return;
-    scene.current = new TowerScene(canvas.current, { reduced: calmMotion(), lite: cuts.current > 0, onPlay: setInfo, onRide: setRide, onDoors: async () => { setDoors((n) => n + 1); await wait(430); }, onLost: revive, gain: t(T("interés", "interest")), joker: t(T("¡La llave!", "The key!")), signs: floors.map((f) => t(f.name).split(" · ")[0].toUpperCase()) });
+    scene.current = new TowerScene(canvas.current, { reduced: calmMotion(), lite: cuts.current > 0, onPlay: setInfo, onRide: setRide, onDoors: async () => { setDoors((n) => n + 1); setGoldDoors(scene.current?.golden ?? false); await wait(430); }, onLost: revive, gain: t(T("interés", "interest")), joker: t(T("¡La llave!", "The key!")), signs: floors.map((f) => t(f.name).split(" · ")[0].toUpperCase()) });
     scene.current.sound.on = sound; scene.current.sound.wake();
   }
   /** El teléfono cortó el 3D: se arma otra vez, más liviano, y se repite el reto o el viaje que iba a medias. Nada de lo ganado se pierde. */
@@ -455,7 +455,7 @@ export function FamilyTower() {
 
         {riding && gilded && <div className="tw-gilded" role="status"><Title text={t(T("Ascensor de privilegios", "Privilege elevator"))} />
           <p className="tw-tag tw-gold">🗝️ {t(T("Usaste tu llave", "You used your key"))}</p>
-          <p className="tw-tag">{t(floors[floor].name)} → <b>{t(floors[floor + 1].name)}</b></p></div>}
+          <p className="tw-tag tw-plain">{t(floors[floor].name)} → <b>{t(floors[floor + 1].name)}</b></p></div>}
 
         {/* Toda la pantalla es la pista de baile: cada toque hace saltar a los avatares. */}
         {riding && ride?.party && <button type="button" className="tw-party" onPointerDown={() => scene.current?.dance()} onClick={(e) => { if (e.detail === 0) scene.current?.dance(); }}>
@@ -488,7 +488,7 @@ export function FamilyTower() {
         {playing && info?.live && game && canPass(game) && <button type="button" className="tw-privilege tw-keybtn" onClick={() => ask(true)}>🗝️ {t(T("Usar llave", "Use key"))}</button>}
         {asking && <KeyAsk team={(game?.players.length ?? 1) > 1} floor={floor} t={t} onUse={useKey} onClose={() => ask(false)} />}
         {prizes && game && <Prizes game={game} t={t} onClose={() => setPrizes(false)} />}
-        {doors > 0 && <div className="tw-doors" key={`d${doors}`} data-gold={gilded || undefined} aria-hidden="true"><i /><i /></div>}
+        {doors > 0 && <div className="tw-doors" key={`d${doors}`} data-gold={goldDoors || undefined} aria-hidden="true"><i /><i /></div>}
         {light && <div className="tw-light" data-light={light} aria-hidden="true" />}
         {wiping > 0 && <div className="tw-wipe" key={wiping} aria-hidden="true"><i /><i /><i /><i /></div>}
       </div>

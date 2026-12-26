@@ -543,6 +543,7 @@ export class TowerScene {
   }
   private undock() { if (this.station) this.free(this.station.group); if (this.runway) this.free(this.runway); this.station = this.runway = null; this.docked = -1; }
   /** Con el comodín la cabina es dorada, lleva la llave encima, suelta chispas y la cámara sube con ella. */
+  get golden() { return this.gold; }
   private gold = false; private crown: Obj = null; private disco: ReturnType<typeof partyCabin> | null = null; private leap = -9; private heard = 0;
   /** En la fiesta del ascensor, un toque hace saltar a todos. */
   dance() { if (this.view !== "lift" || this.gold || this.clock - this.leap < 0.35) return; this.leap = this.clock; this.sound.coin(Math.floor(Math.random() * 8)); this.arcade.burst(this.cage ? this.cage.eye.clone().add(V(0, 0.6, -3.4)) : V(-10, this.lift.position.y + 1.6, 8.8), 26, bulbs, 7, this.cage ? 0.13 : 0.2, 0.8); }
@@ -639,7 +640,7 @@ export class TowerScene {
       const coins = gold ? 0 : Math.round(liftPay * k * k); if (!gold && coins !== paid) { if (paid >= 0) this.sound.coin(coins % 12); paid = coins; this.opts.onRide({ progress: k, driver: 0, coins, treats: 0, games: 0, shield: false, turbo: false, flying: false, fresh: false, key: false, near: null, party: true }); }
       if (gold) { this.crown.getObjectByName("key").rotation.y = this.clock * 2.4; this.arcade.burst(V(-10 + (Math.random() - 0.5) * 2.4, y - 0.1, 8.6), 2, ["#ffd766", "#fff3a6", "#ffffff"], 2.6, 0.2, 0.5); }
     };
-    const finish = () => { this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.gold = false; this.cast.forEach((a) => { a.root.rotation.set(0, 0, 0); a.head.visible = a.shadow.visible = a.legL.visible = a.legR.visible = a.body.children[0].visible = true; }); this.arcade.stopShow(); this.arrange(); this.celebrate(); return result; };
+    const finish = () => { this.lift.position.y = room.floor + 0.16; this.view = "arrived"; this.snap = true; this.gold = false; this.cast.forEach((a) => { a.root.rotation.set(0, 0, 0); a.root.visible = a.shadow.visible = true; }); this.arcade.stopShow(); this.arrange(); this.celebrate(); return result; };
     // Con movimiento reducido, la cabina sube despacio y la cámara se queda quieta afuera.
     if (this.opts.reduced) { place(0); return this.stage(gold ? 5.2 : 7, place).then(finish); }
     return this.shoot(gold, place).then(finish);
@@ -683,7 +684,8 @@ export class TowerScene {
       // La mirada: al frente con el equipo, arriba durante el disparo, la ciudad desde el mirador y de vuelta al frente.
       const lift = smooth(clamp01((k - launch.start) / 0.09)) * (1 - smooth(clamp01((k - launch.top + 0.14) / 0.13))), tip = -0.02 + lift * 0.62 - float * 0.46, shake = fast * fast * 0.035;
       cage.eye.set(X + Math.sin(c * 47) * shake, base + 1.62 + float * 0.3 + up * 0.22 + Math.sin(c * 53) * shake, Z + 1.42); cage.look.copy(cage.eye).add(V(Math.sin(sway) * 5, Math.tan(tip) * 5, -Math.cos(sway) * 5));
-      if (me) { me.head.visible = false; me.shadow.visible = false; me.root.visible = lift > 0.15; me.body.children[0].visible = me.legL.visible = me.legR.visible = false; me.cheer = 0.4; const tall = this.camera.aspect < 1, size = tall ? 0.42 : 0.6; me.root.scale.setScalar(size); me.root.position.set(cage.eye.x, cage.eye.y - size * 1.32 + (tall ? 0.16 : 0.04), cage.eye.z - (tall ? 0.42 : 0.2)); me.root.rotation.set(-tip * 0.8, Math.PI + sway, 0); }
+      // Quien mira no se ve a sí mismo: los brazos recortados parecían botones flotando.
+      if (me) me.root.visible = me.shadow.visible = false;
       if (!gold) { const coins = earnedAt(k, liftPay); if (coins !== paid) { this.sound.coin(coins % 12); paid = coins; } this.opts.onRide({ progress: k, driver: 0, coins, treats: 0, games: 0, shield: false, turbo: false, flying: false, fresh: false, key: false, near: null, party: true }); }
       if (float > 0.3 && Math.random() < 0.5) this.arcade.burst(V(X + (Math.random() - 0.5) * 4, base + 1 + Math.random() * 3, Z - 3 + Math.random() * 1.5), 2, gold ? ["#ffd766", "#fff3a6", "#ffffff"] : bulbs, 1.6, 0.16, 0.05);
     };

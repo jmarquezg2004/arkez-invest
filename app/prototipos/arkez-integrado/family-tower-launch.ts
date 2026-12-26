@@ -5,7 +5,7 @@ import { climbAt, launch, signTimes } from "./family-tower-lift";
 import { board, keyGeometry } from "./family-tower-shop";
 
 const party = { wall: ["#5b1f7a", "#8a2b74", "#3b2a94", "#b23a62"], light: ["#ff5f9f", "#ffd766", "#5ff0e0", "#8dff7a", "#8a6ff0", "#ff8a3c"], floor: ["#ff5f9f", "#ffd766", "#5ff0e0", "#8dff7a", "#8a6ff0", "#ff8a3c"], post: "#fffaf0" };
-const royal = { wall: ["#5a1526", "#7a2331", "#46101f", "#94343a"], light: ["#ffd766", "#fff3a6", "#f2b632", "#fffaf0"], floor: ["#a3222f", "#8a1b28"], post: "#ffd766" };
+const royal = { wall: ["#5a1526", "#7a2331", "#46101f", "#94343a"], light: ["#ffd766", "#ffb52e", "#f2b632", "#e8872c"], floor: ["#a3222f", "#8a1b28"], post: "#ffd766" };
 
 export function makeLaunch(gold: boolean, signs: readonly string[], coin: Obj, coinPaint: Obj) {
   const look = gold ? royal : party, group: Obj = new Group(), shaft: Obj = new Group(), cabin: Obj = new Group(), tint = new Color(), spare: Obj = new Group(), { half } = launch;
