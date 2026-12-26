@@ -14,7 +14,7 @@ export const researchPlans = [
     points: ["200 créditos al mes", "Informes Research y modelos en Excel del catálogo incluidos", "Más preguntas diarias a Isa"] },
   { id: "plus", name: "Plan Plus", price: "USD 49 al mes",
     description: "600 créditos al mes, Taller Arkez + Guía Premium y una sesión en vivo al mes.",
-    points: ["600 créditos al mes", "Taller Arkez + Guía Premium por correo con el primer cobro", "1 sesión en vivo de 30 min al mes", "Más preguntas diarias a Isa"] },
+    points: ["600 créditos al mes", "Taller Arkez + Guía Premium por correo con el primer cobro", "1 sesión en vivo de 30 min al mes", "Biblioteca del suscriptor: Radar mensual en PDF y versiones nuevas de la guía", "Más preguntas diarias a Isa"] },
 ] as const;
 
 export const consultOffer = {

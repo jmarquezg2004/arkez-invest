@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check, Lock } from "lucide-react";
 import "./account.css";
 import { base, researchCheckoutPath } from "./routes";
 import { useLanguage } from "./language";
@@ -106,7 +106,7 @@ const planPrices = { basico: "USD 20", plus: "USD 49" };
 const freePoints = { es: freeGuide.points, en: ["PDF guide sent to your email", "Checklist to compare costs, risk and liquidity", "One Research lookup included in your account"] };
 const planPoints = {
   basico: { es: researchPlans[0].points, en: ["200 credits a month", "Catalog Research reports and Excel models included", "More daily questions to Isa"] },
-  plus: { es: researchPlans[1].points, en: ["600 credits a month", "Arkez Workshop + Premium Guide by email with the first charge", "1 live 30-min session a month", "More daily questions to Isa"] },
+  plus: { es: researchPlans[1].points, en: ["600 credits a month", "Arkez Workshop + Premium Guide by email with the first charge", "1 live 30-min session a month", "Subscriber library: monthly Radar PDF and new guide versions", "More daily questions to Isa"] },
 };
 
 function PlanDashboard({ account, locale, busy, onPortal }: { account: Account; locale: "es" | "en"; busy: boolean; onPortal: () => void }) {
@@ -243,6 +243,44 @@ function CreditMenu({ account, locale, onChange }: { account: Account; locale: "
   </section>;
 }
 
+type LibraryItem = { id: string; kind: "radar" | "guia"; edition: string; date: string; title: string; summary: string; changes?: string[]; pages?: number };
+const libraryCopy = {
+  es: { title: "Biblioteca del suscriptor", note: "Cada mes, una edición nueva del Radar en PDF y la versión vigente de la Guía Premium. Lo que descargas es tuyo aunque canceles.",
+    radar: "Radar mensual", guia: "Guía Premium", download: "Descargar PDF", pages: "páginas", changes: "Qué cambió",
+    locked: "Incluida en el Plan Plus. Suscríbete para descargar cada edición.", unlock: "Pasar a Plus", empty: "Pronto llega la primera edición." },
+  en: { title: "Subscriber library", note: "A new monthly Radar PDF and the current Premium Guide version. What you download is yours even if you cancel.",
+    radar: "Monthly Radar", guia: "Premium Guide", download: "Download PDF", pages: "pages", changes: "What changed",
+    locked: "Included in the Plus plan. Subscribe to download every edition.", unlock: "Upgrade to Plus", empty: "The first edition is on its way." },
+};
+
+function SubscriberLibrary({ locale }: { locale: "es" | "en" }) {
+  const text = libraryCopy[locale];
+  const [library, setLibrary] = useState<{ open: boolean; items: LibraryItem[] } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/research/biblioteca", { signal: controller.signal }).then((response) => response.ok ? response.json() : null)
+      .then(setLibrary).catch(() => null);
+    return () => controller.abort();
+  }, []);
+  if (!library) return null;
+  const date = (iso: string) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+  return <section className="acd-menu acd-library" aria-labelledby="acd-library-title" data-open={library.open}>
+    <header><h2 id="acd-library-title">{text.title}</h2><p>{text.note}</p></header>
+    {library.items.length === 0 ? <p>{text.empty}</p> : <ul>{library.items.map((item) => <li key={item.id}>
+      <div>
+        <p className="acd-kicker">{item.kind === "radar" ? text.radar : text.guia} · {date(item.date)}</p>
+        <h3>{item.title}</h3>
+        <p>{item.summary}</p>
+        {item.changes && item.changes.length > 0 && <><p className="acd-small"><b>{text.changes}</b></p><ul className="acd-changes">{item.changes.map((change) => <li key={change}>{change}</li>)}</ul></>}
+      </div>
+      {library.open ? <a className="acd-primary acd-download" href={"/api/research/biblioteca?archivo=" + encodeURIComponent(item.id)} download>
+        {text.download}{item.pages ? ` · ${item.pages} ${text.pages}` : ""}</a>
+        : <span className="acd-lock"><Lock size={20} aria-hidden="true" /><span className="sr-only">{text.locked}</span></span>}
+    </li>)}</ul>}
+    {!library.open && <p className="acd-note">{text.locked} <a href={researchCheckoutPath + "?plan=plus"}>{text.unlock} <ArrowUpRight size={14} aria-hidden="true" /></a></p>}
+  </section>;
+}
+
 export function ResearchAccount() {
   const { locale } = useLanguage();
   const text = copy[locale];
@@ -312,6 +350,7 @@ export function ResearchAccount() {
       {status === "ready" && account?.tower && <TowerReward tower={account.tower} locale={locale} onChange={() => refresh()} />}
       {status === "ready" && account?.route && <RouteOrder route={account.route} available={account.wallet?.available ?? 0} locale={locale} onChange={() => refresh()} />}
       {status === "ready" && account && <CreditMenu account={account} locale={locale} onChange={() => refresh()} />}
+      {status === "ready" && account && <SubscriberLibrary locale={locale} />}
       <section className="ai-checkout-summary" aria-label={text.payer}>
         {arrival === "simulado" && <p>{text.simulated}</p>}
         {arrival === "stripe" && <p>{text.returned}</p>}

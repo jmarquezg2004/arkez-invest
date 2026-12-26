@@ -55,7 +55,7 @@ export function PlansPage() {
 
     <section className="lx-band lx-band-paper2" id="temario"><div className="container-shell">
       <h2>Temario de la Guía Premium (plan Plus)</h2>
-      <p className="lx-lead-inline">Diez partes, 61 páginas. El tiempo incluye leer y completar la ficha de cada parte en el cuaderno de trabajo.</p>
+      <p className="lx-lead-inline">Diez partes, 65 páginas. El tiempo incluye leer y completar la ficha de cada parte en el cuaderno de trabajo.</p>
       <ol className="lx-syllabus">{syllabus.map(([title, minutes, what], index) => <li key={title}>
         <span className="lx-num">{index + 1}</span><div><strong>{title}</strong><p>{what}</p></div><span className="lx-time">{minutes} min</span>
       </li>)}</ol>

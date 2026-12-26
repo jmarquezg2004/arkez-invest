@@ -87,14 +87,16 @@ function setup({ published = "2099-12-25" } = {}) {
     "\n" + readFileSync(new URL("../scripts/research-delivery.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-consult.mjs", import.meta.url), "utf8") +
     "\n" + readFileSync(new URL("../scripts/research-admin.mjs", import.meta.url), "utf8") +
-    "\n({ researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits, researchRadarData, radarBuild, radarFree, radarRefresh, radarCurrent, radarLastFriday })", sandbox);
+    "\n" + readFileSync(new URL("../scripts/research-library.mjs", import.meta.url), "utf8") +
+    "\n({ researchLibrary, researchAccount, researchGoogle, researchPayment, researchStoryAccess, researchConsult, researchAdmin, researchIsaCharge, researchSpendCredits, researchRadarData, radarBuild, radarFree, radarRefresh, radarCurrent, radarLastFriday })", sandbox);
   return { sql, sent, overrides, ...handlers, sandboxFetch: sandbox.fetch, setFetch: (fn) => { sandbox.fetch = fn; }, setClock: (fn) => { sandbox.Date.now = fn; }, env: {
     RESEARCH_DB: db, ARKEZ_GOOGLE_CLIENT_ID: "123-test.apps.googleusercontent.com", ARKEZ_GOOGLE_CLIENT_SECRET: "google-secret-test",
     ARKEZ_SESSION_SECRET: "s".repeat(40),
     ARKEZ_STRIPE_PRODUCT_TEST_PRICE: "price_product", ARKEZ_STRIPE_BASICO_TEST_PRICE: "price_basico", ARKEZ_STRIPE_PLUS_TEST_PRICE: "price_plus", ARKEZ_CONSULT_NOTIFY_TO: "equipo@example.com", ARKEZ_STRIPE_TEST_KEY: "sk_test_abc123",
     ARKEZ_RESEND_KEY: "mail-test", ARKEZ_DELIVERY_FROM: "research@example.com",
     ASSETS: { fetch: async (request) => {
-      assert.match(request.url, /\/recursos\/(?:privado\/(?:guia-premium-arkez|guia-de-comparacion)\.pdf|archivos\/(?:lectura-de-mercados\.pdf|laboratorio-financiero\.xlsx|bienvenida-a-arkez-research\.pdf))$/);
+      if (request.url.endsWith("/recursos/privado/biblioteca.json")) return new Response(readFileSync(new URL("../deployment/research/privado/biblioteca.json", import.meta.url)));
+      assert.match(request.url, /\/recursos\/(?:privado\/(?:guia-premium-arkez|guia-de-comparacion|biblioteca\/radar-arkez-\d{4}-\d{2})\.pdf|archivos\/(?:lectura-de-mercados\.pdf|laboratorio-financiero\.xlsx|bienvenida-a-arkez-research\.pdf))$/);
       return new Response("%PDF-1.7");
     } },
     ARKEZ_STRIPE_TEST_WEBHOOK_SECRET: stripeSecret,
@@ -727,4 +729,44 @@ test("los archivos que se adjuntan caben en el tope del correo", () => {
   const sizes = files.map((file) => statSync(new URL(file, root)).size);
   for (const size of sizes) assert.ok(size > 0 && size <= 12_000_000, "archivo fuera del tope: " + size);
   assert.ok(sizes.reduce((a, b) => a + b, 0) * 4 / 3 < 40_000_000, "el correo supera el límite de Resend");
+});
+
+test("la Biblioteca del suscriptor solo descarga con el Plan Plus vigente", async () => {
+  const h = setup();
+  const { env, researchLibrary, sql } = h;
+  const get = (query = "", authenticated = true) => researchLibrary(new Request(origin + "/api/research/biblioteca" + query,
+    { headers: authenticated ? { Cookie: cookie } : {} }), env);
+  assert.equal((await get("", false)).status, 401);
+  await login(h);
+  const locked = await (await get()).json();
+  assert.equal(locked.open, false);
+  assert.ok(locked.items.some(({ kind }) => kind === "radar") && locked.items.some(({ kind }) => kind === "guia"));
+  assert.ok(locked.items.every((item) => !("file" in item)), "la lista no expone rutas internas");
+  const radar = locked.items.find(({ kind }) => kind === "radar").id;
+  assert.equal((await get("?archivo=" + radar)).status, 403);
+  sql.prepare("INSERT INTO research_payments (checkout_session, account, plan, created_at) VALUES (?, ?, ?, ?)").run("in_b", "1001", "basico", Date.now());
+  assert.equal((await get("?archivo=" + radar)).status, 403, "Básico no incluye la biblioteca");
+  sql.prepare("INSERT INTO research_payments (checkout_session, account, plan, created_at) VALUES (?, ?, ?, ?)").run("in_p", "1001", "plus", Date.now() + 1);
+  assert.equal((await (await get()).json()).open, true);
+  const file = await get("?archivo=" + radar);
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get("Content-Type"), "application/pdf");
+  assert.equal(file.headers.get("Cache-Control"), "private, no-store");
+  assert.match(file.headers.get("Content-Disposition"), /^attachment; filename="radar-arkez-\d{4}-\d{2}\.pdf"$/);
+  assert.equal((await get("?archivo=guia-premium-arkez")).status, 200);
+  for (const bad of ["../guia-de-comparacion", "guia-de-comparacion", "biblioteca.json", "nada"]) assert.equal((await get("?archivo=" + encodeURIComponent(bad))).status, 404, bad);
+  sql.prepare("UPDATE research_payments SET created_at = ? WHERE plan = 'plus'").run(Date.now() - 40 * 86_400_000);
+  sql.prepare("DELETE FROM research_payments WHERE plan = 'basico'").run();
+  assert.equal((await get("?archivo=" + radar)).status, 403, "con Plus vencido no hay descarga nueva");
+});
+
+test("cada archivo de la biblioteca existe y es un PDF privado", () => {
+  const root = new URL("../", import.meta.url);
+  const { items } = JSON.parse(readFileSync(new URL("deployment/research/privado/biblioteca.json", root), "utf8"));
+  assert.ok(items.length >= 2);
+  for (const item of items) {
+    const bytes = readFileSync(new URL("deployment/research/privado/" + item.file, root));
+    assert.equal(bytes.subarray(0, 5).toString(), "%PDF-", item.file);
+    assert.ok(item.title && item.summary && item.date && item.edition, item.file);
+  }
 });

@@ -1,0 +1,28 @@
+{
+ "note": "Biblioteca del suscriptor (Plan Plus). Cada archivo vive en deployment/research/privado/; el worker solo lo entrega a una cuenta con Plus vigente.",
+ "items": [
+  {
+   "file": "biblioteca/radar-arkez-2026-12.pdf",
+   "kind": "radar",
+   "edition": "2026-12",
+   "date": "2026-12-26",
+   "title": "Radar Arkez · diciembre de 2026",
+   "summary": "Tasas y dólar, grandes activos, rotación de los 11 sectores, industrias más fuertes y más débiles, los 19 índices y la Brújula del mes: la quiebra de Silicon Valley Bank.",
+   "pages": 4
+  },
+  {
+   "file": "guia-premium-arkez.pdf",
+   "kind": "guia",
+   "edition": "2026.12",
+   "date": "2026-12-26",
+   "title": "Guía Premium · versión 2026.12",
+   "summary": "La versión vigente de la guía completa.",
+   "changes": [
+    "Nuevo: «Índices: la materia prima de los ETF» (Parte 5, capítulo 3).",
+    "Nuevo: «Cómo juntar índices sin repetir» (Parte 5, capítulo 4).",
+    "Aclarado: el riesgo de 1 % es solo para operaciones con stop (Parte 7, capítulo 5 y regla 1)."
+   ],
+   "pages": 65
+  }
+ ]
+}
